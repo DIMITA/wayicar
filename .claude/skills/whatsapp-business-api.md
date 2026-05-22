@@ -362,3 +362,43 @@ ngrok http 3000
 | Perte de qualité template | Si trop de blocages utilisateurs | Surveiller le dashboard Meta |
 
 **Règle** : surveiller le taux de lecture et de signalement dans le dashboard Meta Business — un template signalé trop souvent est désactivé par Meta.
+
+---
+
+## Sprint 00 — Twilio sandbox (bridge to Meta direct)
+
+Pour la landing pre-launch (Sprint 00), la confirmation waitlist utilise le **sandbox WhatsApp de Twilio** plutôt que Meta Cloud API en direct. Cela débloque la timeline du sprint (pas d'attente de vérification Meta Business) tout en préparant l'intégration Meta en parallèle.
+
+### Pourquoi Twilio d'abord
+
+- La vérification Meta Business peut prendre 3 à 10 jours ouvrés (obligatoire pour Meta Cloud API en production).
+- Le sandbox Twilio est disponible immédiatement ; les utilisateurs s'y connectent en envoyant un code à un numéro Twilio partagé.
+- Twilio gère aussi le fallback SMS dans le même appel SDK — utile si l'utilisateur n'a pas rejoint le sandbox WhatsApp.
+
+### Code Twilio (`apps/web/lib/twilio.ts`)
+
+```typescript
+import Twilio from 'twilio';
+
+const client = Twilio(process.env.TWILIO_ACCOUNT_SID!, process.env.TWILIO_AUTH_TOKEN!);
+
+await client.messages.create({
+  from: process.env.TWILIO_WHATSAPP_FROM, // "whatsapp:+14155238886"
+  to: `whatsapp:${e164Phone}`,
+  body: 'Bonjour ! 🎉 Vous êtes sur la liste d\'attente carPool…',
+});
+```
+
+Le wrapper complet avec fallback SMS est dans `apps/web/lib/twilio.ts`. La fonction exposée est `sendWaitlistConfirmation({ phone, locale, city })` — elle tente WhatsApp en premier, bascule sur SMS si l'envoi échoue.
+
+### Migration vers Meta direct (Sprint 1)
+
+Une fois la vérification Meta Business obtenue et les templates approuvés, la migration suit ces étapes :
+
+1. Acheter un numéro dédié WaiPark (séparé du sandbox Twilio partagé).
+2. Soumettre les templates listés dans la section principale de ce document (`booking_confirmed`, `kyc_validated`, etc.) — et ajouter `waitlist_confirm_fr` / `waitlist_confirm_en` pour la parité avec la landing.
+3. Remplacer l'implémentation : conserver la même interface `sendWaitlistConfirmation({ phone, locale, city })`, changer le corps de `apps/web/lib/twilio.ts` pour appeler Meta Cloud API. La dépendance Twilio est supprimée.
+4. Mettre à jour les variables d'environnement (`META_WABA_ID`, `META_PHONE_NUMBER_ID`, `META_ACCESS_TOKEN`).
+5. Conserver Twilio SMS uniquement pour le fallback (pas de dépendance à Meta, pas de template requis).
+
+Le contrat d'interface `sendWaitlistConfirmation({ phone, locale, city })` ne change pas — seule l'implémentation est swappée.
