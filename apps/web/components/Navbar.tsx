@@ -12,8 +12,9 @@ export function Navbar({ locale }: { locale: Locale }) {
   const t = useTranslations('nav');
   const pathname = usePathname() ?? `/${locale}`;
 
-  const frHref = locale === 'fr' ? pathname : switchLocale(pathname, locale, 'fr');
-  const enHref = locale === 'en' ? pathname : switchLocale(pathname, locale, 'en');
+  // typedRoutes can't infer dynamically computed locale paths — cast is safe here
+  const frHref = (locale === 'fr' ? pathname : switchLocale(pathname, locale, 'fr')) as never;
+  const enHref = (locale === 'en' ? pathname : switchLocale(pathname, locale, 'en')) as never;
 
   return (
     <nav className="sticky top-0 z-40 bg-cp-paper/95 backdrop-blur-md border-b border-[var(--cp-line)]">
