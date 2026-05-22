@@ -17,6 +17,7 @@
     "drizzle-orm": "^0.36.4",
     "libphonenumber-js": "^1.11.14",
     "next": "^15.1.0",
+    "twilio": "^5.3.5",
     "next-intl": "^3.26.1",
     "pg": "^8.13.1",
     "react": "^19.0.0",
