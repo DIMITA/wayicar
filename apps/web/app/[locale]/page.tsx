@@ -5,13 +5,16 @@ import { ValueProps } from '@/components/ValueProps';
 import { TrustBand } from '@/components/TrustBand';
 import { WaitlistForm } from '@/components/WaitlistForm';
 import { Footer } from '@/components/Footer';
+import { StickyCTA } from '@/components/StickyCTA';
 import { personaPath } from '@/lib/routes';
+import { getInitialCount } from '@/lib/db';
 import type { Locale } from '@/i18n';
 
 export default async function HostPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const path = personaPath(locale as Locale, 'host');
+  const initialCount = await getInitialCount();
 
   return (
     <>
@@ -25,6 +28,7 @@ export default async function HostPage({ params }: { params: Promise<{ locale: s
         </section>
       </main>
       <Footer locale={locale as Locale} pathname={path} />
+      <StickyCTA initialCount={initialCount} />
     </>
   );
 }

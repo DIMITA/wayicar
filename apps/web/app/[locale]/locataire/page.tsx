@@ -6,7 +6,9 @@ import { ValueProps } from '@/components/ValueProps';
 import { TrustBand } from '@/components/TrustBand';
 import { WaitlistForm } from '@/components/WaitlistForm';
 import { Footer } from '@/components/Footer';
+import { StickyCTA } from '@/components/StickyCTA';
 import { personaPath } from '@/lib/routes';
+import { getInitialCount } from '@/lib/db';
 import type { Locale } from '@/i18n';
 
 export default async function LocatairePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -14,6 +16,7 @@ export default async function LocatairePage({ params }: { params: Promise<{ loca
   if (locale !== 'fr') notFound();
   setRequestLocale(locale);
   const path = personaPath('fr', 'guest');
+  const initialCount = await getInitialCount();
 
   return (
     <>
@@ -27,6 +30,7 @@ export default async function LocatairePage({ params }: { params: Promise<{ loca
         </section>
       </main>
       <Footer locale="fr" pathname={path} />
+      <StickyCTA initialCount={initialCount} />
     </>
   );
 }

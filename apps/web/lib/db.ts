@@ -18,3 +18,8 @@ if (process.env.NODE_ENV !== 'production') global.__carpoolPgPool = pool;
 
 export const db = drizzle(pool);
 export { pool };
+
+export async function getInitialCount(): Promise<number> {
+  const r = await pool.query('SELECT count(*)::int AS count FROM waitlist');
+  return Number(r.rows[0].count);
+}
