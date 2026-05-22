@@ -4,6 +4,7 @@ import { Navbar } from '@/components/Navbar';
 import { Hero } from '@/components/Hero';
 import { ValueProps } from '@/components/ValueProps';
 import { TrustBand } from '@/components/TrustBand';
+import { WaitlistForm } from '@/components/WaitlistForm';
 import { Footer } from '@/components/Footer';
 import { personaPath } from '@/lib/routes';
 import type { Locale } from '@/i18n';
@@ -21,6 +22,9 @@ export default async function LocatairePage({ params }: { params: Promise<{ loca
         <Hero persona="guest" />
         <ValueProps persona="guest" />
         <TrustBand />
+        <section className="py-16 px-6">
+          <WaitlistForm locale="fr" initialRole="guest" />
+        </section>
       </main>
       <Footer locale="fr" pathname={path} />
     </>
