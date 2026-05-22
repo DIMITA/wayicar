@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: carpool
+          POSTGRES_PASSWORD: carpool
+          POSTGRES_DB: carpool
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U carpool -d carpool"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9.12.0 }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Apply bootstrap + migration
+        env:
+          PGPASSWORD: carpool
+        run: |
+          psql -h localhost -U carpool -d carpool -f infra/postgres/bootstrap.sql
+          psql -h localhost -U carpool -d carpool -f apps/web/lib/migrations/0000_init.sql
+
+      - run: pnpm turbo run lint typecheck
+      - run: pnpm --filter @carpool/web test
+        env:
+          DATABASE_URL: postgresql://carpool:carpool@localhost:5432/carpool
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: pnpm --filter @carpool/web build
+      - run: pnpm --filter @carpool/web test:e2e
+        env:
+          DATABASE_URL: postgresql://carpool:carpool@localhost:5432/carpool
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
