@@ -15,6 +15,9 @@
   "dependencies": {
     "@carpool/design-tokens": "workspace:*",
     "drizzle-orm": "^0.36.4",
+    "embla-carousel-autoplay": "^8.5.1",
+    "embla-carousel-fade": "^8.5.1",
+    "embla-carousel-react": "^8.5.1",
     "libphonenumber-js": "^1.11.14",
     "next": "^15.1.0",
     "twilio": "^5.3.5",
