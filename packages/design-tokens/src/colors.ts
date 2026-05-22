@@ -13,8 +13,9 @@ export const colors = {
   sage:       '#5F7355',
   sage2:      '#3F4F38',
   ink:        '#1A1410',
-  ok:         '#5F7355',
-  warn:       '#D9923A',
+  // semantic aliases — keep values in sync with their palette source above
+  ok:         '#5F7355', // = sage
+  warn:       '#D9923A', // = ochre
   bad:        '#B0411F',
 } as const;
 
