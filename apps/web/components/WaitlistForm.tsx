@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { submitWaitlist } from '@/app/actions/waitlist';
 import type { Locale } from '@/i18n';
 import type { Persona } from '@/lib/routes';
+import { trackEvent } from '@/lib/analytics';
 
 type Role = 'host' | 'guest' | 'both';
 
@@ -42,7 +43,15 @@ export function WaitlistForm({ locale, initialRole }: { locale: Locale; initialR
   const onSubmit = (values: FormValues) => {
     startTransition(async () => {
       const res = await submitWaitlist({ ...values, locale });
-      if (res.ok) setResult({ ok: true, alreadyRegistered: res.alreadyRegistered });
+      if (res.ok) {
+        trackEvent('waitlist_submit', {
+          role: values.role,
+          city: values.city,
+          locale,
+          duplicate: res.alreadyRegistered,
+        });
+        setResult({ ok: true, alreadyRegistered: res.alreadyRegistered });
+      }
       else if (res.error === 'invalid_phone') setResult({ ok: false, message: t('form.errorInvalidPhone') });
       else setResult({ ok: false, message: t('form.errorNetwork') });
     });

@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { locales, type Locale } from '@/i18n';
+import { Plausible } from '@/components/Plausible';
 
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
@@ -43,6 +44,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={`${bricolage.variable} ${geist.variable} ${mono.variable}`}>
       <body>
+        <Plausible />
         <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>
