@@ -54,7 +54,6 @@ jobs:
           script: |
             cd /opt/carpool
             docker compose pull web migrate
-            docker compose up -d migrate
-            docker compose run --rm migrate || true
+            docker compose run --rm migrate
             docker compose up -d web
             docker compose exec -T web wget -q -O- http://localhost:3000/api/healthcheck
