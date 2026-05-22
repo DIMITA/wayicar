@@ -20,6 +20,11 @@ export const db = drizzle(pool);
 export { pool };
 
 export async function getInitialCount(): Promise<number> {
-  const r = await pool.query('SELECT count(*)::int AS count FROM waitlist');
-  return Number(r.rows[0].count);
+  try {
+    const r = await pool.query('SELECT count(*)::int AS count FROM waitlist');
+    return Number(r.rows[0].count);
+  } catch {
+    // No DB available at build time (e.g. Docker build phase) — return 0 as fallback
+    return 0;
+  }
 }
