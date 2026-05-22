@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "title": "carPool — Location de véhicules entre particuliers · Dakar · Abidjan",
+    "description": "La première plateforme peer-to-peer de location de véhicules en Afrique de l'Ouest. Phone-first, Mobile Money, hôtes vérifiés, caution en escrow."
+  },
+  "nav": {
+    "switchToHost": "Propriétaire",
+    "switchToGuest": "Locataire",
+    "cta": "S'inscrire"
+  },
+  "hero": {
+    "host": {
+      "title": "Votre voiture dort. Elle peut rapporter.",
+      "subtitle": "Listez en 5 minutes. KKiaPay sécurise chaque paiement. Chauffeur optionnel, caution bloquée avant la remise.",
+      "cta": "Je propose ma voiture →"
+    },
+    "guest": {
+      "title": "Louez sans galère.",
+      "subtitle": "Wave, Orange Money, MTN. Identités vérifiées, check-in photo, caution restituée sous 48h.",
+      "cta": "Je veux louer →"
+    }
+  },
+  "valueProps": {
+    "host": [
+      { "icon": "💰", "title": "Jusqu'à 150 000 FCFA/mois", "body": "Estimation basée sur 5 locations/mois." },
+      { "icon": "🔒", "title": "Caution bloquée avant la remise", "body": "Votre véhicule est protégé." },
+      { "icon": "🚗", "title": "Chauffeur optionnel", "body": "Gardez vos clés si vous préférez." }
+    ],
+    "guest": [
+      { "icon": "📱", "title": "Paiement Mobile Money", "body": "Wave, Orange, MTN, Moov." },
+      { "icon": "✓", "title": "Hôtes vérifiés", "body": "KYC obligatoire des deux côtés." },
+      { "icon": "⭐", "title": "Avis après chaque location", "body": "Communauté de confiance." }
+    ]
+  },
+  "trust": {
+    "chips": [
+      "🔒 Paiement sécurisé",
+      "✓ Identités vérifiées",
+      "💼 Caution en escrow"
+    ],
+    "logos": "Nos partenaires de paiement"
+  },
+  "form": {
+    "title": "Rejoignez la liste d'attente.",
+    "subtitle": "Les premiers inscrits accèdent en priorité à la plateforme.",
+    "phoneLabel": "Numéro de téléphone",
+    "phonePlaceholder": "+221 77 123 45 67",
+    "roleLabel": "Je suis :",
+    "roleHost": "Je propose mon véhicule",
+    "roleGuest": "Je veux louer",
+    "roleBoth": "Les deux",
+    "cityLabel": "Ville",
+    "cityDakar": "Dakar",
+    "cityAbidjan": "Abidjan",
+    "cityOther": "Autre",
+    "submit": "Rejoindre la liste d'attente →",
+    "submitting": "Envoi en cours…",
+    "successNew": "✓ Vous êtes sur la liste. On vous contacte sur WhatsApp dès l'ouverture.",
+    "successExisting": "Vous étiez déjà sur la liste — on vous tient au courant.",
+    "errorInvalidPhone": "Numéro invalide. Format attendu : +221 77 123 45 67",
+    "errorRequired": "Ce champ est obligatoire.",
+    "errorNetwork": "Réseau lent. Réessaie dans quelques secondes."
+  },
+  "sticky": {
+    "counter": "{count} inscrits",
+    "cta": "Rejoindre →"
+  },
+  "footer": {
+    "tagline": "Dakar · Abidjan · 2026",
+    "links": {
+      "terms": "Conditions générales",
+      "privacy": "Politique de confidentialité",
+      "contact": "Contact"
+    }
+  }
+}

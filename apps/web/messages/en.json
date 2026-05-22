@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "title": "carPool — Peer-to-peer vehicle rental · Dakar · Abidjan",
+    "description": "West Africa's first peer-to-peer vehicle rental platform. Phone-first, Mobile Money, verified hosts, escrow deposit."
+  },
+  "nav": {
+    "switchToHost": "Host",
+    "switchToGuest": "Guest",
+    "cta": "Sign up"
+  },
+  "hero": {
+    "host": {
+      "title": "Your car is sleeping. It can earn.",
+      "subtitle": "List it in 5 minutes. KKiaPay secures every payment. Optional driver, deposit blocked before handover.",
+      "cta": "List my car →"
+    },
+    "guest": {
+      "title": "Rent without the hassle.",
+      "subtitle": "Wave, Orange Money, MTN. Verified identities, photo check-in, deposit refunded within 48h.",
+      "cta": "Rent a car →"
+    }
+  },
+  "valueProps": {
+    "host": [
+      { "icon": "💰", "title": "Up to 150,000 FCFA/month", "body": "Estimated based on 5 rentals per month." },
+      { "icon": "🔒", "title": "Deposit blocked before handover", "body": "Your vehicle is protected." },
+      { "icon": "🚗", "title": "Optional driver", "body": "Keep your keys if you prefer." }
+    ],
+    "guest": [
+      { "icon": "📱", "title": "Mobile Money payment", "body": "Wave, Orange, MTN, Moov." },
+      { "icon": "✓", "title": "Verified hosts", "body": "Mandatory KYC on both sides." },
+      { "icon": "⭐", "title": "Review after every rental", "body": "Trust-driven community." }
+    ]
+  },
+  "trust": {
+    "chips": [
+      "🔒 Secure payment",
+      "✓ Verified identities",
+      "💼 Escrow deposit"
+    ],
+    "logos": "Our payment partners"
+  },
+  "form": {
+    "title": "Join the waitlist.",
+    "subtitle": "First subscribers get priority access at launch.",
+    "phoneLabel": "Phone number",
+    "phonePlaceholder": "+221 77 123 45 67",
+    "roleLabel": "I am:",
+    "roleHost": "Listing my vehicle",
+    "roleGuest": "Looking to rent",
+    "roleBoth": "Both",
+    "cityLabel": "City",
+    "cityDakar": "Dakar",
+    "cityAbidjan": "Abidjan",
+    "cityOther": "Other",
+    "submit": "Join the waitlist →",
+    "submitting": "Submitting…",
+    "successNew": "✓ You're on the list. We'll reach out on WhatsApp at launch.",
+    "successExisting": "You were already on the list — we'll keep you posted.",
+    "errorInvalidPhone": "Invalid number. Expected format: +221 77 123 45 67",
+    "errorRequired": "This field is required.",
+    "errorNetwork": "Network slow. Try again in a moment."
+  },
+  "sticky": {
+    "counter": "{count} signed up",
+    "cta": "Join →"
+  },
+  "footer": {
+    "tagline": "Dakar · Abidjan · 2026",
+    "links": {
+      "terms": "Terms of service",
+      "privacy": "Privacy policy",
+      "contact": "Contact"
+    }
+  }
+}
