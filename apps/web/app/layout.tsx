@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Bricolage_Grotesque, Inter, JetBrains_Mono } from 'next/font/google';
+import { Bricolage_Grotesque, Geist, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
 const bricolage = Bricolage_Grotesque({
@@ -7,7 +7,7 @@ const bricolage = Bricolage_Grotesque({
   variable: '--font-display',
   weight: ['400', '500', '600', '700'],
 });
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
+const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', weight: ['400', '500', '600'] });
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${bricolage.variable} ${inter.variable} ${mono.variable}`}>
+    <html lang="fr" className={`${bricolage.variable} ${geist.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );
