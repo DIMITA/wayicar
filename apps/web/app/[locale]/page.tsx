@@ -1,15 +1,27 @@
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { setRequestLocale } from 'next-intl/server';
+import { Navbar } from '@/components/Navbar';
+import { Hero } from '@/components/Hero';
+import { ValueProps } from '@/components/ValueProps';
+import { TrustBand } from '@/components/TrustBand';
+import { Footer } from '@/components/Footer';
+import { personaPath } from '@/lib/routes';
+import type { Locale } from '@/i18n';
 
 export default async function HostPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations();
+  const path = personaPath(locale as Locale, 'host');
+
   return (
-    <main className="min-h-screen flex items-center justify-center p-10">
-      <div>
-        <h1 className="font-display text-6xl text-cp-cocoa">{t('hero.host.title')}</h1>
-        <p className="mt-4 text-cp-cocoa-3">{t('hero.host.subtitle')}</p>
-      </div>
-    </main>
+    <>
+      <Navbar locale={locale as Locale} />
+      <main>
+        <Hero persona="host" />
+        <ValueProps persona="host" />
+        <TrustBand />
+        {/* WaitlistForm added in Task 18 */}
+      </main>
+      <Footer locale={locale as Locale} pathname={path} />
+    </>
   );
 }
