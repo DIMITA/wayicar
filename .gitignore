@@ -1,0 +1,38 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# build
+.next/
+.turbo/
+dist/
+out/
+
+# env
+.env
+.env.local
+.env*.local
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# misc
+.DS_Store
+*.pem
+.vscode/
+.idea/
+
+# brainstorm session artifacts
+.superpowers/
+
+# test
+coverage/
+playwright-report/
+test-results/
+
+# postgres data (local dev)
+infra/postgres-data/

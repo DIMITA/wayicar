@@ -1,0 +1,137 @@
+/* carPool — brand tokens + base */
+
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  /* Earth palette */
+  --cp-cocoa:      #241712;
+  --cp-cocoa-2:    #3A2620;
+  --cp-cocoa-3:    #5A3C32;
+  --cp-cream:      #F4EBDD;
+  --cp-cream-2:    #EADFCB;
+  --cp-cream-3:    #DCCDB1;
+  --cp-paper:      #FBF6EC;
+  --cp-terra:      #C5532E;
+  --cp-terra-deep: #9A3D1F;
+  --cp-ochre:      #D9923A;
+  --cp-mustard:    #E8B43A;
+  --cp-sage:       #5F7355;
+  --cp-sage-2:     #3F4F38;
+  --cp-ink:        #1A1410;
+  --cp-line:       rgba(36,23,18,0.10);
+  --cp-line-2:     rgba(36,23,18,0.18);
+
+  /* Status */
+  --cp-ok:         #5F7355;
+  --cp-warn:       #D9923A;
+  --cp-bad:        #B0411F;
+
+  /* Type */
+  --cp-display: 'Bricolage Grotesque', 'Georgia', serif;
+  --cp-sans:    'Geist', system-ui, -apple-system, sans-serif;
+  --cp-mono:    'JetBrains Mono', ui-monospace, monospace;
+}
+
+.cp-root, .cp-root * {
+  font-family: var(--cp-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  box-sizing: border-box;
+}
+.cp-root {
+  color: var(--cp-ink);
+  background: var(--cp-paper);
+}
+.cp-display { font-family: var(--cp-display); letter-spacing: -0.02em; }
+.cp-mono { font-family: var(--cp-mono); }
+
+/* Hide scrollbars within frames */
+.cp-root ::-webkit-scrollbar { display: none; }
+.cp-root { scrollbar-width: none; }
+
+/* Buttons */
+.cp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 999px; padding: 14px 22px; border: none;
+  font-family: var(--cp-sans); font-weight: 600; font-size: 15px;
+  letter-spacing: -0.01em; cursor: pointer;
+  transition: transform .12s ease, background .12s ease, color .12s ease;
+}
+.cp-btn-primary { background: var(--cp-cocoa); color: var(--cp-cream); }
+.cp-btn-primary:hover { background: var(--cp-cocoa-2); }
+.cp-btn-terra { background: var(--cp-terra); color: #fff; }
+.cp-btn-terra:hover { background: var(--cp-terra-deep); }
+.cp-btn-ghost { background: transparent; color: var(--cp-cocoa); border: 1.5px solid var(--cp-line-2); }
+.cp-btn-ghost:hover { background: var(--cp-cream-2); }
+.cp-btn:active { transform: translateY(1px) scale(.99); }
+
+/* Cards */
+.cp-card {
+  background: #fff; border-radius: 20px; border: 1px solid var(--cp-line);
+  box-shadow: 0 1px 0 rgba(36,23,18,0.03), 0 8px 24px rgba(36,23,18,0.04);
+}
+
+/* Chip */
+.cp-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  background: var(--cp-cream-2); color: var(--cp-cocoa-2);
+}
+.cp-chip-terra { background: rgba(197,83,46,0.12); color: var(--cp-terra-deep); }
+.cp-chip-sage  { background: rgba(95,115,85,0.15); color: var(--cp-sage-2); }
+.cp-chip-mustard{ background: rgba(232,180,58,0.20); color: #7A5A0F; }
+
+/* Field */
+.cp-field {
+  width: 100%; padding: 14px 16px; border-radius: 14px;
+  background: var(--cp-cream); border: 1.5px solid transparent;
+  color: var(--cp-ink); font-family: var(--cp-sans); font-size: 15px;
+  outline: none; transition: border .12s, background .12s;
+}
+.cp-field:focus { border-color: var(--cp-cocoa); background: #fff; }
+
+/* Pattern strip — chevron weave */
+.cp-strip-chevron {
+  background-image:
+    linear-gradient(135deg, currentColor 25%, transparent 25%),
+    linear-gradient(225deg, currentColor 25%, transparent 25%);
+  background-size: 14px 14px;
+  background-position: 0 0, 7px 7px;
+}
+
+/* Pattern — dot grid */
+.cp-strip-dots {
+  background-image: radial-gradient(currentColor 1.5px, transparent 1.6px);
+  background-size: 10px 10px;
+}
+
+/* Pattern — triangle weave */
+.cp-strip-tri {
+  background-image:
+    linear-gradient(60deg, currentColor 25%, transparent 25.5%, transparent 75%, currentColor 75.5%),
+    linear-gradient(120deg, currentColor 25%, transparent 25.5%, transparent 75%, currentColor 75.5%);
+  background-size: 16px 28px;
+}
+
+/* Striped placeholder used where real imagery should drop in */
+.cp-placeholder {
+  background-image: repeating-linear-gradient(45deg,
+    var(--cp-cream-2) 0 10px,
+    var(--cp-cream) 10px 20px);
+  color: var(--cp-cocoa-3);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--cp-mono); font-size: 11px; letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* phone screen */
+.cp-screen {
+  width: 100%; height: 100%;
+  background: var(--cp-paper);
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.cp-screen.dark { background: var(--cp-cocoa); color: var(--cp-cream); }
+
+/* scrollable */
+.cp-scroll { overflow-y: auto; flex: 1; }
