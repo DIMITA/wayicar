@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { envSchema } from './config/env.schema';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { AuthModule } from './auth/auth.module';
     ]),
     HealthModule,
     AuthModule,
+    UsersModule,
   ],
 })
 export class AppModule {}
