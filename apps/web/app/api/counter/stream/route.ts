@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,6 +14,7 @@ const ssePool =
     connectionString: process.env.DATABASE_URL,
     max: 50,
     idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 2_000,
   });
 
 if (process.env.NODE_ENV !== 'production') global.__carpoolSsePool = ssePool;
@@ -34,10 +35,31 @@ export async function GET() {
         }
       };
 
-      const init = await ssePool.query('SELECT count(*)::int AS count FROM waitlist');
-      send({ count: Number(init.rows[0].count) });
+      // Initial count — fail gracefully if DB unreachable
+      let initialCount = 0;
+      try {
+        const init = await ssePool.query('SELECT count(*)::int AS count FROM waitlist');
+        initialCount = Number(init.rows[0].count);
+      } catch {
+        send({ count: 0 });
+        try { controller.close(); } catch {}
+        closed = true;
+        return;
+      }
+      send({ count: initialCount });
 
-      const client = await ssePool.connect();
+      // Subscribe to pg_notify — also handle failure gracefully
+      let client: PoolClient | null = null;
+      try {
+        client = await ssePool.connect();
+        await client.query('LISTEN waitlist_inserted');
+      } catch {
+        try { controller.close(); } catch {}
+        closed = true;
+        if (client) try { client.release(); } catch {}
+        return;
+      }
+
       const onNotify = async () => {
         try {
           const r = await ssePool.query('SELECT count(*)::int AS count FROM waitlist');
@@ -45,7 +67,6 @@ export async function GET() {
         } catch {}
       };
       client.on('notification', onNotify);
-      await client.query('LISTEN waitlist_inserted');
 
       const keepalive = setInterval(() => {
         if (closed) return;
@@ -59,9 +80,11 @@ export async function GET() {
       cleanup = () => {
         closed = true;
         clearInterval(keepalive);
-        client.removeListener('notification', onNotify);
-        client.query('UNLISTEN waitlist_inserted').catch(() => {});
-        client.release();
+        if (client) {
+          client.removeListener('notification', onNotify);
+          client.query('UNLISTEN waitlist_inserted').catch(() => {});
+          client.release();
+        }
         try { controller.close(); } catch {}
       };
     },

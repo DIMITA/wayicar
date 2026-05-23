@@ -6,14 +6,15 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('../LiveCounter', () => ({
-  LiveCounter: ({ initial }: { initial: number }) => <span data-testid="live-counter">{initial}</span>,
-}));
-
 describe('CounterBanner', () => {
-  it('renders the initial count via LiveCounter', () => {
+  it('renders the initial count as static text', () => {
     render(<CounterBanner initialCount={47} />);
-    expect(screen.getByTestId('live-counter').textContent).toBe('47');
+    expect(screen.getByText('47')).toBeInTheDocument();
+  });
+
+  it('renders zero gracefully', () => {
+    render(<CounterBanner initialCount={0} />);
+    expect(screen.getByText('0')).toBeInTheDocument();
   });
 
   it('renders the label and subtitle from i18n', () => {

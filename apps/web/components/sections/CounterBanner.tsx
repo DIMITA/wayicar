@@ -1,5 +1,4 @@
 import { useTranslations } from 'next-intl';
-import { LiveCounter } from '../LiveCounter';
 
 export function CounterBanner({ initialCount }: { initialCount: number }) {
   const t = useTranslations('counterBanner');
@@ -10,7 +9,7 @@ export function CounterBanner({ initialCount }: { initialCount: number }) {
     >
       <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center gap-8">
         <div className="font-display text-6xl md:text-7xl font-bold text-cp-terra leading-none">
-          <LiveCounter initial={initialCount} translationKey="sticky.counter" />
+          {initialCount}
         </div>
         <div className="text-cp-cocoa">
           <h2 id="counter-banner-heading" className="font-display text-2xl font-semibold leading-tight">
