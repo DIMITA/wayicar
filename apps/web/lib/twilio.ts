@@ -16,7 +16,10 @@ type Output =
   | { ok: false; channel: 'whatsapp' | 'sms' | 'both'; error: string };
 
 function body(locale: 'fr' | 'en', city: string): string {
-  const cityLabel = city === 'dakar' ? 'Dakar' : city === 'abidjan' ? 'Abidjan' : '';
+  const cityLabel =
+    city === 'cotonou' ? 'Cotonou' :
+    city === 'dakar' ? 'Dakar' :
+    city === 'abidjan' ? 'Abidjan' : '';
   if (locale === 'fr') {
     return `Bonjour ! 🎉 Vous êtes sur la liste d'attente carPool${cityLabel ? ` à ${cityLabel}` : ''}.\nOn vous contacte sur ce numéro dès l'ouverture.\n— L'équipe carPool`;
   }

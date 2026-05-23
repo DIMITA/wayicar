@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "carPool — Peer-to-peer vehicle rental · Dakar · Abidjan",
-    "description": "West Africa's first peer-to-peer vehicle rental platform. Phone-first, Mobile Money, verified hosts, escrow deposit."
+    "title": "carPool — Peer-to-peer vehicle rental · Cotonou",
+    "description": "West Africa's first peer-to-peer vehicle rental platform, launching in Benin. Phone-first, Mobile Money, verified hosts, escrow deposit."
   },
   "nav": {
     "switchToHost": "Host",
@@ -33,6 +33,81 @@
       { "icon": "⭐", "title": "Review after every rental", "body": "Trust-driven community." }
     ]
   },
+  "howItWorks": {
+    "heading": "How it works",
+    "host": [
+      { "num": "01", "icon": "📱", "title": "Sign up in 3 minutes", "body": "Phone + KYC. Validated within 24h." },
+      { "num": "02", "icon": "🚗", "title": "List your car", "body": "Photos + dates + price. Optional driver." },
+      { "num": "03", "icon": "✓",  "title": "Receive bookings", "body": "Accept or decline. 4 hours to respond." },
+      { "num": "04", "icon": "💰", "title": "Get paid via Mobile Money", "body": "Wave, Orange, MTN, Moov. Payout next day." }
+    ],
+    "guest": [
+      { "num": "01", "icon": "📱", "title": "Sign up in 3 minutes", "body": "Phone + driver's license KYC. Validated within 24h." },
+      { "num": "02", "icon": "🔍", "title": "Find your car", "body": "Search by city and dates. Filters." },
+      { "num": "03", "icon": "💳", "title": "Book and pay", "body": "KKiaPay holds the deposit before handover." },
+      { "num": "04", "icon": "🛣", "title": "Drive with confidence", "body": "Photo check-in, WhatsApp support 24/7." }
+    ]
+  },
+  "counterBanner": {
+    "label": "Already signed up on the carPool waitlist",
+    "subtitle": "First served at the Cotonou launch."
+  },
+  "features": {
+    "heading": "Built for trust",
+    "items": [
+      {
+        "title": "Identities verified on both sides",
+        "body": "Mandatory KYC. ID + driver's license validated within 24h. Smile Identity in phase 2.",
+        "image": "https://images.unsplash.com/photo-1554224155-1696413565d3?w=1200&q=80&auto=format&fm=webp",
+        "alt": "Identity verification on a smartphone with a document"
+      },
+      {
+        "title": "Deposit held in KKiaPay escrow",
+        "body": "Locked before handover. Released within 48h if no dispute. Damage scale published.",
+        "image": "https://images.unsplash.com/photo-1565514020179-026b92b84bb6?w=1200&q=80&auto=format&fm=webp",
+        "alt": "Secure mobile payment on a smartphone"
+      },
+      {
+        "title": "Optional driver",
+        "body": "Keep your keys, we drive you. Available on every vehicle that opts in.",
+        "image": "https://images.unsplash.com/photo-1485291571150-772bcfc10da5?w=1200&q=80&auto=format&fm=webp",
+        "alt": "Smiling driver at the wheel of a car"
+      }
+    ]
+  },
+  "forWhom": {
+    "heading": "Who is it for?",
+    "items": [
+      { "emoji": "🏖", "title": "Going to Grand-Popo for 2 weeks", "body": "Pick up your car after holidays and 200,000 FCFA on top." },
+      { "emoji": "🚗", "title": "You own a second car", "body": "Your weekend SUV can pay its own insurance during the week." },
+      { "emoji": "✈️", "title": "Tourist in Cotonou", "body": "Book on arrival, pay by card or Mobile Money." },
+      { "emoji": "🚛", "title": "SME with a fleet", "body": "Multi-vehicle dashboard. Phase 2 opens soon." }
+    ]
+  },
+  "faq": {
+    "heading": "Frequently asked questions",
+    "items": [
+      { "q": "When does carPool launch?", "a": "Phase 1 kicks off in June 2026 in Cotonou. Waitlist subscribers get priority access." },
+      { "q": "How does the deposit work?", "a": "Held via KKiaPay at booking time. Released within 48h after the trip ends if no damage." },
+      { "q": "What happens in case of a dispute?", "a": "A carPool agent arbitrates based on the published damage scale. Decision within 48 working hours, appeal possible." },
+      { "q": "Which payment methods are accepted?", "a": "MTN MoMo, Moov Money, Orange Money. Wave when we expand to SN/CI. Credit card for tourists in phase 3." },
+      { "q": "What if I don't have WhatsApp?", "a": "No worries — critical notifications fall back to SMS automatically." }
+    ]
+  },
+  "pricing": {
+    "heading": "Transparent commission. No subscription.",
+    "body": "You set your own prices. carPool takes a single commission per transaction. No fixed fees, no monthly subscription, no hidden costs.",
+    "footnote": "Full details at launch."
+  },
+  "manifesto": {
+    "heading": "Why now",
+    "body1": "We believe peer-to-peer rental in West Africa deserves better than Facebook ads and deposits that vanish.",
+    "body2": "carPool is three things: identities verified on both sides, a Mobile Money payment secured by KKiaPay, and a photo check-in that protects everyone.",
+    "body3": "No subscription. No hidden fees. Just a trust layer between you and the people you rent to.",
+    "signature": "— The carPool team",
+    "image": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1200&q=80&auto=format&fm=webp",
+    "imageAlt": "Lively urban street scene in West Africa"
+  },
   "trust": {
     "chips": [
       "🔒 Secure payment",
@@ -51,6 +126,7 @@
     "roleGuest": "Looking to rent",
     "roleBoth": "Both",
     "cityLabel": "City",
+    "cityCotonou": "Cotonou",
     "cityDakar": "Dakar",
     "cityAbidjan": "Abidjan",
     "cityOther": "Other",
@@ -67,7 +143,7 @@
     "cta": "Join →"
   },
   "footer": {
-    "tagline": "Dakar · Abidjan · 2026",
+    "tagline": "Cotonou · 2026",
     "links": {
       "terms": "Terms of service",
       "privacy": "Privacy policy",
