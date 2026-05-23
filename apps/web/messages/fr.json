@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "carPool — Location de véhicules entre particuliers · Dakar · Abidjan",
-    "description": "La première plateforme peer-to-peer de location de véhicules en Afrique de l'Ouest. Phone-first, Mobile Money, hôtes vérifiés, caution en escrow."
+    "title": "carPool — Location de véhicules entre particuliers · Cotonou",
+    "description": "La première plateforme peer-to-peer de location de véhicules au Bénin et en Afrique de l'Ouest. Phone-first, Mobile Money, hôtes vérifiés, caution en escrow."
   },
   "nav": {
     "switchToHost": "Propriétaire",
@@ -51,6 +51,7 @@
     "roleGuest": "Je veux louer",
     "roleBoth": "Les deux",
     "cityLabel": "Ville",
+    "cityCotonou": "Cotonou",
     "cityDakar": "Dakar",
     "cityAbidjan": "Abidjan",
     "cityOther": "Autre",
@@ -67,7 +68,7 @@
     "cta": "Rejoindre →"
   },
   "footer": {
-    "tagline": "Dakar · Abidjan · 2026",
+    "tagline": "Cotonou · 2026",
     "links": {
       "terms": "Conditions générales",
       "privacy": "Politique de confidentialité",

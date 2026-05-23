@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "carPool — Peer-to-peer vehicle rental · Dakar · Abidjan",
-    "description": "West Africa's first peer-to-peer vehicle rental platform. Phone-first, Mobile Money, verified hosts, escrow deposit."
+    "title": "carPool — Peer-to-peer vehicle rental · Cotonou",
+    "description": "West Africa's first peer-to-peer vehicle rental platform, launching in Benin. Phone-first, Mobile Money, verified hosts, escrow deposit."
   },
   "nav": {
     "switchToHost": "Host",
@@ -51,6 +51,7 @@
     "roleGuest": "Looking to rent",
     "roleBoth": "Both",
     "cityLabel": "City",
+    "cityCotonou": "Cotonou",
     "cityDakar": "Dakar",
     "cityAbidjan": "Abidjan",
     "cityOther": "Other",
@@ -67,7 +68,7 @@
     "cta": "Join →"
   },
   "footer": {
-    "tagline": "Dakar · Abidjan · 2026",
+    "tagline": "Cotonou · 2026",
     "links": {
       "terms": "Terms of service",
       "privacy": "Privacy policy",

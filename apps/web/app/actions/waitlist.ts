@@ -11,7 +11,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 const Input = z.object({
   phone: z.string().min(1).max(32),
   role: z.enum(['host', 'guest', 'both']),
-  city: z.enum(['dakar', 'abidjan', 'other']),
+  city: z.enum(['cotonou', 'dakar', 'abidjan', 'other']),
   locale: z.enum(['fr', 'en']),
   utm: z
     .object({

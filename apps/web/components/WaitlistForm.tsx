@@ -15,7 +15,7 @@ type Role = 'host' | 'guest' | 'both';
 const Schema = z.object({
   phone: z.string().min(5),
   role: z.enum(['host', 'guest', 'both']),
-  city: z.enum(['dakar', 'abidjan', 'other']),
+  city: z.enum(['cotonou', 'dakar', 'abidjan', 'other']),
   honeypot: z.string().optional(),
 });
 type FormValues = z.infer<typeof Schema>;
@@ -37,7 +37,7 @@ export function WaitlistForm({ locale, initialRole }: { locale: Locale; initialR
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(Schema),
-    defaultValues: { role: personaToRole[initialRole], city: 'dakar', honeypot: '' },
+    defaultValues: { role: personaToRole[initialRole], city: 'cotonou', honeypot: '' },
   });
 
   const onSubmit = (values: FormValues) => {
@@ -108,6 +108,7 @@ export function WaitlistForm({ locale, initialRole }: { locale: Locale; initialR
           {...register('city')}
           className="mt-1 w-full rounded-cp bg-white border border-[var(--cp-line-2)] px-4 py-3 text-base focus:border-cp-cocoa outline-none"
         >
+          <option value="cotonou">{t('form.cityCotonou')}</option>
           <option value="dakar">{t('form.cityDakar')}</option>
           <option value="abidjan">{t('form.cityAbidjan')}</option>
           <option value="other">{t('form.cityOther')}</option>
