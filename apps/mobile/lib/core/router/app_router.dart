@@ -8,6 +8,8 @@ import '../../features/auth/presentation/otp_input_screen.dart';
 import '../../features/profile/presentation/profile_edit_screen.dart';
 import '../../features/kyc/presentation/kyc_intro_screen.dart';
 import '../../features/kyc/presentation/kyc_doc_capture_screen.dart';
+import '../../features/kyc/presentation/kyc_selfie_screen.dart';
+import '../../features/kyc/presentation/kyc_review_screen.dart';
 import 'routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -45,8 +47,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.onboardingKycIntro, builder: (_, __) => const KycIntroScreen()),
       GoRoute(path: Routes.onboardingKycDocFront, builder: (_, __) => const KycDocCaptureScreen(isBack: false)),
       GoRoute(path: Routes.onboardingKycDocBack, builder: (_, __) => const KycDocCaptureScreen(isBack: true)),
-      GoRoute(path: Routes.onboardingKycSelfie, builder: (_, __) => const _Placeholder(label: 'Selfie')),
-      GoRoute(path: Routes.onboardingKycReview, builder: (_, __) => const _Placeholder(label: 'Review')),
+      GoRoute(path: Routes.onboardingKycSelfie, builder: (_, __) => const KycSelfieScreen()),
+      GoRoute(path: Routes.onboardingKycReview, builder: (_, __) => const KycReviewScreen()),
       GoRoute(path: Routes.onboardingKycPending, builder: (_, __) => const _Placeholder(label: 'Pending')),
       GoRoute(path: Routes.home, builder: (_, __) => const _Placeholder(label: 'Home')),
     ],
