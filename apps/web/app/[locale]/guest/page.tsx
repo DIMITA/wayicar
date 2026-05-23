@@ -21,7 +21,7 @@ export default async function GuestPage({ params }: { params: Promise<{ locale: 
     <>
       <Navbar locale="en" />
       <main>
-        <Hero persona="guest" />
+        <Hero persona="guest" locale="en" />
         <ValueProps persona="guest" />
         <TrustBand />
         <section className="py-16 px-6">

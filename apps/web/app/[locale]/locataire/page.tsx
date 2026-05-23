@@ -22,7 +22,7 @@ export default async function LocatairePage({ params }: { params: Promise<{ loca
     <>
       <Navbar locale="fr" />
       <main>
-        <Hero persona="guest" />
+        <Hero persona="guest" locale="fr" />
         <ValueProps persona="guest" />
         <TrustBand />
         <section className="py-16 px-6">
