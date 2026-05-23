@@ -5,6 +5,7 @@ import { eq, and, isNull, gt, desc } from 'drizzle-orm';
 import { db, users, otpCodes, refreshTokens } from '@carpool/db';
 import { OtpService } from './otp.service';
 import { RefreshTokenService } from './refresh-token.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import parsePhoneNumberFromString from 'libphonenumber-js';
 
 const AOF_COUNTRIES = ['SN', 'CI', 'BJ', 'TG', 'GH', 'BF', 'ML', 'NE'] as const;
@@ -16,6 +17,7 @@ export class AuthService {
     private readonly refreshSvc: RefreshTokenService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly notif: NotificationsService,
   ) {}
 
   normalizePhone(raw: string): string {
@@ -35,12 +37,7 @@ export class AuthService {
 
     await db.insert(otpCodes).values({ phone, codeHash, expiresAt });
 
-    // SMS dispatch is fire-and-forget (handled by NotificationsService in Task 12)
-    // For now, log it to console in dev
-    if (this.config.get('NODE_ENV') !== 'production') {
-      // eslint-disable-next-line no-console
-      console.log(`[DEV OTP] phone=${phone} code=${code}`);
-    }
+    await this.notif.dispatch({ type: 'otp', phone, locale: 'fr', code });
 
     return { ok: true, expiresIn: 300 };
   }

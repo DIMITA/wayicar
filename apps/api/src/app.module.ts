@@ -6,6 +6,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { KycModule } from './kyc/kyc.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { KycModule } from './kyc/kyc.module';
       { name: 'medium', ttl: 3_600_000, limit: 300 },
     ]),
     HealthModule,
+    NotificationsModule,
     AuthModule,
     UsersModule,
     KycModule,

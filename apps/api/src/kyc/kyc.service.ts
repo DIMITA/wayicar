@@ -2,11 +2,15 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { and, desc, eq } from 'drizzle-orm';
 import { db, kycSubmissions, kycAuditLog, users } from '@carpool/db';
 import { CloudinaryService } from './cloudinary.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { SubmitKycDto } from './dto/submit-kyc.dto';
 
 @Injectable()
 export class KycService {
-  constructor(private readonly cloudinary: CloudinaryService) {}
+  constructor(
+    private readonly cloudinary: CloudinaryService,
+    private readonly notif: NotificationsService,
+  ) {}
 
   signUploadForUser(userId: string, publicId: string) {
     const folder = `kyc/${userId}/`;
@@ -46,7 +50,13 @@ export class KycService {
 
     await db.update(users).set({ kycStatus: 'submitted', updatedAt: new Date() }).where(eq(users.id, userId));
 
-    // TODO Task 12: dispatch notification to agents (we wire this when NotificationsService is ready)
+    const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+    await this.notif.dispatch({
+      type: 'kyc_submitted_agent',
+      kycId: submission.id,
+      userPhone: user.phone,
+      city: user.city,
+    });
     return { kycId: submission.id, status: submission.status };
   }
 
@@ -79,7 +89,8 @@ export class KycService {
     if (!updated) throw new ConflictException('not_pending');
     await db.update(users).set({ kycStatus: 'approved', updatedAt: now }).where(eq(users.id, updated.userId));
     if (adminId) await db.insert(kycAuditLog).values({ kycId, adminId, action: 'approved' });
-    // TODO Task 12: dispatch kyc_approved notification
+    this.notif.dispatch({ type: 'kyc_approved', userId: updated.userId }).catch(() => {});
+    this.notif.dispatch({ type: 'welcome', userId: updated.userId }).catch(() => {});
     return updated;
   }
 
@@ -92,7 +103,7 @@ export class KycService {
     if (!updated) throw new ConflictException('not_pending');
     await db.update(users).set({ kycStatus: 'rejected', updatedAt: now }).where(eq(users.id, updated.userId));
     if (adminId) await db.insert(kycAuditLog).values({ kycId, adminId, action: 'rejected', reason });
-    // TODO Task 12: dispatch kyc_rejected notification
+    this.notif.dispatch({ type: 'kyc_rejected', userId: updated.userId, reason }).catch(() => {});
     return updated;
   }
 }
