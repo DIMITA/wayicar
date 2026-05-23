@@ -84,6 +84,15 @@
       { "emoji": "🚛", "title": "Vous êtes une PME avec une flotte", "body": "Dashboard multi-véhicules. Phase 2 ouvre bientôt." }
     ]
   },
+  "manifesto": {
+    "heading": "Pourquoi maintenant",
+    "body1": "On pense que la location entre particuliers en AOF mérite mieux que des annonces Facebook et des cautions qui disparaissent.",
+    "body2": "carPool, c'est trois choses : des identités vérifiées des deux côtés, un paiement Mobile Money sécurisé par KKiaPay, et un état des lieux photo qui protège tout le monde.",
+    "body3": "Pas d'abonnement. Pas de frais cachés. Juste un canal de confiance entre vous et ceux qui louent.",
+    "signature": "— L'équipe carPool",
+    "image": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1200&q=80&auto=format&fm=webp",
+    "imageAlt": "Rue urbaine animée en Afrique de l'Ouest"
+  },
   "trust": {
     "chips": [
       "🔒 Paiement sécurisé",

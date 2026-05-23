@@ -84,6 +84,15 @@
       { "emoji": "🚛", "title": "SME with a fleet", "body": "Multi-vehicle dashboard. Phase 2 opens soon." }
     ]
   },
+  "manifesto": {
+    "heading": "Why now",
+    "body1": "We believe peer-to-peer rental in West Africa deserves better than Facebook ads and deposits that vanish.",
+    "body2": "carPool is three things: identities verified on both sides, a Mobile Money payment secured by KKiaPay, and a photo check-in that protects everyone.",
+    "body3": "No subscription. No hidden fees. Just a trust layer between you and the people you rent to.",
+    "signature": "— The carPool team",
+    "image": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1200&q=80&auto=format&fm=webp",
+    "imageAlt": "Lively urban street scene in West Africa"
+  },
   "trust": {
     "chips": [
       "🔒 Secure payment",
