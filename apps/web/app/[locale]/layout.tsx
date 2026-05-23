@@ -43,6 +43,9 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} className={`${bricolage.variable} ${geist.variable} ${mono.variable}`}>
+      <head>
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
+      </head>
       <body>
         <Plausible />
         <NextIntlClientProvider messages={messages}>

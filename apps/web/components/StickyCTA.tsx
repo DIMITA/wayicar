@@ -37,7 +37,7 @@ export function StickyCTA({ initialCount }: { initialCount: number }) {
       </div>
       <a
         href="#waitlist"
-        className="rounded-full bg-cp-terra px-4 py-2 text-sm font-semibold whitespace-nowrap"
+        className="rounded-full bg-cp-terra px-4 py-2 text-sm font-semibold whitespace-nowrap text-white"
       >
         {t('cta')}
       </a>

@@ -21,6 +21,7 @@
     }
   },
   "valueProps": {
+    "sectionHeading": "Why choose carPool",
     "host": [
       { "icon": "💰", "title": "Up to 150,000 FCFA/month", "body": "Estimated based on 5 rentals per month." },
       { "icon": "🔒", "title": "Deposit blocked before handover", "body": "Your vehicle is protected." },

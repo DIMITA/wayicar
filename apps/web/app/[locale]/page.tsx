@@ -20,7 +20,7 @@ export default async function HostPage({ params }: { params: Promise<{ locale: s
     <>
       <Navbar locale={locale as Locale} />
       <main>
-        <Hero persona="host" />
+        <Hero persona="host" locale={locale as Locale} />
         <ValueProps persona="host" />
         <TrustBand />
         <section className="py-16 px-6">
