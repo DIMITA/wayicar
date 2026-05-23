@@ -84,6 +84,16 @@
       { "emoji": "🚛", "title": "SME with a fleet", "body": "Multi-vehicle dashboard. Phase 2 opens soon." }
     ]
   },
+  "faq": {
+    "heading": "Frequently asked questions",
+    "items": [
+      { "q": "When does carPool launch?", "a": "Phase 1 kicks off in June 2026 in Cotonou. Waitlist subscribers get priority access." },
+      { "q": "How does the deposit work?", "a": "Held via KKiaPay at booking time. Released within 48h after the trip ends if no damage." },
+      { "q": "What happens in case of a dispute?", "a": "A carPool agent arbitrates based on the published damage scale. Decision within 48 working hours, appeal possible." },
+      { "q": "Which payment methods are accepted?", "a": "MTN MoMo, Moov Money, Orange Money. Wave when we expand to SN/CI. Credit card for tourists in phase 3." },
+      { "q": "What if I don't have WhatsApp?", "a": "No worries — critical notifications fall back to SMS automatically." }
+    ]
+  },
   "pricing": {
     "heading": "Transparent commission. No subscription.",
     "body": "You set your own prices. carPool takes a single commission per transaction. No fixed fees, no monthly subscription, no hidden costs.",

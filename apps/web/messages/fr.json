@@ -84,6 +84,16 @@
       { "emoji": "🚛", "title": "Vous êtes une PME avec une flotte", "body": "Dashboard multi-véhicules. Phase 2 ouvre bientôt." }
     ]
   },
+  "faq": {
+    "heading": "Questions fréquentes",
+    "items": [
+      { "q": "Quand carPool sera-t-il lancé ?", "a": "Phase 1 démarre juin 2026 à Cotonou. Les inscrits en waitlist accèdent en priorité." },
+      { "q": "Comment fonctionne la caution ?", "a": "Bloquée via KKiaPay au moment de la réservation. Restituée sous 48h après la fin du trip si aucun dommage." },
+      { "q": "Que se passe-t-il en cas de litige ?", "a": "Un agent carPool arbitre selon le barème de dommages publié. Décision sous 48h ouvrées, appel possible." },
+      { "q": "Quels moyens de paiement ?", "a": "MTN MoMo, Moov Money, Orange Money. Wave en extension SN/CI. Carte bancaire pour les touristes en phase 3." },
+      { "q": "Et si je n'ai pas WhatsApp ?", "a": "Pas de souci, les notifications critiques basculent en SMS automatiquement." }
+    ]
+  },
   "pricing": {
     "heading": "Commission transparente. Pas d'abonnement.",
     "body": "Vous gardez la main sur vos prix. carPool prélève une commission unique à chaque transaction. Pas de frais fixes, pas d'abonnement mensuel, pas de coûts cachés.",
