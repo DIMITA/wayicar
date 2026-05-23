@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/domain/auth_state.dart';
+import '../../features/auth/presentation/phone_input_screen.dart';
+import '../../features/auth/presentation/otp_input_screen.dart';
 import 'routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -34,8 +36,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: Routes.splash, builder: (_, __) => const _Splash()),
       // Routes added in following tasks 5-10
-      GoRoute(path: Routes.authPhone, builder: (_, __) => const _Placeholder(label: 'Phone input')),
-      GoRoute(path: Routes.authOtp, builder: (_, __) => const _Placeholder(label: 'OTP input')),
+      GoRoute(path: Routes.authPhone, builder: (_, __) => const PhoneInputScreen()),
+      GoRoute(path: Routes.authOtp, builder: (_, __) => const OtpInputScreen()),
       GoRoute(path: Routes.onboardingProfile, builder: (_, __) => const _Placeholder(label: 'Profile')),
       GoRoute(path: Routes.onboardingKycIntro, builder: (_, __) => const _Placeholder(label: 'KYC intro')),
       GoRoute(path: Routes.onboardingKycDocFront, builder: (_, __) => const _Placeholder(label: 'Doc front')),
