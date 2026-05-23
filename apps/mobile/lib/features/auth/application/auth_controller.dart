@@ -35,10 +35,8 @@ class AuthController extends StateNotifier<AuthState> {
     _bootstrap();
   }
 
-  /// Named constructor for unit tests — uses a null storage that always returns null tokens.
-  AuthController.fromTest() : _storage = _NullStorage(), super(const AuthLoading()) {
-    _bootstrap();
-  }
+  /// Named constructor for unit tests — starts in AuthUnauthenticated, skips _bootstrap().
+  AuthController.fromTest() : _storage = _NullStorage(), super(const AuthUnauthenticated());
 
   Future<void> _bootstrap() async {
     final access = await _storage.readAccessToken() as String?;
