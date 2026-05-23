@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, index, check } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, integer, index, check } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const waitlist = pgTable(
@@ -22,11 +22,14 @@ export const waitlist = pgTable(
 
 export const notifLog = pgTable('notif_log', {
   id:             uuid('id').primaryKey().defaultRandom(),
+  userId:         uuid('user_id'),                          // NEW (references users.id but we omit FK to avoid cyclic schema import; enforced at app level)
   waitlistId:     uuid('waitlist_id').references(() => waitlist.id, { onDelete: 'cascade' }),
+  eventType:      text('event_type').notNull().default('waitlist_confirm'),  // NEW
   channel:        text('channel').notNull(),
   status:         text('status').notNull(),
   providerMsgid:  text('provider_msgid'),
   error:          text('error'),
+  attemptN:       integer('attempt_n').notNull().default(1),  // NEW
   createdAt:      timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
