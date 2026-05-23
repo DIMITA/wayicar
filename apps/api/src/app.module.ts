@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { envSchema } from './config/env.schema';
 import { HealthModule } from './health/health.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { HealthModule } from './health/health.module';
       { name: 'medium', ttl: 3_600_000, limit: 300 },
     ]),
     HealthModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
