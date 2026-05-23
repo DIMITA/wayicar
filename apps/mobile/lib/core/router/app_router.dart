@@ -1,0 +1,62 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/auth/application/auth_controller.dart';
+import '../../features/auth/domain/auth_state.dart';
+import 'routes.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(authControllerProvider);
+
+  String? guard(BuildContext ctx, GoRouterState state) {
+    final loc = state.matchedLocation;
+    final isAuthRoute = loc.startsWith('/auth');
+    final isOnboarding = loc.startsWith('/onboarding');
+
+    switch (auth) {
+      case AuthLoading():
+        return loc == Routes.splash ? null : Routes.splash;
+      case AuthUnauthenticated():
+        return isAuthRoute ? null : Routes.authPhone;
+      case AuthOtpSent():
+        return loc == Routes.authOtp ? null : Routes.authOtp;
+      case AuthAuthenticated(profileComplete: final pc, kycStatus: final k):
+        if (!pc) return loc == Routes.onboardingProfile ? null : Routes.onboardingProfile;
+        if (k == 'approved') return loc == Routes.home ? null : Routes.home;
+        if (k == 'submitted') return loc == Routes.onboardingKycPending ? null : Routes.onboardingKycPending;
+        return isOnboarding && !loc.startsWith('/onboarding/profile') ? null : Routes.onboardingKycIntro;
+    }
+  }
+
+  return GoRouter(
+    initialLocation: Routes.splash,
+    redirect: guard,
+    routes: [
+      GoRoute(path: Routes.splash, builder: (_, __) => const _Splash()),
+      // Routes added in following tasks 5-10
+      GoRoute(path: Routes.authPhone, builder: (_, __) => const _Placeholder(label: 'Phone input')),
+      GoRoute(path: Routes.authOtp, builder: (_, __) => const _Placeholder(label: 'OTP input')),
+      GoRoute(path: Routes.onboardingProfile, builder: (_, __) => const _Placeholder(label: 'Profile')),
+      GoRoute(path: Routes.onboardingKycIntro, builder: (_, __) => const _Placeholder(label: 'KYC intro')),
+      GoRoute(path: Routes.onboardingKycDocFront, builder: (_, __) => const _Placeholder(label: 'Doc front')),
+      GoRoute(path: Routes.onboardingKycDocBack, builder: (_, __) => const _Placeholder(label: 'Doc back')),
+      GoRoute(path: Routes.onboardingKycSelfie, builder: (_, __) => const _Placeholder(label: 'Selfie')),
+      GoRoute(path: Routes.onboardingKycReview, builder: (_, __) => const _Placeholder(label: 'Review')),
+      GoRoute(path: Routes.onboardingKycPending, builder: (_, __) => const _Placeholder(label: 'Pending')),
+      GoRoute(path: Routes.home, builder: (_, __) => const _Placeholder(label: 'Home')),
+    ],
+  );
+});
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
+}
+
+class _Placeholder extends StatelessWidget {
+  final String label;
+  const _Placeholder({required this.label});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(label)), body: Center(child: Text(label)));
+}
