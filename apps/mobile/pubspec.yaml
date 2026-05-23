@@ -1,0 +1,40 @@
+name: carpool_mobile
+description: carPool mobile app — Android + iOS
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+  flutter: '>=3.27.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+  go_router: ^14.6.2
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.2
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  firebase_core: ^3.6.0
+  firebase_messaging: ^15.1.3
+  camera: ^0.11.0+2
+  image_picker: ^1.1.2
+  # libphonenumber_plugin: ^0.3.3  # v0.3.3 uses compileSdk 31 — incompatible with current build env; add when updated version is available
+  intl: ^0.19.0
+  path_provider: ^2.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  mocktail: ^1.0.4
+  build_runner: ^2.4.13
+  riverpod_generator: ^2.6.3
+  # hive_generator: ^2.0.1  # incompatible with riverpod_generator on Dart 3.12 — added per-task when needed
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
