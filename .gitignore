@@ -36,3 +36,7 @@ test-results/
 
 # postgres data (local dev)
 infra/postgres-data/
+
+# secrets — Firebase Admin SDK service account (NEVER commit)
+*-firebase-adminsdk-*.json
+firebase-admin-sdk.json
