@@ -33,6 +33,21 @@
       { "icon": "⭐", "title": "Review after every rental", "body": "Trust-driven community." }
     ]
   },
+  "howItWorks": {
+    "heading": "How it works",
+    "host": [
+      { "num": "01", "icon": "📱", "title": "Sign up in 3 minutes", "body": "Phone + KYC. Validated within 24h." },
+      { "num": "02", "icon": "🚗", "title": "List your car", "body": "Photos + dates + price. Optional driver." },
+      { "num": "03", "icon": "✓",  "title": "Receive bookings", "body": "Accept or decline. 4 hours to respond." },
+      { "num": "04", "icon": "💰", "title": "Get paid via Mobile Money", "body": "Wave, Orange, MTN, Moov. Payout next day." }
+    ],
+    "guest": [
+      { "num": "01", "icon": "📱", "title": "Sign up in 3 minutes", "body": "Phone + driver's license KYC. Validated within 24h." },
+      { "num": "02", "icon": "🔍", "title": "Find your car", "body": "Search by city and dates. Filters." },
+      { "num": "03", "icon": "💳", "title": "Book and pay", "body": "KKiaPay holds the deposit before handover." },
+      { "num": "04", "icon": "🛣", "title": "Drive with confidence", "body": "Photo check-in, WhatsApp support 24/7." }
+    ]
+  },
   "counterBanner": {
     "label": "Already signed up on the carPool waitlist",
     "subtitle": "First served at the Cotonou launch."

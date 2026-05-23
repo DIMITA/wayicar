@@ -33,6 +33,21 @@
       { "icon": "⭐", "title": "Avis après chaque location", "body": "Communauté de confiance." }
     ]
   },
+  "howItWorks": {
+    "heading": "Comment ça marche",
+    "host": [
+      { "num": "01", "icon": "📱", "title": "Inscris-toi en 3 minutes", "body": "Phone + KYC. Validation sous 24h." },
+      { "num": "02", "icon": "🚗", "title": "Liste ta voiture", "body": "Photos + dates + prix. Chauffeur optionnel." },
+      { "num": "03", "icon": "✓",  "title": "Reçois les demandes", "body": "Tu acceptes ou refuses. 4h pour répondre." },
+      { "num": "04", "icon": "💰", "title": "Sois payé en Mobile Money", "body": "Wave, Orange, MTN, Moov. Virement J+1." }
+    ],
+    "guest": [
+      { "num": "01", "icon": "📱", "title": "Inscris-toi en 3 minutes", "body": "Phone + KYC permis. Validation sous 24h." },
+      { "num": "02", "icon": "🔍", "title": "Trouve ta voiture", "body": "Recherche par ville et dates. Filtres." },
+      { "num": "03", "icon": "💳", "title": "Réserve et paie", "body": "KKiaPay bloque la caution avant la remise." },
+      { "num": "04", "icon": "🛣", "title": "Roule en confiance", "body": "Check-in photo, support WhatsApp 24/7." }
+    ]
+  },
   "counterBanner": {
     "label": "Déjà inscrits sur la liste d'attente carPool",
     "subtitle": "Premiers servis au lancement à Cotonou."
