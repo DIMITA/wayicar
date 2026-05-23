@@ -21,6 +21,7 @@
     }
   },
   "valueProps": {
+    "sectionHeading": "Pourquoi choisir carPool",
     "host": [
       { "icon": "💰", "title": "Jusqu'à 150 000 FCFA/mois", "body": "Estimation basée sur 5 locations/mois." },
       { "icon": "🔒", "title": "Caution bloquée avant la remise", "body": "Votre véhicule est protégé." },

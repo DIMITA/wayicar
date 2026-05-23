@@ -35,11 +35,15 @@ export function HeroSlideIndicators({
               aria-current={active ? 'step' : undefined}
               aria-label={labels.goToSlide(i + 1, count)}
               onClick={() => onSelect(i)}
-              className={[
-                'rounded-full transition-all',
-                active ? 'h-2 w-6 bg-white' : 'h-2 w-2 bg-white/50 hover:bg-white/80',
-              ].join(' ')}
-            />
+              className="inline-flex items-center justify-center p-2 -m-2"
+            >
+              <span
+                className={[
+                  'block rounded-full transition-all',
+                  active ? 'h-2 w-6 bg-white' : 'h-2 w-2 bg-white/50 hover:bg-white/80',
+                ].join(' ')}
+              />
+            </button>
           );
         })}
       </div>

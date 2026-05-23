@@ -8,7 +8,8 @@ export function ValueProps({ persona }: { persona: Persona }) {
   const items = t.raw(persona) as Item[];
 
   return (
-    <section className="bg-cp-cream py-14">
+    <section className="bg-cp-cream py-14" aria-labelledby="value-props-heading">
+      <h2 id="value-props-heading" className="sr-only">{t('sectionHeading')}</h2>
       <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-3 gap-6">
         {items.map((item) => (
           <div key={item.title} className="bg-white rounded-cp-lg p-6 border border-[var(--cp-line)]">
