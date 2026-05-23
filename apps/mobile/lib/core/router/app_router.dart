@@ -10,6 +10,7 @@ import '../../features/kyc/presentation/kyc_intro_screen.dart';
 import '../../features/kyc/presentation/kyc_doc_capture_screen.dart';
 import '../../features/kyc/presentation/kyc_selfie_screen.dart';
 import '../../features/kyc/presentation/kyc_review_screen.dart';
+import '../../features/kyc/presentation/kyc_pending_screen.dart';
 import 'routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -49,7 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.onboardingKycDocBack, builder: (_, __) => const KycDocCaptureScreen(isBack: true)),
       GoRoute(path: Routes.onboardingKycSelfie, builder: (_, __) => const KycSelfieScreen()),
       GoRoute(path: Routes.onboardingKycReview, builder: (_, __) => const KycReviewScreen()),
-      GoRoute(path: Routes.onboardingKycPending, builder: (_, __) => const _Placeholder(label: 'Pending')),
+      GoRoute(path: Routes.onboardingKycPending, builder: (_, __) => const KycPendingScreen()),
       GoRoute(path: Routes.home, builder: (_, __) => const _Placeholder(label: 'Home')),
     ],
   );
