@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/db', () => {
+vi.mock('@carpool/db', () => {
   const inserted: any[] = [];
   return {
     db: {
@@ -17,6 +17,8 @@ vi.mock('@/lib/db', () => {
         })),
       })),
     },
+    waitlist: {},
+    notifLog: {},
     _inserted: inserted,
   };
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('@/lib/db', () => ({
+vi.mock('@carpool/db', () => ({
   pool: {
     query: vi.fn().mockResolvedValue({ rows: [{ count: '42' }] }),
   },
