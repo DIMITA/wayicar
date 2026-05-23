@@ -40,19 +40,41 @@ chown -R "$SUDO_USER:$SUDO_USER" /opt/carpool || true
 
 cat <<EOF
 
-NEXT STEPS (manual):
+NEXT STEPS (manual on the VPS):
 1. cd /opt/carpool
 2. git clone https://github.com/${GH_ORG}/carpool.git .
 3. cp infra/.env.example infra/.env
-4. edit infra/.env with secrets (Twilio, POSTGRES_PASSWORD, DOMAIN=${DOMAIN}, WEB_IMAGE=ghcr.io/${GH_ORG}/carpool-web:latest)
-5. docker login ghcr.io  (paste a PAT with read:packages)
-6. point DNS A record for ${DOMAIN} to this host
-7. First HTTP-only Nginx run + cert acquisition:
+4. Edit infra/.env with secrets:
+   - POSTGRES_PASSWORD (strong)
+   - TWILIO_* (from Twilio console)
+   - JWT_ACCESS_SECRET + JWT_REFRESH_SECRET (32+ char random — generate with: openssl rand -base64 32)
+   - CLOUDINARY_* (from Cloudinary dashboard)
+   - KYC_AGENT_WHATSAPP_NUMBERS (comma-separated +229...)
+   - ADMIN_SERVICE_TOKEN (32+ char random)
+   - NEXTAUTH_SECRET (32+ char random)
+   - SEED_ADMIN_EMAIL + SEED_ADMIN_PASSWORD (you choose)
+   - DOMAIN=${DOMAIN}
+   - WEB_IMAGE=ghcr.io/${GH_ORG}/carpool-web:latest
+   - API_IMAGE=ghcr.io/${GH_ORG}/carpool-api:latest
+   - ADMIN_IMAGE=ghcr.io/${GH_ORG}/carpool-admin:latest
+5. Place Firebase Admin SDK JSON at infra/secrets/firebase-admin-sdk.json:
+   - Get the file from Firebase Console → Project Settings → Service Accounts → Generate new private key
+   - scp the file to /opt/carpool/infra/secrets/firebase-admin-sdk.json
+   - chmod 600 infra/secrets/firebase-admin-sdk.json
+6. docker login ghcr.io  (paste a PAT with read:packages)
+7. Point DNS A records for ${DOMAIN}, api.${DOMAIN}, admin.${DOMAIN} → this host
+8. First HTTP-only Nginx run + cert acquisition for all 3 domains:
      cd infra && docker compose pull
-     docker compose up -d postgres migrate web
+     docker compose up -d postgres
+     docker compose run --rm migrate
+     docker compose run --rm migrate-sprint1
+     docker compose up -d web api admin
      docker compose run --rm certbot certonly --webroot -w /var/www/certbot \\
-       -d ${DOMAIN} -d www.${DOMAIN} \\
+       -d ${DOMAIN} -d www.${DOMAIN} -d api.${DOMAIN} -d admin.${DOMAIN} \\
        --email ${LE_EMAIL} --agree-tos --no-eff-email
      docker compose up -d nginx certbot backup
-8. tail logs: docker compose logs -f
+9. Seed the first admin:
+     docker compose exec admin sh -c 'cd /app/apps/admin && DATABASE_URL=\$DATABASE_URL SEED_ADMIN_EMAIL=\$SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD=\$SEED_ADMIN_PASSWORD SEED_ADMIN_NAME=\$SEED_ADMIN_NAME node scripts/seed-admin.js'
+10. Set admin allowlist: edit infra/nginx/sites/admin.conf, replace 'allow all;' with your team's IPs, then docker compose restart nginx
+11. Tail logs: docker compose logs -f
 EOF

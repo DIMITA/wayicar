@@ -41,6 +41,10 @@ infra/postgres-data/
 *-firebase-adminsdk-*.json
 firebase-admin-sdk.json
 
+# Production secrets
+infra/secrets/*.json
+!infra/secrets/.gitkeep
+
 # Flutter / Dart
 apps/mobile/.dart_tool/
 apps/mobile/build/

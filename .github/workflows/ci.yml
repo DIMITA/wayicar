@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  test:
+  test-web:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -18,34 +18,29 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U carpool -d carpool"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-
+          --health-interval 5s --health-timeout 5s --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with: { version: 9.12.0 }
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
+        with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
 
-      - name: Apply bootstrap + migration
-        env:
-          PGPASSWORD: carpool
+      - name: Apply migrations
+        env: { PGPASSWORD: carpool }
         run: |
           psql -h localhost -U carpool -d carpool -f infra/postgres/bootstrap.sql
-          psql -h localhost -U carpool -d carpool -f apps/web/lib/migrations/0000_init.sql
+          psql -h localhost -U carpool -d carpool -f packages/db/src/migrations/0000_init.sql
+          psql -h localhost -U carpool -d carpool -f packages/db/src/migrations/0001_sprint1.sql
 
-      - run: pnpm turbo run lint typecheck
+      - run: pnpm --filter @carpool/web lint
+      - run: pnpm --filter @carpool/web typecheck
       - run: pnpm --filter @carpool/web test
         env:
           DATABASE_URL: postgresql://carpool:carpool@localhost:5432/carpool
 
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium
         working-directory: apps/web
       - run: pnpm --filter @carpool/web build
       - run: pnpm --filter @carpool/web test:e2e
@@ -54,6 +49,95 @@ jobs:
 
       - if: failure()
         uses: actions/upload-artifact@v4
+        with: { name: playwright-web, path: apps/web/playwright-report/ }
+
+  test-api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: carpool
+          POSTGRES_PASSWORD: carpool
+          POSTGRES_DB: carpool
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U carpool -d carpool"
+          --health-interval 5s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9.12.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+
+      - name: Apply migrations
+        env: { PGPASSWORD: carpool }
+        run: |
+          psql -h localhost -U carpool -d carpool -f infra/postgres/bootstrap.sql
+          psql -h localhost -U carpool -d carpool -f packages/db/src/migrations/0000_init.sql
+          psql -h localhost -U carpool -d carpool -f packages/db/src/migrations/0001_sprint1.sql
+
+      - run: pnpm --filter @carpool/api lint
+      - run: pnpm --filter @carpool/api typecheck
+      - run: pnpm --filter @carpool/api build
+      - run: pnpm --filter @carpool/api test
+        env:
+          DATABASE_URL: postgresql://carpool:carpool@localhost:5432/carpool
+          JWT_ACCESS_SECRET: ci_secret_min_32_chars_aaaaaaaaaa
+          JWT_REFRESH_SECRET: ci_secret_min_32_chars_bbbbbbbbbb
+          CLOUDINARY_CLOUD_NAME: demo
+          CLOUDINARY_API_KEY: k
+          CLOUDINARY_API_SECRET: s
+          FIREBASE_ADMIN_SDK_JSON: '{"type":"service_account","project_id":"carpool-1da16"}'
+          TWILIO_ACCOUNT_SID: AC
+          TWILIO_AUTH_TOKEN: t
+          TWILIO_WHATSAPP_FROM: whatsapp:+1
+          TWILIO_SMS_FROM: '+1'
+          ADMIN_SERVICE_TOKEN: ci_token_min_32_chars_cccccccccccc
+
+      - run: pnpm --filter @carpool/api test:e2e
+        env:
+          DATABASE_URL: postgresql://carpool:carpool@localhost:5432/carpool
+          JWT_ACCESS_SECRET: ci_secret_min_32_chars_aaaaaaaaaa
+          JWT_REFRESH_SECRET: ci_secret_min_32_chars_bbbbbbbbbb
+          CLOUDINARY_CLOUD_NAME: demo
+          CLOUDINARY_API_KEY: k
+          CLOUDINARY_API_SECRET: s
+          FIREBASE_ADMIN_SDK_JSON: '{"type":"service_account","project_id":"carpool-1da16"}'
+          TWILIO_ACCOUNT_SID: AC
+          TWILIO_AUTH_TOKEN: t
+          TWILIO_WHATSAPP_FROM: whatsapp:+1
+          TWILIO_SMS_FROM: '+1'
+          ADMIN_SERVICE_TOKEN: ci_token_min_32_chars_cccccccccccc
+
+  test-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9.12.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @carpool/admin lint
+      - run: pnpm --filter @carpool/admin typecheck
+      - run: pnpm --filter @carpool/admin test
+      - run: pnpm --filter @carpool/admin build
+
+  test-mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          name: playwright-report
-          path: apps/web/playwright-report/
+          flutter-version: '3.27.x'
+          channel: stable
+      - run: flutter --version
+      - working-directory: apps/mobile
+        run: flutter pub get
+      - working-directory: apps/mobile
+        run: flutter analyze
+      - working-directory: apps/mobile
+        run: flutter test

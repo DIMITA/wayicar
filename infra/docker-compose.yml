@@ -28,11 +28,9 @@ services:
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
       NODE_ENV: production
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres: { condition: service_healthy }
     networks: [internal]
-    command: >
-      sh -c "node /app/apps/web/server.js"
+    command: ["sh", "-c", "node /app/apps/web/server.js"]
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O- http://localhost:3000/api/healthcheck || exit 1"]
       interval: 15s
@@ -44,14 +42,79 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL}
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres: { condition: service_healthy }
     networks: [internal]
     entrypoint: ["sh", "-c"]
     command:
       - |
         cd /app/apps/web && \
         node -e "const { Pool } = require('pg'); const fs = require('fs'); const p = new Pool({ connectionString: process.env.DATABASE_URL }); (async () => { const sql = fs.readFileSync('./lib/migrations/0000_init.sql', 'utf-8'); try { await p.query(sql); console.log('migration applied'); } catch(e) { if (String(e.message).includes('already exists')) { console.log('schema up to date'); } else { throw e; } } finally { await p.end(); } })()"
+
+  migrate-sprint1:
+    image: ${API_IMAGE}
+    restart: "no"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    networks: [internal]
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        node -e "const { Pool } = require('pg'); const fs = require('fs'); const path = require('path'); const dir = '/app/node_modules/@carpool/db/src/migrations'; const p = new Pool({ connectionString: process.env.DATABASE_URL }); (async () => { const files = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort(); for (const f of files) { const sql = fs.readFileSync(path.join(dir, f), 'utf-8'); try { await p.query(sql); console.log('applied', f); } catch(e) { if (String(e.message).includes('already exists')) { console.log('skip (exists)', f); } else { throw e; } } } await p.end(); })()"
+
+  api:
+    image: ${API_IMAGE}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-900}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-2592000}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      FIREBASE_ADMIN_SDK_PATH: /run/secrets/firebase-admin-sdk.json
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM}
+      TWILIO_SMS_FROM: ${TWILIO_SMS_FROM}
+      KYC_AGENT_WHATSAPP_NUMBERS: ${KYC_AGENT_WHATSAPP_NUMBERS}
+      ADMIN_SERVICE_TOKEN: ${ADMIN_SERVICE_TOKEN}
+    secrets:
+      - firebase-admin-sdk
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate-sprint1: { condition: service_completed_successfully }
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:4000/health || exit 1"]
+      interval: 15s
+      retries: 5
+
+  admin:
+    image: ${ADMIN_IMAGE}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: ${DATABASE_URL}
+      NEXTAUTH_URL: https://admin.carpool.app
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+      API_BASE_URL: http://api:4000
+      ADMIN_SERVICE_TOKEN: ${ADMIN_SERVICE_TOKEN}
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [internal]
+    command: ["node", "apps/admin/server.js"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3001/ || exit 1"]
+      interval: 15s
+      retries: 5
 
   nginx:
     image: nginx:1.27-alpine
@@ -64,7 +127,7 @@ services:
       - ./nginx/sites:/etc/nginx/conf.d:ro
       - letsencrypt:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot:ro
-    depends_on: [web]
+    depends_on: [web, api, admin]
     networks: [internal, external]
 
   certbot:
@@ -84,8 +147,7 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres: { condition: service_healthy }
     volumes:
       - ./postgres/backup.sh:/backup.sh:ro
       - backups:/backups
@@ -106,3 +168,7 @@ volumes:
 networks:
   internal:
   external:
+
+secrets:
+  firebase-admin-sdk:
+    file: ./secrets/firebase-admin-sdk.json
