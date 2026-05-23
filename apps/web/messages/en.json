@@ -33,6 +33,10 @@
       { "icon": "⭐", "title": "Review after every rental", "body": "Trust-driven community." }
     ]
   },
+  "counterBanner": {
+    "label": "Already signed up on the carPool waitlist",
+    "subtitle": "First served at the Cotonou launch."
+  },
   "trust": {
     "chips": [
       "🔒 Secure payment",

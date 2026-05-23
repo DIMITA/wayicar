@@ -33,6 +33,10 @@
       { "icon": "⭐", "title": "Avis après chaque location", "body": "Communauté de confiance." }
     ]
   },
+  "counterBanner": {
+    "label": "Déjà inscrits sur la liste d'attente carPool",
+    "subtitle": "Premiers servis au lancement à Cotonou."
+  },
   "trust": {
     "chips": [
       "🔒 Paiement sécurisé",
