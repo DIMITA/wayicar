@@ -6,6 +6,7 @@ import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/phone_input_screen.dart';
 import '../../features/auth/presentation/otp_input_screen.dart';
 import '../../features/profile/presentation/profile_edit_screen.dart';
+import '../../features/kyc/presentation/kyc_intro_screen.dart';
 import 'routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -40,7 +41,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.authPhone, builder: (_, __) => const PhoneInputScreen()),
       GoRoute(path: Routes.authOtp, builder: (_, __) => const OtpInputScreen()),
       GoRoute(path: Routes.onboardingProfile, builder: (_, __) => const ProfileEditScreen()),
-      GoRoute(path: Routes.onboardingKycIntro, builder: (_, __) => const _Placeholder(label: 'KYC intro')),
+      GoRoute(path: Routes.onboardingKycIntro, builder: (_, __) => const KycIntroScreen()),
       GoRoute(path: Routes.onboardingKycDocFront, builder: (_, __) => const _Placeholder(label: 'Doc front')),
       GoRoute(path: Routes.onboardingKycDocBack, builder: (_, __) => const _Placeholder(label: 'Doc back')),
       GoRoute(path: Routes.onboardingKycSelfie, builder: (_, __) => const _Placeholder(label: 'Selfie')),
