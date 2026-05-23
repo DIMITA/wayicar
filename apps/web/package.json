@@ -13,8 +13,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@carpool/db": "workspace:*",
     "@carpool/design-tokens": "workspace:*",
-    "drizzle-orm": "^0.36.4",
     "embla-carousel-autoplay": "^8.5.1",
     "embla-carousel-fade": "^8.5.1",
     "embla-carousel-react": "^8.5.1",
@@ -22,7 +22,6 @@
     "next": "^15.1.0",
     "twilio": "^5.3.5",
     "next-intl": "^3.26.1",
-    "pg": "^8.13.1",
     "@hookform/resolvers": "^3.9.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -43,8 +42,8 @@
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^3.0.0",
     "autoprefixer": "^10.4.20",
-    "drizzle-kit": "^0.28.1",
     "eslint": "^9.16.0",
+    "pg": "^8.13.1",
     "eslint-config-next": "^15.1.0",
     "jsdom": "^25.0.1",
     "postcss": "^8.4.49",

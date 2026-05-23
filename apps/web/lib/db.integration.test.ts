@@ -22,7 +22,7 @@ beforeAll(async () => {
   await client.query(bootstrap);
 
   // Strip Drizzle-specific --> statement-breakpoint markers before running raw SQL
-  const rawMigration = readFileSync(path.join(__dirname, 'migrations/0000_init.sql'), 'utf-8');
+  const rawMigration = readFileSync(path.join(__dirname, '../../../packages/db/src/migrations/0000_init.sql'), 'utf-8');
   const migration = rawMigration.replace(/--> statement-breakpoint/g, '');
   await client.query(migration);
 }, 60_000);

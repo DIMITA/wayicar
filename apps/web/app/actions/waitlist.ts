@@ -2,8 +2,7 @@
 
 import { z } from 'zod';
 import { headers } from 'next/headers';
-import { db } from '@/lib/db';
-import { waitlist, notifLog } from '@/lib/schema';
+import { db, waitlist, notifLog } from '@carpool/db';
 import { normalizeAOFPhone } from '@/lib/phone';
 import { sendWaitlistConfirmation } from '@/lib/twilio';
 import { checkRateLimit } from '@/lib/rate-limit';

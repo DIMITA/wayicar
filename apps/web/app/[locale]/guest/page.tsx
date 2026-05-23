@@ -8,7 +8,7 @@ import { WaitlistForm } from '@/components/WaitlistForm';
 import { Footer } from '@/components/Footer';
 import { StickyCTA } from '@/components/StickyCTA';
 import { personaPath } from '@/lib/routes';
-import { getInitialCount } from '@/lib/db';
+import { getInitialCount } from '@carpool/db';
 import { CounterBanner } from '@/components/sections/CounterBanner';
 import { HowItWorks } from '@/components/sections/HowItWorks';
 import { Features } from '@/components/sections/Features';
