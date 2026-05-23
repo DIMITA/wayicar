@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { PatternBar } from './brand/PatternBar';
 import { colors } from '@carpool/design-tokens';
 
-const LOGOS = ['kkiapay', 'wave', 'orange', 'mtn', 'moov'] as const;
+const LOGOS = ['kkiapay', 'celtiis', 'wave', 'orange', 'mtn', 'moov'] as const;
 
 export function TrustBand() {
   const t = useTranslations('trust');
