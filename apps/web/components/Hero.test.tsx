@@ -16,16 +16,42 @@ vi.mock('next-intl', () => ({
   },
 }));
 
+vi.mock('./HeroCarousel', () => ({
+  HeroCarousel: ({ slides, locale }: { slides: unknown[]; locale: string }) => (
+    <div data-testid="carousel" data-locale={locale} data-count={slides.length} />
+  ),
+}));
+
 describe('Hero', () => {
-  it('shows host content when persona=host', () => {
-    render(<Hero persona="host" />);
+  it('renders host title + CTA', () => {
+    render(<Hero persona="host" locale="fr" />);
     expect(screen.getByText('Votre voiture dort.')).toBeInTheDocument();
     expect(screen.getByText('Je propose →')).toBeInTheDocument();
   });
 
-  it('shows guest content when persona=guest', () => {
-    render(<Hero persona="guest" />);
+  it('renders guest title + CTA', () => {
+    render(<Hero persona="guest" locale="fr" />);
     expect(screen.getByText('Louez sans galère.')).toBeInTheDocument();
     expect(screen.getByText('Je veux louer →')).toBeInTheDocument();
+  });
+
+  it('renders the carousel with 4 host slides when persona=host', () => {
+    render(<Hero persona="host" locale="fr" />);
+    const c = screen.getByTestId('carousel');
+    expect(c.getAttribute('data-count')).toBe('4');
+  });
+
+  it('renders the carousel with 4 guest slides when persona=guest', () => {
+    render(<Hero persona="guest" locale="en" />);
+    const c = screen.getByTestId('carousel');
+    expect(c.getAttribute('data-count')).toBe('4');
+    expect(c.getAttribute('data-locale')).toBe('en');
+  });
+
+  it('renders the gradient overlay as aria-hidden', () => {
+    const { container } = render(<Hero persona="host" locale="fr" />);
+    const overlay = container.querySelector('[data-overlay="gradient"]');
+    expect(overlay).not.toBeNull();
+    expect(overlay!.getAttribute('aria-hidden')).toBe('true');
   });
 });
