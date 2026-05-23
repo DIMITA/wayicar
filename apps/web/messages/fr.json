@@ -84,6 +84,11 @@
       { "emoji": "🚛", "title": "Vous êtes une PME avec une flotte", "body": "Dashboard multi-véhicules. Phase 2 ouvre bientôt." }
     ]
   },
+  "pricing": {
+    "heading": "Commission transparente. Pas d'abonnement.",
+    "body": "Vous gardez la main sur vos prix. carPool prélève une commission unique à chaque transaction. Pas de frais fixes, pas d'abonnement mensuel, pas de coûts cachés.",
+    "footnote": "Le détail au lancement."
+  },
   "manifesto": {
     "heading": "Pourquoi maintenant",
     "body1": "On pense que la location entre particuliers en AOF mérite mieux que des annonces Facebook et des cautions qui disparaissent.",

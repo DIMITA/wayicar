@@ -84,6 +84,11 @@
       { "emoji": "🚛", "title": "SME with a fleet", "body": "Multi-vehicle dashboard. Phase 2 opens soon." }
     ]
   },
+  "pricing": {
+    "heading": "Transparent commission. No subscription.",
+    "body": "You set your own prices. carPool takes a single commission per transaction. No fixed fees, no monthly subscription, no hidden costs.",
+    "footnote": "Full details at launch."
+  },
   "manifesto": {
     "heading": "Why now",
     "body1": "We believe peer-to-peer rental in West Africa deserves better than Facebook ads and deposits that vanish.",
