@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { eq, and, isNull, gt, desc } from 'drizzle-orm';
@@ -12,6 +12,8 @@ const AOF_COUNTRIES = ['SN', 'CI', 'BJ', 'TG', 'GH', 'BF', 'ML', 'NE'] as const;
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly otp: OtpService,
     private readonly refreshSvc: RefreshTokenService,
@@ -36,6 +38,10 @@ export class AuthService {
     const expiresAt = new Date(Date.now() + 5 * 60_000);
 
     await db.insert(otpCodes).values({ phone, codeHash, expiresAt });
+
+    if (process.env.NODE_ENV !== 'production') {
+      this.logger.warn(`DEV OTP for ${phone}: ${code}`);
+    }
 
     await this.notif.dispatch({ type: 'otp', phone, locale: 'fr', code });
 
