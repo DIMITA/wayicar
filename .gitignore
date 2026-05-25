@@ -40,6 +40,11 @@ infra/postgres-data/
 # secrets — Firebase Admin SDK service account (NEVER commit)
 *-firebase-adminsdk-*.json
 firebase-admin-sdk.json
+/carpool-1da16-firebase-adminsdk-fbsvc-0cd33fd329.json
+# Duplicates that sometimes land at repo root — the real files live under
+# apps/mobile/ios/Runner/ and apps/mobile/android/app/ and are tracked.
+/google-services.json
+/GoogleService-Info.plist
 
 # Production secrets
 infra/secrets/*.json
