@@ -38,7 +38,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         final userAsync = ref.watch(currentUserProvider);
         return userAsync.when(
           loading: () => loc == Routes.splash ? null : Routes.splash,
-          error: (_, __) => loc == Routes.splash ? null : Routes.splash,
+          // /users/me errored — token is dead or user was removed. Force back to phone auth.
+          error: (_, __) => loc == Routes.authPhone ? null : Routes.authPhone,
           data: (u) {
             if (!u.profileComplete) {
               final step = resolveProfileStep(u);

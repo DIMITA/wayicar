@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_state.dart';
+import '../../profile/application/current_user_provider.dart';
 
 class OtpInputScreen extends ConsumerStatefulWidget {
   const OtpInputScreen({super.key});
@@ -25,6 +26,8 @@ class _State extends ConsumerState<OtpInputScreen> {
       ref.read(authControllerProvider.notifier).setAuthenticated(
         userId: r.userId, firstName: r.firstName, kycStatus: r.kycStatus, profileComplete: r.profileComplete,
       );
+      // Drop any stale /users/me state cached from a previous auth session.
+      ref.invalidate(currentUserProvider);
     } catch (e) {
       setState(() { _error = 'Code invalide ou expiré'; _busy = false; });
     }
