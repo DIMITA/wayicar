@@ -41,28 +41,56 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
 
   const [busy, setBusy] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const friendlyError = (e: unknown): string => {
+    const raw = e instanceof Error ? e.message : String(e);
+    if (raw.includes('not_reviewable')) return 'Ce véhicule a déjà été reviewé. Recharge la page.';
+    if (raw.includes('not_authenticated')) return 'Session expirée. Reconnecte-toi.';
+    if (raw.includes('reason_required')) return 'Le motif est obligatoire.';
+    return `Erreur : ${raw}`;
+  };
 
   const onApprove = async () => {
     setBusy(true);
-    try { await approveVehicle(vehicle.id); } finally { setBusy(false); }
+    setErrorMsg(null);
+    try { await approveVehicle(vehicle.id); }
+    catch (e) { setErrorMsg(friendlyError(e)); }
+    finally { setBusy(false); }
   };
 
-  const openReject = () => setRejectOpen(true);
+  const openReject = () => { setErrorMsg(null); setRejectOpen(true); };
 
   const onRejectSubmit = async (reason: string) => {
     setBusy(true);
-    try { await rejectVehicle(vehicle.id, reason); } finally { setBusy(false); setRejectOpen(false); }
+    setErrorMsg(null);
+    try { await rejectVehicle(vehicle.id, reason); setRejectOpen(false); }
+    catch (e) { setErrorMsg(friendlyError(e)); setRejectOpen(false); }
+    finally { setBusy(false); }
   };
+
+  const isPending = vehicle.status === 'pending';
+  const statusLabel: Record<string, { text: string; cls: string }> = {
+    pending:  { text: 'En attente',  cls: 'bg-cp-cream-2 text-cp-cocoa border-[var(--cp-line)]' },
+    approved: { text: 'Approuvé',    cls: 'bg-green-100 text-green-900 border-green-200' },
+    rejected: { text: 'Refusé',      cls: 'bg-cp-terra/10 text-cp-terra border-cp-terra/30' },
+  };
+  const badge = statusLabel[vehicle.status] ?? { text: vehicle.status, cls: 'bg-cp-cream-2 text-cp-cocoa-3' };
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-semibold text-cp-cocoa">
-          {vehicle.year} {vehicle.make} {vehicle.model}
-        </h1>
-        <p className="text-cp-cocoa-3">
-          Plaque {vehicle.plateNumber} · {vehicle.pickupAddress}
-        </p>
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-cp-cocoa">
+            {vehicle.year} {vehicle.make} {vehicle.model}
+          </h1>
+          <p className="text-cp-cocoa-3">
+            Plaque {vehicle.plateNumber} · {vehicle.pickupAddress}
+          </p>
+        </div>
+        <span className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${badge.cls}`}>
+          {badge.text}
+        </span>
       </header>
 
       <section>
@@ -101,22 +129,34 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
         <div><strong>Livraison :</strong> {vehicle.deliveryRadiusKm} km</div>
       </section>
 
-      <section className="flex gap-3">
-        <button
-          onClick={onApprove}
-          disabled={busy}
-          className="rounded-full bg-cp-cocoa text-cp-cream px-6 py-2 text-sm"
-        >
-          {busy ? '…' : 'Approuver'}
-        </button>
-        <button
-          onClick={openReject}
-          disabled={busy}
-          className="rounded-full bg-cp-terra text-white px-6 py-2 text-sm"
-        >
-          Refuser
-        </button>
-      </section>
+      {errorMsg && (
+        <div role="alert" className="rounded-lg border border-cp-terra/30 bg-cp-terra/10 px-4 py-3 text-sm text-cp-terra">
+          {errorMsg}
+        </div>
+      )}
+
+      {isPending ? (
+        <section className="flex gap-3">
+          <button
+            onClick={onApprove}
+            disabled={busy}
+            className="rounded-full bg-cp-cocoa text-cp-cream px-6 py-2 text-sm disabled:opacity-50"
+          >
+            {busy ? '…' : 'Approuver'}
+          </button>
+          <button
+            onClick={openReject}
+            disabled={busy}
+            className="rounded-full bg-cp-terra text-white px-6 py-2 text-sm disabled:opacity-50"
+          >
+            Refuser
+          </button>
+        </section>
+      ) : (
+        <section className="rounded-lg border border-[var(--cp-line)] bg-cp-cream-2 px-4 py-3 text-sm text-cp-cocoa-3">
+          Ce véhicule n'est plus en attente — aucune action de modération possible.
+        </section>
+      )}
       {rejectOpen && (
         <RejectReasonModal
           onCancel={() => setRejectOpen(false)}

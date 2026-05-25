@@ -68,6 +68,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             }
             // Approved hosts may navigate freely within /listing.
             if (isListing && u.kycStatus == 'approved') return null;
+            // In dev with SKIP_KYC, also let hosts/both access /listing.
+            if (isListing && _skipKyc) return null;
             if (_skipKyc) return loc == Routes.home ? null : Routes.home;
             if (u.kycStatus == 'approved') return loc == Routes.home ? null : Routes.home;
             if (u.kycStatus == 'submitted') return loc == Routes.onboardingKycPending ? null : Routes.onboardingKycPending;
