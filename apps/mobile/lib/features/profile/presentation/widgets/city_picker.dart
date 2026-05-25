@@ -39,7 +39,8 @@ class _CityPickerState extends State<CityPicker> {
 
   Future<void> _tryGps() async {
     try {
-      final perm = await Geolocator.requestPermission();
+      final perm = await Geolocator.requestPermission()
+          .timeout(const Duration(seconds: 5));
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
         if (mounted) setState(() => _checkingGps = false);
