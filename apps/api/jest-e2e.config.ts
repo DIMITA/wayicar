@@ -8,6 +8,7 @@ const config: Config = {
   testRegex: '.*\\.e2e-spec\\.ts$',
   testTimeout: 120_000,
   forceExit: true,
+  globalSetup: '<rootDir>/test/setup-env.ts',
 };
 
 export default config;
