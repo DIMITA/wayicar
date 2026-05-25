@@ -5,7 +5,8 @@ import { db, users } from '@carpool/db';
 @Injectable()
 export class KycApprovedGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
-    if (process.env.NODE_ENV !== 'production') return true;
+    const env = process.env.NODE_ENV;
+    if (env === 'development' || env === 'test') return true;
 
     const req = ctx.switchToHttp().getRequest();
     const userId = req.user?.userId;

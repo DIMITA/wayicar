@@ -15,9 +15,25 @@ describe('KycApprovedGuard', () => {
 
   afterEach(() => { process.env.NODE_ENV = originalEnv; });
 
-  it('bypasses the check when NODE_ENV is not production', async () => {
+  it('bypasses the check when NODE_ENV is development', async () => {
     process.env.NODE_ENV = 'development';
     await expect(guard.canActivate(mockCtx('any-id'))).resolves.toBe(true);
+  });
+
+  it('bypasses the check when NODE_ENV is test', async () => {
+    process.env.NODE_ENV = 'test';
+    await expect(guard.canActivate(mockCtx('any-id'))).resolves.toBe(true);
+  });
+
+  it('does NOT bypass when NODE_ENV is unset', async () => {
+    delete process.env.NODE_ENV;
+    // No userId in request → expect ForbiddenException, NOT silent bypass.
+    await expect(guard.canActivate(mockCtx(undefined))).rejects.toThrow(ForbiddenException);
+  });
+
+  it('does NOT bypass when NODE_ENV is staging', async () => {
+    process.env.NODE_ENV = 'staging';
+    await expect(guard.canActivate(mockCtx(undefined))).rejects.toThrow(ForbiddenException);
   });
 
   it('allows the request when kycStatus is approved (production)', async () => {

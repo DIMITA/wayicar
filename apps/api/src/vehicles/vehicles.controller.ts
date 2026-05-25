@@ -62,13 +62,15 @@ export class VehiclesController {
 
   @Post('vehicles/:id/photos')
   @UseGuards(KycApprovedGuard)
-  addPhoto(@Req() req: any, @Param('id') id: string, @Body() dto: AddPhotoDto) {
+  async addPhoto(@Req() req: any, @Param('id') id: string, @Body() dto: AddPhotoDto) {
+    await this.vehicles.assertOwner(id, req.user.userId);
     return this.photos.addPhoto(id, req.user.userId, dto);
   }
 
   @Delete('vehicles/:id/photos/:photoId')
   @UseGuards(KycApprovedGuard)
   async deletePhoto(@Req() req: any, @Param('id') id: string, @Param('photoId') photoId: string) {
+    await this.vehicles.assertOwner(id, req.user.userId);
     await this.photos.deletePhoto(id, req.user.userId, photoId);
     return { ok: true };
   }
@@ -80,7 +82,8 @@ export class VehiclesController {
 
   @Patch('vehicles/:id/availability')
   @UseGuards(KycApprovedGuard)
-  async setAvailability(@Param('id') id: string, @Body() dto: SetAvailabilityDto) {
+  async setAvailability(@Req() req: any, @Param('id') id: string, @Body() dto: SetAvailabilityDto) {
+    await this.vehicles.assertOwner(id, req.user.userId);
     await this.availability.setBlocked(id, dto.blocked);
     return { ok: true };
   }

@@ -141,4 +141,28 @@ describe('Vehicles (e2e)', () => {
       expect(res.body.ok).toBe(true);
     });
   });
+
+  describe('Cross-vehicle authorization', () => {
+    it('PATCH /vehicles/:id/availability refuses when caller is not the host', async () => {
+      // Create vehicle as the main user
+      const created = await request(app.getHttpServer())
+        .post('/vehicles')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send(validVehicleBody(userId));
+      const otherVehicleId = created.body.id;
+
+      // Sign in as a different user
+      const { accessToken: hackerToken, userId: hackerId } = await signInTestUser(app);
+      try {
+        const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+        const res = await request(app.getHttpServer())
+          .patch(`/vehicles/${otherVehicleId}/availability`)
+          .set('Authorization', `Bearer ${hackerToken}`)
+          .send({ blocked: [tomorrow] });
+        expect(res.status).toBe(403);
+      } finally {
+        await db.delete(users).where(eq(users.id, hackerId));
+      }
+    });
+  });
 });

@@ -22,11 +22,11 @@ export class VehiclesAdminController {
 
   @Get()
   list(
-    @Query('status') _status: string = 'pending',
+    @Query('status') status: 'pending' | 'approved' | 'rejected' = 'pending',
     @Query('page') page: string = '1',
     @Query('pageSize') pageSize: string = '25',
   ) {
-    return this.vehicles.adminListPending(Number(page), Number(pageSize));
+    return this.vehicles.adminList(status, Number(page), Number(pageSize));
   }
 
   @Get(':id')

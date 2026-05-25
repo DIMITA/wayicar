@@ -117,10 +117,15 @@ export class VehiclesService {
     await db.insert(vehicleAuditLog).values({ vehicleId: id, adminId, action: 'viewed' });
   }
 
-  async adminListPending(page = 1, pageSize = 25): Promise<VehicleRow[]> {
+  async assertOwner(vehicleId: string, hostUserId: string): Promise<void> {
+    const v = await this.findById(vehicleId);
+    if (v.hostUserId !== hostUserId) throw new ForbiddenException('not_owner');
+  }
+
+  async adminList(status: 'pending' | 'approved' | 'rejected', page = 1, pageSize = 25): Promise<VehicleRow[]> {
     const offset = (page - 1) * pageSize;
     return db.select().from(vehicles)
-      .where(eq(vehicles.status, 'pending'))
+      .where(eq(vehicles.status, status))
       .orderBy(desc(vehicles.createdAt))
       .limit(pageSize)
       .offset(offset);
