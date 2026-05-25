@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { desc, eq } from 'drizzle-orm';
-import { db, vehicles, vehiclePhotos, type VehicleInsert, type VehicleRow } from '@carpool/db';
+import { db, vehicles, vehiclePhotos, vehicleAuditLog, type VehicleInsert, type VehicleRow, type VehiclePhotoRow } from '@carpool/db';
 
 const REQUIRED_SLOTS = ['front', 'rear', 'left', 'right', 'interior_front', 'interior_rear'] as const;
 
@@ -89,21 +89,47 @@ export class VehiclesService {
     const v = await this.findById(id);
     if (v.status !== 'pending') throw new ForbiddenException('not_reviewable');
 
-    const [updated] = await db.update(vehicles)
-      .set({ status: 'approved', agentId: adminId, reviewedAt: new Date(), updatedAt: new Date() })
-      .where(eq(vehicles.id, id))
-      .returning();
-    return updated;
+    return db.transaction(async (tx) => {
+      const [updated] = await tx.update(vehicles)
+        .set({ status: 'approved', agentId: adminId, reviewedAt: new Date(), updatedAt: new Date() })
+        .where(eq(vehicles.id, id))
+        .returning();
+      await tx.insert(vehicleAuditLog).values({ vehicleId: id, adminId, action: 'approved' });
+      return updated;
+    });
   }
 
   async reject(id: string, adminId: string, reason: string): Promise<VehicleRow> {
     const v = await this.findById(id);
     if (v.status !== 'pending') throw new ForbiddenException('not_reviewable');
 
-    const [updated] = await db.update(vehicles)
-      .set({ status: 'rejected', agentId: adminId, reviewedAt: new Date(), rejectReason: reason, updatedAt: new Date() })
-      .where(eq(vehicles.id, id))
-      .returning();
-    return updated;
+    return db.transaction(async (tx) => {
+      const [updated] = await tx.update(vehicles)
+        .set({ status: 'rejected', agentId: adminId, reviewedAt: new Date(), rejectReason: reason, updatedAt: new Date() })
+        .where(eq(vehicles.id, id))
+        .returning();
+      await tx.insert(vehicleAuditLog).values({ vehicleId: id, adminId, action: 'rejected', reason });
+      return updated;
+    });
+  }
+
+  async logViewed(id: string, adminId: string): Promise<void> {
+    await db.insert(vehicleAuditLog).values({ vehicleId: id, adminId, action: 'viewed' });
+  }
+
+  async adminListPending(page = 1, pageSize = 25): Promise<VehicleRow[]> {
+    const offset = (page - 1) * pageSize;
+    return db.select().from(vehicles)
+      .where(eq(vehicles.status, 'pending'))
+      .orderBy(desc(vehicles.createdAt))
+      .limit(pageSize)
+      .offset(offset);
+  }
+
+  async adminGetDetail(id: string, adminId: string): Promise<VehicleRow & { photos: VehiclePhotoRow[] }> {
+    const v = await this.findById(id);
+    await this.logViewed(id, adminId);
+    const photos = await db.select().from(vehiclePhotos).where(eq(vehiclePhotos.vehicleId, id));
+    return { ...v, photos };
   }
 }
