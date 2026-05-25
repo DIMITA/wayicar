@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/current_user_provider.dart';
 import '../data/users_repository.dart';
 import 'widgets/city_picker.dart';
+import 'widgets/geolocation_port.dart';
 import 'widgets/role_card.dart';
 import 'widgets/wizard_progress_indicator.dart';
 
 class ProfileStepLocationRoleScreen extends ConsumerStatefulWidget {
-  const ProfileStepLocationRoleScreen({super.key});
+  final GeolocationPort? geolocation;
+  const ProfileStepLocationRoleScreen({super.key, this.geolocation});
   @override
   ConsumerState<ProfileStepLocationRoleScreen> createState() => _State();
 }
@@ -36,7 +38,10 @@ class _State extends ConsumerState<ProfileStepLocationRoleScreen> {
               const SizedBox(height: 24),
               Text('Ta ville', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
-              CityPicker(onCitySelected: (c) => setState(() => _city = c)),
+              CityPicker(
+                onCitySelected: (c) => setState(() => _city = c),
+                geolocation: widget.geolocation,
+              ),
               const SizedBox(height: 24),
               Text('Tu es...', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),

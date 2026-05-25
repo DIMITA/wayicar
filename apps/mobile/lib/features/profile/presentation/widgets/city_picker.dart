@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_places_flutter/google_places_flutter.dart';
 import 'package:google_places_flutter/model/prediction.dart';
 import 'package:dio/dio.dart';
+import 'geolocation_port.dart';
 
 const _googleApiKey = String.fromEnvironment('GOOGLE_PLACES_API_KEY');
 const _aofCountries = ['sn', 'ci', 'bj', 'tg', 'gh', 'bf', 'ml', 'ne'];
@@ -10,8 +11,14 @@ const _aofCountries = ['sn', 'ci', 'bj', 'tg', 'gh', 'bf', 'ml', 'ne'];
 class CityPicker extends StatefulWidget {
   final ValueChanged<String> onCitySelected;
   final String? initialCity;
+  final GeolocationPort? geolocation;
 
-  const CityPicker({super.key, required this.onCitySelected, this.initialCity});
+  const CityPicker({
+    super.key,
+    required this.onCitySelected,
+    this.initialCity,
+    this.geolocation,
+  });
 
   @override
   State<CityPicker> createState() => _CityPickerState();
@@ -38,15 +45,16 @@ class _CityPickerState extends State<CityPicker> {
   }
 
   Future<void> _tryGps() async {
+    final geo = widget.geolocation ?? const RealGeolocationPort();
     try {
-      final perm = await Geolocator.requestPermission()
+      final perm = await geo.requestPermission()
           .timeout(const Duration(seconds: 5));
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
         if (mounted) setState(() => _checkingGps = false);
         return;
       }
-      final pos = await Geolocator.getCurrentPosition()
+      final pos = await geo.getCurrentPosition()
           .timeout(const Duration(seconds: 5));
       final city = await _reverseGeocode(pos.latitude, pos.longitude);
       if (mounted) {
