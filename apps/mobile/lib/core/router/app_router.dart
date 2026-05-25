@@ -66,6 +66,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             if (isListing && u.role != 'host' && u.role != 'both') {
               return Routes.home;
             }
+            // Approved hosts may navigate freely within /listing.
+            if (isListing && u.kycStatus == 'approved') return null;
             if (_skipKyc) return loc == Routes.home ? null : Routes.home;
             if (u.kycStatus == 'approved') return loc == Routes.home ? null : Routes.home;
             if (u.kycStatus == 'submitted') return loc == Routes.onboardingKycPending ? null : Routes.onboardingKycPending;
