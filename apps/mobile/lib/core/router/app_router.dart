@@ -15,6 +15,7 @@ import '../../features/kyc/presentation/kyc_doc_capture_screen.dart';
 import '../../features/kyc/presentation/kyc_selfie_screen.dart';
 import '../../features/kyc/presentation/kyc_review_screen.dart';
 import '../../features/kyc/presentation/kyc_pending_screen.dart';
+import '../../features/home/presentation/home_shell.dart';
 import 'routes.dart';
 
 const bool _skipKyc = bool.fromEnvironment('SKIP_KYC', defaultValue: false);
@@ -77,7 +78,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.onboardingKycSelfie, builder: (_, __) => const KycSelfieScreen()),
       GoRoute(path: Routes.onboardingKycReview, builder: (_, __) => const KycReviewScreen()),
       GoRoute(path: Routes.onboardingKycPending, builder: (_, __) => const KycPendingScreen()),
-      GoRoute(path: Routes.home, builder: (_, __) => const _Placeholder(label: 'Home')),
+      GoRoute(path: Routes.home, builder: (_, __) => const HomeShell()),
     ],
   );
 });
@@ -86,11 +87,4 @@ class _Splash extends StatelessWidget {
   const _Splash();
   @override
   Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
-}
-
-class _Placeholder extends StatelessWidget {
-  final String label;
-  const _Placeholder({required this.label});
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(label)), body: Center(child: Text(label)));
 }
