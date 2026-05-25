@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../features/search/application/search_provider.dart';
@@ -22,7 +23,7 @@ class SearchScreen extends ConsumerWidget {
   }
 }
 
-// ── Private body — stateful to hold local modal state ────────────────────────
+// ── Private body ─────────────────────────────────────────────────────────────
 
 class _SearchBody extends ConsumerStatefulWidget {
   const _SearchBody();
@@ -32,6 +33,9 @@ class _SearchBody extends ConsumerStatefulWidget {
 }
 
 class _SearchBodyState extends ConsumerState<_SearchBody> {
+  /// Visual-only body type chip — not sent to API (no body_type column yet).
+  String? _selectedBodyType;
+
   // ── Location bottom-sheet ─────────────────────────────────────────────────
 
   Future<void> _pickCity() async {
@@ -85,15 +89,20 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
                 ),
-                prefixIcon: const Icon(Icons.location_on_outlined, color: CpColors.cocoa3),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                prefixIcon: const Icon(
+                  Icons.location_on_outlined,
+                  color: CpColors.cocoa3,
+                ),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               ),
               style: CpTypography.body().copyWith(color: CpColors.cocoa),
               onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+              onPressed: () =>
+                  Navigator.of(ctx).pop(controller.text.trim()),
               style: FilledButton.styleFrom(
                 backgroundColor: CpColors.cocoa,
                 foregroundColor: CpColors.cream,
@@ -101,7 +110,8 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                textStyle: CpTypography.body().copyWith(fontWeight: FontWeight.w600),
+                textStyle: CpTypography.body()
+                    .copyWith(fontWeight: FontWeight.w600),
               ),
               child: const Text('Valider'),
             ),
@@ -111,7 +121,9 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
     );
 
     if (result != null) {
-      ref.read(searchFiltersProvider.notifier).setCity(result.isEmpty ? null : result);
+      ref
+          .read(searchFiltersProvider.notifier)
+          .setCity(result.isEmpty ? null : result);
     }
   }
 
@@ -142,16 +154,24 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
     );
 
     if (result != null) {
-      ref.read(searchFiltersProvider.notifier).setDates(result.start, result.end);
+      ref
+          .read(searchFiltersProvider.notifier)
+          .setDates(result.start, result.end);
     }
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
+  /// Formats the date range as "23 mai → 25 mai" (same year) or
+  /// "23/05/2026 → 25/05/2027" (cross-year).
   String _datesLabel(SearchFilters f) {
     if (f.fromDate == null || f.toDate == null) return 'Choisir les dates';
-    final fmt = _shortDate;
-    return 'Du ${fmt(f.fromDate!)} → ${fmt(f.toDate!)}';
+    final from = f.fromDate!;
+    final to = f.toDate!;
+    if (from.year == to.year) {
+      return '${_shortDate(from)} → ${_shortDate(to)}';
+    }
+    return '${_numeric(from)} → ${_numeric(to)}';
   }
 
   String _shortDate(DateTime d) {
@@ -162,6 +182,9 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
     return '${d.day} ${months[d.month - 1]}';
   }
 
+  String _numeric(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
   @override
   Widget build(BuildContext context) {
     final filters = ref.watch(searchFiltersProvider);
@@ -170,29 +193,68 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ── 1. Header ───────────────────────────────────────────
+        // ── 1. Header ───────────────────────────────────────
         const CpHeader(title: 'Rechercher'),
 
-        // ── 2. Sticky search bar ────────────────────────────────
+        // ── 2. One-row pill search bar ──────────────────────
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _SearchBar(
+          child: _OneRowSearchBar(
             city: filters.city,
             datesLabel: _datesLabel(filters),
             onCityTap: _pickCity,
             onDatesTap: _pickDates,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
 
-        // ── 3. Filter chips ─────────────────────────────────────
+        // ── 3. Filter chips ─────────────────────────────────
         SizedBox(
           height: 36,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
-              // Transmission chips
+              // ── Body-type visual chips (stub — no API column yet) ──
+              _FilterChip(
+                label: 'Citadine',
+                active: _selectedBodyType == 'citadine',
+                onTap: () => setState(() {
+                  _selectedBodyType =
+                      _selectedBodyType == 'citadine' ? null : 'citadine';
+                }),
+              ),
+              const SizedBox(width: 8),
+              _FilterChip(
+                label: 'Berline',
+                active: _selectedBodyType == 'berline',
+                onTap: () => setState(() {
+                  _selectedBodyType =
+                      _selectedBodyType == 'berline' ? null : 'berline';
+                }),
+              ),
+              const SizedBox(width: 8),
+              _FilterChip(
+                label: 'SUV',
+                active: _selectedBodyType == 'suv',
+                onTap: () => setState(() {
+                  _selectedBodyType =
+                      _selectedBodyType == 'suv' ? null : 'suv';
+                }),
+              ),
+              const SizedBox(width: 8),
+
+              // Divider between body-type and functional chips
+              Container(
+                width: 1,
+                height: 24,
+                margin:
+                    const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                color: CpColors.cocoa.withValues(alpha: 0.12),
+              ),
+              const SizedBox(width: 4),
+
+              // ── Functional chips ───────────────────────────────────
               _FilterChip(
                 label: 'Auto',
                 active: filters.transmission == 'auto',
@@ -217,9 +279,9 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                 label: 'Chauffeur',
                 active: filters.withDriver,
                 onTap: () {
-                  ref.read(searchFiltersProvider.notifier).setWithDriver(
-                        !filters.withDriver,
-                      );
+                  ref
+                      .read(searchFiltersProvider.notifier)
+                      .setWithDriver(!filters.withDriver);
                 },
               ),
               const SizedBox(width: 8),
@@ -237,7 +299,7 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
         ),
         const SizedBox(height: 10),
 
-        // ── 4. Sort bar ─────────────────────────────────────────
+        // ── 4. Sort bar ─────────────────────────────────────
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: _SortBar(
@@ -249,10 +311,11 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
         ),
         const SizedBox(height: 10),
 
-        // ── 5. Results ──────────────────────────────────────────
+        // ── 5. Results ──────────────────────────────────────
         Expanded(
           child: resultsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () =>
+                const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
@@ -268,7 +331,8 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                     Text(
                       'Impossible de charger les résultats.',
                       textAlign: TextAlign.center,
-                      style: CpTypography.body().copyWith(color: CpColors.cocoa),
+                      style:
+                          CpTypography.body().copyWith(color: CpColors.cocoa),
                     ),
                     const SizedBox(height: 16),
                     OutlinedButton(
@@ -329,7 +393,8 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                 );
               }
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                padding:
+                    const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 itemCount: resp.items.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (ctx, i) =>
@@ -343,15 +408,15 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
   }
 }
 
-// ── Search bar ────────────────────────────────────────────────────────────────
+// ── One-row pill search bar ───────────────────────────────────────────────────
 
-class _SearchBar extends StatelessWidget {
+class _OneRowSearchBar extends StatelessWidget {
   final String? city;
   final String datesLabel;
   final VoidCallback onCityTap;
   final VoidCallback onDatesTap;
 
-  const _SearchBar({
+  const _OneRowSearchBar({
     required this.city,
     required this.datesLabel,
     required this.onCityTap,
@@ -360,91 +425,141 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: CpColors.cocoa.withValues(alpha: 0.10),
-          width: 1,
+    final bool hasCity = city != null && city!.isNotEmpty;
+    final bool hasDates = datesLabel != 'Choisir les dates';
+
+    return Row(
+      children: [
+        // ── Pill containing location + divider + dates ──────
+        Expanded(
+          child: Container(
+            height: 46,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: CpColors.cocoa.withValues(alpha: 0.10),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: CpColors.cocoa.withValues(alpha: 0.04),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Location tap area
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onCityTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 16,
+                            color: CpColors.cocoa3,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              hasCity ? city! : 'Où ?',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: hasCity
+                                    ? CpColors.cocoa
+                                    : CpColors.cocoa3,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Vertical divider
+                Container(
+                  width: 1,
+                  height: 24,
+                  color: CpColors.cocoa.withValues(alpha: 0.10),
+                ),
+
+                // Dates tap area
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onDatesTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 16,
+                            color: CpColors.cocoa3,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              hasDates ? datesLabel : 'Dates',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: hasDates
+                                    ? CpColors.cocoa
+                                    : CpColors.cocoa3,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: CpColors.cocoa.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Row 1 — location
-          InkWell(
-            onTap: onCityTap,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(999)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.location_on_outlined,
-                    size: 18,
-                    color: CpColors.cocoa3,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      city != null && city!.isNotEmpty ? city! : 'Où ?',
-                      style: CpTypography.body().copyWith(
-                        color: city != null && city!.isNotEmpty
-                            ? CpColors.cocoa
-                            : CpColors.cocoa3,
-                      ),
-                    ),
-                  ),
-                ],
+
+        const SizedBox(width: 8),
+
+        // ── Filter button ───────────────────────────────────
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Filtres avancés bientôt'),
+                duration: Duration(seconds: 2),
               ),
+            );
+          },
+          child: Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: CpColors.cocoa,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Icon(
+              Icons.tune,
+              color: CpColors.cream,
+              size: 20,
             ),
           ),
-
-          // Divider
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14),
-            child: Divider(height: 1, color: Color(0x1A241712)),
-          ),
-
-          // Row 2 — dates
-          InkWell(
-            onTap: onDatesTap,
-            borderRadius:
-                const BorderRadius.vertical(bottom: Radius.circular(999)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.calendar_today_outlined,
-                    size: 18,
-                    color: CpColors.cocoa3,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      datesLabel,
-                      style: CpTypography.body().copyWith(
-                        color: datesLabel == 'Choisir les dates'
-                            ? CpColors.cocoa3
-                            : CpColors.cocoa,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -468,7 +583,8 @@ class _FilterChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: active ? CpColors.cocoa : CpColors.cream2,
           borderRadius: BorderRadius.circular(999),
@@ -502,7 +618,6 @@ class _SortBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        // Count
         Text(
           '$count véhicule${count > 1 ? 's' : ''}',
           style: CpTypography.small().copyWith(
@@ -511,8 +626,6 @@ class _SortBar extends StatelessWidget {
           ),
         ),
         const Spacer(),
-
-        // Sort dropdown
         DropdownButtonHideUnderline(
           child: DropdownButton<SearchSort>(
             value: sort,

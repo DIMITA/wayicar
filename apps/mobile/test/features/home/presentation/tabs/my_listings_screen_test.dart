@@ -9,6 +9,7 @@ import 'package:carpool_mobile/features/listing/domain/vehicle_summary.dart';
 import 'package:carpool_mobile/features/listing/presentation/widgets/vehicle_card.dart';
 import 'package:carpool_mobile/features/realtime/realtime_client.dart';
 import 'package:carpool_mobile/features/realtime/realtime_provider.dart';
+import 'package:carpool_mobile/shared/widgets/cp_car_illustration.dart';
 
 class _MockRepo extends Mock implements ListingRepository {}
 
@@ -60,6 +61,10 @@ void main() {
     // The rejected card may be offscreen in the test viewport — search all stages.
     expect(find.text('Refusée', skipOffstage: false), findsOneWidget);
     expect(find.textContaining('Photos floues', skipOffstage: false), findsOneWidget);
+    // New illustration layout: CpCarIllustration replaces photos.
+    expect(find.byType(CpCarIllustration, skipOffstage: false), findsNWidgets(3));
+    // No Image.network in Mes annonces cards.
+    expect(find.byType(Image, skipOffstage: false), findsNothing);
   });
 
   testWidgets('shows snackbar and refreshes when vehicle.statusChanged received', (tester) async {

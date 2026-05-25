@@ -46,6 +46,8 @@ class SearchResultItem {
   final String fuelType;
   final bool withDriverAvailable;
   final int? driverDailyPriceFcfa;
+  /// Delivery radius in km. 0 means no delivery option.
+  final int deliveryRadiusKm;
   final List<SearchPhoto> photos;
   final SearchHost host;
 
@@ -64,6 +66,7 @@ class SearchResultItem {
     required this.fuelType,
     required this.withDriverAvailable,
     this.driverDailyPriceFcfa,
+    this.deliveryRadiusKm = 0,
     required this.photos,
     required this.host,
   });
@@ -80,6 +83,7 @@ class SearchResultItem {
     fuelType: j['fuelType'] as String,
     withDriverAvailable: j['withDriverAvailable'] as bool,
     driverDailyPriceFcfa: j['driverDailyPriceFcfa'] as int?,
+    deliveryRadiusKm: (j['deliveryRadiusKm'] as int?) ?? 0,
     photos: (j['photos'] as List?)
             ?.cast<Map<String, dynamic>>()
             .map(SearchPhoto.fromJson)

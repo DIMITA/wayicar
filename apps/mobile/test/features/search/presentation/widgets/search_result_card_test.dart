@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:carpool_mobile/features/search/domain/search_result.dart';
 import 'package:carpool_mobile/features/search/presentation/widgets/search_result_card.dart';
+import 'package:carpool_mobile/shared/widgets/cp_car_illustration.dart';
+import 'package:carpool_mobile/shared/widgets/cp_rating.dart';
 
 SearchResultItem _item({
   String id = 'v1',
@@ -11,7 +13,9 @@ SearchResultItem _item({
   int year = 2021,
   int dailyPriceFcfa = 18500,
   bool withDriverAvailable = false,
+  int deliveryRadiusKm = 0,
   List<SearchPhoto> photos = const [],
+  String hostFirstName = 'Awa',
 }) =>
     SearchResultItem(
       id: id,
@@ -24,11 +28,11 @@ SearchResultItem _item({
       transmission: 'auto',
       fuelType: 'essence',
       withDriverAvailable: withDriverAvailable,
+      deliveryRadiusKm: deliveryRadiusKm,
       photos: photos,
-      host: const SearchHost(id: 'h1', firstName: 'Awa'),
+      host: SearchHost(id: 'h1', firstName: hostFirstName),
     );
 
-// Standalone pump helper that doesn't need the router (for simpler tests).
 Widget _buildSimple(SearchResultItem item) {
   return ProviderScope(
     child: MaterialApp(
@@ -40,7 +44,7 @@ Widget _buildSimple(SearchResultItem item) {
 }
 
 void main() {
-  group('SearchResultCard', () {
+  group('SearchResultCard (illustration layout)', () {
     testWidgets('1 — renders title with year/make/model', (tester) async {
       final item = _item(make: 'Renault', model: 'Logan', year: 2019);
       await tester.pumpWidget(_buildSimple(item));
@@ -49,52 +53,64 @@ void main() {
       expect(find.text('2019 Renault Logan'), findsOneWidget);
     });
 
-    testWidgets('2 — renders Image.network when photos has a front slot',
-        (tester) async {
-      final item = _item(
-        photos: [
-          const SearchPhoto(
-              slot: 'front',
-              url: 'https://example.com/car.jpg',
-              orderIdx: 0,
-            ),
-        ],
-      );
+    testWidgets('2 — renders host firstName', (tester) async {
+      final item = _item(hostFirstName: 'Moussa');
       await tester.pumpWidget(_buildSimple(item));
-      await tester.pump(); // let widget tree build
+      await tester.pumpAndSettle();
 
-      // Image.network should be in the tree (may not load in test env).
-      expect(find.byType(Image), findsOneWidget);
+      // Sub-line includes host first name
+      expect(find.textContaining('Moussa'), findsOneWidget);
     });
 
-    testWidgets('3 — renders placeholder when no photos (no Image widget)',
-        (tester) async {
+    testWidgets('3 — renders CpCarIllustration (no photo)', (tester) async {
       final item = _item(photos: const []);
       await tester.pumpWidget(_buildSimple(item));
       await tester.pumpAndSettle();
 
-      // No Image widget — the _Placeholder renders an icon instead.
+      expect(find.byType(CpCarIllustration), findsOneWidget);
       expect(find.byType(Image), findsNothing);
-      // The placeholder icon is visible.
-      expect(find.byIcon(Icons.directions_car_outlined), findsOneWidget);
     });
 
-    testWidgets(
-        '4 — shows "Chauffeur dispo" pill only when withDriverAvailable=true',
+    testWidgets('4 — shows "Chauffeur" pill when withDriverAvailable=true',
         (tester) async {
-      // Without driver.
-      await tester.pumpWidget(
-        _buildSimple(_item(withDriverAvailable: false)),
-      );
+      await tester.pumpWidget(_buildSimple(_item(withDriverAvailable: false)));
       await tester.pumpAndSettle();
-      expect(find.text('Chauffeur dispo'), findsNothing);
+      expect(find.text('Chauffeur'), findsNothing);
 
-      // With driver.
-      await tester.pumpWidget(
-        _buildSimple(_item(withDriverAvailable: true)),
-      );
+      await tester.pumpWidget(_buildSimple(_item(withDriverAvailable: true)));
       await tester.pumpAndSettle();
-      expect(find.text('Chauffeur dispo'), findsOneWidget);
+      expect(find.text('Chauffeur'), findsOneWidget);
+    });
+
+    testWidgets('5 — shows "Livraison" pill when deliveryRadiusKm > 0',
+        (tester) async {
+      await tester.pumpWidget(_buildSimple(_item(deliveryRadiusKm: 0)));
+      await tester.pumpAndSettle();
+      expect(find.text('Livraison'), findsNothing);
+
+      await tester.pumpWidget(_buildSimple(_item(deliveryRadiusKm: 5)));
+      await tester.pumpAndSettle();
+      expect(find.text('Livraison'), findsOneWidget);
+    });
+
+    testWidgets('6 — shows CpRating in Nouveau badge mode (no rating data)',
+        (tester) async {
+      final item = _item();
+      await tester.pumpWidget(_buildSimple(item));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CpRating), findsOneWidget);
+      expect(find.text('Nouveau'), findsOneWidget);
+    });
+
+    testWidgets('7 — renders price in mono format', (tester) async {
+      final item = _item(dailyPriceFcfa: 18500);
+      await tester.pumpWidget(_buildSimple(item));
+      await tester.pumpAndSettle();
+
+      // The price text (18 500 or 18,500 depending on locale, plus ' F')
+      expect(find.textContaining('F'), findsWidgets);
+      expect(find.textContaining('jour'), findsOneWidget);
     });
   });
 }
