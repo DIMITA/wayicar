@@ -24,6 +24,9 @@ dependencies:
   # libphonenumber_plugin: ^0.3.3  # v0.3.3 uses compileSdk 31 — incompatible with current build env; add when updated version is available
   intl: ^0.19.0
   path_provider: ^2.1.4
+  image_cropper: ^8.0.2
+  geolocator: ^13.0.1
+  google_places_flutter: ^2.0.8
 
 dependency_overrides:
   # Pin transitive iOS camera plugin to last version that compiles with Xcode 15

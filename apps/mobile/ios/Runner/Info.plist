@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>carPool utilise ta position pour suggérer ta ville.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>carPool a besoin de l'accès à la caméra pour la vérification d'identité (KYC).</string>
 	<key>NSPhotoLibraryUsageDescription</key>
