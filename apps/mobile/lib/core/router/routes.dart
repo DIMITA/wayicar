@@ -13,4 +13,15 @@ class Routes {
   static const onboardingKycReview = '/onboarding/kyc/review';
   static const onboardingKycPending = '/onboarding/kyc/pending';
   static const home = '/home';
+
+  static const listingIntro            = '/listing';
+  static const listingBasics           = '/listing/basics';
+  static const listingSpecs            = '/listing/specs';
+  static const listingEquipment        = '/listing/equipment';
+  static const listingPhotos           = '/listing/photos';
+  static const listingPhotosCapture    = '/listing/photos/capture';
+  static const listingPricing          = '/listing/pricing';
+  static const listingAvailability     = '/listing/availability';
+  static const listingReview           = '/listing/review';
+  static const listingPending          = '/listing/pending';
 }

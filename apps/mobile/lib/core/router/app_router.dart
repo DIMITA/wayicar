@@ -16,6 +16,16 @@ import '../../features/kyc/presentation/kyc_selfie_screen.dart';
 import '../../features/kyc/presentation/kyc_review_screen.dart';
 import '../../features/kyc/presentation/kyc_pending_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
+import '../../features/listing/presentation/listing_intro_screen.dart';
+import '../../features/listing/presentation/listing_step1_basics_screen.dart';
+import '../../features/listing/presentation/listing_step2_specs_screen.dart';
+import '../../features/listing/presentation/listing_step3_equipment_screen.dart';
+import '../../features/listing/presentation/listing_step4_photos_screen.dart';
+import '../../features/listing/presentation/listing_step4_camera_screen.dart';
+import '../../features/listing/presentation/listing_step5_pricing_screen.dart';
+import '../../features/listing/presentation/listing_step6_availability_screen.dart';
+import '../../features/listing/presentation/listing_review_screen.dart';
+import '../../features/listing/presentation/listing_pending_screen.dart';
 import 'routes.dart';
 
 const bool _skipKyc = bool.fromEnvironment('SKIP_KYC', defaultValue: false);
@@ -52,6 +62,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               };
               return loc == target ? null : target;
             }
+            final isListing = loc.startsWith('/listing');
+            if (isListing && u.role != 'host' && u.role != 'both') {
+              return Routes.home;
+            }
             if (_skipKyc) return loc == Routes.home ? null : Routes.home;
             if (u.kycStatus == 'approved') return loc == Routes.home ? null : Routes.home;
             if (u.kycStatus == 'submitted') return loc == Routes.onboardingKycPending ? null : Routes.onboardingKycPending;
@@ -79,6 +93,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.onboardingKycReview, builder: (_, __) => const KycReviewScreen()),
       GoRoute(path: Routes.onboardingKycPending, builder: (_, __) => const KycPendingScreen()),
       GoRoute(path: Routes.home, builder: (_, __) => const HomeShell()),
+      GoRoute(path: Routes.listingIntro, builder: (_, __) => const ListingIntroScreen()),
+      GoRoute(path: Routes.listingBasics, builder: (_, __) => const ListingStep1BasicsScreen()),
+      GoRoute(path: Routes.listingSpecs, builder: (_, __) => const ListingStep2SpecsScreen()),
+      GoRoute(path: Routes.listingEquipment, builder: (_, __) => const ListingStep3EquipmentScreen()),
+      GoRoute(path: Routes.listingPhotos, builder: (_, __) => const ListingStep4PhotosScreen()),
+      GoRoute(path: Routes.listingPhotosCapture, builder: (_, __) => const ListingStep4CameraScreen()),
+      GoRoute(path: Routes.listingPricing, builder: (_, __) => const ListingStep5PricingScreen()),
+      GoRoute(path: Routes.listingAvailability, builder: (_, __) => const ListingStep6AvailabilityScreen()),
+      GoRoute(path: Routes.listingReview, builder: (_, __) => const ListingReviewScreen()),
+      GoRoute(path: Routes.listingPending, builder: (_, __) => const ListingPendingScreen()),
     ],
   );
 });
