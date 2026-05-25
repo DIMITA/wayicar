@@ -19,6 +19,7 @@ class CarpoolApp extends ConsumerWidget {
       }
     });
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       title: 'carPool',
       theme: buildAppTheme(),
       routerConfig: router,

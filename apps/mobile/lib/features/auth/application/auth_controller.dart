@@ -57,6 +57,10 @@ class AuthController extends StateNotifier<AuthState> {
     state = AuthOtpSent(phone: phone, expiresIn: expiresIn);
   }
 
+  void cancelOtp() {
+    state = const AuthUnauthenticated();
+  }
+
   void setAuthenticated({
     required String userId,
     required String? firstName,

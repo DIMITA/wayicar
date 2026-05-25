@@ -13,6 +13,8 @@ import '../../features/kyc/presentation/kyc_review_screen.dart';
 import '../../features/kyc/presentation/kyc_pending_screen.dart';
 import 'routes.dart';
 
+const bool _skipKyc = bool.fromEnvironment('SKIP_KYC', defaultValue: false);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authControllerProvider);
 
@@ -30,6 +32,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         return loc == Routes.authOtp ? null : Routes.authOtp;
       case AuthAuthenticated(profileComplete: final pc, kycStatus: final k):
         if (!pc) return loc == Routes.onboardingProfile ? null : Routes.onboardingProfile;
+        if (_skipKyc) return loc == Routes.home ? null : Routes.home;
         if (k == 'approved') return loc == Routes.home ? null : Routes.home;
         if (k == 'submitted') return loc == Routes.onboardingKycPending ? null : Routes.onboardingKycPending;
         return isOnboarding && !loc.startsWith('/onboarding/profile') ? null : Routes.onboardingKycIntro;

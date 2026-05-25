@@ -35,13 +35,21 @@ class _State extends ConsumerState<OtpInputScreen> {
     final auth = ref.watch(authControllerProvider);
     final phone = auth is AuthOtpSent ? auth.phone : '';
     return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => ref.read(authControllerProvider.notifier).cancelOtp(),
+        ),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 40),
+              const SizedBox(height: 8),
               Text('Vérification', style: Theme.of(context).textTheme.displayMedium),
               const SizedBox(height: 8),
               Text('Saisis le code à 6 chiffres envoyé au $phone.', style: Theme.of(context).textTheme.bodyLarge),
