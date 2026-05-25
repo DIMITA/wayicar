@@ -1,5 +1,8 @@
 'use client';
 
+import { useState } from 'react';
+import { approveVehicle, rejectVehicle } from '../actions';
+
 type Vehicle = {
   id: string;
   make: string;
@@ -35,9 +38,21 @@ const SLOTS = ['front', 'rear', 'left', 'right', 'interior_front', 'interior_rea
 export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
   const slotMap = Object.fromEntries(vehicle.photos.map((p) => [p.slot, p]));
 
-  // TODO Task 16 will replace these with real Server Action calls.
-  const onApprove = () => alert('Approve action wired in Task 16');
-  const onRejectClick = () => alert('Reject modal wired in Task 16/17');
+  const [busy, setBusy] = useState(false);
+
+  const onApprove = async () => {
+    setBusy(true);
+    try { await approveVehicle(vehicle.id); } finally { setBusy(false); }
+  };
+
+  const onRejectClick = async () => {
+    // Task 17 will replace this with the RejectReasonModal flow.
+    // For now, prompt for the reason directly so the action is testable.
+    const reason = window.prompt('Raison du refus :');
+    if (!reason) return;
+    setBusy(true);
+    try { await rejectVehicle(vehicle.id, reason); } finally { setBusy(false); }
+  };
 
   return (
     <div className="space-y-8">
@@ -89,12 +104,14 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
       <section className="flex gap-3">
         <button
           onClick={onApprove}
+          disabled={busy}
           className="rounded-full bg-cp-cocoa text-cp-cream px-6 py-2 text-sm"
         >
-          Approuver
+          {busy ? '…' : 'Approuver'}
         </button>
         <button
           onClick={onRejectClick}
+          disabled={busy}
           className="rounded-full bg-cp-terra text-white px-6 py-2 text-sm"
         >
           Refuser
