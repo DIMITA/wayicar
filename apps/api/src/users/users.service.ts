@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { db, users, deviceTokens, type UserRow } from '@carpool/db';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -21,6 +21,9 @@ export class UsersService {
   }
 
   async updateProfile(id: string, dto: UpdateUserDto): Promise<UserWithProfileComplete> {
+    if (dto.photoUrl && !dto.photoUrl.includes(`carpool/profile-photos/${id}/`)) {
+      throw new BadRequestException('photoUrl_outside_user_folder');
+    }
     const [u] = await db.update(users).set({ ...dto, updatedAt: new Date() }).where(eq(users.id, id)).returning();
     return { ...u, profileComplete: deriveProfileComplete(u) };
   }

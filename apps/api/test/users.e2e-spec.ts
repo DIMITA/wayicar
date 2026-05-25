@@ -27,8 +27,8 @@ describe('Users (e2e)', () => {
   });
 
   describe('PATCH /users/me — photoUrl', () => {
-    it('accepts a valid URL with protocol and persists it', async () => {
-      const photoUrl = 'https://res.cloudinary.com/demo/image/upload/sample.jpg';
+    it('accepts a URL that contains the user\'s own profile-photos folder', async () => {
+      const photoUrl = `https://res.cloudinary.com/demo/image/upload/v1/carpool/profile-photos/${userId}/avatar-1.jpg`;
 
       const res = await request(app.getHttpServer())
         .patch('/users/me')
@@ -44,6 +44,23 @@ describe('Users (e2e)', () => {
         .patch('/users/me')
         .set('Authorization', `Bearer ${accessToken}`)
         .send({ photoUrl: 'not-a-url' })
+        .expect(400);
+    });
+
+    it('rejects a URL that does not contain carpool/profile-photos/<userId>', async () => {
+      await request(app.getHttpServer())
+        .patch('/users/me')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ photoUrl: 'https://example.com/some-random-image.jpg' })
+        .expect(400);
+    });
+
+    it('rejects a URL pointing at another user\'s folder', async () => {
+      const otherUserId = '00000000-0000-0000-0000-000000000001';
+      await request(app.getHttpServer())
+        .patch('/users/me')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ photoUrl: `https://res.cloudinary.com/demo/image/upload/v1/carpool/profile-photos/${otherUserId}/avatar.jpg` })
         .expect(400);
     });
   });
@@ -65,7 +82,7 @@ describe('Users (e2e)', () => {
         .send({
           firstName: 'Awa',
           lastName: 'Diallo',
-          photoUrl: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+          photoUrl: `https://res.cloudinary.com/demo/image/upload/v1/carpool/profile-photos/${userId}/avatar.jpg`,
           city: 'Dakar',
           role: 'guest',
         })
