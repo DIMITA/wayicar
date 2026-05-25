@@ -1,19 +1,76 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
+import { KycApprovedGuard } from '../common/guards/kyc-approved.guard';
 import { SignVehiclePhotoUploadDto } from './dto/sign-vehicle-photo-upload.dto';
+import { CreateVehicleDto } from './dto/create-vehicle.dto';
+import { UpdateVehicleDto } from './dto/update-vehicle.dto';
+import { AddPhotoDto } from './dto/add-photo.dto';
+import { SetAvailabilityDto } from './dto/set-availability.dto';
 import { VehiclePhotoUploadSignatureService } from './upload-signature.service';
+import { VehiclesService } from './vehicles.service';
+import { PhotosService } from './photos.service';
+import { AvailabilityService } from './availability.service';
 
 @Controller()
 @UseGuards(AuthGuard('jwt'))
 export class VehiclesController {
   constructor(
     private readonly uploadSignature: VehiclePhotoUploadSignatureService,
+    private readonly vehicles: VehiclesService,
+    private readonly photos: PhotosService,
+    private readonly availability: AvailabilityService,
   ) {}
 
   @Post('users/me/vehicle-photo/upload-signature')
   @Throttle({ short: { limit: 20, ttl: 60 * 60 * 1000 } })
   signPhotoUpload(@Req() req: any, @Body() dto: SignVehiclePhotoUploadDto) {
     return this.uploadSignature.sign(req.user.userId, dto.publicId);
+  }
+
+  @Post('vehicles')
+  @UseGuards(KycApprovedGuard)
+  @Throttle({ short: { limit: 5, ttl: 60 * 60 * 1000 } })
+  async create(@Req() req: any, @Body() dto: CreateVehicleDto) {
+    const { photos, ...fields } = dto;
+    return this.vehicles.createWithPhotos(req.user.userId, fields as any, photos);
+  }
+
+  @Patch('vehicles/:id')
+  @UseGuards(KycApprovedGuard)
+  update(@Req() req: any, @Param('id') id: string, @Body() dto: UpdateVehicleDto) {
+    return this.vehicles.updateScalar(id, req.user.userId, dto as any);
+  }
+
+  @Get('users/me/vehicles')
+  list(@Req() req: any) {
+    return this.vehicles.findByHost(req.user.userId);
+  }
+
+  @Post('vehicles/:id/photos')
+  @UseGuards(KycApprovedGuard)
+  addPhoto(@Req() req: any, @Param('id') id: string, @Body() dto: AddPhotoDto) {
+    return this.photos.addPhoto(id, req.user.userId, dto);
+  }
+
+  @Delete('vehicles/:id/photos/:photoId')
+  @UseGuards(KycApprovedGuard)
+  async deletePhoto(@Req() req: any, @Param('id') id: string, @Param('photoId') photoId: string) {
+    await this.photos.deletePhoto(id, req.user.userId, photoId);
+    return { ok: true };
+  }
+
+  @Get('vehicles/:id/availability')
+  listAvailability(@Param('id') id: string, @Query('from') from: string, @Query('to') to: string) {
+    return this.availability.listBlockedRange(id, from, to);
+  }
+
+  @Patch('vehicles/:id/availability')
+  @UseGuards(KycApprovedGuard)
+  async setAvailability(@Param('id') id: string, @Body() dto: SetAvailabilityDto) {
+    await this.availability.setBlocked(id, dto.blocked);
+    return { ok: true };
   }
 }

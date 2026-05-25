@@ -62,4 +62,83 @@ describe('Vehicles (e2e)', () => {
       expect(res.status).toBe(401);
     });
   });
+
+  const sixPhotosFor = (uid: string) =>
+    ['front', 'rear', 'left', 'right', 'interior_front', 'interior_rear'].map((slot, i) => ({
+      slot,
+      url: `https://res.cloudinary.com/demo/image/upload/v1/carpool/vehicle-photos/${uid}/${slot}.jpg`,
+      orderIdx: i,
+    }));
+
+  const validVehicleBody = (uid: string) => ({
+    make: 'Toyota', model: 'RAV4', year: 2018,
+    plateNumber: 'E2E-' + Math.floor(Math.random() * 1e6).toString().padStart(6, '0'),
+    mileageKm: 120000,
+    fuelType: 'essence', transmission: 'manual', seats: 5, acAvailable: true,
+    equipment: ['gps'], kmIncludedPerDay: 200, extraKmPriceFcfa: 0,
+    smokingForbidden: true, petsForbidden: false,
+    dailyPriceFcfa: 25000, withDriverAvailable: false,
+    pickupAddress: 'Plateau', deliveryRadiusKm: 0,
+    photos: sixPhotosFor(uid),
+  });
+
+  describe('POST /vehicles', () => {
+    it('creates a vehicle with 6 photos and returns the row', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/vehicles')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send(validVehicleBody(userId));
+      expect(res.status).toBe(201);
+      expect(res.body.id).toBeDefined();
+      expect(res.body.status).toBe('pending');
+    });
+
+    it('rejects a photo url outside the user folder', async () => {
+      const body = validVehicleBody(userId);
+      body.photos[0].url = 'https://res.cloudinary.com/demo/image/upload/v1/carpool/vehicle-photos/another/front.jpg';
+      const res = await request(app.getHttpServer())
+        .post('/vehicles')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send(body);
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects payload with duplicate slot', async () => {
+      const body = validVehicleBody(userId);
+      body.photos[5].slot = 'front';
+      const res = await request(app.getHttpServer())
+        .post('/vehicles')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send(body);
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe('GET /users/me/vehicles', () => {
+    it('returns the user vehicles', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/users/me/vehicles')
+        .set('Authorization', `Bearer ${accessToken}`);
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body)).toBe(true);
+    });
+  });
+
+  describe('PATCH /vehicles/:id/availability', () => {
+    it('sets blocked dates idempotently', async () => {
+      const created = await request(app.getHttpServer())
+        .post('/vehicles')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send(validVehicleBody(userId));
+      const vehicleId = created.body.id;
+
+      const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+      const res = await request(app.getHttpServer())
+        .patch(`/vehicles/${vehicleId}/availability`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ blocked: [tomorrow] });
+      expect(res.status).toBe(200);
+      expect(res.body.ok).toBe(true);
+    });
+  });
 });
