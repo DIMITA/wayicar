@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:carpool_mobile/features/home/presentation/tabs/my_listings_screen.dart';
 import 'package:carpool_mobile/features/listing/data/listing_repository.dart';
 import 'package:carpool_mobile/features/listing/domain/vehicle_summary.dart';
+import 'package:carpool_mobile/features/realtime/realtime_client.dart';
+import 'package:carpool_mobile/features/realtime/realtime_provider.dart';
 
 class _MockRepo extends Mock implements ListingRepository {}
 
@@ -55,5 +58,40 @@ void main() {
     expect(find.text('En attente'), findsOneWidget);
     expect(find.text('Refusée'), findsOneWidget);
     expect(find.textContaining('Photos floues'), findsOneWidget);
+  });
+
+  testWidgets('shows snackbar and refreshes when vehicle.statusChanged received', (tester) async {
+    final repo = _MockRepo();
+    final controller = StreamController<RealtimeEvent>.broadcast();
+    when(() => repo.getMyVehicles()).thenAnswer(
+      (_) async => [
+        _vehicle(id: 'v1', status: 'pending'),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          listingRepositoryProvider.overrideWithValue(repo),
+          realtimeEventsProvider.overrideWith((_) => controller.stream),
+        ],
+        child: const MaterialApp(home: MyListingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    controller.add(
+      RealtimeEvent.vehicleStatusChanged(
+        vehicleId: 'v1',
+        status: 'approved',
+        summary: '2018 RAV4',
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.textContaining('approuvée'), findsOneWidget);
+    verify(() => repo.getMyVehicles()).called(greaterThan(1));
+
+    await controller.close();
   });
 }

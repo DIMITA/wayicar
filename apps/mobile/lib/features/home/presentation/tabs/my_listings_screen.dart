@@ -4,12 +4,34 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/routes.dart';
 import '../../../listing/application/current_user_vehicles_provider.dart';
 import '../../../listing/presentation/widgets/vehicle_card.dart';
+import '../../../realtime/realtime_client.dart';
+import '../../../realtime/realtime_provider.dart';
 
 class MyListingsScreen extends ConsumerWidget {
   const MyListingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<AsyncValue<RealtimeEvent>>(
+      realtimeEventsProvider,
+      (prev, next) {
+        next.whenData((evt) {
+          if (evt.type != 'vehicle.statusChanged') return;
+          ref.invalidate(currentUserVehiclesProvider);
+          final isApproved = evt.status == 'approved';
+          final message = isApproved
+              ? "Ton annonce ${evt.summary ?? ''} a été approuvée 🎉"
+              : "Ton annonce ${evt.summary ?? ''} a été refusée${evt.rejectReason != null ? ' — ${evt.rejectReason}' : ''}";
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(
+              content: Text(message),
+              backgroundColor: isApproved ? Colors.green.shade700 : Colors.red.shade700,
+            ),
+          );
+        });
+      },
+    );
+
     final vehicles = ref.watch(currentUserVehiclesProvider);
 
     return Scaffold(
