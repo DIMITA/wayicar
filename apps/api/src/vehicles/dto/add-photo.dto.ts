@@ -1,8 +1,8 @@
 import { IsEnum, IsInt, IsString, IsUrl, Max, Min } from 'class-validator';
 
 export class AddPhotoDto {
-  @IsEnum(['front', 'rear', 'left', 'right', 'interior_front', 'interior_rear'])
-  slot!: 'front' | 'rear' | 'left' | 'right' | 'interior_front' | 'interior_rear';
+  @IsEnum(['front', 'rear', 'left', 'right', 'interior_front', 'odometer'])
+  slot!: 'front' | 'rear' | 'left' | 'right' | 'interior_front' | 'odometer';
 
   @IsString() @IsUrl({ require_protocol: true })
   url!: string;
