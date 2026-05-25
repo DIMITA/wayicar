@@ -79,4 +79,46 @@ describe('Users (e2e)', () => {
       expect(res.body.profileComplete).toBe(true);
     });
   });
+
+  describe('POST /users/me/photo/upload-signature', () => {
+    it('returns a signed payload', async () => {
+      const { accessToken: tok, userId: uid } = await signInTestUser(app);
+      const res = await request(app.getHttpServer())
+        .post('/users/me/photo/upload-signature')
+        .set('Authorization', `Bearer ${tok}`)
+        .send({ publicId: 'avatar-123' });
+      expect(res.status).toBe(201);
+      expect(res.body.signature).toBeDefined();
+      expect(res.body.timestamp).toBeDefined();
+      expect(res.body.apiKey).toBeDefined();
+      expect(res.body.cloudName).toBeDefined();
+      expect(res.body.folder).toBe(`carpool/profile-photos/${uid}`);
+      expect(res.body.publicId).toBe('avatar-123');
+      await db.delete(users).where(eq(users.id, uid));
+    });
+
+    it('rejects missing publicId', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/users/me/photo/upload-signature')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({});
+      expect(res.status).toBe(400);
+    });
+
+    it('requires auth', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/users/me/photo/upload-signature')
+        .send({ publicId: 'avatar-123' });
+      expect(res.status).toBe(401);
+    });
+
+    it('POST /users/me/photo/upload-signature rejects path-traversal publicId', async () => {
+      const { accessToken } = await signInTestUser(app);
+      const res = await request(app.getHttpServer())
+        .post('/users/me/photo/upload-signature')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ publicId: '../another-user/avatar' });
+      expect(res.status).toBe(400);
+    });
+  });
 });

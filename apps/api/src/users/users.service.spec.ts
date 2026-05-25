@@ -1,15 +1,18 @@
 import { UsersService } from './users.service';
+import { CloudinaryService } from '../common/cloudinary/cloudinary.service';
 import { db, users } from '@carpool/db';
 import { eq } from 'drizzle-orm';
 import { randomPhone } from '../../test/helpers/sign-in';
 // Note: this test exercises real DB. For Sprint 1, accept integration-style unit tests on services.
 // In a future hardening pass, add a true unit suite with db mocks.
 
+const mockCloudinary = { signUpload: jest.fn() } as unknown as CloudinaryService;
+
 describe('UsersService (integration)', () => {
   let service: UsersService;
 
   beforeAll(() => {
-    service = new UsersService();
+    service = new UsersService(mockCloudinary);
   });
 
   it('rejects unknown id with NotFoundException', async () => {
@@ -21,7 +24,7 @@ describe('UsersService — profileComplete derivation', () => {
   let service: UsersService;
 
   beforeAll(() => {
-    service = new UsersService();
+    service = new UsersService(mockCloudinary);
   });
 
   // Note: 5 cases (not 6) — the drizzle schema's role.notNull().default('guest')

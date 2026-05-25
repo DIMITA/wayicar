@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { db, users, deviceTokens, type UserRow } from '@carpool/db';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { CloudinaryService } from '../common/cloudinary/cloudinary.service';
 
 export type UserWithProfileComplete = UserRow & { profileComplete: boolean };
 
@@ -11,6 +12,8 @@ function deriveProfileComplete(u: UserRow): boolean {
 
 @Injectable()
 export class UsersService {
+  constructor(private readonly cloudinary: CloudinaryService) {}
+
   async findById(id: string): Promise<UserWithProfileComplete> {
     const [u] = await db.select().from(users).where(eq(users.id, id)).limit(1);
     if (!u) throw new NotFoundException();
@@ -31,5 +34,10 @@ export class UsersService {
         set: { userId, platform, lastSeenAt: new Date() },
       });
     return { ok: true };
+  }
+
+  signProfilePhotoUpload(userId: string, publicId: string) {
+    const folder = `carpool/profile-photos/${userId}`;
+    return this.cloudinary.signUpload({ folder, publicId });
   }
 }
