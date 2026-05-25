@@ -21,4 +21,17 @@ export const templates = {
     locale === 'fr'
       ? `Bienvenue${firstName ? ' ' + firstName : ''} sur carPool ! Première réservation à Cotonou très bientôt.`
       : `Welcome${firstName ? ' ' + firstName : ''} to carPool! First booking in Cotonou coming very soon.`,
+
+  vehicleSubmittedToAgent: (vehicleSummary: string, hostName: string, vehicleId: string): string =>
+    `[carPool] Nouvelle annonce véhicule à valider — ${vehicleSummary} par ${hostName}. admin.carpool.app/vehicles/${vehicleId}`,
+
+  vehicleApproved: (locale: Locale, vehicleSummary: string): { title: string; body: string } =>
+    locale === 'fr'
+      ? { title: 'Annonce publiée ✅', body: `Votre annonce ${vehicleSummary} est en ligne.` }
+      : { title: 'Listing live ✅', body: `Your listing ${vehicleSummary} is now live.` },
+
+  vehicleRejected: (locale: Locale, vehicleSummary: string, reason: string): { title: string; body: string } =>
+    locale === 'fr'
+      ? { title: 'Annonce refusée', body: `${vehicleSummary} — Raison : ${reason}. Modifie et resoumets.` }
+      : { title: 'Listing rejected', body: `${vehicleSummary} — Reason: ${reason}. Edit and resubmit.` },
 };

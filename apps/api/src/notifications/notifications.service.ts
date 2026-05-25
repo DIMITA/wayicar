@@ -12,7 +12,10 @@ export type NotifEvent =
   | { type: 'kyc_submitted_agent'; kycId: string; userPhone: string; city: string | null }
   | { type: 'kyc_approved'; userId: string }
   | { type: 'kyc_rejected'; userId: string; reason: string }
-  | { type: 'welcome'; userId: string };
+  | { type: 'welcome'; userId: string }
+  | { type: 'vehicle_submitted_agent'; vehicleSummary: string; hostName: string; vehicleId: string }
+  | { type: 'vehicle_approved'; vehicleSummary: string; userId: string; locale: 'fr' | 'en' }
+  | { type: 'vehicle_rejected'; vehicleSummary: string; reason: string; userId: string; locale: 'fr' | 'en' };
 
 @Injectable()
 export class NotificationsService {
@@ -34,15 +37,36 @@ export class NotificationsService {
         case 'kyc_submitted_agent':
           await this.dispatchKycToAgents(event);
           break;
-        case 'kyc_approved':
-          await this.dispatchUserPush(event.userId, 'kyc_approved', undefined, undefined);
+        case 'kyc_approved': {
+          const [user] = await db.select().from(users).where(eq(users.id, event.userId)).limit(1);
+          if (!user) break;
+          const payload = templates.kycApproved(user.locale as 'fr' | 'en');
+          await this.dispatchUserPush(event.userId, 'kyc_approved', payload);
           break;
-        case 'kyc_rejected':
-          await this.dispatchUserPush(event.userId, 'kyc_rejected', undefined, event.reason);
+        }
+        case 'kyc_rejected': {
+          const [user] = await db.select().from(users).where(eq(users.id, event.userId)).limit(1);
+          if (!user) break;
+          const payload = templates.kycRejected(user.locale as 'fr' | 'en', event.reason);
+          await this.dispatchUserPush(event.userId, 'kyc_rejected', payload);
           break;
+        }
         case 'welcome':
           await this.dispatchUserWhatsapp(event.userId, 'welcome');
           break;
+        case 'vehicle_submitted_agent':
+          await this.dispatchVehicleToAgents(event);
+          break;
+        case 'vehicle_approved': {
+          const payload = templates.vehicleApproved(event.locale, event.vehicleSummary);
+          await this.dispatchUserPush(event.userId, 'vehicle_approved', payload);
+          break;
+        }
+        case 'vehicle_rejected': {
+          const payload = templates.vehicleRejected(event.locale, event.vehicleSummary, event.reason);
+          await this.dispatchUserPush(event.userId, 'vehicle_rejected', payload);
+          break;
+        }
       }
     } catch (e: any) {
       this.log.error(`dispatch failed: ${e.message}`);
@@ -83,13 +107,13 @@ export class NotificationsService {
     }
   }
 
-  private async dispatchUserPush(userId: string, eventType: 'kyc_approved' | 'kyc_rejected', _unused?: any, reason?: string) {
+  private async dispatchUserPush(
+    userId: string,
+    eventType: string,
+    payload: { title: string; body: string },
+  ): Promise<void> {
     const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
     if (!user) return;
-    const locale = user.locale as 'fr' | 'en';
-    const payload = eventType === 'kyc_approved'
-      ? templates.kycApproved(locale)
-      : templates.kycRejected(locale, reason!);
 
     const tokens = await db.select().from(deviceTokens).where(eq(deviceTokens.userId, userId));
 
@@ -141,6 +165,20 @@ export class NotificationsService {
         await this.logSend(userId, eventType, 'sms', 'sent', sid, undefined, 2);
       } catch (e2: any) {
         await this.logSend(userId, eventType, 'sms', 'failed', undefined, e2.message, 2);
+      }
+    }
+  }
+
+  private async dispatchVehicleToAgents(event: Extract<NotifEvent, { type: 'vehicle_submitted_agent' }>) {
+    const numbers = (this.config.get<string>('KYC_AGENT_WHATSAPP_NUMBERS') || '')
+      .split(',').map((s) => s.trim()).filter(Boolean);
+    const body = templates.vehicleSubmittedToAgent(event.vehicleSummary, event.hostName, event.vehicleId);
+    for (const number of numbers) {
+      try {
+        const sid = await this.whatsapp.send(number, body);
+        await this.logSend(null, 'vehicle_submitted_agent', 'whatsapp', 'sent', sid);
+      } catch (e: any) {
+        await this.logSend(null, 'vehicle_submitted_agent', 'whatsapp', 'failed', undefined, e.message);
       }
     }
   }
