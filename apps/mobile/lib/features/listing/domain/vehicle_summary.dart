@@ -1,3 +1,17 @@
+class VehiclePhoto {
+  final String slot;
+  final String url;
+  final int orderIdx;
+
+  const VehiclePhoto({required this.slot, required this.url, this.orderIdx = 0});
+
+  factory VehiclePhoto.fromJson(Map<String, dynamic> j) => VehiclePhoto(
+    slot: j['slot'] as String,
+    url: j['url'] as String,
+    orderIdx: (j['orderIdx'] as int?) ?? 0,
+  );
+}
+
 class VehicleSummary {
   final String id;
   final String make;
@@ -11,7 +25,7 @@ class VehicleSummary {
   final String fuelType;
   final String status; // pending | approved | rejected
   final String? rejectReason;
-  final String? thumbnailUrl;
+  final List<VehiclePhoto> photos;
   final DateTime createdAt;
 
   const VehicleSummary({
@@ -27,9 +41,12 @@ class VehicleSummary {
     required this.fuelType,
     required this.status,
     this.rejectReason,
-    this.thumbnailUrl,
+    this.photos = const [],
     required this.createdAt,
   });
+
+  String? get thumbnailUrl =>
+      photos.where((p) => p.slot == 'front').firstOrNull?.url;
 
   factory VehicleSummary.fromJson(Map<String, dynamic> j) => VehicleSummary(
     id: j['id'] as String,
@@ -44,11 +61,11 @@ class VehicleSummary {
     fuelType: j['fuelType'] as String,
     status: j['status'] as String,
     rejectReason: j['rejectReason'] as String?,
-    thumbnailUrl: (j['photos'] as List?)
-        ?.cast<Map<String, dynamic>>()
-        .where((p) => p['slot'] == 'front')
-        .map((p) => p['url'] as String)
-        .firstOrNull,
+    photos: (j['photos'] as List?)
+            ?.cast<Map<String, dynamic>>()
+            .map(VehiclePhoto.fromJson)
+            .toList() ??
+        const [],
     createdAt: DateTime.parse(j['createdAt'] as String),
   );
 }

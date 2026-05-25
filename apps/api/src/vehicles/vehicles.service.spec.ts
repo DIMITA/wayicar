@@ -72,6 +72,30 @@ describe('VehiclesService', () => {
     }
   });
 
+  it('findByHost includes photos array on each vehicle', async () => {
+    const v = await service.insertBare(baseVehicleFields(hostId));
+    const slots = ['front', 'rear', 'left', 'right', 'interior_front', 'odometer'] as const;
+    await db.insert(vehiclePhotos).values(
+      slots.map((slot, i) => ({
+        vehicleId: v.id,
+        slot,
+        url: `https://res.cloudinary.com/demo/image/upload/v1/carpool/vehicle-photos/${hostId}/${slot}.jpg`,
+        orderIdx: i,
+      })),
+    );
+    try {
+      const list = await service.findByHost(hostId);
+      const found = list.find((r) => r.id === v.id);
+      expect(found).toBeDefined();
+      expect(found!.photos).toHaveLength(6);
+      const frontPhoto = found!.photos.find((p) => p.slot === 'front');
+      expect(frontPhoto).toBeDefined();
+      expect(frontPhoto!.url).toContain('/front.jpg');
+    } finally {
+      await db.delete(vehicles).where(eq(vehicles.id, v.id));
+    }
+  });
+
   it('updateScalar refuses if hostUserId mismatches', async () => {
     const v = await service.insertBare(baseVehicleFields(hostId));
     try {

@@ -24,4 +24,6 @@ class Routes {
   static const listingAvailability     = '/listing/availability';
   static const listingReview           = '/listing/review';
   static const listingPending          = '/listing/pending';
+  static const listingDetail           = '/listing/:id/detail';
+  static String listingDetailFor(String id) => '/listing/$id/detail';
 }

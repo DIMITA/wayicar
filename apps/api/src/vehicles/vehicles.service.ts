@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, inArray } from 'drizzle-orm';
 import { db, vehicles, vehiclePhotos, vehicleAuditLog, type VehicleInsert, type VehicleRow, type VehiclePhotoRow } from '@carpool/db';
 
 const REQUIRED_SLOTS = ['front', 'rear', 'left', 'right', 'interior_front', 'odometer'] as const;
@@ -64,8 +64,20 @@ export class VehiclesService {
     return v;
   }
 
-  async findByHost(hostUserId: string): Promise<VehicleRow[]> {
-    return db.select().from(vehicles).where(eq(vehicles.hostUserId, hostUserId)).orderBy(desc(vehicles.createdAt));
+  async findByHost(hostUserId: string): Promise<(VehicleRow & { photos: VehiclePhotoRow[] })[]> {
+    const rows = await db.select().from(vehicles)
+      .where(eq(vehicles.hostUserId, hostUserId))
+      .orderBy(desc(vehicles.createdAt));
+    if (rows.length === 0) return [];
+    const ids = rows.map((v) => v.id);
+    const photos = await db.select().from(vehiclePhotos).where(inArray(vehiclePhotos.vehicleId, ids));
+    const byVehicle = new Map<string, VehiclePhotoRow[]>();
+    for (const p of photos) {
+      const arr = byVehicle.get(p.vehicleId) ?? [];
+      arr.push(p);
+      byVehicle.set(p.vehicleId, arr);
+    }
+    return rows.map((v) => ({ ...v, photos: byVehicle.get(v.id) ?? [] }));
   }
 
   async updateScalar(id: string, hostUserId: string, patch: Partial<VehicleInsert>): Promise<VehicleRow> {

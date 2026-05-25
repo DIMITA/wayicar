@@ -15,7 +15,7 @@ VehicleSummary _vehicle({required String id, required String status, String? rej
   id: id, make: 'Toyota', model: 'RAV4', year: 2018,
   dailyPriceFcfa: 25000, pickupAddress: 'Plateau',
   seats: 5, transmission: 'auto', fuelType: 'essence',
-  status: status, rejectReason: rejectReason, thumbnailUrl: null,
+  status: status, rejectReason: rejectReason, photos: const [],
   createdAt: DateTime.utc(2026, 5, 25),
 );
 

@@ -26,6 +26,8 @@ import '../../features/listing/presentation/listing_step5_pricing_screen.dart';
 import '../../features/listing/presentation/listing_step6_availability_screen.dart';
 import '../../features/listing/presentation/listing_review_screen.dart';
 import '../../features/listing/presentation/listing_pending_screen.dart';
+import '../../features/listing/presentation/vehicle_detail_screen.dart';
+import '../../features/listing/domain/vehicle_summary.dart';
 import 'routes.dart';
 
 const bool _skipKyc = bool.fromEnvironment('SKIP_KYC', defaultValue: false);
@@ -107,6 +109,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.listingAvailability, builder: (_, __) => const ListingStep6AvailabilityScreen()),
       GoRoute(path: Routes.listingReview, builder: (_, __) => const ListingReviewScreen()),
       GoRoute(path: Routes.listingPending, builder: (_, __) => const ListingPendingScreen()),
+      GoRoute(
+        path: Routes.listingDetail,
+        builder: (context, state) {
+          final vehicle = state.extra as VehicleSummary?;
+          return VehicleDetailScreen(
+            vehicleId: state.pathParameters['id']!,
+            initial: vehicle,
+          );
+        },
+      ),
     ],
   );
 });
