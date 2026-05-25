@@ -5,7 +5,11 @@ import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/phone_input_screen.dart';
 import '../../features/auth/presentation/otp_input_screen.dart';
-import '../../features/profile/presentation/profile_edit_screen.dart';
+import '../../features/profile/application/current_user_provider.dart';
+import '../../features/profile/domain/profile_step.dart';
+import '../../features/profile/presentation/profile_step_identity_screen.dart';
+import '../../features/profile/presentation/profile_step_photo_screen.dart';
+import '../../features/profile/presentation/profile_step_location_role_screen.dart';
 import '../../features/kyc/presentation/kyc_intro_screen.dart';
 import '../../features/kyc/presentation/kyc_doc_capture_screen.dart';
 import '../../features/kyc/presentation/kyc_selfie_screen.dart';
@@ -30,12 +34,28 @@ final routerProvider = Provider<GoRouter>((ref) {
         return isAuthRoute ? null : Routes.authPhone;
       case AuthOtpSent():
         return loc == Routes.authOtp ? null : Routes.authOtp;
-      case AuthAuthenticated(profileComplete: final pc, kycStatus: final k):
-        if (!pc) return loc == Routes.onboardingProfile ? null : Routes.onboardingProfile;
-        if (_skipKyc) return loc == Routes.home ? null : Routes.home;
-        if (k == 'approved') return loc == Routes.home ? null : Routes.home;
-        if (k == 'submitted') return loc == Routes.onboardingKycPending ? null : Routes.onboardingKycPending;
-        return isOnboarding && !loc.startsWith('/onboarding/profile') ? null : Routes.onboardingKycIntro;
+      case AuthAuthenticated():
+        final userAsync = ref.watch(currentUserProvider);
+        return userAsync.when(
+          loading: () => loc == Routes.splash ? null : Routes.splash,
+          error: (_, __) => loc == Routes.splash ? null : Routes.splash,
+          data: (u) {
+            if (!u.profileComplete) {
+              final step = resolveProfileStep(u);
+              final target = switch (step) {
+                ProfileStep.identity => Routes.onboardingProfileIdentity,
+                ProfileStep.photo => Routes.onboardingProfilePhoto,
+                ProfileStep.locationRole => Routes.onboardingProfileLocationRole,
+                ProfileStep.complete => Routes.home,
+              };
+              return loc == target ? null : target;
+            }
+            if (_skipKyc) return loc == Routes.home ? null : Routes.home;
+            if (u.kycStatus == 'approved') return loc == Routes.home ? null : Routes.home;
+            if (u.kycStatus == 'submitted') return loc == Routes.onboardingKycPending ? null : Routes.onboardingKycPending;
+            return isOnboarding && !loc.startsWith('/onboarding/profile') ? null : Routes.onboardingKycIntro;
+          },
+        );
     }
   }
 
@@ -47,7 +67,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Routes added in following tasks 5-10
       GoRoute(path: Routes.authPhone, builder: (_, __) => const PhoneInputScreen()),
       GoRoute(path: Routes.authOtp, builder: (_, __) => const OtpInputScreen()),
-      GoRoute(path: Routes.onboardingProfile, builder: (_, __) => const ProfileEditScreen()),
+      GoRoute(path: Routes.onboardingProfileIdentity, builder: (_, __) => const ProfileStepIdentityScreen()),
+      GoRoute(path: Routes.onboardingProfilePhoto, builder: (_, __) => const ProfileStepPhotoScreen()),
+      GoRoute(path: Routes.onboardingProfileLocationRole, builder: (_, __) => const ProfileStepLocationRoleScreen()),
       GoRoute(path: Routes.onboardingKycIntro, builder: (_, __) => const KycIntroScreen()),
       GoRoute(path: Routes.onboardingKycDocFront, builder: (_, __) => const KycDocCaptureScreen(isBack: false)),
       GoRoute(path: Routes.onboardingKycDocBack, builder: (_, __) => const KycDocCaptureScreen(isBack: true)),

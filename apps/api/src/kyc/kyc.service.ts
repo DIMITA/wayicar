@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 import { db, kycSubmissions, kycAuditLog, users } from '@carpool/db';
-import { CloudinaryService } from './cloudinary.service';
+import { CloudinaryService } from '../common/cloudinary/cloudinary.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SubmitKycDto } from './dto/submit-kyc.dto';
 

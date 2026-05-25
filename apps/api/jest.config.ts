@@ -10,6 +10,7 @@ const config: Config = {
   testMatch: ['**/*.spec.ts'],
   collectCoverageFrom: ['src/**/*.ts', '!src/main.ts', '!src/**/*.module.ts', '!src/**/*.dto.ts'],
   coverageDirectory: 'coverage',
+  globalSetup: '<rootDir>/test/setup-env.ts',
 };
 
 export default config;

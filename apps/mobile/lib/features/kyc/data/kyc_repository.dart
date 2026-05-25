@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/providers.dart';
-import 'cloudinary_uploader.dart';
+import '../../../core/cloudinary/cloudinary_uploader.dart';
 
 class KycRepository {
   final DioClient _dio;

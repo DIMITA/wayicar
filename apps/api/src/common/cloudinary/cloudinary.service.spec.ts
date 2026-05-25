@@ -1,4 +1,4 @@
-// apps/api/src/kyc/cloudinary.service.spec.ts
+// apps/api/src/common/cloudinary/cloudinary.service.spec.ts
 import { ConfigService } from '@nestjs/config';
 import { CloudinaryService } from './cloudinary.service';
 
