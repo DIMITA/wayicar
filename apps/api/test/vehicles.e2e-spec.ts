@@ -64,7 +64,7 @@ describe('Vehicles (e2e)', () => {
   });
 
   const sixPhotosFor = (uid: string) =>
-    ['front', 'rear', 'left', 'right', 'interior_front', 'interior_rear'].map((slot, i) => ({
+    ['front', 'rear', 'left', 'right', 'interior_front', 'odometer'].map((slot, i) => ({
       slot,
       url: `https://res.cloudinary.com/demo/image/upload/v1/carpool/vehicle-photos/${uid}/${slot}.jpg`,
       orderIdx: i,

@@ -135,7 +135,7 @@ describe('createWithPhotos', () => {
   });
 
   const sixPhotosFor = (userId: string) =>
-    ['front', 'rear', 'left', 'right', 'interior_front', 'interior_rear'].map((slot, i) => ({
+    ['front', 'rear', 'left', 'right', 'interior_front', 'odometer'].map((slot, i) => ({
       slot,
       url: `https://res.cloudinary.com/demo/image/upload/v1/carpool/vehicle-photos/${userId}/${slot}.jpg`,
       orderIdx: i,
@@ -147,7 +147,7 @@ describe('createWithPhotos', () => {
       expect(v.id).toBeDefined();
       const photos = await db.select().from(vehiclePhotos).where(eq(vehiclePhotos.vehicleId, v.id));
       expect(photos).toHaveLength(6);
-      expect(photos.map((p) => p.slot).sort()).toEqual(['front','interior_front','interior_rear','left','rear','right']);
+      expect(photos.map((p) => p.slot).sort()).toEqual(['front','interior_front','left','odometer','rear','right']);
     } finally {
       await db.delete(vehicles).where(eq(vehicles.id, v.id));
     }

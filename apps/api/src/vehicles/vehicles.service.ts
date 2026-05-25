@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { desc, eq } from 'drizzle-orm';
 import { db, vehicles, vehiclePhotos, vehicleAuditLog, type VehicleInsert, type VehicleRow, type VehiclePhotoRow } from '@carpool/db';
 
-const REQUIRED_SLOTS = ['front', 'rear', 'left', 'right', 'interior_front', 'interior_rear'] as const;
+const REQUIRED_SLOTS = ['front', 'rear', 'left', 'right', 'interior_front', 'odometer'] as const;
 
 @Injectable()
 export class VehiclesService {

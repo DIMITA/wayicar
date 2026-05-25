@@ -31,10 +31,10 @@ const SLOT_LABEL: Record<string, string> = {
   left: 'Côté gauche',
   right: 'Côté droit',
   interior_front: 'Intérieur avant',
-  interior_rear: 'Intérieur arrière',
+  odometer: 'Compteur',
 };
 
-const SLOTS = ['front', 'rear', 'left', 'right', 'interior_front', 'interior_rear'] as const;
+const SLOTS = ['front', 'rear', 'left', 'right', 'interior_front', 'odometer'] as const;
 
 export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
   const slotMap = Object.fromEntries(vehicle.photos.map((p) => [p.slot, p]));
