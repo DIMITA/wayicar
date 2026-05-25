@@ -18,7 +18,13 @@ export default async function KycListPage() {
   return (
     <main className="max-w-6xl mx-auto px-6 py-10">
       <header className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-semibold text-cp-cocoa">KYC en attente ({items.length})</h1>
+        <div className="flex items-center gap-6">
+          <h1 className="text-2xl font-semibold text-cp-cocoa">KYC en attente ({items.length})</h1>
+          <nav className="flex gap-4 text-sm text-cp-cocoa-3">
+            <a href="/kyc" className="text-cp-cocoa font-semibold">KYC</a>
+            <a href="/vehicles" className="hover:text-cp-cocoa">Véhicules</a>
+          </nav>
+        </div>
         <span className="text-sm text-cp-cocoa-3">{session?.user?.email}</span>
       </header>
       <KycTable items={items} />
