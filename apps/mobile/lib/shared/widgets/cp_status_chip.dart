@@ -20,41 +20,33 @@ class CpStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, label) = switch (status) {
-      'approved' => (
-          CpColors.sage.withValues(alpha: 0.15),
-          CpColors.sage2,
-          'Publiée',
-        ),
-      'pending' => (
-          CpColors.mustard.withValues(alpha: 0.20),
-          _pendingTextColor,
-          'En attente',
-        ),
-      'rejected' => (
-          CpColors.terra.withValues(alpha: 0.12),
-          CpColors.terraDeep,
-          'Refusée',
-        ),
-      _ => (
-          CpColors.cream2,
-          CpColors.cocoa2,
-          status,
-        ),
+      'approved' => (CpColors.sage,      Colors.white,        'Publiée'),
+      'pending'  => (CpColors.mustard,   _pendingTextColor,   'En attente'),
+      'rejected' => (CpColors.terra,     Colors.white,        'Refusée'),
+      _          => (CpColors.cream2,    CpColors.cocoa2,     status),
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
+        boxShadow: [
+          BoxShadow(
+            color: CpColors.cocoa.withValues(alpha: 0.18),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Text(
         label,
         style: GoogleFonts.inter(
           fontSize: 12,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
           color: fg,
           height: 1,
+          letterSpacing: 0.1,
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/theme/colors.dart';
 import '../../profile/application/current_user_provider.dart';
 import 'tabs/my_bookings_screen.dart';
 import 'tabs/my_listings_screen.dart';
@@ -30,15 +31,31 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     if (_selected >= tabs.length) _selected = 0;
 
     return Scaffold(
+      backgroundColor: CpColors.paper,
       body: tabs[_selected].screen,
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selected,
-        onTap: (i) => setState(() => _selected = i),
-        type: BottomNavigationBarType.fixed,
-        items: [
-          for (final t in tabs)
-            BottomNavigationBarItem(icon: Icon(t.icon), label: t.label),
-        ],
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Color(0x1A241712), width: 1)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: BottomNavigationBar(
+            currentIndex: _selected,
+            onTap: (i) => setState(() => _selected = i),
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: Colors.white,
+            elevation: 0,
+            selectedItemColor: CpColors.terra,
+            unselectedItemColor: CpColors.cocoa3,
+            selectedLabelStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
+            unselectedLabelStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
+            items: [
+              for (final t in tabs)
+                BottomNavigationBarItem(icon: Icon(t.icon, size: 22), label: t.label),
+            ],
+          ),
+        ),
       ),
     );
   }
