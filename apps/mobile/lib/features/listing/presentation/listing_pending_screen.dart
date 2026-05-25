@@ -1,9 +1,10 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/router/routes.dart';
 import '../application/current_user_vehicles_provider.dart';
+import '../../realtime/realtime_provider.dart';
+import '../../realtime/realtime_client.dart';
 
 class ListingPendingScreen extends ConsumerStatefulWidget {
   const ListingPendingScreen({super.key});
@@ -12,25 +13,18 @@ class ListingPendingScreen extends ConsumerStatefulWidget {
 }
 
 class _State extends ConsumerState<ListingPendingScreen> {
-  Timer? _pollTimer;
   String? _lastSeenStatus;
 
   @override
-  void initState() {
-    super.initState();
-    _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) ref.invalidate(currentUserVehiclesProvider);
-    });
-  }
-
-  @override
-  void dispose() {
-    _pollTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<RealtimeEvent>>(realtimeEventsProvider, (prev, next) {
+      next.whenData((evt) {
+        if (evt.type == 'vehicle.statusChanged') {
+          ref.invalidate(currentUserVehiclesProvider);
+        }
+      });
+    });
+
     ref.listen(currentUserVehiclesProvider, (prev, next) {
       next.whenData((list) {
         if (list.isEmpty) return;
