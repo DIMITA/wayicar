@@ -8,7 +8,11 @@ import { RefreshTokenService } from './refresh-token.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import parsePhoneNumberFromString from 'libphonenumber-js';
 
-const AOF_COUNTRIES = ['SN', 'CI', 'BJ', 'TG', 'GH', 'BF', 'ML', 'NE'] as const;
+// AOF target markets + Europe diaspora (phase 1 dev-friendly list).
+const ALLOWED_COUNTRIES = [
+  'SN', 'CI', 'BJ', 'TG', 'GH', 'BF', 'ML', 'NE', // AOF
+  'FR', 'BE', 'ES', 'IT', 'DE', 'PT', 'NL', 'GB', 'CH', // Europe diaspora
+] as const;
 
 @Injectable()
 export class AuthService {
@@ -25,8 +29,8 @@ export class AuthService {
   normalizePhone(raw: string): string {
     const parsed = parsePhoneNumberFromString(raw);
     if (!parsed || !parsed.isValid()) throw new BadRequestException('invalid_phone');
-    if (!parsed.country || !AOF_COUNTRIES.includes(parsed.country as any)) {
-      throw new BadRequestException('outside_aof');
+    if (!parsed.country || !ALLOWED_COUNTRIES.includes(parsed.country as any)) {
+      throw new BadRequestException('country_not_supported');
     }
     return parsed.number;
   }
