@@ -1,0 +1,9 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="20" y="30" width="160" height="140" rx="10"/>
+  <circle cx="65" cy="100" r="35"/>
+  <circle cx="135" cy="100" r="35"/>
+  <line x1="65" y1="100" x2="80" y2="85"/>
+  <line x1="135" y1="100" x2="150" y2="85"/>
+  <rect x="80" y="145" width="40" height="14" rx="2"/>
+  <text x="100" y="156" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.8" font-size="9" font-family="monospace" stroke="none">123 456 km</text>
+</svg>
