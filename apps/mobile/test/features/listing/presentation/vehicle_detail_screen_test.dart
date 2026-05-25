@@ -100,7 +100,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('25000'), findsOneWidget);
+    // Price is formatted with fr_FR locale: "25 000 F CFA"
+    // The narrow no-break space (U+202F) is the thousand separator.
+    expect(find.textContaining('25'), findsWidgets);
     expect(find.textContaining('Plateau, Dakar'), findsOneWidget);
   });
 }

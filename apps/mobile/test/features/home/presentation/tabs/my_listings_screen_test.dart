@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:carpool_mobile/features/home/presentation/tabs/my_listings_screen.dart';
 import 'package:carpool_mobile/features/listing/data/listing_repository.dart';
 import 'package:carpool_mobile/features/listing/domain/vehicle_summary.dart';
+import 'package:carpool_mobile/features/listing/presentation/widgets/vehicle_card.dart';
 import 'package:carpool_mobile/features/realtime/realtime_client.dart';
 import 'package:carpool_mobile/features/realtime/realtime_provider.dart';
 
@@ -33,7 +34,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('+ Ajouter une voiture'), findsOneWidget);
-    expect(find.byType(Card), findsNothing);
+    expect(find.byType(VehicleCard), findsNothing);
   });
 
   testWidgets('renders 3 cards with different status badges', (tester) async {
@@ -56,8 +57,9 @@ void main() {
 
     expect(find.text('Publiée'), findsOneWidget);
     expect(find.text('En attente'), findsOneWidget);
-    expect(find.text('Refusée'), findsOneWidget);
-    expect(find.textContaining('Photos floues'), findsOneWidget);
+    // The rejected card may be offscreen in the test viewport — search all stages.
+    expect(find.text('Refusée', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('Photos floues', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('shows snackbar and refreshes when vehicle.statusChanged received', (tester) async {

@@ -1,88 +1,100 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/typography.dart';
+import '../../../../shared/widgets/cp_card.dart';
+import '../../../../shared/widgets/cp_status_chip.dart';
 import '../../domain/vehicle_summary.dart';
 
 class VehicleCard extends StatelessWidget {
   final VehicleSummary vehicle;
   const VehicleCard({super.key, required this.vehicle});
 
-  String get _statusLabel => switch (vehicle.status) {
-    'approved' => 'Publiée',
-    'pending' => 'En attente',
-    'rejected' => 'Refusée',
-    _ => vehicle.status,
-  };
-
-  Color _statusColor(BuildContext context) => switch (vehicle.status) {
-    'approved' => Colors.green.shade700,
-    'pending' => Colors.orange.shade700,
-    'rejected' => Colors.red.shade700,
-    _ => Colors.grey,
-  };
+  static final _priceFormat = NumberFormat('#,###', 'fr_FR');
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: CpCard(
         onTap: () => context.push(Routes.listingDetailFor(vehicle.id), extra: vehicle),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // ── Photo + status chip ──────────────────────────
             Stack(
               children: [
                 SizedBox(
-                  height: 130,
+                  height: 180,
+                  width: double.infinity,
                   child: vehicle.thumbnailUrl != null
                       ? Image.network(
                           vehicle.thumbnailUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(color: scheme.surfaceContainerHighest),
+                          errorBuilder: (_, __, ___) =>
+                              Container(color: CpColors.cream2),
                         )
-                      : Container(color: scheme.surfaceContainerHighest),
+                      : Container(color: CpColors.cream2),
                 ),
                 Positioned(
-                  top: 10, right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _statusColor(context).withValues(alpha: 0.95),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      _statusLabel,
-                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
-                    ),
-                  ),
+                  top: 12,
+                  right: 12,
+                  child: CpStatusChip(status: vehicle.status),
                 ),
               ],
             ),
+
+            // ── Text info ────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${vehicle.year} ${vehicle.make} ${vehicle.model}', style: Theme.of(context).textTheme.titleMedium),
+                  // Title: "2018 Toyota RAV4"
+                  Text(
+                    '${vehicle.year} ${vehicle.make} ${vehicle.model}',
+                    style: CpTypography.title().copyWith(color: CpColors.cocoa),
+                  ),
                   const SizedBox(height: 4),
+
+                  // Sub-line
                   Text(
-                    '${vehicle.pickupAddress} · ${vehicle.seats} places · ${vehicle.transmission} · ${vehicle.fuelType}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    '${vehicle.pickupAddress} · ${vehicle.seats} places'
+                    ' · ${vehicle.transmission} · ${vehicle.fuelType}',
+                    style: CpTypography.caption().copyWith(color: CpColors.cocoa3),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${vehicle.dailyPriceFcfa} F / jour',
-                    style: const TextStyle(fontFamily: 'JetBrainsMono', fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                  if (vehicle.status == 'rejected' && vehicle.rejectReason != null) Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      '${vehicle.rejectReason} — Modifie et resoumets',
-                      style: TextStyle(color: Colors.red.shade900, fontStyle: FontStyle.italic, fontSize: 12),
+                  const SizedBox(height: 8),
+
+                  // Price — JetBrains Mono with French thousand separator
+                  Text.rich(
+                    TextSpan(
+                      text: _priceFormat.format(vehicle.dailyPriceFcfa),
+                      style: CpTypography.monoPrice().copyWith(color: CpColors.cocoa),
+                      children: [
+                        TextSpan(
+                          text: ' F / jour',
+                          style: CpTypography.monoPrice().copyWith(
+                            color: CpColors.cocoa3,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+
+                  // Reject hint
+                  if (vehicle.status == 'rejected' && vehicle.rejectReason != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${vehicle.rejectReason} — Modifie et resoumets',
+                      style: CpTypography.caption().copyWith(
+                        color: CpColors.terraDeep,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

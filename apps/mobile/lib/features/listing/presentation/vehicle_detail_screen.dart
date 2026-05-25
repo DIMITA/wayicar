@@ -1,4 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import '../../../core/theme/colors.dart';
+import '../../../core/theme/typography.dart';
+import '../../../shared/widgets/cp_card.dart';
+import '../../../shared/widgets/cp_header.dart';
+import '../../../shared/widgets/cp_status_chip.dart';
 import '../domain/vehicle_summary.dart';
 import '../domain/photo_slot.dart';
 
@@ -12,19 +19,7 @@ class VehicleDetailScreen extends StatelessWidget {
     this.initial,
   });
 
-  String get _statusLabel => switch (initial?.status) {
-    'approved' => 'Publiée',
-    'pending' => 'En attente',
-    'rejected' => 'Refusée',
-    _ => initial?.status ?? '',
-  };
-
-  Color _statusColor() => switch (initial?.status) {
-    'approved' => Colors.green.shade700,
-    'pending' => Colors.orange.shade700,
-    'rejected' => Colors.red.shade700,
-    _ => Colors.grey,
-  };
+  static final _priceFormat = NumberFormat('#,###', 'fr_FR');
 
   String _slotLabel(String slot) {
     try {
@@ -39,37 +34,52 @@ class VehicleDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final vehicle = initial;
 
+    // ── Null / not-loaded fallback ───────────────────────────
     if (vehicle == null) {
       return Scaffold(
-        appBar: AppBar(leading: const BackButton()),
-        body: const SafeArea(
-          child: Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Reviens depuis Mes annonces pour voir le détail de ce véhicule.',
-                textAlign: TextAlign.center,
+        backgroundColor: CpColors.paper,
+        body: SafeArea(
+          child: Column(
+            children: [
+              CpHeader(
+                title: 'Détail',
+                leading: const BackButton(),
               ),
-            ),
+              const Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Reviens depuis Mes annonces pour voir le détail de ce véhicule.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
     }
 
     final photos = vehicle.photos;
+    final title = '${vehicle.year} ${vehicle.make} ${vehicle.model}';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('${vehicle.year} ${vehicle.make} ${vehicle.model}'),
-        leading: const BackButton(),
-      ),
+      backgroundColor: CpColors.paper,
       body: SafeArea(
         child: ListView(
           children: [
-            // Photo gallery
+            // ── Brand header ───────────────────────────────
+            CpHeader(
+              title: title,
+              leading: const BackButton(),
+            ),
+
+            // ── Photo carousel ────────────────────────────
             if (photos.isNotEmpty)
               SizedBox(
-                height: 240,
+                height: 280,
                 child: PageView.builder(
                   itemCount: photos.length,
                   itemBuilder: (context, index) {
@@ -81,38 +91,52 @@ class VehicleDetailScreen extends StatelessWidget {
                           photo.url,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Container(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                            child: const Icon(Icons.broken_image, size: 48, color: Colors.white54),
+                            color: CpColors.cream2,
+                            child: const Center(
+                              child: Icon(
+                                Icons.directions_car,
+                                size: 64,
+                                color: CpColors.cocoa3,
+                              ),
+                            ),
                           ),
                         ),
+                        // Slot label — bottom-center
                         Positioned(
-                          bottom: 8,
+                          bottom: 10,
                           left: 0,
                           right: 0,
                           child: Center(
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.55),
+                                color: CpColors.cocoa.withValues(alpha: 0.75),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 _slotLabel(photo.slot),
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: GoogleFonts.inter(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
+                                  color: Colors.white,
                                 ),
                               ),
                             ),
                           ),
                         ),
+                        // Page indicator — bottom-right, JetBrains Mono
                         Positioned(
-                          bottom: 8,
-                          right: 12,
+                          bottom: 10,
+                          right: 14,
                           child: Text(
                             '${index + 1}/${photos.length}',
-                            style: const TextStyle(color: Colors.white70, fontSize: 11),
+                            style: GoogleFonts.jetBrainsMono(
+                              fontSize: 11,
+                              color: Colors.white.withValues(alpha: 0.70),
+                            ),
                           ),
                         ),
                       ],
@@ -122,85 +146,79 @@ class VehicleDetailScreen extends StatelessWidget {
               )
             else
               Container(
-                height: 240,
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                height: 280,
+                color: CpColors.cream2,
                 child: const Center(
-                  child: Icon(Icons.directions_car, size: 64, color: Colors.white38),
+                  child: Icon(
+                    Icons.directions_car,
+                    size: 64,
+                    color: CpColors.cocoa3,
+                  ),
                 ),
               ),
 
-            const SizedBox(height: 16),
-
-            // Status badge
+            // ── Status chip ───────────────────────────────
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _statusColor().withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: _statusColor(), width: 1),
-                    ),
-                    child: Text(
-                      _statusLabel,
-                      style: TextStyle(
-                        color: _statusColor(),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: CpStatusChip(status: vehicle.status),
               ),
             ),
 
-            // Reject reason banner
+            // ── Reject banner ─────────────────────────────
             if (vehicle.status == 'rejected' && vehicle.rejectReason != null) ...[
-              const SizedBox(height: 12),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
+                    color: CpColors.terra.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: CpColors.terra.withValues(alpha: 0.30),
+                      width: 1,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         vehicle.rejectReason!,
-                        style: TextStyle(color: Colors.red.shade900, fontWeight: FontWeight.w500),
+                        style: CpTypography.small().copyWith(
+                          color: CpColors.terraDeep,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Tu pourras modifier et resoumettre',
-                        style: TextStyle(
-                          color: Colors.red.shade700,
+                        style: CpTypography.caption().copyWith(
+                          color: CpColors.terraDeep,
                           fontStyle: FontStyle.italic,
-                          fontSize: 12,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
             ],
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
 
-            // Specs grid
+            // ── Specs section ─────────────────────────────
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Caractéristiques', style: Theme.of(context).textTheme.titleSmall),
+                  Text(
+                    'Caractéristiques',
+                    style: CpTypography.title().copyWith(color: CpColors.cocoa),
+                  ),
                   const SizedBox(height: 12),
-                  _SpecsGrid(vehicle: vehicle),
+                  _SpecsGrid(vehicle: vehicle, priceFormat: _priceFormat),
                 ],
               ),
             ),
@@ -215,7 +233,8 @@ class VehicleDetailScreen extends StatelessWidget {
 
 class _SpecsGrid extends StatelessWidget {
   final VehicleSummary vehicle;
-  const _SpecsGrid({required this.vehicle});
+  final NumberFormat priceFormat;
+  const _SpecsGrid({required this.vehicle, required this.priceFormat});
 
   @override
   Widget build(BuildContext context) {
@@ -225,14 +244,30 @@ class _SpecsGrid extends StatelessWidget {
       _SpecItem(label: 'Carburant', value: vehicle.fuelType),
       _SpecItem(label: 'Boîte', value: vehicle.transmission),
       _SpecItem(label: 'Places', value: '${vehicle.seats}'),
-      _SpecItem(label: 'Prix / jour', value: '${vehicle.dailyPriceFcfa} F CFA'),
+      _SpecItem(
+        label: 'Prix / jour',
+        value: '${priceFormat.format(vehicle.dailyPriceFcfa)} F CFA',
+        mono: true,
+      ),
       _SpecItem(label: 'Adresse remise', value: vehicle.pickupAddress),
     ];
 
-    return Wrap(
-      spacing: 12,
-      runSpacing: 10,
-      children: items.map((item) => _SpecChip(item: item)).toList(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cellWidth = (constraints.maxWidth - 12) / 2;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: items
+              .map(
+                (item) => SizedBox(
+                  width: cellWidth,
+                  child: _SpecCell(item: item),
+                ),
+              )
+              .toList(),
+        );
+      },
     );
   }
 }
@@ -240,31 +275,35 @@ class _SpecsGrid extends StatelessWidget {
 class _SpecItem {
   final String label;
   final String value;
-  const _SpecItem({required this.label, required this.value});
+  final bool mono;
+  const _SpecItem({required this.label, required this.value, this.mono = false});
 }
 
-class _SpecChip extends StatelessWidget {
+class _SpecCell extends StatelessWidget {
   final _SpecItem item;
-  const _SpecChip({required this.item});
+  const _SpecCell({required this.item});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 140),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
-      ),
+    return CpCard(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            item.label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.grey.shade600),
+            item.label.toUpperCase(),
+            style: CpTypography.specLabel().copyWith(color: CpColors.cocoa3),
           ),
-          const SizedBox(height: 2),
-          Text(item.value, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(
+            item.value,
+            style: item.mono
+                ? CpTypography.monoPrice().copyWith(color: CpColors.cocoa)
+                : CpTypography.small().copyWith(
+                    color: CpColors.cocoa,
+                    fontWeight: FontWeight.w600,
+                  ),
+          ),
         ],
       ),
     );
