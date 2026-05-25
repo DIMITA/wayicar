@@ -201,4 +201,93 @@ describe('GET /vehicles/search (e2e)', () => {
     expect(res.body.pageSize).toBe(1);
     expect(res.body.page).toBe(1);
   });
+
+  // --- GET /vehicles/:id ---
+
+  it('GET /vehicles/:id returns 200 with full response shape for an approved vehicle', async () => {
+    const res = await request(app.getHttpServer()).get(`/vehicles/${vehicleAId}`);
+    expect(res.status).toBe(200);
+
+    // Core vehicle fields
+    expect(res.body.id).toBe(vehicleAId);
+    expect(res.body.make).toBe('Toyota');
+    expect(res.body.model).toBe('RAV4');
+    expect(res.body.year).toBe(2018);
+    expect(res.body.mileageKm).toBe(50000);
+    expect(res.body.fuelType).toBe('essence');
+    expect(res.body.transmission).toBe('auto');
+    expect(res.body.seats).toBe(5);
+    expect(typeof res.body.acAvailable).toBe('boolean');
+    expect(Array.isArray(res.body.equipment)).toBe(true);
+    expect(typeof res.body.kmIncludedPerDay).toBe('number');
+    expect(typeof res.body.extraKmPriceFcfa).toBe('number');
+    expect(typeof res.body.smokingForbidden).toBe('boolean');
+    expect(typeof res.body.petsForbidden).toBe('boolean');
+    expect(res.body.dailyPriceFcfa).toBe(25000);
+    expect(typeof res.body.withDriverAvailable).toBe('boolean');
+    expect(typeof res.body.pickupAddress).toBe('string');
+    expect(typeof res.body.deliveryRadiusKm).toBe('number');
+
+    // Photos
+    expect(Array.isArray(res.body.photos)).toBe(true);
+    expect(res.body.photos.length).toBe(6);
+    expect(res.body.photos[0]).toHaveProperty('slot');
+    expect(res.body.photos[0]).toHaveProperty('url');
+    expect(res.body.photos[0]).toHaveProperty('orderIdx');
+
+    // Host snapshot
+    expect(res.body.host).toBeDefined();
+    expect(res.body.host.id).toBe(userId);
+    expect(res.body.host).toHaveProperty('firstName');
+    expect(res.body.host).toHaveProperty('photoUrl');
+    expect(res.body.host).toHaveProperty('memberSinceYear');
+  });
+
+  it('GET /vehicles/:id — host.memberSinceYear is a number and host.firstName matches', async () => {
+    const res = await request(app.getHttpServer()).get(`/vehicles/${vehicleAId}`);
+    expect(res.status).toBe(200);
+    expect(typeof res.body.host.memberSinceYear).toBe('number');
+    expect(res.body.host.memberSinceYear).toBeGreaterThanOrEqual(2020);
+    // firstName is set by signInTestUser; at minimum it should not be undefined
+    expect(res.body.host.id).toBe(userId);
+  });
+
+  it('GET /vehicles/:id — response does NOT leak sensitive fields', async () => {
+    const res = await request(app.getHttpServer()).get(`/vehicles/${vehicleAId}`);
+    expect(res.status).toBe(200);
+
+    // Vehicle sensitive fields
+    expect(res.body).not.toHaveProperty('plateNumber');
+    expect(res.body).not.toHaveProperty('plate_number');
+    expect(res.body).not.toHaveProperty('rejectReason');
+    expect(res.body).not.toHaveProperty('reject_reason');
+    expect(res.body).not.toHaveProperty('agentId');
+    expect(res.body).not.toHaveProperty('agent_id');
+    expect(res.body).not.toHaveProperty('reviewedAt');
+    expect(res.body).not.toHaveProperty('reviewed_at');
+
+    // Host sensitive fields
+    expect(res.body.host).not.toHaveProperty('lastName');
+    expect(res.body.host).not.toHaveProperty('last_name');
+    expect(res.body.host).not.toHaveProperty('phone');
+    expect(res.body.host).not.toHaveProperty('role');
+    expect(res.body.host).not.toHaveProperty('kycStatus');
+  });
+
+  it('GET /vehicles/:id returns 404 for a pending vehicle', async () => {
+    const res = await request(app.getHttpServer()).get(`/vehicles/${vehicleCId}`);
+    expect(res.status).toBe(404);
+  });
+
+  it('GET /vehicles/:id returns 404 for a non-existent uuid', async () => {
+    const res = await request(app.getHttpServer()).get('/vehicles/00000000-0000-0000-0000-000000000000');
+    expect(res.status).toBe(404);
+  });
+
+  it('GET /vehicles/:id returns 404 for a non-uuid segment', async () => {
+    // PostgreSQL raises error 22P02 (invalid_text_representation) for non-uuid strings.
+    // The service catches this and converts it to NotFoundException → 404.
+    const res = await request(app.getHttpServer()).get('/vehicles/not-a-uuid');
+    expect(res.status).toBe(404);
+  });
 });

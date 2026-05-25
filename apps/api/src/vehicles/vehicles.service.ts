@@ -135,6 +135,78 @@ export class VehiclesService {
     if (v.hostUserId !== hostUserId) throw new ForbiddenException('not_owner');
   }
 
+  async publicGetById(id: string): Promise<object> {
+    let vehicle: typeof vehicles.$inferSelect | undefined;
+    try {
+      const [row] = await db
+        .select()
+        .from(vehicles)
+        .where(and(eq(vehicles.id, id), eq(vehicles.status, 'approved')))
+        .limit(1);
+      vehicle = row;
+    } catch (e: any) {
+      // PostgreSQL error 22P02 = invalid_text_representation (e.g. non-uuid string)
+      if (e?.code === '22P02') throw new NotFoundException('vehicle_not_found');
+      throw e;
+    }
+
+    if (!vehicle) throw new NotFoundException('vehicle_not_found');
+
+    const photos = await db
+      .select()
+      .from(vehiclePhotos)
+      .where(eq(vehiclePhotos.vehicleId, id))
+      .orderBy(asc(vehiclePhotos.orderIdx));
+
+    const [host] = await db
+      .select({
+        id: users.id,
+        firstName: users.firstName,
+        photoUrl: users.photoUrl,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(eq(users.id, vehicle.hostUserId))
+      .limit(1);
+
+    return {
+      id: vehicle.id,
+      make: vehicle.make,
+      model: vehicle.model,
+      year: vehicle.year,
+      mileageKm: vehicle.mileageKm,
+      fuelType: vehicle.fuelType,
+      transmission: vehicle.transmission,
+      seats: vehicle.seats,
+      acAvailable: vehicle.acAvailable,
+      equipment: vehicle.equipment as string[],
+      kmIncludedPerDay: vehicle.kmIncludedPerDay,
+      extraKmPriceFcfa: vehicle.extraKmPriceFcfa,
+      smokingForbidden: vehicle.smokingForbidden,
+      petsForbidden: vehicle.petsForbidden,
+      dailyPriceFcfa: vehicle.dailyPriceFcfa,
+      withDriverAvailable: vehicle.withDriverAvailable,
+      driverDailyPriceFcfa: vehicle.driverDailyPriceFcfa ?? null,
+      pickupAddress: vehicle.pickupAddress,
+      pickupLat: vehicle.pickupLat ?? null,
+      pickupLng: vehicle.pickupLng ?? null,
+      deliveryRadiusKm: vehicle.deliveryRadiusKm,
+      photos: photos.map((p) => ({
+        slot: p.slot,
+        url: p.url,
+        orderIdx: p.orderIdx,
+      })),
+      host: host
+        ? {
+            id: host.id,
+            firstName: host.firstName,
+            photoUrl: host.photoUrl,
+            memberSinceYear: host.createdAt.getFullYear(),
+          }
+        : { id: vehicle.hostUserId, firstName: null, photoUrl: null, memberSinceYear: null },
+    };
+  }
+
   async publicSearch(filters: SearchVehiclesDto): Promise<{
     items: object[];
     page: number;

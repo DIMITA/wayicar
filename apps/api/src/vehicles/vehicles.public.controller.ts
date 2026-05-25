@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { SearchVehiclesDto } from './dto/search-vehicles.dto';
 import { VehiclesService } from './vehicles.service';
 
@@ -9,5 +9,10 @@ export class VehiclesPublicController {
   @Get('vehicles/search')
   search(@Query() dto: SearchVehiclesDto) {
     return this.vehicles.publicSearch(dto);
+  }
+
+  @Get('vehicles/:id')
+  getOne(@Param('id') id: string) {
+    return this.vehicles.publicGetById(id);
   }
 }
