@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { approveVehicle, rejectVehicle } from '../actions';
+import { RejectReasonModal } from './RejectReasonModal';
 
 type Vehicle = {
   id: string;
@@ -39,19 +40,18 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
   const slotMap = Object.fromEntries(vehicle.photos.map((p) => [p.slot, p]));
 
   const [busy, setBusy] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
 
   const onApprove = async () => {
     setBusy(true);
     try { await approveVehicle(vehicle.id); } finally { setBusy(false); }
   };
 
-  const onRejectClick = async () => {
-    // Task 17 will replace this with the RejectReasonModal flow.
-    // For now, prompt for the reason directly so the action is testable.
-    const reason = window.prompt('Raison du refus :');
-    if (!reason) return;
+  const openReject = () => setRejectOpen(true);
+
+  const onRejectSubmit = async (reason: string) => {
     setBusy(true);
-    try { await rejectVehicle(vehicle.id, reason); } finally { setBusy(false); }
+    try { await rejectVehicle(vehicle.id, reason); } finally { setBusy(false); setRejectOpen(false); }
   };
 
   return (
@@ -110,13 +110,19 @@ export function VehicleDetailView({ vehicle }: { vehicle: Vehicle }) {
           {busy ? '…' : 'Approuver'}
         </button>
         <button
-          onClick={onRejectClick}
+          onClick={openReject}
           disabled={busy}
           className="rounded-full bg-cp-terra text-white px-6 py-2 text-sm"
         >
           Refuser
         </button>
       </section>
+      {rejectOpen && (
+        <RejectReasonModal
+          onCancel={() => setRejectOpen(false)}
+          onSubmit={onRejectSubmit}
+        />
+      )}
     </div>
   );
 }
