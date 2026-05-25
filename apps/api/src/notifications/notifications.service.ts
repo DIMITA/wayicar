@@ -6,6 +6,7 @@ import { FcmService } from './fcm.service';
 import { WhatsappService } from './whatsapp.service';
 import { SmsService } from './sms.service';
 import { templates } from './templates';
+import { NotificationsGateway } from './notifications.gateway';
 
 export type NotifEvent =
   | { type: 'otp'; phone: string; code: string; locale: 'fr' | 'en' }
@@ -26,6 +27,7 @@ export class NotificationsService {
     private readonly whatsapp: WhatsappService,
     private readonly sms: SmsService,
     private readonly config: ConfigService,
+    private readonly gateway: NotificationsGateway,
   ) {}
 
   async dispatch(event: NotifEvent): Promise<void> {
@@ -58,11 +60,20 @@ export class NotificationsService {
           await this.dispatchVehicleToAgents(event);
           break;
         case 'vehicle_approved': {
+          this.gateway.emitToUser(event.userId, 'vehicle.statusChanged', {
+            status: 'approved',
+            summary: event.vehicleSummary,
+          });
           const payload = templates.vehicleApproved(event.locale, event.vehicleSummary);
           await this.dispatchUserPush(event.userId, 'vehicle_approved', payload);
           break;
         }
         case 'vehicle_rejected': {
+          this.gateway.emitToUser(event.userId, 'vehicle.statusChanged', {
+            status: 'rejected',
+            summary: event.vehicleSummary,
+            rejectReason: event.reason,
+          });
           const payload = templates.vehicleRejected(event.locale, event.vehicleSummary, event.reason);
           await this.dispatchUserPush(event.userId, 'vehicle_rejected', payload);
           break;
