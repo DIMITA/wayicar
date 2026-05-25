@@ -5,6 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/application/auth_controller.dart';
 import 'features/auth/domain/auth_state.dart';
 import 'features/notifications/application/fcm_controller.dart';
+import 'features/realtime/realtime_lifecycle.dart';
 
 class CarpoolApp extends ConsumerWidget {
   const CarpoolApp({super.key});
@@ -18,11 +19,13 @@ class CarpoolApp extends ConsumerWidget {
         ref.read(fcmInitProvider);
       }
     });
-    return MaterialApp.router(
-      debugShowCheckedModeBanner: false,
-      title: 'carPool',
-      theme: buildAppTheme(),
-      routerConfig: router,
+    return RealtimeLifecycle(
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        title: 'carPool',
+        theme: buildAppTheme(),
+        routerConfig: router,
+      ),
     );
   }
 }
