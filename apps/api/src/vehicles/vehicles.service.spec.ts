@@ -1,6 +1,6 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { db, users, vehicles } from '@carpool/db';
+import { db, users, vehicles, vehiclePhotos } from '@carpool/db';
 import { VehiclesService } from './vehicles.service';
 import { randomPhone } from '../../test/helpers/sign-in';
 
@@ -118,5 +118,63 @@ describe('VehiclesService', () => {
     } finally {
       await db.delete(vehicles).where(eq(vehicles.id, v.id));
     }
+  });
+});
+
+describe('createWithPhotos', () => {
+  const service = new VehiclesService();
+  let hostId: string;
+
+  beforeAll(async () => {
+    const [u] = await db.insert(users).values({ phone: randomPhone(), kycStatus: 'approved' }).returning();
+    hostId = u.id;
+  });
+
+  afterAll(async () => {
+    await db.delete(users).where(eq(users.id, hostId));
+  });
+
+  const sixPhotosFor = (userId: string) =>
+    ['front', 'rear', 'left', 'right', 'interior_front', 'interior_rear'].map((slot, i) => ({
+      slot,
+      url: `https://res.cloudinary.com/demo/image/upload/v1/carpool/vehicle-photos/${userId}/${slot}.jpg`,
+      orderIdx: i,
+    }));
+
+  it('inserts vehicle and 6 photos in a transaction', async () => {
+    const v = await service.createWithPhotos(hostId, baseVehicleFields(hostId), sixPhotosFor(hostId));
+    try {
+      expect(v.id).toBeDefined();
+      const photos = await db.select().from(vehiclePhotos).where(eq(vehiclePhotos.vehicleId, v.id));
+      expect(photos).toHaveLength(6);
+      expect(photos.map((p) => p.slot).sort()).toEqual(['front','interior_front','interior_rear','left','rear','right']);
+    } finally {
+      await db.delete(vehicles).where(eq(vehicles.id, v.id));
+    }
+  });
+
+  it('rolls back the vehicle insert when a photo url is outside the user folder', async () => {
+    const fields = baseVehicleFields(hostId);
+    const photos = sixPhotosFor(hostId);
+    photos[2].url = 'https://res.cloudinary.com/demo/image/upload/v1/carpool/vehicle-photos/another-user/left.jpg';
+
+    await expect(service.createWithPhotos(hostId, fields, photos)).rejects.toThrow(BadRequestException);
+
+    const orphans = await db.select().from(vehicles).where(eq(vehicles.plateNumber, fields.plateNumber));
+    expect(orphans).toHaveLength(0);
+  });
+
+  it('rejects when fewer than 6 photos are provided', async () => {
+    await expect(
+      service.createWithPhotos(hostId, baseVehicleFields(hostId), sixPhotosFor(hostId).slice(0, 5)),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('rejects when slots are duplicated', async () => {
+    const photos = sixPhotosFor(hostId);
+    photos[1].slot = 'front'; // duplicate
+    await expect(
+      service.createWithPhotos(hostId, baseVehicleFields(hostId), photos),
+    ).rejects.toThrow(BadRequestException);
   });
 });

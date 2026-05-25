@@ -1,6 +1,8 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { desc, eq } from 'drizzle-orm';
-import { db, vehicles, type VehicleInsert, type VehicleRow } from '@carpool/db';
+import { db, vehicles, vehiclePhotos, type VehicleInsert, type VehicleRow } from '@carpool/db';
+
+const REQUIRED_SLOTS = ['front', 'rear', 'left', 'right', 'interior_front', 'interior_rear'] as const;
 
 @Injectable()
 export class VehiclesService {
@@ -8,6 +10,48 @@ export class VehiclesService {
     try {
       const [row] = await db.insert(vehicles).values(fields).returning();
       return row;
+    } catch (e: any) {
+      if (e?.code === '23505') throw new ConflictException('plate_already_used');
+      throw e;
+    }
+  }
+
+  async createWithPhotos(
+    hostUserId: string,
+    fields: VehicleInsert,
+    photos: { slot: string; url: string; orderIdx: number }[],
+  ): Promise<VehicleRow> {
+    if (photos.length !== 6) {
+      throw new BadRequestException('exactly_6_photos_required');
+    }
+    const slotsSeen = new Set<string>();
+    for (const p of photos) {
+      if (!REQUIRED_SLOTS.includes(p.slot as any)) {
+        throw new BadRequestException(`unknown_slot:${p.slot}`);
+      }
+      if (slotsSeen.has(p.slot)) {
+        throw new BadRequestException(`duplicate_slot:${p.slot}`);
+      }
+      slotsSeen.add(p.slot);
+
+      if (!p.url.includes(`/vehicle-photos/${hostUserId}/`)) {
+        throw new BadRequestException('photo_url_outside_user_folder');
+      }
+    }
+    for (const slot of REQUIRED_SLOTS) {
+      if (!slotsSeen.has(slot)) {
+        throw new BadRequestException(`missing_slot:${slot}`);
+      }
+    }
+
+    try {
+      return await db.transaction(async (tx) => {
+        const [v] = await tx.insert(vehicles).values({ ...fields, hostUserId }).returning();
+        await tx.insert(vehiclePhotos).values(
+          photos.map((p) => ({ vehicleId: v.id, slot: p.slot, url: p.url, orderIdx: p.orderIdx })),
+        );
+        return v;
+      });
     } catch (e: any) {
       if (e?.code === '23505') throw new ConflictException('plate_already_used');
       throw e;
