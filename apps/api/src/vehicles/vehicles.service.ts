@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { desc, eq, inArray } from 'drizzle-orm';
-import { db, vehicles, vehiclePhotos, vehicleAuditLog, type VehicleInsert, type VehicleRow, type VehiclePhotoRow } from '@carpool/db';
+import { and, asc, desc, eq, gte, ilike, inArray, lte, notInArray, sql } from 'drizzle-orm';
+import { db, vehicles, vehiclePhotos, vehicleAuditLog, vehicleAvailability, users, type VehicleInsert, type VehicleRow, type VehiclePhotoRow } from '@carpool/db';
+import { SearchVehiclesDto } from './dto/search-vehicles.dto';
 
 const REQUIRED_SLOTS = ['front', 'rear', 'left', 'right', 'interior_front', 'odometer'] as const;
 
@@ -132,6 +133,126 @@ export class VehiclesService {
   async assertOwner(vehicleId: string, hostUserId: string): Promise<void> {
     const v = await this.findById(vehicleId);
     if (v.hostUserId !== hostUserId) throw new ForbiddenException('not_owner');
+  }
+
+  async publicSearch(filters: SearchVehiclesDto): Promise<{
+    items: object[];
+    page: number;
+    pageSize: number;
+    total: number;
+  }> {
+    const page = filters.page ?? 1;
+    const pageSize = filters.pageSize ?? 20;
+    const sort = filters.sort ?? 'relevance';
+
+    // Build the WHERE conditions
+    const conditions = [eq(vehicles.status, 'approved')];
+
+    if (filters.city) {
+      conditions.push(ilike(vehicles.pickupAddress, `%${filters.city}%`));
+    }
+    if (filters.transmission) {
+      conditions.push(eq(vehicles.transmission, filters.transmission));
+    }
+    if (filters.withDriver === 'true') {
+      conditions.push(eq(vehicles.withDriverAvailable, true));
+    }
+    if (filters.minSeats !== undefined) {
+      conditions.push(gte(vehicles.seats, filters.minSeats));
+    }
+    if (filters.priceMaxFcfa !== undefined) {
+      conditions.push(lte(vehicles.dailyPriceFcfa, filters.priceMaxFcfa));
+    }
+    if (filters.fromDate && filters.toDate) {
+      const blockedSubquery = db
+        .selectDistinct({ vehicleId: vehicleAvailability.vehicleId })
+        .from(vehicleAvailability)
+        .where(
+          and(
+            sql`${vehicleAvailability.date} BETWEEN ${filters.fromDate}::date AND ${filters.toDate}::date`,
+            eq(vehicleAvailability.status, 'blocked'),
+          ),
+        );
+      conditions.push(notInArray(vehicles.id, blockedSubquery));
+    }
+
+    const where = and(...conditions);
+
+    // Count query
+    const [countRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(vehicles)
+      .where(where);
+    const total = countRow?.count ?? 0;
+
+    // Order by
+    let orderBy;
+    if (sort === 'price_asc') {
+      orderBy = asc(vehicles.dailyPriceFcfa);
+    } else if (sort === 'price_desc') {
+      orderBy = desc(vehicles.dailyPriceFcfa);
+    } else {
+      orderBy = desc(vehicles.createdAt);
+    }
+
+    // Paginated rows
+    const rows = await db
+      .select()
+      .from(vehicles)
+      .where(where)
+      .orderBy(orderBy)
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
+
+    if (rows.length === 0) {
+      return { items: [], page, pageSize, total };
+    }
+
+    const ids = rows.map((v) => v.id);
+    const hostIds = [...new Set(rows.map((v) => v.hostUserId))];
+
+    // Photo join
+    const photos = await db
+      .select()
+      .from(vehiclePhotos)
+      .where(inArray(vehiclePhotos.vehicleId, ids));
+
+    const photosByVehicle = new Map<string, VehiclePhotoRow[]>();
+    for (const p of photos) {
+      const arr = photosByVehicle.get(p.vehicleId) ?? [];
+      arr.push(p);
+      photosByVehicle.set(p.vehicleId, arr);
+    }
+
+    // Host join
+    const hosts = await db
+      .select({ id: users.id, firstName: users.firstName, photoUrl: users.photoUrl })
+      .from(users)
+      .where(inArray(users.id, hostIds));
+
+    const hostsById = new Map(hosts.map((h) => [h.id, h]));
+
+    const items = rows.map((v) => ({
+      id: v.id,
+      make: v.make,
+      model: v.model,
+      year: v.year,
+      dailyPriceFcfa: v.dailyPriceFcfa,
+      pickupAddress: v.pickupAddress,
+      seats: v.seats,
+      transmission: v.transmission,
+      fuelType: v.fuelType,
+      withDriverAvailable: v.withDriverAvailable,
+      driverDailyPriceFcfa: v.driverDailyPriceFcfa ?? null,
+      photos: (photosByVehicle.get(v.id) ?? []).map((p) => ({
+        slot: p.slot,
+        url: p.url,
+        orderIdx: p.orderIdx,
+      })),
+      host: hostsById.get(v.hostUserId) ?? { id: v.hostUserId, firstName: null, photoUrl: null },
+    }));
+
+    return { items, page, pageSize, total };
   }
 
   async adminList(status: 'pending' | 'approved' | 'rejected', page = 1, pageSize = 25): Promise<VehicleRow[]> {
