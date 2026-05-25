@@ -28,6 +28,7 @@ import '../../features/listing/presentation/listing_review_screen.dart';
 import '../../features/listing/presentation/listing_pending_screen.dart';
 import '../../features/listing/presentation/vehicle_detail_screen.dart';
 import '../../features/listing/domain/vehicle_summary.dart';
+import '../../features/search/presentation/public_vehicle_detail_screen.dart';
 import 'routes.dart';
 
 const bool _skipKyc = bool.fromEnvironment('SKIP_KYC', defaultValue: false);
@@ -73,6 +74,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             // In dev with SKIP_KYC, also let hosts/both access /listing.
             if (isListing && _skipKyc) return null;
             if (_skipKyc) return loc == Routes.home ? null : Routes.home;
+            // Public vehicle detail is accessible to any authenticated user.
+            if (loc.startsWith('/vehicles/')) return null;
             if (u.kycStatus == 'approved') return loc == Routes.home ? null : Routes.home;
             if (u.kycStatus == 'submitted') return loc == Routes.onboardingKycPending ? null : Routes.onboardingKycPending;
             return isOnboarding && !loc.startsWith('/onboarding/profile') ? null : Routes.onboardingKycIntro;
@@ -117,6 +120,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             vehicleId: state.pathParameters['id']!,
             initial: vehicle,
           );
+        },
+      ),
+      GoRoute(
+        path: Routes.vehiclePublicDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return PublicVehicleDetailScreen(vehicleId: id);
         },
       ),
     ],

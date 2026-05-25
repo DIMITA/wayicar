@@ -17,7 +17,7 @@ class SearchResultCard extends StatelessWidget {
     final priceFormatter = NumberFormat('#,###', 'fr_FR');
 
     return CpCard(
-      onTap: () => context.push(Routes.listingDetailFor(item.id)),
+      onTap: () => context.push(Routes.vehiclePublicDetailFor(item.id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

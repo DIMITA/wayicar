@@ -26,4 +26,7 @@ class Routes {
   static const listingPending          = '/listing/pending';
   static const listingDetail           = '/listing/:id/detail';
   static String listingDetailFor(String id) => '/listing/$id/detail';
+
+  static const vehiclePublicDetail = '/vehicles/:id';
+  static String vehiclePublicDetailFor(String id) => '/vehicles/$id';
 }
