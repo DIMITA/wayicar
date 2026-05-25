@@ -13,9 +13,13 @@ export interface TestSession {
   userId: string;
 }
 
+export function randomPhone(): string {
+  return '+221' + Math.floor(Math.random() * 900_000_000 + 100_000_000).toString();
+}
+
 export async function signInTestUser(app: INestApplication): Promise<TestSession> {
   // Generate a unique phone to avoid conflicts between test runs
-  const phone = '+221' + Math.floor(Math.random() * 900_000_000 + 100_000_000).toString();
+  const phone = randomPhone();
 
   const [user] = await db
     .insert(users)
