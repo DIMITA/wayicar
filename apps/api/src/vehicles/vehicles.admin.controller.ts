@@ -46,7 +46,7 @@ export class VehiclesAdminController {
       vehicleSummary: summary,
       userId: v.hostUserId,
       locale: ((host?.locale as 'fr' | 'en') ?? 'fr'),
-    } as any);
+    });
     return v;
   }
 
@@ -62,7 +62,7 @@ export class VehiclesAdminController {
       reason: dto.reason,
       userId: v.hostUserId,
       locale: ((host?.locale as 'fr' | 'en') ?? 'fr'),
-    } as any);
+    });
     return v;
   }
 }
