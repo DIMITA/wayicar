@@ -6,7 +6,7 @@ import '../../../../core/theme/typography.dart';
 import '../../../../features/search/application/search_provider.dart';
 import '../../../../features/search/domain/search_filters.dart';
 import '../../../../features/search/presentation/widgets/search_result_card.dart';
-import '../../../../shared/widgets/cp_header.dart';
+import '../../../../shared/widgets/cp_top_app_bar.dart';
 
 class SearchScreen extends ConsumerWidget {
   const SearchScreen({super.key});
@@ -14,7 +14,7 @@ class SearchScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return const Scaffold(
-      backgroundColor: CpColors.paper,
+      backgroundColor: CpColors.surface,
       body: SafeArea(
         bottom: false,
         child: _SearchBody(),
@@ -101,8 +101,7 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: () =>
-                  Navigator.of(ctx).pop(controller.text.trim()),
+              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
               style: FilledButton.styleFrom(
                 backgroundColor: CpColors.cocoa,
                 foregroundColor: CpColors.cream,
@@ -110,8 +109,8 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                textStyle: CpTypography.body()
-                    .copyWith(fontWeight: FontWeight.w600),
+                textStyle:
+                    CpTypography.body().copyWith(fontWeight: FontWeight.w600),
               ),
               child: const Text('Valider'),
             ),
@@ -176,8 +175,18 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
 
   String _shortDate(DateTime d) {
     const months = [
-      'jan', 'fév', 'mar', 'avr', 'mai', 'jun',
-      'jul', 'aoû', 'sep', 'oct', 'nov', 'déc',
+      'jan',
+      'fév',
+      'mar',
+      'avr',
+      'mai',
+      'jun',
+      'jul',
+      'aoû',
+      'sep',
+      'oct',
+      'nov',
+      'déc',
     ];
     return '${d.day} ${months[d.month - 1]}';
   }
@@ -193,8 +202,15 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ── 1. Header ───────────────────────────────────────
-        const CpHeader(title: 'Rechercher'),
+        // ── 1. Top app bar + title ──────────────────────────
+        const CpTopAppBar(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(
+            'Trouvez un véhicule à Dakar',
+            style: CpTypography.headlineMd().copyWith(color: CpColors.primary),
+          ),
+        ),
 
         // ── 2. One-row pill search bar ──────────────────────
         Padding(
@@ -238,8 +254,7 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                 label: 'SUV',
                 active: _selectedBodyType == 'suv',
                 onTap: () => setState(() {
-                  _selectedBodyType =
-                      _selectedBodyType == 'suv' ? null : 'suv';
+                  _selectedBodyType = _selectedBodyType == 'suv' ? null : 'suv';
                 }),
               ),
               const SizedBox(width: 8),
@@ -248,8 +263,7 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
               Container(
                 width: 1,
                 height: 24,
-                margin:
-                    const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 color: CpColors.cocoa.withValues(alpha: 0.12),
               ),
               const SizedBox(width: 4),
@@ -314,8 +328,7 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
         // ── 5. Results ──────────────────────────────────────
         Expanded(
           child: resultsAsync.when(
-            loading: () =>
-                const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
@@ -336,8 +349,7 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                     ),
                     const SizedBox(height: 16),
                     OutlinedButton(
-                      onPressed: () =>
-                          ref.invalidate(searchResultsProvider),
+                      onPressed: () => ref.invalidate(searchResultsProvider),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: CpColors.cocoa,
                         side: const BorderSide(color: CpColors.cocoa),
@@ -375,9 +387,8 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                         ),
                         const SizedBox(height: 16),
                         OutlinedButton(
-                          onPressed: () => ref
-                              .read(searchFiltersProvider.notifier)
-                              .reset(),
+                          onPressed: () =>
+                              ref.read(searchFiltersProvider.notifier).reset(),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: CpColors.cocoa3,
                             side: const BorderSide(color: CpColors.cocoa3),
@@ -393,12 +404,10 @@ class _SearchBodyState extends ConsumerState<_SearchBody> {
                 );
               }
               return ListView.separated(
-                padding:
-                    const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 itemCount: resp.items.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (ctx, i) =>
-                    SearchResultCard(item: resp.items[i]),
+                itemBuilder: (ctx, i) => SearchResultCard(item: resp.items[i]),
               );
             },
           ),
@@ -472,9 +481,8 @@ class _OneRowSearchBar extends StatelessWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
-                                color: hasCity
-                                    ? CpColors.cocoa
-                                    : CpColors.cocoa3,
+                                color:
+                                    hasCity ? CpColors.cocoa : CpColors.cocoa3,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -514,9 +522,8 @@ class _OneRowSearchBar extends StatelessWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
-                                color: hasDates
-                                    ? CpColors.cocoa
-                                    : CpColors.cocoa3,
+                                color:
+                                    hasDates ? CpColors.cocoa : CpColors.cocoa3,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -583,8 +590,7 @@ class _FilterChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: active ? CpColors.cocoa : CpColors.cream2,
           borderRadius: BorderRadius.circular(999),
