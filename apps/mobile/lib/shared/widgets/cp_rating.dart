@@ -25,7 +25,7 @@ class CpRating extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
-          color: CpColors.mustard.withValues(alpha: 0.20),
+          color: CpColors.secondary.withValues(alpha: 0.20),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
@@ -33,7 +33,7 @@ class CpRating extends StatelessWidget {
           style: GoogleFonts.inter(
             fontSize: size - 1,
             fontWeight: FontWeight.w600,
-            color: CpColors.cocoa2,
+            color: CpColors.primaryContainer,
             height: 1.2,
           ),
         ),
@@ -47,7 +47,7 @@ class CpRating extends StatelessWidget {
         Icon(
           Icons.star_rounded,
           size: size + 1,
-          color: CpColors.mustard,
+          color: CpColors.secondary,
         ),
         const SizedBox(width: 3),
         Text(
@@ -55,7 +55,7 @@ class CpRating extends StatelessWidget {
           style: GoogleFonts.inter(
             fontSize: size,
             fontWeight: FontWeight.w600,
-            color: CpColors.cocoa,
+            color: CpColors.primary,
             height: 1,
           ),
         ),
@@ -66,7 +66,7 @@ class CpRating extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: size - 1,
               fontWeight: FontWeight.w500,
-              color: CpColors.cocoa3,
+              color: CpColors.onPrimaryFixedVariant,
               height: 1,
             ),
           ),

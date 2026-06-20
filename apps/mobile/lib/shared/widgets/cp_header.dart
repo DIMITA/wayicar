@@ -49,13 +49,13 @@ class CpHeader extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: CpTypography.subtitle().copyWith(
-                      color: CpColors.cocoa3,
+                      color: CpColors.onPrimaryFixedVariant,
                     ),
                   ),
                 Text(
                   title,
                   style: CpTypography.h2().copyWith(
-                    color: CpColors.cocoa,
+                    color: CpColors.primary,
                   ),
                 ),
               ],

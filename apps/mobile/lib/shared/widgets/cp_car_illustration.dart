@@ -6,11 +6,11 @@ enum CarVariant { sedan, hatch, suv, mini, miniBus }
 
 // ── Color palette (deterministic from vehicle id) ───────────────────────────
 const _kPalette = [
-  CpColors.terra,
-  CpColors.ochre,
-  CpColors.sage,
-  CpColors.cocoa2,
-  CpColors.mustard,
+  CpColors.tertiaryContainer,
+  CpColors.secondary,
+  CpColors.primary,
+  CpColors.primaryContainer,
+  CpColors.secondaryContainer,
 ];
 
 /// Pick a deterministic body color from [id] so the same vehicle always gets
@@ -85,8 +85,8 @@ class _CarPainter extends CustomPainter {
 
   // Design constants (from shared.jsx)
   static const _cream = Color(0xF2F4EBDD); // #F4EBDD at 90% = 0xF2
-  static const _accent = CpColors.cocoa2;  // #3A2620
-  static const _mustard = CpColors.mustard; // #E8B43A
+  static const _accent = CpColors.primaryContainer;
+  static const _mustard = CpColors.secondary;
 
   @override
   void paint(Canvas canvas, Size size) {

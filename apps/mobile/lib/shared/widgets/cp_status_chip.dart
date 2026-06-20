@@ -20,10 +20,10 @@ class CpStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, label) = switch (status) {
-      'approved' => (CpColors.sage,      Colors.white,        'Publiée'),
-      'pending'  => (CpColors.mustard,   _pendingTextColor,   'En attente'),
-      'rejected' => (CpColors.terra,     Colors.white,        'Refusée'),
-      _          => (CpColors.cream2,    CpColors.cocoa2,     status),
+      'approved' => (CpColors.primary,           Colors.white,        'Publiée'),
+      'pending'  => (CpColors.secondary,         _pendingTextColor,   'En attente'),
+      'rejected' => (CpColors.tertiaryContainer, Colors.white,        'Refusée'),
+      _          => (CpColors.surfaceContainer,  CpColors.primaryContainer, status),
     };
 
     return Container(
@@ -33,7 +33,7 @@ class CpStatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         boxShadow: [
           BoxShadow(
-            color: CpColors.cocoa.withValues(alpha: 0.18),
+            color: CpColors.primary.withValues(alpha: 0.18),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
