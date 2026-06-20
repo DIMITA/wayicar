@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/colors.dart';
-import '../../../../shared/widgets/cp_header.dart';
+import '../../../../core/theme/spacing.dart';
+import '../../../../core/theme/typography.dart';
+import '../../../../shared/widgets/cp_top_app_bar.dart';
+import '../../../../shared/widgets/cp_stat_card.dart';
+import '../../../../shared/widgets/cp_button.dart';
 import '../../../listing/application/current_user_vehicles_provider.dart';
 import '../../../listing/presentation/widgets/vehicle_card.dart';
 import '../../../realtime/realtime_client.dart';
@@ -29,7 +33,7 @@ class MyListingsScreen extends ConsumerWidget {
             SnackBar(
               content: Text(message),
               backgroundColor:
-                  isApproved ? CpColors.sage : CpColors.terraDeep,
+                  isApproved ? CpColors.primary : CpColors.tertiaryContainer,
             ),
           );
         });
@@ -39,96 +43,93 @@ class MyListingsScreen extends ConsumerWidget {
     final vehicles = ref.watch(currentUserVehiclesProvider);
 
     return Scaffold(
-      backgroundColor: CpColors.paper,
+      backgroundColor: CpColors.surface,
+      appBar: const CpTopAppBar(),
       body: SafeArea(
+        top: false,
         child: vehicles.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(CpSpacing.containerMargin),
               child: Text('Erreur : $e'),
             ),
           ),
           data: (list) {
-            // ── Header subtitle ───────────────────────────────
-            final count = list.length;
-            final pendingCount = list.where((v) => v.status == 'pending').length;
-            final pendingHint =
-                pendingCount > 0 ? ' · $pendingCount en attente' : '';
-            final subtitle =
-                '$count annonce${count != 1 ? 's' : ''}$pendingHint';
+            final activeCount =
+                list.where((v) => v.status == 'approved').length;
+            final pendingCount =
+                list.where((v) => v.status == 'pending').length;
 
-            if (list.isEmpty) {
-              // ── Empty state ─────────────────────────────────
-              return Column(
-                children: [
-                  CpHeader(title: 'Mes annonces', subtitle: subtitle),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.all(24),
-                      children: [
-                        const SizedBox(height: 60),
-                        const Center(
-                          child: Icon(
-                            Icons.directions_car,
-                            size: 64,
-                            color: CpColors.cocoa3,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Tu n\'as pas encore mis de véhicule en location.'
-                          ' Ça prend ~5 min : photos, prix, calendrier.',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(color: CpColors.cocoa3),
-                        ),
-                        const SizedBox(height: 24),
-                        Center(
-                          child: ElevatedButton(
-                            onPressed: () => context.go(Routes.listingIntro),
-                            child: const Text('+ Ajouter une voiture'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            }
-
-            // ── List state ──────────────────────────────────
-            return Column(
-              children: [
-                CpHeader(title: 'Mes annonces', subtitle: subtitle),
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: () async =>
-                        ref.invalidate(currentUserVehiclesProvider),
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      children: [
-                        ...list.map((v) => VehicleCard(vehicle: v)),
-                        const SizedBox(height: 8),
-                        OutlinedButton(
-                          onPressed: () => context.go(Routes.listingIntro),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(
-                              color: CpColors.cocoa,
-                              width: 1.5,
-                            ),
-                            shape: const StadiumBorder(),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          child: const Text('+ Ajouter une voiture'),
-                        ),
-                      ],
-                    ),
-                  ),
+            return RefreshIndicator(
+              onRefresh: () async =>
+                  ref.invalidate(currentUserVehiclesProvider),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  CpSpacing.containerMargin,
+                  CpSpacing.stackGap,
+                  CpSpacing.containerMargin,
+                  24,
                 ),
-              ],
+                children: [
+                  Text('Tableau de bord Hôte',
+                      style: CpTypography.headlineMd()
+                          .copyWith(color: CpColors.onBackground),),
+                  const SizedBox(height: CpSpacing.stackGap),
+                  // ── Listings stat card (real data) ────────────
+                  CpStatCard(
+                    label: 'Annonces actives',
+                    value: '$activeCount',
+                    decoIcon: Icons.directions_car,
+                    footer: Row(
+                      children: [
+                        const Icon(Icons.pending_actions,
+                            size: 18, color: CpColors.onSurfaceVariant,),
+                        const SizedBox(width: CpSpacing.base),
+                        Text(
+                          pendingCount > 0
+                              ? '$pendingCount en attente de validation'
+                              : 'Toutes vos annonces sont à jour',
+                          style: CpTypography.bodySm()
+                              .copyWith(color: CpColors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: CpSpacing.stackGap),
+                  CpButton(
+                    label: 'Ajouter un véhicule',
+                    icon: Icons.add_circle,
+                    onPressed: () => context.go(Routes.listingIntro),
+                  ),
+                  const SizedBox(height: CpSpacing.sectionPadding),
+                  // ── Listings section ──────────────────────────
+                  Text('Mes annonces',
+                      style: CpTypography.headlineMd()
+                          .copyWith(color: CpColors.onBackground),),
+                  const SizedBox(height: CpSpacing.stackGap),
+                  if (list.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.directions_car,
+                              size: 64, color: CpColors.outline,),
+                          const SizedBox(height: CpSpacing.stackGap),
+                          Text(
+                            "Tu n'as pas encore mis de véhicule en location."
+                            ' Ça prend ~5 min : photos, prix, calendrier.',
+                            textAlign: TextAlign.center,
+                            style: CpTypography.bodyMd()
+                                .copyWith(color: CpColors.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ...list.map((v) => VehicleCard(vehicle: v)),
+                ],
+              ),
             );
           },
         ),
