@@ -16,6 +16,7 @@ import '../../features/kyc/presentation/kyc_selfie_screen.dart';
 import '../../features/kyc/presentation/kyc_review_screen.dart';
 import '../../features/kyc/presentation/kyc_pending_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
+import '../../features/home/presentation/trip_tracking_screen.dart';
 import '../../features/listing/presentation/listing_intro_screen.dart';
 import '../../features/listing/presentation/listing_step1_basics_screen.dart';
 import '../../features/listing/presentation/listing_step2_specs_screen.dart';
@@ -60,7 +61,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               final target = switch (step) {
                 ProfileStep.identity => Routes.onboardingProfileIdentity,
                 ProfileStep.photo => Routes.onboardingProfilePhoto,
-                ProfileStep.locationRole => Routes.onboardingProfileLocationRole,
+                ProfileStep.locationRole =>
+                  Routes.onboardingProfileLocationRole,
                 ProfileStep.complete => Routes.home,
               };
               return loc == target ? null : target;
@@ -76,9 +78,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             if (_skipKyc) return loc == Routes.home ? null : Routes.home;
             // Public vehicle detail is accessible to any authenticated user.
             if (loc.startsWith('/vehicles/')) return null;
-            if (u.kycStatus == 'approved') return loc == Routes.home ? null : Routes.home;
-            if (u.kycStatus == 'submitted') return loc == Routes.onboardingKycPending ? null : Routes.onboardingKycPending;
-            return isOnboarding && !loc.startsWith('/onboarding/profile') ? null : Routes.onboardingKycIntro;
+            if (loc == Routes.tripTracking) return null;
+            if (u.kycStatus == 'approved')
+              return loc == Routes.home ? null : Routes.home;
+            if (u.kycStatus == 'submitted')
+              return loc == Routes.onboardingKycPending
+                  ? null
+                  : Routes.onboardingKycPending;
+            return isOnboarding && !loc.startsWith('/onboarding/profile')
+                ? null
+                : Routes.onboardingKycIntro;
           },
         );
     }
@@ -90,28 +99,70 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: Routes.splash, builder: (_, __) => const _Splash()),
       // Routes added in following tasks 5-10
-      GoRoute(path: Routes.authPhone, builder: (_, __) => const PhoneInputScreen()),
+      GoRoute(
+          path: Routes.authPhone, builder: (_, __) => const PhoneInputScreen()),
       GoRoute(path: Routes.authOtp, builder: (_, __) => const OtpInputScreen()),
-      GoRoute(path: Routes.onboardingProfileIdentity, builder: (_, __) => const ProfileStepIdentityScreen()),
-      GoRoute(path: Routes.onboardingProfilePhoto, builder: (_, __) => const ProfileStepPhotoScreen()),
-      GoRoute(path: Routes.onboardingProfileLocationRole, builder: (_, __) => const ProfileStepLocationRoleScreen()),
-      GoRoute(path: Routes.onboardingKycIntro, builder: (_, __) => const KycIntroScreen()),
-      GoRoute(path: Routes.onboardingKycDocFront, builder: (_, __) => const KycDocCaptureScreen(isBack: false)),
-      GoRoute(path: Routes.onboardingKycDocBack, builder: (_, __) => const KycDocCaptureScreen(isBack: true)),
-      GoRoute(path: Routes.onboardingKycSelfie, builder: (_, __) => const KycSelfieScreen()),
-      GoRoute(path: Routes.onboardingKycReview, builder: (_, __) => const KycReviewScreen()),
-      GoRoute(path: Routes.onboardingKycPending, builder: (_, __) => const KycPendingScreen()),
+      GoRoute(
+          path: Routes.onboardingProfileIdentity,
+          builder: (_, __) => const ProfileStepIdentityScreen()),
+      GoRoute(
+          path: Routes.onboardingProfilePhoto,
+          builder: (_, __) => const ProfileStepPhotoScreen()),
+      GoRoute(
+          path: Routes.onboardingProfileLocationRole,
+          builder: (_, __) => const ProfileStepLocationRoleScreen()),
+      GoRoute(
+          path: Routes.onboardingKycIntro,
+          builder: (_, __) => const KycIntroScreen()),
+      GoRoute(
+          path: Routes.onboardingKycDocFront,
+          builder: (_, __) => const KycDocCaptureScreen(isBack: false)),
+      GoRoute(
+          path: Routes.onboardingKycDocBack,
+          builder: (_, __) => const KycDocCaptureScreen(isBack: true)),
+      GoRoute(
+          path: Routes.onboardingKycSelfie,
+          builder: (_, __) => const KycSelfieScreen()),
+      GoRoute(
+          path: Routes.onboardingKycReview,
+          builder: (_, __) => const KycReviewScreen()),
+      GoRoute(
+          path: Routes.onboardingKycPending,
+          builder: (_, __) => const KycPendingScreen()),
       GoRoute(path: Routes.home, builder: (_, __) => const HomeShell()),
-      GoRoute(path: Routes.listingIntro, builder: (_, __) => const ListingIntroScreen()),
-      GoRoute(path: Routes.listingBasics, builder: (_, __) => const ListingStep1BasicsScreen()),
-      GoRoute(path: Routes.listingSpecs, builder: (_, __) => const ListingStep2SpecsScreen()),
-      GoRoute(path: Routes.listingEquipment, builder: (_, __) => const ListingStep3EquipmentScreen()),
-      GoRoute(path: Routes.listingPhotos, builder: (_, __) => const ListingStep4PhotosScreen()),
-      GoRoute(path: Routes.listingPhotosCapture, builder: (_, __) => const ListingStep4CameraScreen()),
-      GoRoute(path: Routes.listingPricing, builder: (_, __) => const ListingStep5PricingScreen()),
-      GoRoute(path: Routes.listingAvailability, builder: (_, __) => const ListingStep6AvailabilityScreen()),
-      GoRoute(path: Routes.listingReview, builder: (_, __) => const ListingReviewScreen()),
-      GoRoute(path: Routes.listingPending, builder: (_, __) => const ListingPendingScreen()),
+      GoRoute(
+          path: Routes.tripTracking,
+          builder: (_, __) => const TripTrackingScreen()),
+      GoRoute(
+          path: Routes.listingIntro,
+          builder: (_, __) => const ListingIntroScreen()),
+      GoRoute(
+          path: Routes.listingBasics,
+          builder: (_, __) => const ListingStep1BasicsScreen()),
+      GoRoute(
+          path: Routes.listingSpecs,
+          builder: (_, __) => const ListingStep2SpecsScreen()),
+      GoRoute(
+          path: Routes.listingEquipment,
+          builder: (_, __) => const ListingStep3EquipmentScreen()),
+      GoRoute(
+          path: Routes.listingPhotos,
+          builder: (_, __) => const ListingStep4PhotosScreen()),
+      GoRoute(
+          path: Routes.listingPhotosCapture,
+          builder: (_, __) => const ListingStep4CameraScreen()),
+      GoRoute(
+          path: Routes.listingPricing,
+          builder: (_, __) => const ListingStep5PricingScreen()),
+      GoRoute(
+          path: Routes.listingAvailability,
+          builder: (_, __) => const ListingStep6AvailabilityScreen()),
+      GoRoute(
+          path: Routes.listingReview,
+          builder: (_, __) => const ListingReviewScreen()),
+      GoRoute(
+          path: Routes.listingPending,
+          builder: (_, __) => const ListingPendingScreen()),
       GoRoute(
         path: Routes.listingDetail,
         builder: (context, state) {
@@ -136,5 +187,6 @@ final routerProvider = Provider<GoRouter>((ref) {
 class _Splash extends StatelessWidget {
   const _Splash();
   @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
 }
