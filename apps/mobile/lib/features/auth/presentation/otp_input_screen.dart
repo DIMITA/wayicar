@@ -81,19 +81,19 @@ class _State extends ConsumerState<OtpInputScreen> {
                       borderRadius: BorderRadius.circular(CpRadius.xl),
                     ),
                     child: const Icon(Icons.sms_outlined,
-                        color: CpColors.primary, size: 32),
+                        color: CpColors.primary, size: 32,),
                   ),
                 ),
                 const SizedBox(height: CpSpacing.stackGap),
                 Text('Vérification',
                     textAlign: TextAlign.center,
                     style: CpTypography.headlineLgMobile()
-                        .copyWith(color: CpColors.primary)),
+                        .copyWith(color: CpColors.primary),),
                 const SizedBox(height: CpSpacing.base),
                 Text('Saisis le code à 6 chiffres envoyé au $phone.',
                     textAlign: TextAlign.center,
                     style: CpTypography.bodyMd()
-                        .copyWith(color: CpColors.onSurfaceVariant)),
+                        .copyWith(color: CpColors.onSurfaceVariant),),
                 const SizedBox(height: CpSpacing.sectionPadding),
                 CpCard(
                   padding: const EdgeInsets.all(24),
@@ -102,7 +102,7 @@ class _State extends ConsumerState<OtpInputScreen> {
                     children: [
                       Text('CODE DE VÉRIFICATION',
                           style: CpTypography.labelMd()
-                              .copyWith(color: CpColors.outline)),
+                              .copyWith(color: CpColors.outline),),
                       const SizedBox(height: CpSpacing.base),
                       TextField(
                         controller: _ctl,
@@ -112,13 +112,13 @@ class _State extends ConsumerState<OtpInputScreen> {
                         style: CpTypography.headlineMd()
                             .copyWith(letterSpacing: 8),
                         decoration: const InputDecoration(
-                            counterText: '', hintText: '••••••'),
+                            counterText: '', hintText: '••••••',),
                       ),
                       if (_error != null) ...[
                         const SizedBox(height: CpSpacing.base),
                         Text(_error!,
                             style: CpTypography.bodySm()
-                                .copyWith(color: CpColors.error)),
+                                .copyWith(color: CpColors.error),),
                       ],
                       const SizedBox(height: CpSpacing.stackGap),
                       CpButton(

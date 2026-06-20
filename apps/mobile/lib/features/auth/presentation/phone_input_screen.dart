@@ -63,13 +63,13 @@ class _State extends ConsumerState<PhoneInputScreen> {
                             borderRadius: BorderRadius.circular(CpRadius.xl),
                           ),
                           child: const Icon(Icons.directions_car,
-                              color: CpColors.onPrimary, size: 32),
+                              color: CpColors.onPrimary, size: 32,),
                         ),
                         const SizedBox(height: CpSpacing.stackGap),
                         Text('Bienvenue sur carPool',
                             textAlign: TextAlign.center,
                             style: CpTypography.headlineLgMobile()
-                                .copyWith(color: CpColors.primary)),
+                                .copyWith(color: CpColors.primary),),
                         const SizedBox(height: CpSpacing.base),
                         Text(
                           "L'infrastructure de confiance pour vos déplacements en Afrique de l'Ouest.",
@@ -89,7 +89,7 @@ class _State extends ConsumerState<PhoneInputScreen> {
                       children: [
                         Text('NUMÉRO DE TÉLÉPHONE',
                             style: CpTypography.labelMd()
-                                .copyWith(color: CpColors.outline)),
+                                .copyWith(color: CpColors.outline),),
                         const SizedBox(height: CpSpacing.base),
                         Container(
                           height: 56,
@@ -104,12 +104,12 @@ class _State extends ConsumerState<PhoneInputScreen> {
                               Text('+229',
                                   style: CpTypography.labelMd().copyWith(
                                       color: CpColors.onSurface,
-                                      fontWeight: FontWeight.w700)),
+                                      fontWeight: FontWeight.w700,),),
                               const SizedBox(width: 8),
                               Container(
                                   width: 1,
                                   height: 20,
-                                  color: CpColors.outlineVariant),
+                                  color: CpColors.outlineVariant,),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: TextField(
@@ -133,7 +133,7 @@ class _State extends ConsumerState<PhoneInputScreen> {
                           const SizedBox(height: CpSpacing.base),
                           Text(_error!,
                               style: CpTypography.bodySm()
-                                  .copyWith(color: CpColors.error)),
+                                  .copyWith(color: CpColors.error),),
                         ],
                         const SizedBox(height: CpSpacing.stackGap),
                         CpButton(
@@ -147,14 +147,14 @@ class _State extends ConsumerState<PhoneInputScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Icon(Icons.info_outline,
-                                size: 16, color: CpColors.outlineVariant),
+                                size: 16, color: CpColors.outlineVariant,),
                             const SizedBox(width: CpSpacing.base),
                             Expanded(
                               child: Text(
                                 'Nous vous enverrons un code par SMS ou WhatsApp.',
                                 style: CpTypography.bodySm().copyWith(
                                     color: CpColors.onSurfaceVariant,
-                                    fontStyle: FontStyle.italic),
+                                    fontStyle: FontStyle.italic,),
                               ),
                             ),
                           ],
@@ -172,11 +172,11 @@ class _State extends ConsumerState<PhoneInputScreen> {
                       _TrustBadge(
                           icon: Icons.verified,
                           label: 'CONDUCTEURS VÉRIFIÉS',
-                          fg: CpColors.primaryContainer),
+                          fg: CpColors.primaryContainer,),
                       _TrustBadge(
                           icon: Icons.security,
                           label: 'PAIEMENT SÉCURISÉ',
-                          fg: CpColors.secondary),
+                          fg: CpColors.secondary,),
                     ],
                   ),
                 ],
@@ -191,7 +191,7 @@ class _State extends ConsumerState<PhoneInputScreen> {
 
 class _TrustBadge extends StatelessWidget {
   const _TrustBadge(
-      {required this.icon, required this.label, required this.fg});
+      {required this.icon, required this.label, required this.fg,});
   final IconData icon;
   final String label;
   final Color fg;

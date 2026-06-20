@@ -119,7 +119,7 @@ class _Marker extends StatelessWidget {
             border: Border.all(color: CpColors.outlineVariant),
           ),
           child: Text(label,
-              style: CpTypography.labelMd().copyWith(color: CpColors.primary)),
+              style: CpTypography.labelMd().copyWith(color: CpColors.primary),),
         ),
       ],
     );
@@ -139,11 +139,11 @@ class _EtaStatusCard extends StatelessWidget {
             children: [
               Text('ARRIVÉE ESTIMÉE',
                   style: CpTypography.labelMd()
-                      .copyWith(color: CpColors.secondary)),
+                      .copyWith(color: CpColors.secondary),),
               const SizedBox(height: 2),
               Text('14:45',
                   style: CpTypography.headlineMd()
-                      .copyWith(color: CpColors.primary)),
+                      .copyWith(color: CpColors.primary),),
             ],
           ),
           const Spacer(),
@@ -152,7 +152,7 @@ class _EtaStatusCard extends StatelessWidget {
             children: [
               Text('PROGRESSION',
                   style: CpTypography.labelMd()
-                      .copyWith(color: CpColors.secondary)),
+                      .copyWith(color: CpColors.secondary),),
               const SizedBox(height: 6),
               SizedBox(
                 width: 120,
@@ -162,7 +162,7 @@ class _EtaStatusCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text('65%',
                         style: CpTypography.labelSm()
-                            .copyWith(color: CpColors.primary)),
+                            .copyWith(color: CpColors.primary),),
                   ],
                 ),
               ),
@@ -195,7 +195,7 @@ class _TripInfoCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(CpRadius.xl),
                 ),
                 child: const Icon(Icons.directions_car,
-                    color: CpColors.primary, size: 28),
+                    color: CpColors.primary, size: 28,),
               ),
               const SizedBox(width: CpSpacing.inlineGap),
               Expanded(
@@ -206,14 +206,14 @@ class _TripInfoCard extends StatelessWidget {
                       children: [
                         Text('Toyota Corolla',
                             style: CpTypography.headlineMd().copyWith(
-                                color: CpColors.onSurface, fontSize: 18)),
+                                color: CpColors.onSurface, fontSize: 18,),),
                         const SizedBox(width: CpSpacing.base),
                         const CpChip(label: 'DK-1234-A'),
                       ],
                     ),
                     Text('Argent • 2022 Hybride • Climatisée',
                         style: CpTypography.bodySm()
-                            .copyWith(color: CpColors.secondary)),
+                            .copyWith(color: CpColors.secondary),),
                   ],
                 ),
               ),
@@ -235,15 +235,15 @@ class _TripInfoCard extends StatelessWidget {
                   children: [
                     Text('Amadou Fall',
                         style: CpTypography.bodyMd()
-                            .copyWith(fontWeight: FontWeight.w700)),
+                            .copyWith(fontWeight: FontWeight.w700),),
                     Row(
                       children: [
                         const Icon(Icons.star,
-                            size: 16, color: CpColors.primary),
+                            size: 16, color: CpColors.primary,),
                         const SizedBox(width: 4),
                         Text('4.9 (124 trajets)',
                             style: CpTypography.labelMd()
-                                .copyWith(color: CpColors.primary)),
+                                .copyWith(color: CpColors.primary),),
                       ],
                     ),
                   ],
