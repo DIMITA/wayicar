@@ -1,100 +1,82 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Brand typography — mirrors the CSS tokens in carPool/styles.css
-///
-/// cp-display → Bricolage Grotesque (letter-spacing -0.02em)
-/// cp-sans    → Inter (Geist is not in google_fonts 6.x; Inter is the closest
-///              clean geometric sans-serif available on the package)
-/// cp-mono    → JetBrains Mono
+/// Tokens typographiques — source : test.html (fontFamily/fontSize).
+/// Headlines = Bricolage Grotesque · corps = Hanken Grotesk · labels = JetBrains Mono.
 class CpTypography {
-  // ── Display / headings (Bricolage Grotesque) ─────────────
-  static TextStyle display1() => GoogleFonts.bricolageGrotesque(
+  // ── Headlines (Bricolage Grotesque) ──────────────────────
+  static TextStyle headlineXl() => GoogleFonts.bricolageGrotesque(
         fontSize: 40,
-        fontWeight: FontWeight.w700,
-        height: 1.05,
-        letterSpacing: 40 * -0.02, // -0.02em
+        height: 48 / 40,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 40 * -0.02,
       );
 
-  static TextStyle display2() => GoogleFonts.bricolageGrotesque(
+  static TextStyle headlineLg() => GoogleFonts.bricolageGrotesque(
         fontSize: 32,
-        fontWeight: FontWeight.w600,
-        height: 1.1,
-        letterSpacing: 32 * -0.02,
+        height: 38 / 32,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 32 * -0.01,
       );
 
-  /// Large section heading (26px weight 600)
-  static TextStyle h1() => GoogleFonts.bricolageGrotesque(
+  static TextStyle headlineLgMobile() => GoogleFonts.bricolageGrotesque(
         fontSize: 26,
-        fontWeight: FontWeight.w600,
-        height: 1.15,
-        letterSpacing: 26 * -0.02,
+        height: 32 / 26,
+        fontWeight: FontWeight.w700,
       );
 
-  /// Dashboard / card title level (24px weight 600 — CpHeader)
-  static TextStyle h2() => GoogleFonts.bricolageGrotesque(
+  static TextStyle headlineMd() => GoogleFonts.bricolageGrotesque(
         fontSize: 24,
+        height: 30 / 24,
         fontWeight: FontWeight.w600,
-        height: 1.2,
-        letterSpacing: 24 * -0.02,
       );
 
-  /// Card / list title (17px weight 600)
-  static TextStyle title() => GoogleFonts.bricolageGrotesque(
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
-        height: 1.25,
-        letterSpacing: 17 * -0.02,
-      );
-
-  // ── Body / labels (Inter — closest to Geist in google_fonts) ─
-  static TextStyle body() => GoogleFonts.inter(
-        fontSize: 15,
-        fontWeight: FontWeight.w400,
-        height: 1.5,
-      );
-
-  static TextStyle small() => GoogleFonts.inter(
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        height: 1.45,
-      );
-
-  /// Sub-line in cards (12.5px)
-  static TextStyle caption() => GoogleFonts.inter(
-        fontSize: 12.5,
-        fontWeight: FontWeight.w400,
-        height: 1.4,
-      );
-
-  /// 13px subtitle used inside CpHeader
-  static TextStyle subtitle() => GoogleFonts.inter(
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        height: 1.4,
-      );
-
-  /// Label above spec cells — uppercase, letter-spacing 0.06em
-  static TextStyle specLabel() => GoogleFonts.inter(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w500,
-        height: 1.3,
-        letterSpacing: 11.5 * 0.06,
-      );
-
-  // ── Mono / prices / codes (JetBrains Mono) ───────────────
-  static TextStyle mono() => GoogleFonts.jetBrainsMono(
-        fontSize: 13,
+  // ── Body (Hanken Grotesk) ────────────────────────────────
+  static TextStyle bodyLg() => GoogleFonts.hankenGrotesk(
+        fontSize: 18,
+        height: 28 / 18,
         fontWeight: FontWeight.w400,
       );
 
-  static TextStyle monoPrice() => GoogleFonts.jetBrainsMono(
+  static TextStyle bodyMd() => GoogleFonts.hankenGrotesk(
+        fontSize: 16,
+        height: 24 / 16,
+        fontWeight: FontWeight.w400,
+      );
+
+  static TextStyle bodySm() => GoogleFonts.hankenGrotesk(
         fontSize: 14,
-        fontWeight: FontWeight.w600,
-      );
-
-  static TextStyle monoSmall() => GoogleFonts.jetBrainsMono(
-        fontSize: 11,
+        height: 20 / 14,
         fontWeight: FontWeight.w400,
       );
+
+  // ── Labels / prix (JetBrains Mono) ───────────────────────
+  static TextStyle labelMd() => GoogleFonts.jetBrainsMono(
+        fontSize: 12,
+        height: 16 / 12,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 12 * 0.05,
+      );
+
+  static TextStyle labelSm() => GoogleFonts.jetBrainsMono(
+        fontSize: 10,
+        height: 14 / 10,
+        fontWeight: FontWeight.w500,
+      );
+
+  // ── Alias hérités (compat des call-sites existants) ──────
+  static TextStyle display1() => headlineXl();
+  static TextStyle display2() => headlineLg();
+  static TextStyle h1() => headlineLgMobile();
+  static TextStyle h2() => headlineMd();
+  static TextStyle title() => headlineMd().copyWith(fontSize: 17);
+  static TextStyle body() => bodyMd();
+  static TextStyle small() => bodySm();
+  static TextStyle caption() => bodySm().copyWith(fontSize: 12.5);
+  static TextStyle subtitle() => bodySm();
+  static TextStyle specLabel() => labelMd();
+  static TextStyle mono() => labelMd().copyWith(fontSize: 13);
+  static TextStyle monoPrice() =>
+      labelMd().copyWith(fontSize: 14, fontWeight: FontWeight.w600);
+  static TextStyle monoSmall() => labelSm();
 }
