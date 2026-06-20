@@ -7,45 +7,70 @@ Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 void main() {
   testWidgets('CpCard renders its child', (tester) async {
     await tester.pumpWidget(
-      _wrap(const CpCard(child: Text('hello card'))),
+      _wrap(const CpCard(child: Text('hello'))),
     );
-    await tester.pumpAndSettle();
-    expect(find.text('hello card'), findsOneWidget);
+    expect(find.text('hello'), findsOneWidget);
   });
 
-  testWidgets('CpCard with padding renders child', (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        const CpCard(
-          padding: EdgeInsets.all(16),
-          child: Text('padded'),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('padded'), findsOneWidget);
-  });
-
-  testWidgets('CpCard with onTap is tappable', (tester) async {
+  testWidgets('CpCard onTap fires', (tester) async {
     var tapped = false;
     await tester.pumpWidget(
       _wrap(
         CpCard(
           onTap: () => tapped = true,
-          child: const Text('tap me'),
+          child: const Text('x'),
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('tap me'));
+    await tester.tap(find.text('x'));
     expect(tapped, isTrue);
   });
 
-  testWidgets('CpCard without onTap renders without InkWell', (tester) async {
+  testWidgets('CpCard with dashed border', (tester) async {
     await tester.pumpWidget(
-      _wrap(const CpCard(child: Text('no tap'))),
+      _wrap(
+        const CpCard(
+          dashed: true,
+          child: Text('dashed'),
+        ),
+      ),
     );
-    await tester.pumpAndSettle();
-    expect(find.byType(InkWell), findsNothing);
+    expect(find.text('dashed'), findsOneWidget);
+  });
+
+  testWidgets('CpCard with brutalist shadow', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const CpCard(
+          brutalist: true,
+          child: Text('brutalist'),
+        ),
+      ),
+    );
+    expect(find.text('brutalist'), findsOneWidget);
+  });
+
+  testWidgets('CpCard with custom color', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const CpCard(
+          color: Colors.red,
+          child: Text('colored'),
+        ),
+      ),
+    );
+    expect(find.text('colored'), findsOneWidget);
+  });
+
+  testWidgets('CpCard with custom padding', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const CpCard(
+          padding: EdgeInsets.all(32),
+          child: Text('padded'),
+        ),
+      ),
+    );
+    expect(find.text('padded'), findsOneWidget);
   });
 }

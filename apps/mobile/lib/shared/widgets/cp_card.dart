@@ -1,62 +1,48 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/colors.dart';
+import '../../core/theme/spacing.dart';
 
-/// Brand card — white background, 20px radius, cp-line border, soft shadow.
-/// Mirrors `.cp-card` from styles.css:
-///   background: #fff; border-radius: 20px; border: 1px solid var(--cp-line);
-///   box-shadow: 0 1px 0 rgba(36,23,18,0.03), 0 8px 24px rgba(36,23,18,0.04);
-///
-/// Optional [onTap] wraps content in an InkWell with matching borderRadius.
-/// Optional [padding] applies inner spacing.
 class CpCard extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry? padding;
-  final VoidCallback? onTap;
-
   const CpCard({
     super.key,
     required this.child,
-    this.padding,
+    this.padding = const EdgeInsets.all(CpSpacing.stackGap),
+    this.dashed = false,
+    this.brutalist = false,
+    this.color,
     this.onTap,
   });
 
-  static const _radius = BorderRadius.all(Radius.circular(20));
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final bool dashed;
+  final bool brutalist;
+  final Color? color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    Widget content = padding != null ? Padding(padding: padding!, child: child) : child;
-
-    if (onTap != null) {
-      content = InkWell(
-        onTap: onTap,
-        borderRadius: _radius,
-        child: content,
-      );
-    }
-
-    return Container(
+    final card = Container(
+      padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: _radius,
+        color: color ?? CpColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(CpRadius.lg),
         border: Border.all(
-          color: CpColors.cocoa.withValues(alpha: 0.10),
-          width: 1,
+          color: CpColors.outlineVariant,
+          width: dashed ? 2 : 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: CpColors.cocoa.withValues(alpha: 0.03),
-            blurRadius: 0,
-            offset: const Offset(0, 1),
-          ),
-          BoxShadow(
-            color: CpColors.cocoa.withValues(alpha: 0.04),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: brutalist ? CpShadows.brutalist : null,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: content,
+      child: child,
+    );
+    if (onTap == null) return card;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(CpRadius.lg),
+        onTap: onTap,
+        child: card,
+      ),
     );
   }
 }
