@@ -20,9 +20,8 @@ class SearchResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final priceFormatter = NumberFormat('#,###', 'fr_FR');
-    final color = carColorFromId(item.id);
-    final variant = carVariantFromModel(item.model, item.id);
     final hostDisplay = item.host.firstName;
+    final thumb = item.thumbnailUrl;
 
     void openDetail() => context.push(Routes.vehiclePublicDetailFor(item.id));
 
@@ -32,7 +31,7 @@ class SearchResultCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Image area (illustration on a tinted surface) ──────
+          // ── Photo (16:9), badge + favorite overlay ─────────────
           Stack(
             children: [
               ClipRRect(
@@ -41,11 +40,15 @@ class SearchResultCard extends StatelessWidget {
                 ),
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: Container(
-                    color: CpColors.surfaceContainer,
-                    padding: const EdgeInsets.all(CpSpacing.stackGap),
-                    child: CpCarIllustration(variant: variant, color: color),
-                  ),
+                  child: thumb != null
+                      ? Image.network(
+                          thumb,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _fallback(),
+                          loadingBuilder: (ctx, child, progress) =>
+                              progress == null ? child : _fallback(),
+                        )
+                      : _fallback(),
                 ),
               ),
               const Positioned(
@@ -56,6 +59,21 @@ class SearchResultCard extends StatelessWidget {
                   icon: Icons.verified,
                   background: CpColors.primaryContainer,
                   foreground: CpColors.onPrimaryContainer,
+                ),
+              ),
+              Positioned(
+                top: CpSpacing.inlineGap,
+                right: CpSpacing.inlineGap,
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color:
+                        CpColors.surfaceContainerLowest.withValues(alpha: 0.9),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.favorite_border,
+                      size: 18, color: CpColors.primary,),
                 ),
               ),
             ],
@@ -75,27 +93,6 @@ class SearchResultCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 const CpRating(value: null),
-                if (item.withDriverAvailable || item.deliveryRadiusKm > 0) ...[
-                  const SizedBox(height: CpSpacing.base),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      if (item.withDriverAvailable)
-                        const CpChip(
-                          label: 'Chauffeur',
-                          background: CpColors.tertiaryContainer,
-                          foreground: CpColors.onTertiaryContainer,
-                        ),
-                      if (item.deliveryRadiusKm > 0)
-                        const CpChip(
-                          label: 'Livraison',
-                          background: CpColors.secondaryContainer,
-                          foreground: CpColors.onSecondaryContainer,
-                        ),
-                    ],
-                  ),
-                ],
                 const SizedBox(height: CpSpacing.stackGap),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -112,9 +109,7 @@ class SearchResultCard extends StatelessWidget {
                           Text(
                             '${priceFormatter.format(item.dailyPriceFcfa)} FCFA',
                             style: CpTypography.headlineMd().copyWith(
-                              color: CpColors.primary,
-                              fontSize: 18,
-                            ),
+                                color: CpColors.primary, fontSize: 18,),
                           ),
                         ],
                       ),
@@ -131,6 +126,18 @@ class SearchResultCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Illustration fallback when no photo / load fails.
+  Widget _fallback() {
+    return Container(
+      color: CpColors.surfaceContainer,
+      padding: const EdgeInsets.all(CpSpacing.stackGap),
+      child: CpCarIllustration(
+        variant: carVariantFromModel(item.model, item.id),
+        color: carColorFromId(item.id),
       ),
     );
   }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../features/search/application/search_provider.dart';
@@ -437,136 +436,72 @@ class _OneRowSearchBar extends StatelessWidget {
     final bool hasCity = city != null && city!.isNotEmpty;
     final bool hasDates = datesLabel != 'Choisir les dates';
 
-    return Row(
-      children: [
-        // ── Pill containing location + divider + dates ──────
-        Expanded(
-          child: Container(
-            height: 46,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: CpColors.cocoa.withValues(alpha: 0.10),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: CpColors.cocoa.withValues(alpha: 0.04),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: CpColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: CpColors.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onCityTap,
+            child: _fieldBox(
+              Icons.location_on,
+              'EMPLACEMENT',
+              hasCity ? city! : 'Où allez-vous ?',
             ),
-            child: Row(
+          ),
+          const SizedBox(height: 12),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onDatesTap,
+            child: _fieldBox(
+              Icons.calendar_month,
+              'DATES',
+              hasDates ? datesLabel : 'Choisir les dates',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _fieldBox(IconData icon, String label, String value) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: CpColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: CpColors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: CpColors.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Location tap area
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onCityTap,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 16,
-                            color: CpColors.cocoa3,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              hasCity ? city! : 'Où ?',
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color:
-                                    hasCity ? CpColors.cocoa : CpColors.cocoa3,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                Text(
+                  label,
+                  style: CpTypography.labelMd()
+                      .copyWith(color: CpColors.onSurfaceVariant),
                 ),
-
-                // Vertical divider
-                Container(
-                  width: 1,
-                  height: 24,
-                  color: CpColors.cocoa.withValues(alpha: 0.10),
-                ),
-
-                // Dates tap area
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onDatesTap,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 16,
-                            color: CpColors.cocoa3,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              hasDates ? datesLabel : 'Dates',
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color:
-                                    hasDates ? CpColors.cocoa : CpColors.cocoa3,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                Text(
+                  value,
+                  style:
+                      CpTypography.bodyMd().copyWith(color: CpColors.onSurface),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-        ),
-
-        const SizedBox(width: 8),
-
-        // ── Filter button ───────────────────────────────────
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Filtres avancés bientôt'),
-                duration: Duration(seconds: 2),
-              ),
-            );
-          },
-          child: Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: CpColors.cocoa,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.tune,
-              color: CpColors.cream,
-              size: 20,
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -590,16 +525,18 @@ class _FilterChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? CpColors.cocoa : CpColors.cream2,
+          color: active ? CpColors.primary : CpColors.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: active ? CpColors.primary : CpColors.outlineVariant,
+          ),
         ),
         child: Text(
           label,
-          style: CpTypography.small().copyWith(
-            color: active ? CpColors.cream : CpColors.cocoa3,
-            fontWeight: FontWeight.w600,
+          style: CpTypography.labelMd().copyWith(
+            color: active ? CpColors.onPrimary : CpColors.onSurfaceVariant,
           ),
         ),
       ),
