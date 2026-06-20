@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/spacing.dart';
+import '../../../../core/theme/typography.dart';
 import '../../../../shared/widgets/cp_card.dart';
+import '../../../../shared/widgets/cp_chip.dart';
+import '../../../../shared/widgets/cp_button.dart';
 import '../../../../shared/widgets/cp_car_illustration.dart';
 import '../../../../shared/widgets/cp_rating.dart';
 import '../../domain/search_result.dart';
@@ -19,148 +22,115 @@ class SearchResultCard extends StatelessWidget {
     final priceFormatter = NumberFormat('#,###', 'fr_FR');
     final color = carColorFromId(item.id);
     final variant = carVariantFromModel(item.model, item.id);
-
-    // Host display: "Awa D." — first name + last initial if available
     final hostDisplay = item.host.firstName;
 
+    void openDetail() => context.push(Routes.vehiclePublicDetailFor(item.id));
+
     return CpCard(
-      onTap: () {
-        context.push(Routes.vehiclePublicDetailFor(item.id));
-      },
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // ── Car illustration ───────────────────────────
-            Container(
-              width: 96,
-              decoration: BoxDecoration(
-                color: CpColors.cream,
-                borderRadius: BorderRadius.circular(10),
+      padding: EdgeInsets.zero,
+      onTap: openDetail,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ── Image area (illustration on a tinted surface) ──────
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(CpRadius.lg),
+                ),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Container(
+                    color: CpColors.surfaceContainer,
+                    padding: const EdgeInsets.all(CpSpacing.stackGap),
+                    child: CpCarIllustration(variant: variant, color: color),
+                  ),
+                ),
               ),
-              padding: const EdgeInsets.all(5),
-              child: CpCarIllustration(variant: variant, color: color),
-            ),
-
-            const SizedBox(width: 12),
-
-            // ── Info column ────────────────────────────────
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Title: year make model
-                  Text(
-                    '${item.year} ${item.make} ${item.model}',
-                    style: GoogleFonts.bricolageGrotesque(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: CpColors.cocoa,
-                      height: 1.2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-
-                  const SizedBox(height: 2),
-
-                  // Sub-line: host · — km
-                  Text(
-                    '$hostDisplay · — km',
-                    style: GoogleFonts.inter(
-                      fontSize: 11.5,
-                      color: CpColors.cocoa3,
-                      height: 1.3,
-                    ),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  // Tags row
+              const Positioned(
+                top: CpSpacing.inlineGap,
+                left: CpSpacing.inlineGap,
+                child: CpChip(
+                  label: 'Vérifié',
+                  icon: Icons.verified,
+                  background: CpColors.primaryContainer,
+                  foreground: CpColors.onPrimaryContainer,
+                ),
+              ),
+            ],
+          ),
+          // ── Info ───────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.all(CpSpacing.stackGap),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${item.make} ${item.model} · $hostDisplay',
+                  style: CpTypography.headlineMd()
+                      .copyWith(color: CpColors.onSurface, fontSize: 18),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                const CpRating(value: null),
+                if (item.withDriverAvailable || item.deliveryRadiusKm > 0) ...[
+                  const SizedBox(height: CpSpacing.base),
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      // Rating — always "Nouveau" for now (no rating data)
-                      const CpRating(value: null),
-
                       if (item.withDriverAvailable)
-                        _TinyPill(
+                        const CpChip(
                           label: 'Chauffeur',
-                          bg: CpColors.terra.withValues(alpha: 0.12),
-                          fg: const Color(0xFF9A3D1F), // terraDeep
+                          background: CpColors.tertiaryContainer,
+                          foreground: CpColors.onTertiaryContainer,
                         ),
-
                       if (item.deliveryRadiusKm > 0)
-                        _TinyPill(
+                        const CpChip(
                           label: 'Livraison',
-                          bg: CpColors.sage.withValues(alpha: 0.15),
-                          fg: CpColors.sage2,
+                          background: CpColors.secondaryContainer,
+                          foreground: CpColors.onSecondaryContainer,
                         ),
                     ],
                   ),
-
-                  const SizedBox(height: 6),
-
-                  // Mono price
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '${priceFormatter.format(item.dailyPriceFcfa)} F',
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: CpColors.cocoa,
-                          ),
-                        ),
-                        TextSpan(
-                          text: ' / jour',
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                            color: CpColors.cocoa3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
-              ),
+                const SizedBox(height: CpSpacing.stackGap),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PRIX / JOUR',
+                            style: CpTypography.labelMd()
+                                .copyWith(color: CpColors.onSurfaceVariant),
+                          ),
+                          Text(
+                            '${priceFormatter.format(item.dailyPriceFcfa)} FCFA',
+                            style: CpTypography.headlineMd().copyWith(
+                              color: CpColors.primary,
+                              fontSize: 18,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    CpButton(
+                      label: 'Réserver',
+                      fullWidth: false,
+                      height: 44,
+                      onPressed: openDetail,
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Private helper widgets ────────────────────────────────────────────────────
-
-class _TinyPill extends StatelessWidget {
-  final String label;
-  final Color bg;
-  final Color fg;
-
-  const _TinyPill({required this.label, required this.bg, required this.fg});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.inter(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-          color: fg,
-          height: 1.2,
-        ),
+          ),
+        ],
       ),
     );
   }
