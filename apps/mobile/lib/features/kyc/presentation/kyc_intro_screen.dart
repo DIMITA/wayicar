@@ -4,6 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:hive/hive.dart';
 import '../domain/kyc_draft.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/colors.dart';
+import '../../../core/theme/spacing.dart';
+import '../../../core/theme/typography.dart';
+import '../../../shared/widgets/cp_banner.dart';
+import '../../../shared/widgets/cp_card.dart';
+import '../../../shared/widgets/cp_stepper.dart';
 
 class KycIntroScreen extends ConsumerWidget {
   const KycIntroScreen({super.key});
@@ -21,50 +27,81 @@ class KycIntroScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
+      backgroundColor: CpColors.surface,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(CpSpacing.containerMargin),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 40),
-              Text(
-                'Vérification d\'identité',
-                style: Theme.of(context).textTheme.displayMedium,
+              // ── Progress stepper ────────────────────────────
+              const CpStepper(currentStep: 1, totalSteps: 2),
+              const SizedBox(height: CpSpacing.base),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Identité',
+                      style: CpTypography.labelMd()
+                          .copyWith(color: CpColors.tertiaryContainer),),
+                  Text('Vérification',
+                      style: CpTypography.labelMd()
+                          .copyWith(color: CpColors.outline),),
+                ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: CpSpacing.sectionPadding),
+              // ── Header ──────────────────────────────────────
+              Text("Vérification d'identité",
+                  style: CpTypography.headlineLgMobile()
+                      .copyWith(color: CpColors.onBackground),),
+              const SizedBox(height: CpSpacing.base),
               Text(
                 'Choisis le type de document que tu vas utiliser pour te vérifier.',
-                style: Theme.of(context).textTheme.bodyLarge,
+                style: CpTypography.bodyMd()
+                    .copyWith(color: CpColors.onSurfaceVariant),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: CpSpacing.stackGap),
+              // ── SLA / trust banner ──────────────────────────
+              const CpBanner(
+                icon: Icons.verified,
+                title: 'Validation sous 24h',
+                subtitle:
+                    'Vos documents sont examinés sous 24h. Données chiffrées et stockées en sécurité.',
+              ),
+              const SizedBox(height: CpSpacing.sectionPadding),
+              // ── Document type choices ───────────────────────
               _DocTypeButton(
                 icon: Icons.credit_card,
                 label: 'Permis de conduire',
                 subtitle: 'Permis CEDEAO valide',
                 onTap: () => _selectDocType(context, 'permis'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: CpSpacing.inlineGap),
               _DocTypeButton(
                 icon: Icons.badge,
-                label: 'Carte Nationale d\'Identité',
+                label: "Carte Nationale d'Identité",
                 subtitle: 'CNI sénégalaise, ivoirienne, béninoise…',
                 onTap: () => _selectDocType(context, 'cni'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: CpSpacing.inlineGap),
               _DocTypeButton(
                 icon: Icons.book,
                 label: 'Passeport',
                 subtitle: 'Passeport CEDEAO valide',
                 onTap: () => _selectDocType(context, 'passport'),
               ),
-              const Spacer(),
-              Text(
-                'Tes documents sont chiffrés et stockés de façon sécurisée.',
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center,
+              const SizedBox(height: CpSpacing.sectionPadding),
+              // ── Privacy assurance ───────────────────────────
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.lock,
+                      size: 16, color: CpColors.onSurfaceVariant,),
+                  const SizedBox(width: CpSpacing.base),
+                  Text('Chiffrement SSL 256-bit sécurisé',
+                      style: CpTypography.labelMd()
+                          .copyWith(color: CpColors.onSurfaceVariant),),
+                ],
               ),
-              const SizedBox(height: 8),
             ],
           ),
         ),
@@ -88,33 +125,29 @@ class _DocTypeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return CpCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 32, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
+      padding: const EdgeInsets.all(CpSpacing.containerMargin),
+      child: Row(
+        children: [
+          Icon(icon, size: 32, color: CpColors.primary),
+          const SizedBox(width: CpSpacing.stackGap),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: CpTypography.headlineMd()
+                        .copyWith(color: CpColors.onSurface, fontSize: 17),),
+                const SizedBox(height: 2),
+                Text(subtitle,
+                    style: CpTypography.bodySm()
+                        .copyWith(color: CpColors.onSurfaceVariant),),
+              ],
             ),
-            Icon(Icons.chevron_right, color: Colors.grey.shade400),
-          ],
-        ),
+          ),
+          const Icon(Icons.chevron_right, color: CpColors.outline),
+        ],
       ),
     );
   }
