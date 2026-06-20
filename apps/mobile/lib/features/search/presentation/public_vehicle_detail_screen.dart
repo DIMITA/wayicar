@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/typography.dart';
 import '../../../shared/widgets/cp_card.dart';
+import '../../../shared/widgets/cp_button.dart';
 import '../data/vehicles_public_repository.dart';
 import '../domain/public_vehicle_detail.dart';
 
@@ -27,17 +28,16 @@ class PublicVehicleDetailScreen extends ConsumerWidget {
 
     return async.when(
       loading: () => Scaffold(
-        backgroundColor: CpColors.paper,
+        backgroundColor: CpColors.surface,
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (err, _) {
         final msg = err.toString();
-        final isNotFound =
-            msg.contains('404') || msg.contains('not_found');
+        final isNotFound = msg.contains('404') || msg.contains('not_found');
         return Scaffold(
-          backgroundColor: CpColors.paper,
+          backgroundColor: CpColors.surface,
           appBar: AppBar(
-            backgroundColor: CpColors.paper,
+            backgroundColor: CpColors.surface,
             elevation: 0,
             leading: const BackButton(color: CpColors.cocoa),
           ),
@@ -101,7 +101,7 @@ class _DataViewState extends State<_DataView> {
     final fmt = widget.fmt;
 
     return Scaffold(
-      backgroundColor: CpColors.paper,
+      backgroundColor: CpColors.surface,
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
@@ -142,8 +142,7 @@ class _DataViewState extends State<_DataView> {
                       )
                     : PageView.builder(
                         itemCount: v.photos.length,
-                        onPageChanged: (i) =>
-                            setState(() => _photoIndex = i),
+                        onPageChanged: (i) => setState(() => _photoIndex = i),
                         itemBuilder: (context, index) {
                           final photo = v.photos[index];
                           return Stack(
@@ -177,8 +176,7 @@ class _DataViewState extends State<_DataView> {
                                     decoration: BoxDecoration(
                                       color: CpColors.cocoa
                                           .withValues(alpha: 0.72),
-                                      borderRadius:
-                                          BorderRadius.circular(999),
+                                      borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
                                       photo.slot,
@@ -396,9 +394,8 @@ class _HostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = host.firstName.isNotEmpty
-        ? host.firstName[0].toUpperCase()
-        : '?';
+    final initial =
+        host.firstName.isNotEmpty ? host.firstName[0].toUpperCase() : '?';
 
     return CpCard(
       padding: const EdgeInsets.all(14),
@@ -773,27 +770,20 @@ class _StickyBottomCta extends StatelessWidget {
             ),
             const SizedBox(width: 12),
 
-            // Reserve button
+            // Contacter (outline) + Réserver (primary)
+            CpIconButton(
+              icon: Icons.chat_bubble_outline,
+              onPressed: onReserveTap,
+              borderColor: CpColors.outlineVariant,
+              size: 52,
+            ),
+            const SizedBox(width: 10),
             Expanded(
               flex: 2,
-              child: ElevatedButton(
+              child: CpButton(
+                label: 'Réserver',
+                height: 52,
                 onPressed: onReserveTap,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFC5532E), // cp-terra
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  elevation: 0,
-                ),
-                child: Text(
-                  'Réserver',
-                  style: GoogleFonts.bricolageGrotesque(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ),
             ),
           ],
