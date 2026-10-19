@@ -21,6 +21,27 @@ export enum NotificationTemplate {
   KycRevoked = 'KYC_REVOKED',
   KycExpired = 'KYC_EXPIRED',
   KycExpiryReminder = 'KYC_EXPIRY_REMINDER',
+  VehicleSubmitted = 'VEHICLE_SUBMITTED',
+  VehiclePublished = 'VEHICLE_PUBLISHED',
+  VehicleChangesRequested = 'VEHICLE_CHANGES_REQUESTED',
+  VehicleRejected = 'VEHICLE_REJECTED',
+  VehicleSuspended = 'VEHICLE_SUSPENDED',
+  VehicleReinstated = 'VEHICLE_REINSTATED',
+  VehicleUnpublished = 'VEHICLE_UNPUBLISHED',
+  VehicleRevalidation = 'VEHICLE_REVALIDATION',
+  VehicleArchived = 'VEHICLE_ARCHIVED',
+  VehicleRestored = 'VEHICLE_RESTORED',
+  VehicleDeleted = 'VEHICLE_DELETED',
+  VehiclePurged = 'VEHICLE_PURGED',
+  VehicleDocumentReceived = 'VEHICLE_DOCUMENT_RECEIVED',
+  VehicleDocumentAccepted = 'VEHICLE_DOCUMENT_ACCEPTED',
+  VehicleDocumentRejected = 'VEHICLE_DOCUMENT_REJECTED',
+  VehicleDocumentReplacementRequested = 'VEHICLE_DOCUMENT_REPLACEMENT_REQUESTED',
+  VehicleDocumentExpiring = 'VEHICLE_DOCUMENT_EXPIRING',
+  VehiclePhotoRejected = 'VEHICLE_PHOTO_REJECTED',
+  VehicleIncidentDeclared = 'VEHICLE_INCIDENT_DECLARED',
+  VehicleAvailableAgain = 'VEHICLE_AVAILABLE_AGAIN',
+  BookingImpactedByMaintenance = 'BOOKING_IMPACTED_BY_MAINTENANCE',
 }
 
 const REPORT_HINT = "Si vous n'êtes pas à l'origine de cette action, contactez le support Wayicar.";
@@ -114,10 +135,97 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
     subject: 'Document bientôt expiré',
     body: 'Bonjour {firstName}, un de vos documents d’identité expire le {expiresOn}. Pensez à le renouveler pour continuer à utiliser Wayicar.',
   },
+  [NotificationTemplate.VehicleSubmitted]: {
+    subject: 'Annonce soumise',
+    body: 'Bonjour {firstName}, votre annonce {vehicle} est en cours de validation. Nous vous informerons de la décision.',
+  },
+  [NotificationTemplate.VehiclePublished]: {
+    subject: 'Annonce publiée',
+    body: 'Bonjour {firstName}, votre annonce {vehicle} est en ligne : elle peut désormais être réservée.',
+  },
+  [NotificationTemplate.VehicleChangesRequested]: {
+    subject: 'Corrections demandées sur votre annonce',
+    body: 'Bonjour {firstName}, des corrections sont nécessaires sur votre annonce {vehicle}. {reason} {message} Corrigez-la depuis l’application puis soumettez-la de nouveau.',
+  },
+  [NotificationTemplate.VehicleRejected]: {
+    subject: 'Annonce refusée',
+    body: 'Bonjour {firstName}, votre annonce {vehicle} a été refusée. {reason} {message}',
+  },
+  [NotificationTemplate.VehicleSuspended]: {
+    subject: 'Annonce suspendue',
+    body: 'Bonjour {firstName}, votre annonce {vehicle} est suspendue et ne peut plus être réservée. {reason} {message}',
+  },
+  [NotificationTemplate.VehicleReinstated]: {
+    subject: 'Annonce rétablie',
+    body: 'Bonjour {firstName}, votre annonce {vehicle} est de nouveau en ligne.',
+  },
+  [NotificationTemplate.VehicleUnpublished]: {
+    subject: 'Annonce dépubliée',
+    body: 'Bonjour {firstName}, votre annonce {vehicle} a été retirée du catalogue. {reason} {message} Vous pouvez la corriger puis la soumettre de nouveau.',
+  },
+  [NotificationTemplate.VehicleRevalidation]: {
+    subject: 'Annonce en cours de revalidation',
+    body: 'Bonjour {firstName}, vous avez modifié une information importante de {vehicle}. L’annonce est retirée le temps d’une nouvelle validation.',
+  },
+  [NotificationTemplate.VehicleArchived]: {
+    subject: 'Véhicule archivé',
+    body: 'Bonjour {firstName}, votre véhicule {vehicle} est archivé et n’apparaît plus dans les recherches.',
+  },
+  [NotificationTemplate.VehicleRestored]: {
+    subject: 'Véhicule restauré',
+    body: 'Bonjour {firstName}, votre véhicule {vehicle} est restauré en brouillon. Soumettez-le de nouveau pour le remettre en ligne.',
+  },
+  [NotificationTemplate.VehicleDeleted]: {
+    subject: 'Demande de suppression enregistrée',
+    body: 'Bonjour {firstName}, votre véhicule {vehicle} est supprimé de votre espace. Ses données sont conservées le temps légal.',
+  },
+  [NotificationTemplate.VehiclePurged]: {
+    subject: 'Suppression effectuée',
+    body: 'Bonjour {firstName}, les données de votre véhicule {vehicle} ont été définitivement supprimées.',
+  },
+  [NotificationTemplate.VehicleDocumentReceived]: {
+    subject: 'Document reçu',
+    body: 'Bonjour {firstName}, nous avons bien reçu le document « {documentType} » de {vehicle}. Il est en cours d’analyse.',
+  },
+  [NotificationTemplate.VehicleDocumentAccepted]: {
+    subject: 'Document validé',
+    body: 'Bonjour {firstName}, le document « {documentType} » de {vehicle} est validé.',
+  },
+  [NotificationTemplate.VehicleDocumentRejected]: {
+    subject: 'Document refusé',
+    body: 'Bonjour {firstName}, le document « {documentType} » de {vehicle} a été refusé. {reason} {message} Envoyez un nouveau document depuis l’application.',
+  },
+  [NotificationTemplate.VehicleDocumentReplacementRequested]: {
+    subject: 'Document à remplacer',
+    body: 'Bonjour {firstName}, merci de remplacer le document « {documentType} » de {vehicle}. {message}',
+  },
+  [NotificationTemplate.VehicleDocumentExpiring]: {
+    subject: 'Document bientôt expiré',
+    body: 'Bonjour {firstName}, le document « {documentType} » de {vehicle} expire le {expiresOn}. Envoyez le nouveau document pour que votre annonce reste en ligne.',
+  },
+  [NotificationTemplate.VehiclePhotoRejected]: {
+    subject: 'Photo refusée',
+    body: 'Bonjour {firstName}, une photo de {vehicle} a été refusée : {message} Remplacez-la depuis l’application.',
+  },
+  [NotificationTemplate.VehicleIncidentDeclared]: {
+    subject: 'Incident déclaré sur votre véhicule',
+    body: 'Bonjour {firstName}, un incident a été enregistré sur {vehicle} par l’équipe Wayicar. Le véhicule est indisponible jusqu’à sa clôture.',
+  },
+  [NotificationTemplate.VehicleAvailableAgain]: {
+    subject: 'Véhicule de nouveau disponible',
+    body: 'Bonjour {firstName}, l’intervention sur {vehicle} est close : le véhicule est de nouveau réservable.',
+  },
+  [NotificationTemplate.BookingImpactedByMaintenance]: {
+    subject: 'Votre réservation est impactée',
+    body: 'Bonjour {firstName}, le véhicule {vehicle} que vous avez réservé est indisponible ({period}). Le support Wayicar va vous contacter pour trouver une solution.',
+  },
 };
 
 export function renderTemplate(template: NotificationTemplate, params: Record<string, string>) {
   const { subject, body } = TEMPLATES[template];
-  const text = body.replace(/\{(\w+)\}/g, (_, key: string) => params[key] ?? '');
+  const text = body
+    .replace(/\{(\w+)\}/g, (_, key: string) => params[key] ?? '')
+    .replace(/ {2,}/g, ' ')
+    .trim();
   return { subject, text };
 }

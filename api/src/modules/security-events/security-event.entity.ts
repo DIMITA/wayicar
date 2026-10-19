@@ -26,6 +26,9 @@ export enum SecurityEventType {
   KycAppealed = 'KYC_APPEALED',
   KycDecision = 'KYC_DECISION',
   KycDocumentViewed = 'KYC_DOCUMENT_VIEWED',
+  VehicleDocumentViewed = 'VEHICLE_DOCUMENT_VIEWED',
+  VehicleModerated = 'VEHICLE_MODERATED',
+  VehiclePurged = 'VEHICLE_PURGED',
 }
 
 export type SecurityEventResult = 'SUCCESS' | 'FAILURE';

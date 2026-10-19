@@ -56,3 +56,7 @@ api/storage/
 # Claude Code local settings
 .claude/settings.local.json
 *.tsbuildinfo
+
+# Firebase configs (copies parasites à la racine)
+/google-services.json
+/GoogleService-Info.plist

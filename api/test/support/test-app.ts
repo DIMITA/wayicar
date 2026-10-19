@@ -1,6 +1,6 @@
 import './env';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
+import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module';
@@ -15,12 +15,16 @@ export interface TestContext {
   dataSource: DataSource;
 }
 
-export async function createTestApp(): Promise<TestContext> {
+/** `customize` remplace des providers, par exemple un port vers un module pas encore livré. */
+export async function createTestApp(
+  customize: (builder: TestingModuleBuilder) => TestingModuleBuilder = (builder) => builder,
+): Promise<TestContext> {
   const messages = new RecordingMessageSender();
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(MessageSender)
-    .useValue(messages)
-    .compile();
+  const moduleRef = await customize(
+    Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(MessageSender)
+      .useValue(messages),
+  ).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
   await app.init();

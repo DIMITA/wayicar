@@ -87,6 +87,31 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Contexte** : le cahier ne chiffre pas ces seuils. Valeurs posées dans `DEFAULT_SETTINGS` (`kyc.*`) : 3 refus avant refus définitif, 1 recours sous 30 jours, verrouillage selfie après 3 échecs pendant 24 h, rappel d'expiration à 30 jours, délai de revue 24 h.
 - **Décision** : _à confirmer_
 
+### D-015 · Le propriétaire peut-il mettre une annonce en pause ?
+
+- **Contexte** : WF-07 et `02_Modules_Fonctionnels` disent oui ; MFC-03 §9 et MFC-03G §9 disent non.
+- **Implémenté en attendant** : pas de pause ; le propriétaire bloque son calendrier.
+- **Proposition** : le propriétaire peut dépublier (retour en brouillon).
+- **Décision** : _à renseigner_
+
+### D-016 · Qui publie après validation ?
+
+- **Contexte** : MFC-03 §9 et MFC-03A laissent le propriétaire publier après validation ; MFC-03G, MFC-03 §5 et `02_Modules` publient dès l'approbation.
+- **Implémenté en attendant** : publication directe à l'approbation.
+- **Décision** : _à confirmer_
+
+### D-017 · Rôle de modérateur
+
+- **Contexte** : MFC-03G cite un « Modérateur », rôle inexistant ailleurs.
+- **Implémenté en attendant** : l'admin décide, le support peut seulement suspendre.
+- **Proposition** : rôle `MODERATOR`, à trancher avec D-012.
+- **Décision** : _à renseigner_
+
+### D-018 · Valeurs par défaut des véhicules
+
+- **Contexte** : non chiffrées par le cahier. Posées dans `DEFAULT_SETTINGS` (`vehicles.*`) : 5 à 20 photos de 8 Mo maximum, prix journalier entre 5 000 et 500 000 FCFA, remises plafonnées à 50 %, remise mensuelle dès 30 jours, documents obligatoires carte grise + assurance, rappel d'expiration à 30 jours, conservation 10 ans, calendrier sur 365 jours, description de 30 caractères minimum. Remise longue durée appliquée après la promotion ; un jour de location = chaque tranche de 24 h entamée.
+- **Décision** : _à confirmer_
+
 ## Tranchées
 
 ### D-009 · Mode de connexion
