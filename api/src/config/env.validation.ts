@@ -8,6 +8,7 @@ export const envValidationSchema = Joi.object({
     .required(),
   JWT_SECRET: Joi.string().min(32).required(),
   ALLOWED_ORIGINS: Joi.string().allow('').default(''),
+  TRUST_PROXY: Joi.string().allow('').default('false'),
   PUBLIC_BASE_URL: Joi.string().uri().default('http://localhost:3000'),
   STORAGE_DIR: Joi.string().default('storage'),
   PRIVATE_STORAGE_DIR: Joi.string().default('storage-private'),

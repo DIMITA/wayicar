@@ -10,8 +10,11 @@ export function maskEmail(email: string): string {
   return `${local.charAt(0)}***@${domain}`;
 }
 
+const IPV4_MAPPED_PREFIX = /^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i;
+
 export function maskIp(ip: string | null): string | null {
   if (!ip) return null;
+  ip = ip.replace(IPV4_MAPPED_PREFIX, '');
   if (ip.includes(':')) return `${ip.split(':').slice(0, 2).join(':')}:*`;
   return `${ip.split('.').slice(0, 2).join('.')}.*.*`;
 }

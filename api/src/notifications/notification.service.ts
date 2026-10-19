@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MessageSender } from '../messaging/message-sender';
@@ -24,6 +24,8 @@ export abstract class NotificationService {
 
 @Injectable()
 export class DirectNotificationService extends NotificationService {
+  private readonly logger = new Logger('Notifications');
+
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly sender: MessageSender,
@@ -39,9 +41,14 @@ export class DirectNotificationService extends NotificationService {
       ...params,
     });
     const emails = [user.email, extraEmail].filter((email): email is string => !!email);
-    await Promise.all([
+    const results = await Promise.allSettled([
       this.sender.send({ channel: 'SMS', to: user.phone, text }),
       ...emails.map((to) => this.sender.send({ channel: 'EMAIL', to, subject, text })),
     ]);
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        this.logger.warn(`Échec d'envoi de ${template} à ${userId} : ${String(result.reason)}`);
+      }
+    }
   }
 }

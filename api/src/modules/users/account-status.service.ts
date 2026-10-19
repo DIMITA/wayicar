@@ -9,6 +9,7 @@ import { SessionService } from '../auth/session.service';
 import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
 import { ActiveEngagementChecker } from './active-engagement.checker';
+import { canReactivate } from './domain/account-status';
 import { UserStatus } from './entities/user.entity';
 import { toUserView, UserView } from './user.view';
 import { UsersService } from './users.service';
@@ -96,6 +97,13 @@ export class AccountStatusService {
     reason: string,
     client: ClientContext,
   ): Promise<UserView> {
+    const { status } = await this.users.getById(userId);
+    if (!canReactivate(status)) {
+      throw conflict(
+        'ACCOUNT_NOT_REACTIVATABLE',
+        'Seul un compte suspendu ou désactivé peut être réactivé.',
+      );
+    }
     const user = await this.users.update(userId, {
       status: UserStatus.Active,
       statusReason: reason,

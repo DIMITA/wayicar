@@ -8,6 +8,7 @@ import { OtpChannel, OtpPurpose } from '../otp/entities/otp-code.entity';
 import { OtpService } from '../otp/otp.service';
 import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
+import { isSuspensionOver } from '../users/domain/account-status';
 import { User, UserStatus } from '../users/entities/user.entity';
 import { toUserView, UserView } from '../users/user.view';
 import { UsersService } from '../users/users.service';
@@ -20,6 +21,10 @@ export type LoginResult = AuthTokens & { user: UserView };
 const invalidCredentials = () =>
   unauthorized('INVALID_CREDENTIALS', 'Identifiant ou mot de passe incorrect.');
 
+/**
+ * Le verrouillage temporaire est signalé avant toute vérification (CA-05) ; la suspension et la
+ * désactivation ne le sont qu'après un secret valide, pour ne rien révéler à un tiers.
+ */
 @Injectable()
 export class LoginService {
   constructor(
@@ -40,6 +45,7 @@ export class LoginService {
   ): Promise<LoginResult> {
     const user = await this.users.findLiveByIdentifier(identifier);
     if (!user) {
+      await this.passwords.verify(null, password);
       await this.securityEvents.record({
         type: SecurityEventType.LoginFailed,
         userId: null,
@@ -48,18 +54,18 @@ export class LoginService {
       });
       throw invalidCredentials();
     }
-    this.assertCanLogin(user, now);
+    this.assertNotLocked(user, now);
 
     if (!(await this.passwords.verify(user.passwordHash, password))) {
       await this.registerFailure(user, client, now);
       throw invalidCredentials();
     }
-    return this.succeed(user, client, 'PASSWORD');
+    return this.succeed(await this.assertActive(user, client, now), client, 'PASSWORD');
   }
 
-  async requestOtp(rawPhone: string): Promise<void> {
+  async requestOtp(rawPhone: string, now = new Date()): Promise<void> {
     const user = await this.users.findLiveByIdentifier(rawPhone);
-    if (!user || user.status !== UserStatus.Active) return;
+    if (!user || !(user.status === UserStatus.Active || isSuspensionOver(user, now))) return;
     await this.otp.issue({
       destination: user.phone,
       purpose: OtpPurpose.Login,
@@ -76,7 +82,7 @@ export class LoginService {
   ): Promise<LoginResult> {
     const user = await this.users.findLiveByIdentifier(rawPhone);
     if (!user) throw new DomainError('OTP_INVALID', 'Code incorrect. Vérifiez le code reçu.');
-    this.assertCanLogin(user, now);
+    this.assertNotLocked(user, now);
     try {
       await this.otp.verify({
         destination: user.phone,
@@ -92,22 +98,10 @@ export class LoginService {
       });
       throw error;
     }
-    return this.succeed(user, client, 'OTP');
+    return this.succeed(await this.assertActive(user, client, now), client, 'OTP');
   }
 
-  private assertCanLogin(user: User, now: Date): void {
-    if (user.status === UserStatus.Suspended) {
-      throw forbidden(
-        'ACCOUNT_SUSPENDED',
-        'Votre compte est suspendu. Contactez le support Wayicar.',
-      );
-    }
-    if (user.status === UserStatus.Deactivated) {
-      throw forbidden(
-        'ACCOUNT_DEACTIVATED',
-        'Ce compte est désactivé. Contactez le support pour le réactiver.',
-      );
-    }
+  private assertNotLocked(user: User, now: Date): void {
     if (this.lockout().isLocked(user, now)) {
       throw new DomainError(
         'ACCOUNT_LOCKED',
@@ -118,21 +112,54 @@ export class LoginService {
     }
   }
 
+  private async assertActive(user: User, client: ClientContext, now: Date): Promise<User> {
+    const current = isSuspensionOver(user, now)
+      ? await this.liftExpiredSuspension(user, client, now)
+      : user;
+    if (current.status === UserStatus.Suspended) {
+      throw forbidden(
+        'ACCOUNT_SUSPENDED',
+        'Votre compte est suspendu. Contactez le support Wayicar.',
+      );
+    }
+    if (current.status === UserStatus.Deactivated) {
+      throw forbidden(
+        'ACCOUNT_DEACTIVATED',
+        'Ce compte est désactivé. Contactez le support pour le réactiver.',
+      );
+    }
+    return current;
+  }
+
+  private async liftExpiredSuspension(user: User, client: ClientContext, now: Date): Promise<User> {
+    if (await this.users.liftExpiredSuspension(user.id, now)) {
+      await this.securityEvents.record({
+        type: SecurityEventType.AccountReactivated,
+        userId: user.id,
+        client,
+        metadata: { reason: 'SUSPENSION_EXPIRED' },
+      });
+    }
+    return this.users.getById(user.id);
+  }
+
   private async registerFailure(user: User, client: ClientContext, now: Date): Promise<void> {
-    const next = this.lockout().registerFailure(user, now);
-    await this.users.update(user.id, next);
+    const policy = this.lockout();
+    const { previous, current } = await this.users.updateLocked(user.id, (latest) =>
+      policy.registerFailure(latest, now),
+    );
     await this.securityEvents.record({
       type: SecurityEventType.LoginFailed,
       userId: user.id,
       client,
       result: 'FAILURE',
     });
-    if (next.lockedUntil) {
+    if (!policy.isLocked(previous, now) && policy.isLocked(current, now)) {
       await this.securityEvents.record({
         type: SecurityEventType.AccountLocked,
         userId: user.id,
         client,
-        metadata: { lockedUntil: next.lockedUntil.toISOString() },
+        metadata: { lockedUntil: current.lockedUntil?.toISOString() },
       });
       await this.notifications.notify({
         userId: user.id,

@@ -17,6 +17,11 @@ describe('masquage (RM-11)', () => {
     expect(maskIp('2001:db8:85a3::8a2e:370:7334')).toBe('2001:db8:*');
   });
 
+  it('masque une IPv4 encapsulée dans une IPv6 comme une IPv4', () => {
+    expect(maskIp('::ffff:197.234.12.45')).toBe('197.234.*.*');
+    expect(maskIp('::FFFF:10.0.0.1')).toBe('10.0.*.*');
+  });
+
   it('gère une valeur absente', () => {
     expect(maskIp(null)).toBeNull();
   });

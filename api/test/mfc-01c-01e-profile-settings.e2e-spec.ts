@@ -1,4 +1,5 @@
 import { bearer, grantRole, registerAccount, RegisteredAccount } from './support/accounts';
+import { uploadIdentity } from './support/kyc';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
@@ -153,6 +154,26 @@ describe('MFC-01C Gestion du profil, MFC-01E Paramètres et suspension administr
         .expect(413);
       expect(body.code).toBe('FILE_TOO_LARGE');
     });
+
+    it('ne sert que le dossier public : ni remontée de dossier ni pièce KYC privée', async () => {
+      await uploadIdentity(ctx, account).expect(201);
+      const [{ frontKey }] = await ctx.dataSource.query(
+        `SELECT "frontKey" FROM kyc_documents WHERE "userId" = $1`,
+        [account.id],
+      );
+      const privateDir = 'wayicar-test-private-storage';
+      for (const path of [
+        '/files/../package.json',
+        '/files/%2e%2e/package.json',
+        '/files/..%2f..%2fpackage.json',
+        `/files/${frontKey}`,
+        `/files/../${privateDir}/${frontKey}`,
+        `/files/%2e%2e%2f${privateDir}%2f${frontKey.replace('/', '%2f')}`,
+      ]) {
+        const { status } = await ctx.http().get(path);
+        expect({ path, status }).toEqual({ path, status: 404 });
+      }
+    });
   });
 
   describe('paramètres', () => {
@@ -290,6 +311,86 @@ describe('MFC-01C Gestion du profil, MFC-01E Paramètres et suspension administr
         .post('/auth/login')
         .send({ identifier: account.phone, password: account.password })
         .expect(200);
+    });
+
+    const asAdmin = async () => {
+      const admin = await registerAccount(ctx);
+      await grantRole(ctx.dataSource, admin.id, 'ADMIN');
+      return admin;
+    };
+    const suspendFor = async (admin: RegisteredAccount, until: Date) =>
+      ctx
+        .http()
+        .post(`/admin/users/${account.id}/suspend`)
+        .set(bearer(admin.accessToken))
+        .send({ reason: 'Retards de restitution répétés', until: until.toISOString() })
+        .expect(200);
+    const loginAccount = () =>
+      ctx
+        .http()
+        .post('/auth/login')
+        .send({ identifier: account.phone, password: account.password });
+
+    it("lève d'elle-même une suspension arrivée à échéance", async () => {
+      await suspendFor(await asAdmin(), new Date(Date.now() + 3_600_000));
+      await ctx.dataSource.query(
+        `UPDATE users SET "suspendedUntil" = now() - interval '1 minute' WHERE id = $1`,
+        [account.id],
+      );
+
+      const { body } = await loginAccount().expect(200);
+      expect(body.user.status).toBe('ACTIVE');
+      const [user] = await ctx.dataSource.query(
+        `SELECT status, "suspendedUntil" FROM users WHERE id = $1`,
+        [account.id],
+      );
+      expect(user).toEqual({ status: 'ACTIVE', suspendedUntil: null });
+      const events = await ctx.dataSource.query(
+        `SELECT "actorId" FROM security_events WHERE "userId" = $1 AND type = 'ACCOUNT_REACTIVATED'`,
+        [account.id],
+      );
+      expect(events).toEqual([{ actorId: null }]);
+    });
+
+    it("envoie un code de connexion après l'échéance d'une suspension", async () => {
+      await suspendFor(await asAdmin(), new Date(Date.now() + 3_600_000));
+      await ctx.dataSource.query(
+        `UPDATE users SET "suspendedUntil" = now() - interval '1 minute' WHERE id = $1`,
+        [account.id],
+      );
+      ctx.messages.clear();
+      await ctx.http().post('/auth/login/otp/request').send({ phone: account.phone }).expect(202);
+      const code = ctx.messages.lastCodeFor(account.phone);
+      await ctx
+        .http()
+        .post('/auth/login/otp/verify')
+        .send({ phone: account.phone, code })
+        .expect(200);
+    });
+
+    it("maintient une suspension tant que l'échéance n'est pas atteinte", async () => {
+      await suspendFor(await asAdmin(), new Date(Date.now() + 3_600_000));
+      const { body } = await loginAccount().expect(403);
+      expect(body.code).toBe('ACCOUNT_SUSPENDED');
+    });
+
+    it.each(['DELETED', 'ACTIVE'])('refuse de réactiver un compte %s', async (status) => {
+      const admin = await asAdmin();
+      await ctx.dataSource.query(`UPDATE users SET status = $2 WHERE id = $1`, [
+        account.id,
+        status,
+      ]);
+      const { body } = await ctx
+        .http()
+        .post(`/admin/users/${account.id}/reactivate`)
+        .set(bearer(admin.accessToken))
+        .send({ reason: 'Demande du support' })
+        .expect(409);
+      expect(body.code).toBe('ACCOUNT_NOT_REACTIVATABLE');
+      const [user] = await ctx.dataSource.query(`SELECT status FROM users WHERE id = $1`, [
+        account.id,
+      ]);
+      expect(user.status).toBe(status);
     });
   });
 });

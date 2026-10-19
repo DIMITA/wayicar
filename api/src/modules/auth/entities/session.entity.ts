@@ -13,6 +13,7 @@ export enum SessionRevocationReason {
   Logout = 'LOGOUT',
   LogoutAll = 'LOGOUT_ALL',
   PasswordReset = 'PASSWORD_RESET',
+  PasswordChanged = 'PASSWORD_CHANGED',
   RefreshReuse = 'REFRESH_REUSE',
   Suspension = 'SUSPENSION',
   Deactivation = 'DEACTIVATION',

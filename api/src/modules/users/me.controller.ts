@@ -100,7 +100,13 @@ export class MeController {
     @Body() dto: ChangePasswordDto,
     @Client() client: ClientContext,
   ) {
-    await this.passwordManagement.change(user.id, dto.currentPassword, dto.newPassword, client);
+    await this.passwordManagement.change(
+      user.id,
+      user.sessionId,
+      dto.currentPassword,
+      dto.newPassword,
+      client,
+    );
   }
 
   @Get('settings')

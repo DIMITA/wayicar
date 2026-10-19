@@ -57,28 +57,37 @@ export class SessionService {
     if (!session) throw sessionExpired();
 
     if (!sameHash(session.refreshTokenHash, sha256(secret))) {
-      await this.revoke(session.id, SessionRevocationReason.RefreshReuse);
-      await this.securityEvents.record({
-        type: SecurityEventType.RefreshTokenReused,
-        userId: session.userId,
-        client,
-        result: 'FAILURE',
-      });
-      throw sessionExpired();
+      return this.rejectReuse(session, client);
     }
 
     const user = await this.users.findById(session.userId);
     if (user?.status !== UserStatus.Active) throw sessionExpired();
 
     const nextSecret = randomBytes(32).toString('base64url');
-    await this.sessions.update(session.id, {
-      refreshTokenHash: sha256(nextSecret),
-      lastUsedAt: now,
-      expiresAt: this.refreshExpiry(now),
-      ip: client.ip,
-      userAgent: client.userAgent,
-    });
+    const { affected } = await this.sessions.update(
+      { id: session.id, refreshTokenHash: session.refreshTokenHash, revokedAt: IsNull() },
+      {
+        refreshTokenHash: sha256(nextSecret),
+        lastUsedAt: now,
+        expiresAt: this.refreshExpiry(now),
+        ip: client.ip,
+        userAgent: client.userAgent,
+      },
+    );
+    if (affected !== 1) return this.rejectReuse(session, client);
     return this.tokensFor(session, nextSecret);
+  }
+
+  /** Un refresh token déjà tourné est présenté à nouveau : il a pu être volé, la session tombe. */
+  private async rejectReuse(session: Session, client: ClientContext): Promise<never> {
+    await this.revoke(session.id, SessionRevocationReason.RefreshReuse);
+    await this.securityEvents.record({
+      type: SecurityEventType.RefreshTokenReused,
+      userId: session.userId,
+      client,
+      result: 'FAILURE',
+    });
+    throw sessionExpired();
   }
 
   async authenticate(accessToken: string, now = new Date()): Promise<AuthUser> {

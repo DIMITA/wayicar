@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MoreThan, Repository } from 'typeorm';
+import { EntityManager, MoreThan, Repository } from 'typeorm';
 import { DomainError, tooManyRequests } from '../../common/errors/domain-error';
 import { MessageSender } from '../../messaging/message-sender';
 import { SettingsService } from '../../settings/settings.service';
@@ -55,16 +55,6 @@ export class OtpService {
   ) {}
 
   async issue(request: IssueOtp, now = new Date()): Promise<{ expiresInSeconds: number }> {
-    await this.assertNotAbusive(request.destination, request.purpose, now);
-    await this.otps.update(
-      {
-        destination: request.destination,
-        purpose: request.purpose,
-        status: 'PENDING',
-      },
-      { status: 'INVALIDATED' },
-    );
-
     const ttlMinutes = this.settings.get('otp.ttlMinutes');
     const code = OtpChallenge.generateCode();
     const challenge = OtpChallenge.issue({
@@ -73,10 +63,15 @@ export class OtpService {
       ttlMinutes,
       maxAttempts: this.settings.get('otp.maxAttempts'),
     });
-    await this.otps.insert({
-      ...request,
-      userId: request.userId ?? null,
-      ...challenge.snapshot(),
+    await this.otps.manager.transaction(async (manager) => {
+      await lockDestination(manager, request.destination);
+      const otps = manager.getRepository(OtpCode);
+      await this.assertNotAbusive(otps, request.destination, request.purpose, now);
+      await otps.update(
+        { destination: request.destination, purpose: request.purpose, status: 'PENDING' },
+        { status: 'INVALIDATED' },
+      );
+      await otps.insert({ ...request, userId: request.userId ?? null, ...challenge.snapshot() });
     });
     await this.deliver(request, code, ttlMinutes);
     return { expiresInSeconds: ttlMinutes * 60 };
@@ -84,20 +79,27 @@ export class OtpService {
 
   /** Lève une DomainError si le code n'est pas accepté ; le code est consommé en cas de succès. */
   async verify(request: VerifyOtp, now = new Date()): Promise<void> {
-    const record = await this.otps.findOne({
-      where: { destination: request.destination, purpose: request.purpose },
-      order: { issuedAt: 'DESC' },
-    });
-    if (!record) throw VERIFICATION_ERRORS[OtpVerification.Invalid];
+    const outcome = await this.otps.manager.transaction(async (manager) => {
+      const otps = manager.getRepository(OtpCode);
+      const record = await otps.findOne({
+        where: { destination: request.destination, purpose: request.purpose },
+        order: { issuedAt: 'DESC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!record) return OtpVerification.Invalid;
 
-    const challenge = OtpChallenge.restore(record);
-    const outcome = challenge.verify(request.code, now);
-    const { attempts, status } = challenge.snapshot();
-    await this.otps.update(record.id, { attempts, status });
+      const challenge = OtpChallenge.restore(record);
+      const result = challenge.verify(request.code, now);
+      const { attempts, status } = challenge.snapshot();
+      await otps.update(record.id, { attempts, status });
+      return result;
+    });
     if (outcome !== OtpVerification.Valid) throw VERIFICATION_ERRORS[outcome];
   }
 
+  /** Le plafond horaire est compté par usage : épuiser les codes de connexion ne bloque pas la réinitialisation. */
   private async assertNotAbusive(
+    otps: Repository<OtpCode>,
     destination: string,
     purpose: OtpPurpose,
     now: Date,
@@ -105,7 +107,7 @@ export class OtpService {
     const cooldownStart = new Date(
       now.getTime() - this.settings.get('otp.resendCooldownSeconds') * 1000,
     );
-    const recent = await this.otps.count({
+    const recent = await otps.count({
       where: { destination, purpose, issuedAt: MoreThan(cooldownStart) },
     });
     if (recent > 0) {
@@ -115,8 +117,8 @@ export class OtpService {
       );
     }
     const hourStart = new Date(now.getTime() - 3_600_000);
-    const lastHour = await this.otps.count({
-      where: { destination, issuedAt: MoreThan(hourStart) },
+    const lastHour = await otps.count({
+      where: { destination, purpose, issuedAt: MoreThan(hourStart) },
     });
     if (lastHour >= this.settings.get('otp.maxPerHourPerDestination')) {
       throw tooManyRequests(
@@ -135,4 +137,9 @@ export class OtpService {
       text,
     });
   }
+}
+
+/** Sérialise les émissions vers une même destination (citext : insensible à la casse). */
+async function lockDestination(manager: EntityManager, destination: string): Promise<void> {
+  await manager.query('SELECT pg_advisory_xact_lock(hashtext(lower($1)))', [destination]);
 }

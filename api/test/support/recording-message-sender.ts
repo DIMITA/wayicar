@@ -2,8 +2,11 @@ import { MessageSender, OutgoingMessage } from '../../src/messaging/message-send
 
 export class RecordingMessageSender extends MessageSender {
   readonly sent: OutgoingMessage[] = [];
+  /** Simule une panne du fournisseur SMS / e-mail. */
+  failing = false;
 
   send(message: OutgoingMessage): Promise<void> {
+    if (this.failing) return Promise.reject(new Error('Fournisseur indisponible'));
     this.sent.push(message);
     return Promise.resolve();
   }
@@ -23,5 +26,6 @@ export class RecordingMessageSender extends MessageSender {
 
   clear(): void {
     this.sent.length = 0;
+    this.failing = false;
   }
 }

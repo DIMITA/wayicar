@@ -7,6 +7,7 @@ import { OtpChannel, OtpPurpose } from '../otp/entities/otp-code.entity';
 import { OtpService } from '../otp/otp.service';
 import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
+import { isSuspensionOver } from '../users/domain/account-status';
 import { User, UserStatus } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
 import { SessionRevocationReason } from './entities/session.entity';
@@ -28,17 +29,13 @@ export class PasswordManagementService {
   ) {}
 
   /** Réponse identique que le compte existe ou non (RM-08). */
-  async forgot(identifier: string, client: ClientContext): Promise<void> {
+  async forgot(identifier: string, client: ClientContext, now = new Date()): Promise<void> {
     const user = await this.users.findLiveByIdentifier(identifier);
-    if (!user || user.status === UserStatus.Suspended) return;
-    const viaEmail = identifier.includes('@');
+    if (!user || (user.status === UserStatus.Suspended && !isSuspensionOver(user, now))) return;
+    const target = resetTarget(user, identifier);
+    if (!target) return;
     await this.otp
-      .issue({
-        destination: viaEmail ? user.email : user.phone,
-        purpose: OtpPurpose.PasswordReset,
-        channel: viaEmail ? OtpChannel.Email : OtpChannel.Sms,
-        userId: user.id,
-      })
+      .issue({ ...target, purpose: OtpPurpose.PasswordReset, userId: user.id })
       .catch(ignoreRateLimit);
     await this.securityEvents.record({
       type: SecurityEventType.PasswordResetRequested,
@@ -54,11 +51,14 @@ export class PasswordManagementService {
     client: ClientContext,
   ): Promise<void> {
     const user = await this.users.findLiveByIdentifier(identifier);
-    if (!user) throw new DomainError('OTP_INVALID', 'Code incorrect. Vérifiez le code reçu.');
-    const destination = identifier.includes('@') ? user.email : user.phone;
+    const target = user && resetTarget(user, identifier);
+    if (!user || !target) {
+      throw new DomainError('OTP_INVALID', 'Code incorrect. Vérifiez le code reçu.');
+    }
+    this.passwords.assertStrong(newPassword, user);
     try {
       await this.otp.verify({
-        destination,
+        destination: target.destination,
         purpose: OtpPurpose.PasswordReset,
         code,
       });
@@ -90,6 +90,7 @@ export class PasswordManagementService {
 
   async change(
     userId: string,
+    sessionId: string,
     currentPassword: string,
     newPassword: string,
     client: ClientContext,
@@ -105,6 +106,7 @@ export class PasswordManagementService {
       throw new DomainError('CURRENT_PASSWORD_INVALID', 'Le mot de passe actuel est incorrect.');
     }
     await this.replacePassword(user, newPassword);
+    await this.sessions.revokeAll(userId, SessionRevocationReason.PasswordChanged, sessionId);
     await this.securityEvents.record({
       type: SecurityEventType.PasswordChanged,
       userId,
@@ -129,6 +131,15 @@ export class PasswordManagementService {
       passwordChangedAt: new Date(),
     });
   }
+}
+
+/** Une adresse e-mail non vérifiée n'a jamais prouvé appartenir au titulaire : pas de réinitialisation par elle. */
+function resetTarget(
+  user: User,
+  identifier: string,
+): { destination: string; channel: OtpChannel } | null {
+  if (!identifier.includes('@')) return { destination: user.phone, channel: OtpChannel.Sms };
+  return user.emailVerifiedAt ? { destination: user.email, channel: OtpChannel.Email } : null;
 }
 
 /** La demande reste neutre (RM-08) : un refus anti-abus ne doit pas révéler l'existence du compte. */
