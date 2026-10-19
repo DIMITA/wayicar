@@ -34,30 +34,24 @@ coverage/
 playwright-report/
 test-results/
 
-# postgres data (local dev)
-infra/postgres-data/
-
-# secrets — Firebase Admin SDK service account (NEVER commit)
+# secrets
 *-firebase-adminsdk-*.json
 firebase-admin-sdk.json
-/carpool-1da16-firebase-adminsdk-fbsvc-0cd33fd329.json
-# Duplicates that sometimes land at repo root — the real files live under
-# apps/mobile/ios/Runner/ and apps/mobile/android/app/ and are tracked.
-/google-services.json
-/GoogleService-Info.plist
-
-# Production secrets
-infra/secrets/*.json
-!infra/secrets/.gitkeep
 
 # Flutter / Dart
-apps/mobile/.dart_tool/
-apps/mobile/build/
-apps/mobile/.flutter-plugins
-apps/mobile/.flutter-plugins-dependencies
-apps/mobile/ios/Pods/
-apps/mobile/ios/Podfile.lock
-apps/mobile/android/.gradle/
-apps/mobile/android/local.properties
-apps/mobile/android/key.properties
-apps/mobile/*.iml
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/ios/Pods/
+mobile/ios/Podfile.lock
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/key.properties
+mobile/*.iml
+
+# api local uploads
+api/storage/
+
+# Claude Code local settings
+.claude/settings.local.json

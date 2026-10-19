@@ -1,0 +1,60 @@
+# Architecture
+
+## Dépôt
+
+```
+api/      NestJS 12 + TypeORM 1 + PostgreSQL 16/PostGIS (Node ≥ 22, pnpm)
+mobile/   Flutter (Riverpod, GoRouter, Dio, hive_ce)
+docker-compose.yml   PostGIS sur 127.0.0.1:5433, Redis sur 127.0.0.1:6380
+```
+
+## Backend (`api/`)
+
+### Organisation
+
+```
+src/
+  app.module.ts, app.setup.ts, main.ts
+  config/            validation des variables d'environnement (Joi)
+  database/          options TypeORM, migrations
+  common/            auth (décorateurs, gardes), errors, phone, masking
+  settings/          SettingsService : seul accès aux paramètres configurables (MFC-16)
+  notifications/     NotificationService : seul point d'envoi de notifications (MFC-09)
+  messaging/         MessageSender : transport SMS / e-mail (console en dev)
+  storage/           FileStorage (disque local en dev), détection du type réel des images
+  modules/<domaine>/
+    domain/          logique métier pure, sans Nest ni TypeORM, testée unitairement (*.spec.ts)
+    entities/        entités TypeORM
+    *.service.ts     cas d'usage
+    *.controller.ts  HTTP uniquement : DTO in, service, vue out
+    *.dto.ts         class-validator ; messages en français
+```
+
+### Règles
+
+- **TDD** : la logique métier va dans `domain/` et s'écrit test d'abord. Les parcours HTTP sont couverts par des tests e2e (`test/mfc-XX*.e2e-spec.ts`) contre une vraie base `wayicar_test`, un fichier par sous-module du cahier, nommés d'après les critères d'acceptation.
+- **Erreurs** : lever `DomainError(code, messageFr, status, details?)`. Réponse JSON `{ statusCode, code, message, details? }`. `code` en MAJUSCULES stable, `message` en français, vouvoiement.
+- **Authentification** : toutes les routes sont privées par défaut (`AccessTokenGuard` global). `@Public()` pour ouvrir, `@Roles(UserRole.Admin)` pour restreindre, `@CurrentUser()` et `@Client()` pour l'utilisateur et l'IP / l'appareil.
+- **Paramètres** : aucun seuil, délai, taux ou montant métier codé en dur. Ajouter la clé et sa valeur par défaut à `DEFAULT_SETTINGS` et lire via `SettingsService`.
+- **Notifications** : passer par `NotificationService.notify`. Ajouter les modèles dans `notifications/templates.ts`.
+- **Journal de sécurité** : toute action sensible appelle `SecurityEventsService.record`. Jamais de mot de passe, d'OTP ni de jeton dans un journal.
+- **Dépendances vers un module plus tardif** : exposer une classe abstraite (port) avec une implémentation par défaut simple, par exemple `ActiveEngagementChecker`. Le module concerné remplace le provider le moment venu.
+- **Montants** : entiers en XOF (`integer`), jamais de décimales ni de float.
+- **Dates** : `timestamptz` ; dates sans heure en `date` (chaîne `YYYY-MM-DD`).
+- **Base** : `synchronize: false`. Toute évolution passe par une migration générée (`pnpm migration:generate src/database/migrations/<Nom>`), relue, puis versionnée.
+- **Téléphone** : E.164, validé par `normalizePhone` avec la liste de pays `auth.allowedPhoneCountries` (D-010).
+
+### Commandes
+
+```bash
+docker compose up -d                 # depuis la racine
+cd api && cp .env.example .env       # puis renseigner JWT_SECRET
+pnpm install
+pnpm migration:run
+pnpm start:dev                       # http://localhost:3000, Swagger sur /docs
+pnpm lint && pnpm typecheck
+pnpm test                            # unitaires
+pnpm test:e2e                        # intégration, base wayicar_test
+```
+
+NestJS 12 est publié en ESM : Jest tourne avec `NODE_OPTIONS=--experimental-vm-modules` (déjà dans les scripts).

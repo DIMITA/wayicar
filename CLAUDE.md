@@ -86,7 +86,11 @@ Trois garde-fous, parce que l'ordre numérique n'est pas toujours l'ordre de dé
 
 ## Commandes
 
-À compléter quand le repo existe (lint, test, build, run). Ne pas inventer de commande : vérifier `package.json` et `pubspec.yaml`.
+Conventions et détail dans `docs/ARCHITECTURE.md`.
+
+- Infra locale : `docker compose up -d` (PostGIS 127.0.0.1:5433, Redis 127.0.0.1:6380)
+- API (`cd api`) : `pnpm start:dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm build`, `pnpm migration:generate src/database/migrations/<Nom>`, `pnpm migration:run`
+- Mobile (`cd mobile`) : `flutter analyze`, `flutter test`, `flutter run --dart-define=API_BASE_URL=http://localhost:3000`
 
 ## Structure prévue
 

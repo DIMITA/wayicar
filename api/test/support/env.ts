@@ -1,0 +1,10 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+process.env.NODE_ENV = 'test';
+process.env.DATABASE_URL =
+  process.env.TEST_DATABASE_URL ?? 'postgresql://wayicar:wayicar@localhost:5433/wayicar_test';
+process.env.JWT_SECRET = 'test-secret-with-at-least-thirty-two-characters';
+process.env.PUBLIC_BASE_URL = 'http://localhost:3000';
+process.env.STORAGE_DIR = join(tmpdir(), 'wayicar-test-storage');
+process.env.MESSAGE_SENDER = 'console';

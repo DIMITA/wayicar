@@ -70,7 +70,21 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 
 ## Tranchées
 
-_Aucune pour l'instant._
+### D-009 · Mode de connexion
+
+- **Contexte** : le cahier (MFC-01A, MFC-01B, MFC-01D) prévoit téléphone vérifié par OTP, e-mail, mot de passe d'au moins 10 caractères, connexion par mot de passe et OTP en option. Le Figma (écrans 03 et 04) montre une connexion par numéro puis code, sans mot de passe.
+- **Décision** : le cahier s'applique. Inscription téléphone + OTP, e-mail, mot de passe. Connexion par identifiant (téléphone ou e-mail) + mot de passe, connexion par OTP proposée en option. Les écrans Figma 03 et 04 servent pour l'étape OTP.
+- **Date** : 2026-10-19
+
+### D-010 · Validation des numéros de téléphone (remplace partiellement D-004)
+
+- **Décision** : tout numéro mobile valide d'un pays de l'UEMOA (BJ, BF, CI, GW, ML, NE, SN, TG) est accepté, stocké au format E.164. La liste des pays est un paramètre, pas une constante. La ville de lancement reste ouverte (D-004).
+- **Date** : 2026-10-19
+
+### D-011 · Périmètre de la passe de développement
+
+- **Décision** : enchaîner les modules MFC-01 à MFC-16 dans l'ordre, sans pause de validation entre deux modules. Les parties bloquées par une décision ouverte (D-001, D-002, D-003, D-007, D-008) ou classées phase 2 et 3 par le cahier sont sautées et notées.
+- **Date** : 2026-10-19
 
 ## Hérité du README v2.0 (à valider ou à écarter)
 

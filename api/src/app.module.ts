@@ -1,0 +1,43 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { envValidationSchema } from './config/env.validation';
+import { buildDataSourceOptions } from './database/data-source-options';
+import { HealthController } from './health.controller';
+import { MessagingModule } from './messaging/messaging.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { SecurityEventsModule } from './modules/security-events/security-events.module';
+import { UsersModule } from './modules/users/users.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { SettingsModule } from './settings/settings.module';
+import { StorageModule } from './storage/storage.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: envValidationSchema,
+    }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        buildDataSourceOptions(config.getOrThrow('DATABASE_URL')),
+    }),
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 120 }],
+      skipIf: () => process.env.NODE_ENV === 'test',
+    }),
+    SettingsModule,
+    MessagingModule,
+    StorageModule,
+    SecurityEventsModule,
+    NotificationsModule,
+    AuthModule,
+    UsersModule,
+  ],
+  controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}
