@@ -68,6 +68,25 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Décision** : _à renseigner_
 - **Date** : _à renseigner_
 
+### D-012 · Qui valide ou refuse un KYC
+
+- **Contexte** : MFC-02 §8 réserve l'approbation et le refus à l'administrateur. `02_Modules_Fonctionnels` et WF-30 donnent ce droit à un « Opérateur / Agent KYC ».
+- **Implémenté en attendant** : MFC-02 (admin seul ; le support consulte et demande des compléments).
+- **Proposition** : rôle `KYC_AGENT` avec approuver, refuser, demander un complément ; suspension et révocation réservées à l'admin.
+- **Décision** : _à renseigner_
+
+### D-013 · Pièces exigées selon le rôle
+
+- **Contexte** : WF-05 demande au propriétaire la pièce d'identité et les coordonnées de versement ; MFC-02C et §1.3 impliquent un selfie pour tous.
+- **Implémenté en attendant** : conducteur = identité + permis + selfie ; propriétaire = identité + selfie. Un propriétaire vérifié qui devient conducteur n'a pas de transition pour ajouter son permis.
+- **Proposition** : autoriser `VERIFIED` → revue pour une pièce supplémentaire.
+- **Décision** : _à renseigner_
+
+### D-014 · Valeurs par défaut du KYC
+
+- **Contexte** : le cahier ne chiffre pas ces seuils. Valeurs posées dans `DEFAULT_SETTINGS` (`kyc.*`) : 3 refus avant refus définitif, 1 recours sous 30 jours, verrouillage selfie après 3 échecs pendant 24 h, rappel d'expiration à 30 jours, délai de revue 24 h.
+- **Décision** : _à confirmer_
+
 ## Tranchées
 
 ### D-009 · Mode de connexion

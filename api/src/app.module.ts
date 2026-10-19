@@ -8,6 +8,7 @@ import { buildDataSourceOptions } from './database/data-source-options';
 import { HealthController } from './health.controller';
 import { MessagingModule } from './messaging/messaging.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { KycModule } from './modules/kyc/kyc.module';
 import { SecurityEventsModule } from './modules/security-events/security-events.module';
 import { UsersModule } from './modules/users/users.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -36,6 +37,7 @@ import { StorageModule } from './storage/storage.module';
     NotificationsModule,
     AuthModule,
     UsersModule,
+    KycModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

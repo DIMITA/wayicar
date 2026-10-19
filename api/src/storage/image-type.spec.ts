@@ -1,4 +1,4 @@
-import { detectImageType } from './image-type';
+import { detectDocumentType, detectImageType } from './image-type';
 
 const bytes = (...values: number[]) => Buffer.from(values);
 
@@ -31,5 +31,22 @@ describe('detectImageType', () => {
 
   it('refuse un fichier trop court', () => {
     expect(detectImageType(bytes(0xff))).toBeNull();
+  });
+});
+
+describe('detectDocumentType', () => {
+  it('reconnaît un PDF', () => {
+    expect(detectDocumentType(Buffer.from('%PDF-1.7\n%âãÏÓ'))).toEqual({
+      mime: 'application/pdf',
+      extension: 'pdf',
+    });
+  });
+
+  it('accepte aussi les images', () => {
+    expect(detectDocumentType(bytes(0xff, 0xd8, 0xff, 0xe0))?.mime).toBe('image/jpeg');
+  });
+
+  it('refuse un fichier inconnu', () => {
+    expect(detectDocumentType(Buffer.from('GIF89a'))).toBeNull();
   });
 });

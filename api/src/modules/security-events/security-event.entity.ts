@@ -21,6 +21,11 @@ export enum SecurityEventType {
   AccountSuspended = 'ACCOUNT_SUSPENDED',
   AccountReactivated = 'ACCOUNT_REACTIVATED',
   AdminActionDenied = 'ADMIN_ACTION_DENIED',
+  KycDocumentUploaded = 'KYC_DOCUMENT_UPLOADED',
+  KycSubmitted = 'KYC_SUBMITTED',
+  KycAppealed = 'KYC_APPEALED',
+  KycDecision = 'KYC_DECISION',
+  KycDocumentViewed = 'KYC_DOCUMENT_VIEWED',
 }
 
 export type SecurityEventResult = 'SUCCESS' | 'FAILURE';

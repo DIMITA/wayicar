@@ -10,6 +10,15 @@ export const envValidationSchema = Joi.object({
   ALLOWED_ORIGINS: Joi.string().allow('').default(''),
   PUBLIC_BASE_URL: Joi.string().uri().default('http://localhost:3000'),
   STORAGE_DIR: Joi.string().default('storage'),
+  PRIVATE_STORAGE_DIR: Joi.string().default('storage-private'),
+  PRIVATE_STORAGE_KEY: Joi.string()
+    .base64()
+    .required()
+    .custom((value: string) => {
+      if (Buffer.from(value, 'base64').length !== 32) throw new Error('32 octets attendus');
+      return value;
+    })
+    .messages({ 'any.custom': 'PRIVATE_STORAGE_KEY doit contenir 32 octets encodés en base64.' }),
   MESSAGE_SENDER: Joi.string()
     .valid('console')
     .default('console')

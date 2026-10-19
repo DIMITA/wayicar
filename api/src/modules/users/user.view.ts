@@ -1,5 +1,5 @@
 import { UserPreferences } from './entities/user-preferences.entity';
-import { User, UserRole, UserStatus } from './entities/user.entity';
+import { KycStatus, User, UserRole, UserStatus } from './entities/user.entity';
 import { profileCompleteness } from './domain/profile-completeness';
 
 export interface UserView {
@@ -19,7 +19,7 @@ export interface UserView {
   status: UserStatus;
   language: string;
   profileCompleteness: number;
-  kycStatus: string;
+  kycStatus: KycStatus;
 }
 
 export function toUserView(user: User, preferences?: UserPreferences | null): UserView {

@@ -6,6 +6,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { KycStatus } from '../../kyc/domain/kyc-status';
 
 export enum UserRole {
   Driver = 'DRIVER',
@@ -21,9 +22,7 @@ export enum UserStatus {
   Deleted = 'DELETED',
 }
 
-export enum KycStatus {
-  NotStarted = 'NOT_STARTED',
-}
+export { KycStatus } from '../../kyc/domain/kyc-status';
 
 export const SELF_SERVICE_ROLES = [UserRole.Driver, UserRole.Owner] as const;
 
@@ -93,8 +92,9 @@ export class User {
   })
   status: UserStatus;
 
+  /** Copie du statut du dossier KYC (kyc_files), lue par les modules qui en dépendent. */
   @Column({ type: 'varchar', length: 30, default: KycStatus.NotStarted })
-  kycStatus: string;
+  kycStatus: KycStatus;
 
   @Column({ type: 'int', default: 0 })
   failedLoginCount: number;

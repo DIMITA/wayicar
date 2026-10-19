@@ -15,6 +15,9 @@ import { UserRole } from './entities/user.entity';
 import { UpdatePreferencesDto, UpdateProfileDto } from './profile.dto';
 import { toUserView, UserView } from './user.view';
 import { UsersService } from './users.service';
+import { isIdentityLocked } from '../kyc/domain/kyc-status';
+
+const IDENTITY_FIELDS = ['firstName', 'lastName', 'birthDate'] as const;
 
 export type PreferencesView = Omit<UserPreferences, 'userId' | 'user' | 'updatedAt'> & {
   securityNotificationsMandatory: true;
@@ -44,6 +47,7 @@ export class ProfileService {
     changes: UpdateProfileDto,
     client: ClientContext,
   ): Promise<UserView> {
+    await this.assertIdentityEditable(userId, changes);
     const secondaryPhone = changes.secondaryPhone
       ? this.normalizeSecondaryPhone(changes.secondaryPhone)
       : changes.secondaryPhone;
@@ -175,6 +179,21 @@ export class ProfileService {
 
   async resetPreferences(userId: string): Promise<PreferencesView> {
     return toPreferencesView(await this.users.savePreferences(userId, DEFAULT_PREFERENCES));
+  }
+
+  /** Après transmission du KYC, changer d'identité invaliderait la vérification (MFC-02A §6). */
+  private async assertIdentityEditable(userId: string, changes: UpdateProfileDto): Promise<void> {
+    const user = await this.users.getById(userId);
+    if (!isIdentityLocked(user.kycStatus)) return;
+    const changed = IDENTITY_FIELDS.some(
+      (field) => changes[field] !== undefined && changes[field]?.trim() !== user[field],
+    );
+    if (changed) {
+      throw conflict(
+        'IDENTITY_LOCKED',
+        'Votre identité est en cours de vérification ou vérifiée : contactez le support pour modifier vos nom, prénom ou date de naissance.',
+      );
+    }
   }
 
   private normalizeSecondaryPhone(raw: string): string {

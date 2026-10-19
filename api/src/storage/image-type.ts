@@ -18,3 +18,14 @@ export function detectImageType(buffer: Buffer): ImageType | null {
   }
   return null;
 }
+
+export interface DocumentFileType {
+  mime: ImageType['mime'] | 'application/pdf';
+  extension: ImageType['extension'] | 'pdf';
+}
+
+/** Pièces justificatives : images ou PDF, reconnus par leur signature et non par leur extension. */
+export function detectDocumentType(buffer: Buffer): DocumentFileType | null {
+  if (startsWith(buffer, ascii('%PDF-'))) return { mime: 'application/pdf', extension: 'pdf' };
+  return detectImageType(buffer);
+}

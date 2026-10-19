@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,4 +8,6 @@ process.env.DATABASE_URL =
 process.env.JWT_SECRET = 'test-secret-with-at-least-thirty-two-characters';
 process.env.PUBLIC_BASE_URL = 'http://localhost:3000';
 process.env.STORAGE_DIR = join(tmpdir(), 'wayicar-test-storage');
+process.env.PRIVATE_STORAGE_DIR = join(tmpdir(), 'wayicar-test-private-storage');
+process.env.PRIVATE_STORAGE_KEY = randomBytes(32).toString('base64');
 process.env.MESSAGE_SENDER = 'console';
