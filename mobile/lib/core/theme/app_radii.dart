@@ -13,4 +13,22 @@ abstract final class AppRadii {
   static const borderL = BorderRadius.all(Radius.circular(l));
   static const borderXl = BorderRadius.all(Radius.circular(xl));
   static const borderPlein = BorderRadius.all(Radius.circular(plein));
+
+  /// Chat bubbles (Figma 02 « Bulle reçue / envoyée »): 18 with a 4 tail.
+  static const bulle = 18.0;
+  static const bulleQueue = 4.0;
+
+  static const bulleRecue = BorderRadius.only(
+    topLeft: Radius.circular(bulle),
+    topRight: Radius.circular(bulle),
+    bottomRight: Radius.circular(bulle),
+    bottomLeft: Radius.circular(bulleQueue),
+  );
+
+  static const bulleEnvoyee = BorderRadius.only(
+    topLeft: Radius.circular(bulle),
+    topRight: Radius.circular(bulle),
+    bottomRight: Radius.circular(bulleQueue),
+    bottomLeft: Radius.circular(bulle),
+  );
 }

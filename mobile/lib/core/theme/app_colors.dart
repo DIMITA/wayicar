@@ -37,4 +37,7 @@ abstract final class AppColors {
   static const ombre4 = Color(0x0A06192B);
   static const ombre6 = Color(0x0F06192B);
   static const ombre10 = Color(0x1A06192B);
+
+  /// White at 10 %: icon tile on the nuit-900 card (Figma 14).
+  static const blanc10 = Color(0x1AFFFFFF);
 }

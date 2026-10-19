@@ -24,6 +24,7 @@ class AppUser {
     required this.phone,
     required this.email,
     required this.emailVerified,
+    this.pendingEmail,
     required this.firstName,
     required this.lastName,
     required this.birthDate,
@@ -43,6 +44,7 @@ class AppUser {
         phone: json['phone'] as String,
         email: json['email'] as String?,
         emailVerified: json['emailVerified'] as bool? ?? false,
+        pendingEmail: json['pendingEmail'] as String?,
         firstName: json['firstName'] as String? ?? '',
         lastName: json['lastName'] as String? ?? '',
         birthDate: _parseDate(json['birthDate'] as String?),
@@ -64,6 +66,9 @@ class AppUser {
   final String phone;
   final String? email;
   final bool emailVerified;
+
+  /// New address waiting for its confirmation code.
+  final String? pendingEmail;
   final String firstName;
   final String lastName;
   final DateTime? birthDate;
@@ -78,6 +83,8 @@ class AppUser {
   final String? kycStatus;
 
   bool get isOwner => roles.contains(UserRole.owner);
+
+  bool get isIdentityVerified => kycStatus == 'VERIFIED';
 
   String get displayName {
     final initial = lastName.isEmpty ? '' : ' ${lastName[0].toUpperCase()}.';
@@ -95,6 +102,7 @@ class AppUser {
         'phone': phone,
         'email': email,
         'emailVerified': emailVerified,
+        'pendingEmail': pendingEmail,
         'firstName': firstName,
         'lastName': lastName,
         'birthDate': birthDate == null ? null : formatApiDate(birthDate!),

@@ -31,6 +31,17 @@ void main() {
     expect(AppUser.fromJson(userJson(completeness: -3)).profileCompleteness, 0);
   });
 
+  test('exposes the email awaiting confirmation', () {
+    expect(AppUser.fromJson(userJson()).pendingEmail, isNull);
+    expect(AppUser.fromJson(userJson(pendingEmail: 'new@example.com')).pendingEmail,
+        'new@example.com');
+  });
+
+  test('knows when the identity is verified', () {
+    expect(AppUser.fromJson(userJson(kycStatus: 'VERIFIED')).isIdentityVerified, isTrue);
+    expect(AppUser.fromJson(userJson()).isIdentityVerified, isFalse);
+  });
+
   test('maps roles to and from the API names', () {
     expect(UserRole.fromApi('OWNER'), UserRole.owner);
     expect(UserRole.fromApi('ADMIN'), isNull);

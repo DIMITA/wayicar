@@ -1,0 +1,84 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/presentation/screens/forgot_password_screen.dart';
+import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/otp_login_code_screen.dart';
+import '../../features/auth/presentation/screens/otp_login_phone_screen.dart';
+import '../../features/auth/presentation/screens/registration_code_screen.dart';
+import '../../features/auth/presentation/screens/registration_done_screen.dart';
+import '../../features/auth/presentation/screens/registration_email_screen.dart';
+import '../../features/auth/presentation/screens/registration_identity_screen.dart';
+import '../../features/auth/presentation/screens/registration_password_screen.dart';
+import '../../features/auth/presentation/screens/registration_phone_screen.dart';
+import '../../features/auth/presentation/screens/registration_role_screen.dart';
+import '../../features/auth/presentation/screens/registration_terms_screen.dart';
+import '../../features/auth/presentation/screens/reset_password_screen.dart';
+import '../../features/auth/presentation/screens/welcome_screen.dart';
+import '../../features/auth/presentation/session_controller.dart';
+import '../../features/home/presentation/home_shell.dart';
+import '../../features/home/presentation/placeholder_tabs.dart';
+import '../../features/profile/presentation/screens/edit_profile_screen.dart';
+import '../../features/profile/presentation/screens/email_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/settings/presentation/screens/change_password_screen.dart';
+import '../../features/settings/presentation/screens/deactivate_account_screen.dart';
+import '../../features/settings/presentation/screens/security_history_screen.dart';
+import '../../features/settings/presentation/screens/settings_screen.dart';
+import 'app_routes.dart';
+
+/// Where the session state sends [location], or null to stay.
+String? sessionRedirect(SessionStatus status, String location) => switch (status) {
+      SessionStatus.unauthenticated => AppRoutes.isPublic(location) ? null : AppRoutes.welcome,
+      SessionStatus.authenticated => AppRoutes.redirectWhenSignedIn(location),
+    };
+
+GoRoute _route(String path, Widget screen) => GoRoute(path: path, builder: (_, _) => screen);
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final session = ValueNotifier(ref.read(sessionControllerProvider));
+  ref.listen(sessionControllerProvider, (_, next) => session.value = next);
+
+  final router = GoRouter(
+    initialLocation: AppRoutes.home,
+    refreshListenable: session,
+    redirect: (_, state) => sessionRedirect(session.value, state.matchedLocation),
+    routes: [
+      _route(AppRoutes.welcome, const WelcomeScreen()),
+      _route(AppRoutes.registerPhone, const RegistrationPhoneScreen()),
+      _route(AppRoutes.registerCode, const RegistrationCodeScreen()),
+      _route(AppRoutes.registerEmail, const RegistrationEmailScreen()),
+      _route(AppRoutes.registerPassword, const RegistrationPasswordScreen()),
+      _route(AppRoutes.registerIdentity, const RegistrationIdentityScreen()),
+      _route(AppRoutes.registerTerms, const RegistrationTermsScreen()),
+      _route(AppRoutes.registerRole, const RegistrationRoleScreen()),
+      _route(AppRoutes.registerDone, const RegistrationDoneScreen()),
+      _route(AppRoutes.login, const LoginScreen()),
+      _route(AppRoutes.loginSms, const OtpLoginPhoneScreen()),
+      _route(AppRoutes.loginSmsCode, const OtpLoginCodeScreen()),
+      _route(AppRoutes.forgotPassword, const ForgotPasswordScreen()),
+      _route(AppRoutes.resetPassword, const ResetPasswordScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => HomeShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(routes: [_route(AppRoutes.explore, const ExploreScreen())]),
+          StatefulShellBranch(routes: [_route(AppRoutes.bookings, const BookingsScreen())]),
+          StatefulShellBranch(routes: [_route(AppRoutes.messages, const MessagesScreen())]),
+          StatefulShellBranch(routes: [_route(AppRoutes.profile, const ProfileScreen())]),
+        ],
+      ),
+      _route(AppRoutes.profileEdit, const EditProfileScreen()),
+      _route(AppRoutes.profileEmail, const EmailScreen()),
+      _route(AppRoutes.settings, const SettingsScreen()),
+      _route(AppRoutes.changePassword, const ChangePasswordScreen()),
+      _route(AppRoutes.securityHistory, const SecurityHistoryScreen()),
+      _route(AppRoutes.deactivate, const DeactivateAccountScreen()),
+    ],
+  );
+  ref.onDispose(() {
+    router.dispose();
+    session.dispose();
+  });
+  return router;
+});

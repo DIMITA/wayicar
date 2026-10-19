@@ -1,0 +1,101 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_sizes.dart';
+import '../../core/theme/app_theme.dart';
+
+/// The single main action of a screen (Figma « Bouton / Principal »).
+class PrimaryButton extends StatelessWidget {
+  const PrimaryButton({super.key, required this.label, required this.onPressed, this.isLoading = false});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: isLoading ? null : onPressed,
+          child: isLoading ? _Spinner(color: context.colors.onSurfaceVariant) : Text(label),
+        ),
+      );
+}
+
+/// Outlined alternative (Figma « Bouton / Secondaire »).
+class SecondaryButton extends StatelessWidget {
+  const SecondaryButton({super.key, required this.label, required this.onPressed, this.isLoading = false});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: OutlinedButton(
+          onPressed: isLoading ? null : onPressed,
+          child: isLoading ? _Spinner(color: context.colors.onSurface) : Text(label),
+        ),
+      );
+}
+
+/// Text-only action in brand green (Figma « Bouton / Fantôme »).
+class GhostButton extends StatelessWidget {
+  const GhostButton({super.key, required this.label, required this.onPressed, this.expand = true});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = TextButton(onPressed: onPressed, child: Text(label));
+    if (!expand) return button;
+    return SizedBox(
+      width: double.infinity,
+      height: AppSizes.buttonHeight,
+      child: button,
+    );
+  }
+}
+
+/// Destructive action: never a filled button (Figma « Bouton / Danger »).
+class DangerButton extends StatelessWidget {
+  const DangerButton({super.key, required this.label, required this.onPressed, this.isLoading = false});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final danger = context.tokens.danger;
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: danger,
+          side: BorderSide(color: danger, width: AppSizes.borderWidth),
+        ),
+        onPressed: isLoading ? null : onPressed,
+        child: isLoading ? _Spinner(color: danger) : Text(label),
+      ),
+    );
+  }
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: AppSizes.progressIndicatorSize,
+        child: CircularProgressIndicator(
+          strokeWidth: AppSizes.progressIndicatorStroke,
+          color: color,
+          semanticsLabel: 'Chargement',
+        ),
+      );
+}

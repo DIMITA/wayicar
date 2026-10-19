@@ -7,4 +7,7 @@ abstract final class AppConfig {
 
   static const connectTimeout = Duration(seconds: 15);
   static const receiveTimeout = Duration(seconds: 20);
+
+  /// Mirrors the API setting `otp.resendCooldownSeconds`.
+  static const otpResendCooldown = Duration(seconds: 60);
 }

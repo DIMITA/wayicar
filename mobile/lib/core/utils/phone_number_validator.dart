@@ -59,3 +59,13 @@ class PhoneNumberValidator {
     return normalize(input, country: country) == null ? invalidMessage : null;
   }
 }
+
+/// « +229 01 97 12 34 56 ». Returns the input unchanged when it does not parse.
+String formatPhoneForDisplay(String e164) {
+  try {
+    final parsed = PhoneNumber.parse(e164);
+    return '+${parsed.countryCode} ${parsed.formatNsn()}';
+  } on PhoneNumberException {
+    return e164;
+  }
+}

@@ -18,17 +18,28 @@ class SecurityEvent {
         result: json['result'] as String?,
       );
 
-  // TODO(api): event type names are assumed; align with the backend enum.
+  /// Mirrors `SecurityEventType` in api/src/modules/security-events.
   static const _labels = {
-    'LOGIN_SUCCESS': 'Connexion réussie',
+    'REGISTERED': 'Création du compte',
+    'LOGIN_SUCCEEDED': 'Connexion réussie',
     'LOGIN_FAILED': 'Tentative de connexion échouée',
-    'LOGIN_OTP_SUCCESS': 'Connexion par code',
     'ACCOUNT_LOCKED': 'Compte verrouillé temporairement',
-    'PASSWORD_CHANGED': 'Mot de passe modifié',
-    'PASSWORD_RESET': 'Mot de passe réinitialisé',
-    'EMAIL_CHANGED': 'Adresse e-mail modifiée',
+    'LOGOUT': 'Déconnexion',
     'LOGOUT_ALL': 'Déconnexion de tous les appareils',
+    'REFRESH_TOKEN_REUSED': 'Session suspecte fermée',
+    'PASSWORD_CHANGED': 'Mot de passe modifié',
+    'PASSWORD_CHANGE_FAILED': 'Échec de modification du mot de passe',
+    'PASSWORD_RESET_REQUESTED': 'Demande de réinitialisation du mot de passe',
+    'PASSWORD_RESET': 'Mot de passe réinitialisé',
+    'OTP_FAILED': 'Code de vérification erroné',
+    'EMAIL_CHANGE_REQUESTED': 'Demande de changement d’e-mail',
+    'EMAIL_VERIFIED': 'Adresse e-mail vérifiée',
+    'PROFILE_UPDATED': 'Profil modifié',
+    'ROLE_ADDED': 'Nouveau rôle ajouté',
     'ACCOUNT_DEACTIVATED': 'Compte désactivé',
+    'ACCOUNT_SUSPENDED': 'Compte suspendu',
+    'ACCOUNT_REACTIVATED': 'Compte réactivé',
+    'ADMIN_ACTION_DENIED': 'Action d’administration refusée',
   };
 
   final String id;
@@ -39,4 +50,6 @@ class SecurityEvent {
   final String? result;
 
   String get label => _labels[type] ?? 'Événement de sécurité';
+
+  bool get isFailure => result == 'FAILURE';
 }

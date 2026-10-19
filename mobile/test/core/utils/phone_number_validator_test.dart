@@ -86,4 +86,9 @@ void main() {
       expect(UemoaCountry.fromE164('+33612345678'), isNull);
     });
   });
+
+  test('formats an E.164 number for display', () {
+    expect(formatPhoneForDisplay('+2290197123456'), '+229 01 97 12 34 56');
+    expect(formatPhoneForDisplay('not a phone'), 'not a phone');
+  });
 }

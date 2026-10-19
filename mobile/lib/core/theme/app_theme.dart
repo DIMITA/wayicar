@@ -20,6 +20,7 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
     required this.dangerSoft,
     required this.star,
     required this.textMuted,
+    required this.iconMuted,
     required this.divider,
     required this.surfaceMuted,
     required this.cardShadow,
@@ -38,6 +39,9 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
   final Color dangerSoft;
   final Color star;
   final Color textMuted;
+
+  /// Inactive icons and chevrons only, never text.
+  final Color iconMuted;
   final Color divider;
   final Color surfaceMuted;
   final List<BoxShadow> cardShadow;
@@ -56,6 +60,7 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
     dangerSoft: AppColors.erreur50,
     star: AppColors.etoile,
     textMuted: AppColors.neutre500,
+    iconMuted: AppColors.neutre400,
     divider: AppColors.neutre200,
     surfaceMuted: AppColors.neutre50,
     cardShadow: AppShadows.carte,

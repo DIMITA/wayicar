@@ -87,6 +87,7 @@ class UserSettings {
     required this.gpsAllowed,
     required this.cookiesAccepted,
     required this.defaultCity,
+    this.securityNotificationsMandatory = true,
   });
 
   factory UserSettings.fromJson(Map<String, dynamic> json) => UserSettings(
@@ -100,6 +101,7 @@ class UserSettings {
         gpsAllowed: json['gpsAllowed'] as bool? ?? false,
         cookiesAccepted: json['cookiesAccepted'] as bool? ?? false,
         defaultCity: (json['search'] as Map?)?['defaultCity'] as String?,
+        securityNotificationsMandatory: json['securityNotificationsMandatory'] as bool? ?? true,
       );
 
   final AppLanguage language;
@@ -108,6 +110,9 @@ class UserSettings {
   final bool gpsAllowed;
   final bool cookiesAccepted;
   final String? defaultCity;
+
+  /// Read-only: security alerts cannot be switched off (RM MFC-01E).
+  final bool securityNotificationsMandatory;
 
   UserSettings copyWith({
     AppLanguage? language,
@@ -124,6 +129,7 @@ class UserSettings {
         gpsAllowed: gpsAllowed ?? this.gpsAllowed,
         cookiesAccepted: cookiesAccepted ?? this.cookiesAccepted,
         defaultCity: defaultCity ?? this.defaultCity,
+        securityNotificationsMandatory: securityNotificationsMandatory,
       );
 
   Map<String, dynamic> toJson() => {

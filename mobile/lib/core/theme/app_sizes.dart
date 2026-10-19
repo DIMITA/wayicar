@@ -26,4 +26,23 @@ abstract final class AppSizes {
   static const pageIndicatorHeight = 8.0;
   static const pageIndicatorActiveWidth = 24.0;
   static const maxContentWidth = 560.0;
+
+  /// Navigation header (Figma « En-tête »).
+  static const headerHeight = 56.0;
+
+  /// Profile menu rows (Figma 14 « Ligne de menu ») and their icon.
+  static const menuRowHeight = 56.0;
+  static const menuIcon = 22.0;
+  static const logoutRowHeight = 48.0;
+
+  /// Welcome illustration (Figma 02) and its chat bubbles.
+  static const welcomeIllustrationHeight = 360.0;
+  static const chatBubbleTextWidth = 236.0;
+
+  /// Text cursor drawn in the active OTP cell (Figma 04 « Curseur »).
+  static const otpCursorWidth = 2.0;
+  static const otpCursorHeight = 24.0;
+
+  static const progressIndicatorStroke = 2.0;
+  static const progressIndicatorSize = 20.0;
 }
