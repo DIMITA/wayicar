@@ -1,4 +1,4 @@
-**WAZEMI**
+**Wayicar**
 
 **MFC-13E  
 Journal d’audit, sécurité et conformité**
@@ -21,7 +21,7 @@ Version 1.0 – Août 2026
 
 # 2. Objectif
 
-Le sous-module Journal d’audit, sécurité et conformité permet d’enregistrer, de centraliser, de consulter et d’exploiter les événements significatifs survenus sur la plateforme Wazemi.
+Le sous-module Journal d’audit, sécurité et conformité permet d’enregistrer, de centraliser, de consulter et d’exploiter les événements significatifs survenus sur la plateforme Wayicar.
 
 - Garantir la traçabilité des actions réalisées par les utilisateurs, les administrateurs et les systèmes automatisés.
 
@@ -675,7 +675,7 @@ L’accès est refusé, la tentative est enregistrée et une alerte est déclenc
 
 - Capacité à répondre à un audit ou à une autorité compétente
 
-> Les durées de conservation et obligations de notification devront être validées par le responsable juridique ou le conseil de Wazemi selon les pays d’exploitation.
+> Les durées de conservation et obligations de notification devront être validées par le responsable juridique ou le conseil de Wayicar selon les pays d’exploitation.
 
 # 15. Notifications associées
 

@@ -1,4 +1,4 @@
-**WAZEMI**
+**Wayicar**
 
 **Cahier des charges fonctionnel succinct**
 
@@ -10,7 +10,7 @@ Version 1.0 · Août 2026
 
 # Mode d’emploi
 
-Ce document fournit au développeur une vue fonctionnelle concise des modules à construire pour Wazemi. Chaque module précise le résultat attendu, les fonctions minimales, le parcours principal, les règles métier et les droits d’accès. Les choix de Phase 1 privilégient le « stack de confiance » identifié dans le benchmark : KYC, preuves photo, réputation et circulation rapide de l’argent via Mobile Money.
+Ce document fournit au développeur une vue fonctionnelle concise des modules à construire pour Wayicar. Chaque module précise le résultat attendu, les fonctions minimales, le parcours principal, les règles métier et les droits d’accès. Les choix de Phase 1 privilégient le « stack de confiance » identifié dans le benchmark : KYC, preuves photo, réputation et circulation rapide de l’argent via Mobile Money.
 
 ## Priorisation
 
@@ -392,7 +392,7 @@ Sécuriser les flux financiers, encaisser le conducteur, immobiliser la caution 
 |-----------|--------------------------------------------------------------------------------------------------------|
 | RG-PAY-01 | La réservation n’est confirmée qu’après confirmation serveur du prestataire de paiement.               |
 | RG-PAY-02 | Les callbacks de paiement doivent être idempotents.                                                    |
-| RG-PAY-03 | La commission Wazemi est calculée selon la configuration applicable à la date de réservation.          |
+| RG-PAY-03 | La commission Wayicar est calculée selon la configuration applicable à la date de réservation.          |
 | RG-PAY-04 | La caution n’est libérée qu’après état des lieux retour validé ou expiration du délai de contestation. |
 | RG-PAY-05 | Un litige financier gèle les montants concernés.                                                       |
 | RG-PAY-06 | Aucune donnée sensible de paiement ne doit être stockée hors des mécanismes autorisés du prestataire.  |
@@ -759,7 +759,7 @@ Permettre au propriétaire de piloter son activité, ses disponibilités, ses r�
 
 ## Objectif
 
-Fournir à l’équipe Wazemi les outils nécessaires pour exploiter la plateforme sans intervention directe en base de données.
+Fournir à l’équipe Wayicar les outils nécessaires pour exploiter la plateforme sans intervention directe en base de données.
 
 ## Fonctionnalités
 

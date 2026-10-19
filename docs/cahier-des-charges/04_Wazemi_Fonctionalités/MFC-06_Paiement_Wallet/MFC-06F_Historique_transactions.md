@@ -1,6 +1,6 @@
 # MFC-06F – Historique des transactions
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

@@ -41,7 +41,7 @@ Definition of Done :
 - Les CAs décrivent le comportement observable, pas l'implémentation
 - Chaque US a un **estimate en story points** (Fibonacci : 1, 2, 3, 5, 8, 13)
 - Une US > 8 points doit être découpée
-- Les US qui touchent au paiement KKiaPay ont toujours un CA sur la gestion des erreurs réseau
+- Les US qui touchent au paiement FedaPay ont toujours un CA sur la gestion des erreurs réseau
 
 ---
 
@@ -51,7 +51,7 @@ Definition of Done :
 
 | Catégorie | Définition | Exemples |
 |---|---|---|
-| **Must Have** | Bloquant — sans ça, pas de transaction | Auth, KYC, Listing, Réservation, Paiement KKiaPay, Check-in/out |
+| **Must Have** | Bloquant — sans ça, pas de transaction | Auth, KYC, Listing, Réservation, Paiement FedaPay, Check-in/out |
 | **Should Have** | Important mais contournable temporairement | Messagerie, Reviews, Dashboard host |
 | **Could Have** | Valeur ajoutée non critique | Tarification dynamique, GPS tracking |
 | **Won't Have (Phase 1)** | Reporté explicitement | Frontend web, Paiement carte, Flotte PME |

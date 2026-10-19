@@ -1,6 +1,6 @@
 # MFC-10D – Signalement, contestation et gestion des abus
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

@@ -1,6 +1,6 @@
 # MFC-11 – Litiges
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

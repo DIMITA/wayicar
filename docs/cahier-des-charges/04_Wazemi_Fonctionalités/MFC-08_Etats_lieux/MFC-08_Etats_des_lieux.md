@@ -1,6 +1,6 @@
 # MFC-08 – États des lieux
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

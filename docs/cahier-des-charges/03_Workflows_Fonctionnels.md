@@ -1,7 +1,7 @@
 *Cahier des charges fonctionnel succinct - Guide développeur  
 Version 1.0 - Août 2026*
 
-| **Produit**             | Carpool-Wazemi                       |
+| **Produit**             | Carpool-Wayicar                       |
 |-------------------------|--------------------------------------|
 | **Périmètre**           | MVP, Phase 2 et Phase 3              |
 | **Nombre de workflows** | 40                                   |
@@ -9,7 +9,7 @@ Version 1.0 - Août 2026*
 
 # 1. Objet et conventions
 
-Ce document décrit les parcours fonctionnels nécessaires au développement de Wazemi. Il privilégie les flux métier, les statuts, les règles de décision et les cas d’exception. Les choix MVP s’appuient sur le benchmark joint : KYC obligatoire, états des lieux photo horodatés, avis bidirectionnels, paiement rapide via Mobile Money, calculatrice de revenus et réservation instantanée optionnelle. Le keyless et la location à la minute sont volontairement exclus du MVP.
+Ce document décrit les parcours fonctionnels nécessaires au développement de Wayicar. Il privilégie les flux métier, les statuts, les règles de décision et les cas d’exception. Les choix MVP s’appuient sur le benchmark joint : KYC obligatoire, états des lieux photo horodatés, avis bidirectionnels, paiement rapide via Mobile Money, calculatrice de revenus et réservation instantanée optionnelle. Le keyless et la location à la minute sont volontairement exclus du MVP.
 
 ## 1.1 Légende
 
@@ -45,7 +45,7 @@ Litige : ouvert, preuves_en_attente, en_analyse, décision_rendue, exécuté, cl
 | WF-11  | Demande de réservation avec validation propriétaire | Conducteur / Propriétaire           | MVP       |
 | WF-12  | Réservation instantanée                             | Conducteur                          | MVP       |
 | WF-13  | Paiement de la réservation                          | Conducteur                          | MVP       |
-| WF-14  | Gestion de la caution                               | Conducteur / Wazemi                 | MVP       |
+| WF-14  | Gestion de la caution                               | Conducteur / Wayicar                 | MVP       |
 | WF-15  | Génération et acceptation du contrat                | Conducteur / Propriétaire           | MVP       |
 | WF-16  | Messagerie avant remise du véhicule                 | Conducteur / Propriétaire           | MVP       |
 | WF-17  | État des lieux de départ                            | Conducteur / Propriétaire           | MVP       |
@@ -55,7 +55,7 @@ Litige : ouvert, preuves_en_attente, en_analyse, décision_rendue, exécuté, cl
 | WF-21  | Annulation par le conducteur                        | Conducteur                          | MVP       |
 | WF-22  | Annulation par le propriétaire                      | Propriétaire                        | MVP       |
 | WF-23  | État des lieux de retour                            | Conducteur / Propriétaire           | MVP       |
-| WF-24  | Clôture normale et paiement propriétaire            | Wazemi / Propriétaire               | MVP       |
+| WF-24  | Clôture normale et paiement propriétaire            | Wayicar / Propriétaire               | MVP       |
 | WF-25  | Déclaration d’incident pendant la location          | Conducteur                          | MVP       |
 | WF-26  | Ouverture et traitement d’un litige                 | Conducteur / Propriétaire / Support | MVP       |
 | WF-27  | Avis bidirectionnels                                | Conducteur / Propriétaire           | MVP       |
@@ -539,7 +539,7 @@ Prévoir : validation côté client et serveur, idempotence des opérations crit
 
 | **Acteur principal** | **Phase** | **Statut de référence** |
 |----------------------|-----------|-------------------------|
-| Conducteur / Wazemi  | MVP       | À implémenter           |
+| Conducteur / Wayicar  | MVP       | À implémenter           |
 
 ## Workflow nominal
 
@@ -885,7 +885,7 @@ Prévoir : validation côté client et serveur, idempotence des opérations crit
 
 | **Acteur principal**  | **Phase** | **Statut de référence** |
 |-----------------------|-----------|-------------------------|
-| Wazemi / Propriétaire | MVP       | À implémenter           |
+| Wayicar / Propriétaire | MVP       | À implémenter           |
 
 ## Workflow nominal
 
@@ -1297,7 +1297,7 @@ Prévoir : validation côté client et serveur, idempotence des opérations crit
 
 - Frais visibles avant paiement
 
-- Agent Wazemi soumis à habilitation
+- Agent Wayicar soumis à habilitation
 
 ## Résultat attendu
 

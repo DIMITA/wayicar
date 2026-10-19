@@ -1,6 +1,6 @@
 # MFC-04D – Carte et géolocalisation
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

@@ -1,21 +1,21 @@
 ---
-name: kkiapay-integration
+name: FedaPay-integration
 domain: dev
 level: critique
 project: WayiCar
-description: Intégrer KKiaPay pour les paiements Mobile Money et carte bancaire — SDK Flutter côté client, Node.js Admin SDK côté backend NestJS, machine d'état robuste pour les états asynchrones, webhooks idempotents, et virements automatiques propriétaires.
+description: Intégrer FedaPay pour les paiements Mobile Money et carte bancaire — SDK Flutter côté client, Node.js Admin SDK côté backend NestJS, machine d'état robuste pour les états asynchrones, webhooks idempotents, et virements automatiques propriétaires.
 ---
 
-# KKiaPay — Intégration complète WayiCar
+# FedaPay — Intégration complète WayiCar
 
-## Pourquoi KKiaPay sur WayiCar
+## Pourquoi FedaPay sur WayiCar
 
-KKiaPay est natif AOF — conçu par des développeurs béninois pour les marchés d'Afrique de l'Ouest. Avantages concrets :
+FedaPay est natif AOF — conçu par des développeurs béninois pour les marchés d'Afrique de l'Ouest. Avantages concrets :
 
-- **SDK Flutter officiel** — `kkiapay_flutter_sdk` sur pub.dev, actif en 2025
+- **SDK Flutter officiel** — `FedaPay_flutter_sdk` sur pub.dev, actif en 2025
 - **Couverture** : Wave (SN/CI), Orange Money (SN/CI/BJ/TG), MTN MoMo (CI/BJ), Moov Money (BJ/TG), carte bancaire Visa/Mastercard
 - **Paramètre `countries`** — affiche automatiquement les opérateurs disponibles selon le pays de l'utilisateur
-- **Node.js Admin SDK** — `@kkiapay-org/nodejs-sdk` pour les opérations serveur (verify, refund, payout)
+- **Node.js Admin SDK** — `@FedaPay-org/nodejs-sdk` pour les opérations serveur (verify, refund, payout)
 - **Mode sandbox** complet — aucun besoin de vrais comptes Mobile Money en développement
 
 ---
@@ -24,7 +24,7 @@ KKiaPay est natif AOF — conçu par des développeurs béninois pour les march�
 
 ```
 ┌─────────────────┐         ┌──────────────────┐        ┌────────────────┐
-│   Flutter App   │         │   NestJS Backend  │        │   KKiaPay API  │
+│   Flutter App   │         │   NestJS Backend  │        │   FedaPay API  │
 └────────┬────────┘         └────────┬──────────┘        └───────┬────────┘
          │                           │                            │
          │ 1. createBooking()        │                            │
@@ -33,12 +33,12 @@ KKiaPay est natif AOF — conçu par des développeurs béninois pour les march�
          │ 3. { bookingId, amount }  │                            │
          │ <─────────────────────────│                            │
          │                           │                            │
-         │ 4. KkiapayWebview         │                            │
+         │ 4. FedaPayWebview         │                            │
          │    (amount, apikey,       │                            │
          │     reason: bookingId)    │                            │
          │                           │                            │
          │ 5. Utilisateur paie       │──────────────── 6. Paiement│
-         │    sur l'interface KKiaPay│                   initié   │
+         │    sur l'interface FedaPay│                   initié   │
          │                           │                            │
          │ 7. PAYMENT_SUCCESS        │ 8. POST /payments/webhook  │
          │    { transactionId }      │ <──────────────────────────│
@@ -63,7 +63,7 @@ KKiaPay est natif AOF — conçu par des développeurs béninois pour les march�
 ```yaml
 # pubspec.yaml
 dependencies:
-  kkiapay_flutter_sdk: ^2.0.0
+  FedaPay_flutter_sdk: ^2.0.0
 ```
 
 ### Machine d'état paiement
@@ -121,7 +121,7 @@ class PaymentNotifier extends StateNotifier<PaymentState> {
     amount: 0,
   ));
 
-  void handleKkiapayCallback(Map<String, dynamic> response, BuildContext context) {
+  void handleFedaPayCallback(Map<String, dynamic> response, BuildContext context) {
     final status = response['status'] as String?;
     final transactionId = response['transactionId'] as String?;
 
@@ -193,9 +193,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     // la caution est gérée logiquement en base (pas comme un vrai escrow séparé)
     final totalAmount = widget.amount + widget.depositAmount;
 
-    final kkiapay = KKiaPay(
+    final FedaPay = FedaPay(
       amount: totalAmount,
-      apikey: AppConfig.kkiapayPublicKey,
+      apikey: AppConfig.FedaPayPublicKey,
       sandbox: AppConfig.isDebug,
       phone: widget.userPhone,
       reason: widget.bookingId, // important : identifier la transaction
@@ -209,13 +209,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       theme: '#F97316', // couleur WayiCar
       callback: (response, context) {
         ref.read(paymentProvider.notifier)
-            .handleKkiapayCallback(response, context);
+            .handleFedaPayCallback(response, context);
       },
     );
 
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => KkiapayWebview(kkiapay)),
+      MaterialPageRoute(builder: (_) => FedaPayWebview(FedaPay)),
     );
   }
 
@@ -250,25 +250,25 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 ### Installation et configuration
 
 ```bash
-npm install @kkiapay-org/nodejs-sdk
+npm install @FedaPay-org/nodejs-sdk
 ```
 
 ```typescript
-// src/payments/kkiapay.service.ts
+// src/payments/FedaPay.service.ts
 
-import { kkiapay } from '@kkiapay-org/nodejs-sdk';
+import { FedaPay } from '@FedaPay-org/nodejs-sdk';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
-export class KkiapayService {
+export class FedaPayService {
   private readonly client;
 
   constructor(private readonly config: ConfigService) {
-    this.client = kkiapay({
-      privatekey: config.get('KKIAPAY_PRIVATE_KEY'),
-      publickey: config.get('KKIAPAY_PUBLIC_KEY'),
-      secretkey: config.get('KKIAPAY_SECRET_KEY'),
+    this.client = FedaPay({
+      privatekey: config.get('FedaPay_PRIVATE_KEY'),
+      publickey: config.get('FedaPay_PUBLIC_KEY'),
+      secretkey: config.get('FedaPay_SECRET_KEY'),
       sandbox: config.get('NODE_ENV') !== 'production',
     });
   }
@@ -322,7 +322,7 @@ export function canTransition(from: PaymentDbStatus, to: PaymentDbStatus): boole
 }
 ```
 
-### Webhook KKiaPay — idempotence critique
+### Webhook FedaPay — idempotence critique
 
 ```typescript
 // src/payments/payments.controller.ts
@@ -331,7 +331,7 @@ export function canTransition(from: PaymentDbStatus, to: PaymentDbStatus): boole
 export class PaymentsController {
   constructor(
     private readonly paymentsService: PaymentsService,
-    private readonly kkiapayService: KkiapayService,
+    private readonly FedaPayService: FedaPayService,
   ) {}
 
   @Post('webhook')
@@ -352,9 +352,9 @@ export class PaymentsController {
     // VÉRIFICATION côté serveur — ne jamais faire confiance au corps du webhook seul
     let verificationResult;
     try {
-      verificationResult = await this.kkiapayService.verify(transactionId);
+      verificationResult = await this.FedaPayService.verify(transactionId);
     } catch (e) {
-      // KKiaPay API temporairement down → retry via BullMQ
+      // FedaPay API temporairement down → retry via BullMQ
       await this.paymentsService.scheduleVerificationRetry(transactionId);
       return { received: true, pending_verification: true };
     }
@@ -384,7 +384,7 @@ export class PaymentsService {
     private readonly bookingRepo: Repository<Booking>,
     private readonly dataSource: DataSource,
     private readonly bullQueue: Queue,
-    private readonly kkiapayService: KkiapayService,
+    private readonly FedaPayService: FedaPayService,
   ) {}
 
   async confirmPayment(transactionId: string, verificationResult: any) {
@@ -437,7 +437,7 @@ export class PaymentsService {
 
     const netAmount = this.calculateNetAmount(booking.payment.amount);
 
-    await this.kkiapayService.setupPayout(
+    await this.FedaPayService.setupPayout(
       booking.host.mobileMoneyPhone,
       netAmount,
     );
@@ -472,8 +472,8 @@ export class BookingProcessor {
 
     const payment = await this.paymentService.findByBookingId(bookingId);
 
-    // Rembourser via KKiaPay
-    await this.kkiapayService.refund(payment.transactionId);
+    // Rembourser via FedaPay
+    await this.FedaPayService.refund(payment.transactionId);
 
     // Mettre à jour les statuts
     await this.paymentService.markAsRefunded(payment.id);
@@ -491,23 +491,23 @@ export class BookingProcessor {
 
 ```bash
 # .env.production (ne jamais committer)
-KKIAPAY_PUBLIC_KEY=your_public_key_here
-KKIAPAY_PRIVATE_KEY=your_private_key_here
-KKIAPAY_SECRET_KEY=your_secret_key_here
+FedaPay_PUBLIC_KEY=your_public_key_here
+FedaPay_PRIVATE_KEY=your_private_key_here
+FedaPay_SECRET_KEY=your_secret_key_here
 NODE_ENV=production
 
 # .env.development
-KKIAPAY_PUBLIC_KEY=sandbox_public_key
-KKIAPAY_PRIVATE_KEY=sandbox_private_key
-KKIAPAY_SECRET_KEY=sandbox_secret_key
+FedaPay_PUBLIC_KEY=sandbox_public_key
+FedaPay_PRIVATE_KEY=sandbox_private_key
+FedaPay_SECRET_KEY=sandbox_secret_key
 NODE_ENV=development
 ```
 
 ```dart
 // lib/core/config/app_config.dart
 class AppConfig {
-  static const kkiapayPublicKey = String.fromEnvironment(
-    'KKIAPAY_PUBLIC_KEY',
+  static const FedaPayPublicKey = String.fromEnvironment(
+    'FedaPay_PUBLIC_KEY',
     defaultValue: 'sandbox_key_here', // uniquement en debug
   );
   static const isDebug = bool.fromEnvironment('DEBUG', defaultValue: false);
@@ -518,7 +518,7 @@ class AppConfig {
 
 ## Tests
 
-### Flutter — test des statuts KKiaPay
+### Flutter — test des statuts FedaPay
 
 ```dart
 void main() {
@@ -527,7 +527,7 @@ void main() {
       final container = ProviderContainer();
       final notifier = container.read(paymentProvider.notifier);
 
-      notifier.handleKkiapayCallback({
+      notifier.handleFedaPayCallback({
         'status': PAYMENT_SUCCESS,
         'transactionId': 'txn_test_123',
       }, MockBuildContext());
@@ -540,7 +540,7 @@ void main() {
       final container = ProviderContainer();
       final notifier = container.read(paymentProvider.notifier);
 
-      notifier.handleKkiapayCallback({'status': PAYMENT_CANCELLED}, MockBuildContext());
+      notifier.handleFedaPayCallback({'status': PAYMENT_CANCELLED}, MockBuildContext());
 
       expect(container.read(paymentProvider).status, equals(PaymentStatus.cancelled));
     });
@@ -561,7 +561,7 @@ describe('PaymentsController.handleWebhook', () => {
     const result = await controller.handleWebhook({ transactionId: 'txn_123' }, {});
 
     expect(result).toEqual({ received: true, duplicate: true });
-    expect(mockKkiapayService.verify).not.toHaveBeenCalled();
+    expect(mockFedaPayService.verify).not.toHaveBeenCalled();
   });
 });
 ```

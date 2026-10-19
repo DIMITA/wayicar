@@ -4,7 +4,7 @@ Version 0.1 · 19 octobre 2026 · Dérivé du README v2.0 (22 mai 2026) et du Fi
 
 Les passages marqués **[À TRANCHER]** renvoient à `docs/DECISIONS.md`.
 
-**Avertissement de cadrage.** Ce PRD est dérivé du README v2.0, pas du cahier des charges. Le cahier (16 modules MFC, 115 documents, produit nommé « Wazemi », cible Bénin puis UEMOA) est plus large : contrats électroniques, wallet, AML, administration, reporting, réservation instantanée. Tant que D-006 (nom) et D-008 (périmètre MVP) ne sont pas tranchés, le périmètre du §3 est celui du README et peut être trop étroit par rapport au cahier. Avant de planifier, comparer ce PRD au cahier module par module.
+**Avertissement de cadrage.** Ce PRD est dérivé du README v2.0, pas du cahier des charges. Le cahier (16 modules MFC, 115 documents, produit nommé « Wayicar », cible Bénin puis UEMOA) est plus large : contrats électroniques, wallet, AML, administration, reporting, réservation instantanée. Tant que D-006 (nom) et D-008 (périmètre MVP) ne sont pas tranchés, le périmètre du §3 est celui du README et peut être trop étroit par rapport au cahier. Avant de planifier, comparer ce PRD au cahier module par module.
 
 ## 1. Problème
 

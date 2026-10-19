@@ -1,6 +1,6 @@
 # MFC-06A – Paiement d'une réservation
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -27,7 +27,7 @@ Permettre au locataire de régler une réservation de manière sécurisée, avec
 
 - Paiement Mobile Money.
 
-- Paiement via Wallet Wazemi.
+- Paiement via Wallet Wayicar.
 
 - Paiement multi-devise.
 
@@ -71,7 +71,7 @@ Permettre au locataire de régler une réservation de manière sécurisée, avec
 
 - Chaque transaction possède un identifiant unique.
 
-- Les données sensibles des cartes ne sont jamais stockées par Wazemi.
+- Les données sensibles des cartes ne sont jamais stockées par Wayicar.
 
 - Les tentatives échouées sont historisées.
 
@@ -133,7 +133,7 @@ Permettre au locataire de régler une réservation de manière sécurisée, avec
 
 - Journal d'audit complet.
 
-- Architecture compatible avec plusieurs PSP (Kkiapay, Stripe, Paystack, etc.).
+- Architecture compatible avec plusieurs PSP (FedaPay, Stripe, Paystack, etc.).
 
 ## 12. Critères d'acceptation
 

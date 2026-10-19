@@ -1,6 +1,6 @@
 # MFC-05G – Historique et suivi des réservations
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

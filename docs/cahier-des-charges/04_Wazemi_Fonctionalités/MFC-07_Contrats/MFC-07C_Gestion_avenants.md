@@ -1,6 +1,6 @@
 # MFC-07C – Gestion des avenants
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

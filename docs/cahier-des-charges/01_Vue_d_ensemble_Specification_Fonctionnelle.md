@@ -1,6 +1,6 @@
 # 1.1 Objectif
 
-Wazemi est une plateforme numérique de location de véhicules entre particuliers (P2P) et professionnels (B2P) pour le Bénin puis l'UEMOA. Elle agit comme une marketplace de confiance.
+Wayicar est une plateforme numérique de location de véhicules entre particuliers (P2P) et professionnels (B2P) pour le Bénin puis l'UEMOA. Elle agit comme une marketplace de confiance.
 
 ## Objectifs métier
 

@@ -1,6 +1,6 @@
 # 1. Objectif
 
-Permettre aux utilisateurs autorisés d'accéder à leur compte Wazemi de manière sécurisée tout en protégeant les données personnelles et les transactions.
+Permettre aux utilisateurs autorisés d'accéder à leur compte Wayicar de manière sécurisée tout en protégeant les données personnelles et les transactions.
 
 # 2. Parcours utilisateur
 

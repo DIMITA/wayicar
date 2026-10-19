@@ -1,6 +1,6 @@
 # MFC-06D – Remboursements et avoirs
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

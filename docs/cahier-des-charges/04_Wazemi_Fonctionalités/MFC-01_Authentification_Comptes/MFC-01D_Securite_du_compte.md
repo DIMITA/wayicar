@@ -1,4 +1,4 @@
-**WAZEMI**
+**Wayicar**
 
 MFC-01D - Sécurité du compte
 
@@ -13,13 +13,13 @@ MFC-01D - Sécurité du compte
 | Intitulé               | Sécurité du compte                                                                  |
 | Priorité               | Critique                                                                            |
 | Phase                  | MVP, avec fonctions avancées en Phase 2                                             |
-| Utilisateurs concernés | Tous les utilisateurs disposant d’un compte Wazemi                                  |
+| Utilisateurs concernés | Tous les utilisateurs disposant d’un compte Wayicar                                  |
 | Acteurs secondaires    | Administrateur, support client, système de notification, service d’authentification |
 | Dépendances            | MFC-01A Création de compte, MFC-01B Authentification, MFC-01C Gestion du profil     |
 
 # 2. Objectif
 
-Protéger les comptes Wazemi contre les accès non autorisés, les tentatives de fraude, le vol d’identifiants et les modifications sensibles non consenties.
+Protéger les comptes Wayicar contre les accès non autorisés, les tentatives de fraude, le vol d’identifiants et les modifications sensibles non consenties.
 
 Le module doit permettre :
 
@@ -408,7 +408,7 @@ Un administrateur habilité peut suspendre un compte en cas de fraude, usurpatio
 | Suspendu                  | Compte bloqué par une décision administrative               |
 | Compromis présumé         | Activité suspecte détectée ou signalée                      |
 | En récupération           | Procédure de récupération en cours                          |
-| Désactivé                 | Compte désactivé à la demande de l’utilisateur ou de Wazemi |
+| Désactivé                 | Compte désactivé à la demande de l’utilisateur ou de Wayicar |
 | Supprimé                  | Compte supprimé selon la procédure applicable               |
 
 # 11. Messages fonctionnels
@@ -420,7 +420,7 @@ Un administrateur habilité peut suspendre un compte en cas de fraude, usurpatio
 | Réinitialisation demandée | Si un compte correspondant existe, des instructions de réinitialisation ont été envoyées.                                                                     |
 | Code expiré               | Ce code a expiré. Veuillez demander un nouveau code.                                                                                                          |
 | Compte verrouillé         | Votre compte a été temporairement verrouillé après plusieurs tentatives infructueuses. Veuillez réessayer plus tard ou utiliser la procédure de récupération. |
-| Nouvel appareil           | Une connexion à votre compte Wazemi a été détectée depuis un nouvel appareil.                                                                                 |
+| Nouvel appareil           | Une connexion à votre compte Wayicar a été détectée depuis un nouvel appareil.                                                                                 |
 | Activité inconnue         | Votre compte a été sécurisé. Veuillez modifier votre mot de passe et vérifier vos coordonnées.                                                                |
 
 # 12. Cas d’erreur et exceptions
@@ -482,7 +482,7 @@ Un administrateur habilité peut suspendre un compte en cas de fraude, usurpatio
 
 ## 14.3 Disponibilité
 
-- La récupération de compte reste disponible même lorsqu’une partie des services métier Wazemi est indisponible.
+- La récupération de compte reste disponible même lorsqu’une partie des services métier Wayicar est indisponible.
 
 ## 14.4 Protection des données
 

@@ -1,6 +1,6 @@
 # MFC-04A – Recherche simple
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

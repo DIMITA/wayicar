@@ -1,6 +1,6 @@
 # MFC-03C – Gestion des photos et médias
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

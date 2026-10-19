@@ -1,7 +1,7 @@
 # MFC-02A – Vérification de l'identité
 
 Documents concernés : Carte Nationale d'Identité (CNI), Passeport, Carte de séjour  
-Projet : Wazemi
+Projet : Wayicar
 
 ## 1. Identification
 
@@ -15,7 +15,7 @@ Projet : Wazemi
 
 ## 2. Objectif
 
-Permettre la vérification fiable de l'identité des utilisateurs avant toute activité sensible sur Wazemi afin de limiter la fraude, l'usurpation d'identité et de satisfaire les exigences réglementaires.
+Permettre la vérification fiable de l'identité des utilisateurs avant toute activité sensible sur Wayicar afin de limiter la fraude, l'usurpation d'identité et de satisfaire les exigences réglementaires.
 
 ## 3. Périmètre
 

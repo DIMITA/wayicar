@@ -1,6 +1,6 @@
 # MFC-06C – Caution et pré-autorisation
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

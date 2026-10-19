@@ -391,7 +391,7 @@ Surface publique, SEO-first, bilingue FR/EN. Largeur max 1280px, centré, marges
 Trois badges horizontaux centrés — repris du langage des chips mobile :
 
 ```
-[🔒 Paiement sécurisé KKiaPay]  [✓ Identités vérifiées]  [⭐ 4.9 · 200+ avis]
+[🔒 Paiement sécurisé FedaPay]  [✓ Identités vérifiées]  [⭐ 4.9 · 200+ avis]
 ```
 Chips format `.cp-chip` — variants sage pour les deux premiers, mustard pour la note.
 

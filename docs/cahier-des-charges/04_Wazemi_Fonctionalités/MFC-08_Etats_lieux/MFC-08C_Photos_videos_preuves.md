@@ -1,6 +1,6 @@
 # MFC-08C – Photos, vidéos et preuves
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

@@ -1,6 +1,6 @@
 # MFC-03F – Équipements, options et caractéristiques
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

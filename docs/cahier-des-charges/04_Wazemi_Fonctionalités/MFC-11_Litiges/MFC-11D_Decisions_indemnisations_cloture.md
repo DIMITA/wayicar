@@ -1,6 +1,6 @@
 # MFC-11D – Décisions, indemnisations et clôture
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

@@ -1,6 +1,6 @@
 # 06. Toutes les règles métier (Version initiale)
 
-Ce document présente une première version synthétique des principales règles métier de la plateforme Wazemi. Il constitue une base de travail qui sera enrichie dans un Business Rules Catalogue détaillé.
+Ce document présente une première version synthétique des principales règles métier de la plateforme Wayicar. Il constitue une base de travail qui sera enrichie dans un Business Rules Catalogue détaillé.
 
 ## BR-01 Comptes & Authentification
 

@@ -1,6 +1,6 @@
 # MFC-05 – Réservation
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

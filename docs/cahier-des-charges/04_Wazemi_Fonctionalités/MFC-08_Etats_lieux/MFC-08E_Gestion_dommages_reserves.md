@@ -1,6 +1,6 @@
 # MFC-08E – Gestion des dommages et réserves
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

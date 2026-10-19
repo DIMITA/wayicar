@@ -38,7 +38,7 @@ Structure de la page (ordre scroll) :
 
 **3. Section Propriétaires**
 - Titre Bricolage 32px : "Votre voiture dort. Elle peut rapporter."
-- Sous-titre Geist 15px cocoa-3 : "Listez votre véhicule en 5 minutes. Choisissez vos dates, votre prix, votre chauffeur ou pas. KKiaPay sécurise chaque paiement."
+- Sous-titre Geist 15px cocoa-3 : "Listez votre véhicule en 5 minutes. Choisissez vos dates, votre prix, votre chauffeur ou pas. FedaPay sécurise chaque paiement."
 - 3 points de valeur (icône + titre + description) :
   - 💰 "Jusqu'à 150 000 FCFA/mois" — estimation basée sur 5 locations/mois
   - 🔒 "Caution bloquée avant la remise" — votre véhicule est protégé
@@ -54,7 +54,7 @@ Structure de la page (ordre scroll) :
 
 **5. Trust signals (bande horizontale)**
 - 3 chips sage/mustard centrés :
-  - "Paiement sécurisé KKiaPay"
+  - "Paiement sécurisé FedaPay"
   - "Identités vérifiées"
   - "Caution en escrow"
 - PatternBar dots cocoa (height 12px)

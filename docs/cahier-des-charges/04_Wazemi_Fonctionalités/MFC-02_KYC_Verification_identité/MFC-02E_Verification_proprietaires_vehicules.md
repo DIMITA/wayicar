@@ -1,6 +1,6 @@
 # MFC-02E – Vérification des propriétaires de véhicules
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -15,7 +15,7 @@ Catalogue Fonctionnel Maître
 
 ## 2. Objectif
 
-S'assurer que chaque véhicule proposé sur Wazemi est publié par son propriétaire légitime ou par une personne dûment autorisée, afin de réduire les risques de fraude, de litiges et d'usurpation.
+S'assurer que chaque véhicule proposé sur Wayicar est publié par son propriétaire légitime ou par une personne dûment autorisée, afin de réduire les risques de fraude, de litiges et d'usurpation.
 
 ## 3. Périmètre fonctionnel
 

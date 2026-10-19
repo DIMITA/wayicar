@@ -1,6 +1,6 @@
 # MFC-08B – État des lieux de sortie
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

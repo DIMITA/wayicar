@@ -1,6 +1,6 @@
 # MFC-13C – Tableaux de bord, supervision et monitoring
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

@@ -1,6 +1,6 @@
 # MFC-04B – Recherche avancée et filtres
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

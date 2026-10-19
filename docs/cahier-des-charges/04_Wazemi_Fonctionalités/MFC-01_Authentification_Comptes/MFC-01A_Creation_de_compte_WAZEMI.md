@@ -1,6 +1,6 @@
 # 1. Objectif
 
-Permettre à un nouvel utilisateur de créer un compte Wazemi de manière simple, sécurisée et évolutive. Le processus prépare la vérification KYC et permet à un même utilisateur de devenir conducteur, propriétaire ou les deux.
+Permettre à un nouvel utilisateur de créer un compte Wayicar de manière simple, sécurisée et évolutive. Le processus prépare la vérification KYC et permet à un même utilisateur de devenir conducteur, propriétaire ou les deux.
 
 # 2. Parcours utilisateur
 

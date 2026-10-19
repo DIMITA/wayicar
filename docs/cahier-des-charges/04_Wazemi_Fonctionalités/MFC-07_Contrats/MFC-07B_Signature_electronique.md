@@ -1,6 +1,6 @@
 **MFC-07B – Signature électronique**
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

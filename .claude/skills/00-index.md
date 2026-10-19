@@ -25,7 +25,7 @@ description: Index complet des skills métier et développement de la plateforme
 - `metier/community-management-hosts.md` — Acquisition et fidélisation des propriétaires
 - `metier/business-dev-aof.md` — Partenariats assureurs, tourisme, PME
 - `metier/droit-conformite-aof.md` — Réglementation transport, protection données
-- `metier/finance-escrow.md` — Gestion des flux financiers KKiaPay
+- `metier/finance-escrow.md` — Gestion des flux financiers FedaPay
 
 ---
 
@@ -34,7 +34,7 @@ description: Index complet des skills métier et développement de la plateforme
 | Fichier | Stack | Niveau | Description |
 |---|---|---|---|
 | `dev/flutter-dart.md` | Flutter/Dart | CRITIQUE | Architecture, Riverpod, caméra, offline-first |
-| `dev/kkiapay-integration.md` | KKiaPay | CRITIQUE | SDK Flutter + Node.js, machine d'état paiement |
+| `dev/FedaPay-integration.md` | FedaPay | CRITIQUE | SDK Flutter + Node.js, machine d'état paiement |
 | `dev/nestjs-backend.md` | NestJS/PostgreSQL | CRITIQUE | Architecture modulaire, auth OTP/JWT, WebSocket, BullMQ |
 | `dev/infrastructure-docker-cicd.md` | DevOps | AVANCÉ | Docker Compose, GitHub Actions, Hetzner, Nginx |
 | `dev/smile-identity-kyc.md` | Smile Identity | AVANCÉ | KYC automatisé Phase 2 |
@@ -73,7 +73,7 @@ Sprint 3 (Recherche)
 
 Sprint 4 (Réservation + Paiement)
   Skills requis :
-  - kkiapay-integration (SDK Flutter + webhook NestJS)
+  - FedaPay-integration (SDK Flutter + webhook NestJS)
   - nestjs-backend (transaction ACID, BullMQ timeout 4h)
   - product-management (KPIs paiement)
 
@@ -81,7 +81,7 @@ Sprint 5 (Check-in/out)
   Skills requis :
   - flutter-dart (caméra overlay 6 angles, Hive timestamp)
   - nestjs-backend (stockage horodaté, calcul km supp)
-  - kkiapay-integration (libération caution, setup_payout)
+  - FedaPay-integration (libération caution, setup_payout)
   - support-client-litiges (barème dommages)
 
 Sprint 6 (Reviews + Litiges)
@@ -102,7 +102,7 @@ Sprint 8 (Flotte PME)
 
 Sprint 9 (Tourisme)
   Skills requis :
-  - kkiapay-integration (paiement carte internationale Checkout.com)
+  - FedaPay-integration (paiement carte internationale Checkout.com)
   - infrastructure-docker-cicd (déploiement Next.js)
 ```
 

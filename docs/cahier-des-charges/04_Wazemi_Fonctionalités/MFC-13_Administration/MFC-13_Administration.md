@@ -1,6 +1,6 @@
 # MFC-13 – Administration
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -16,7 +16,7 @@ Catalogue Fonctionnel Maître
 
 ## 2. Objectif
 
-Fournir aux équipes d'administration les outils nécessaires pour piloter, configurer, superviser et sécuriser l'ensemble de la plateforme Wazemi.
+Fournir aux équipes d'administration les outils nécessaires pour piloter, configurer, superviser et sécuriser l'ensemble de la plateforme Wayicar.
 
 ## 3. Périmètre fonctionnel
 

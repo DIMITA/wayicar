@@ -1,6 +1,6 @@
 # MFC-03E – Tarification et règles de prix
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -41,7 +41,7 @@ Permettre aux propriétaires de définir des règles tarifaires flexibles tout e
 
 - Caution.
 
-- Frais de service Wazemi.
+- Frais de service Wayicar.
 
 - Frais de livraison.
 

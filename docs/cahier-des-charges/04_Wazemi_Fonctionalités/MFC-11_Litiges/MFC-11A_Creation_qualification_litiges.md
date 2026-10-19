@@ -1,6 +1,6 @@
 # MFC-11A – Création et qualification des litiges
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

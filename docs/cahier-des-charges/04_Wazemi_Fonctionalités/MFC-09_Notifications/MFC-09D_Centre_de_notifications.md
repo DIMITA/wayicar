@@ -1,6 +1,6 @@
 # MFC-09D – Centre de notifications
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

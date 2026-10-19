@@ -1,6 +1,6 @@
 # 5. Les écrans
 
-Cette section présente les principaux écrans de la plateforme Wazemi. Chaque écran constitue une vue fonctionnelle qui servira de référence pour les maquettes UX/UI, le développement Front-End et les tests fonctionnels.
+Cette section présente les principaux écrans de la plateforme Wayicar. Chaque écran constitue une vue fonctionnelle qui servira de référence pour les maquettes UX/UI, le développement Front-End et les tests fonctionnels.
 
 | Code   | Écran                        | Description                                                                    |
 |--------|------------------------------|--------------------------------------------------------------------------------|

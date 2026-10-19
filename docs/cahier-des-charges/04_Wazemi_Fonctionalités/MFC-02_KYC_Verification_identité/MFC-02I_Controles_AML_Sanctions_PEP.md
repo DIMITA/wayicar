@@ -1,6 +1,6 @@
 # MFC-02I – Contrôles AML, sanctions et PEP (Phase 2)
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -15,7 +15,7 @@ Catalogue Fonctionnel Maître
 
 ## 2. Objectif
 
-Renforcer la conformité de Wazemi par des contrôles de lutte contre le blanchiment de capitaux (AML/CFT), le filtrage des listes de sanctions et l'identification des Personnes Politiquement Exposées (PEP).
+Renforcer la conformité de Wayicar par des contrôles de lutte contre le blanchiment de capitaux (AML/CFT), le filtrage des listes de sanctions et l'identification des Personnes Politiquement Exposées (PEP).
 
 ## 3. Périmètre
 

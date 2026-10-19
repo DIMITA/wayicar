@@ -1,6 +1,6 @@
 # MFC-10E – Historique, statistiques et réputation avancée
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

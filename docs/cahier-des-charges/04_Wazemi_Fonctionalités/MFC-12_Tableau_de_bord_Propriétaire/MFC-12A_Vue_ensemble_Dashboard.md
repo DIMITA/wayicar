@@ -185,7 +185,7 @@ Zones principales : KPI, Calendrier, Réservations, Revenus, Véhicules, Notific
 
 - Revenus
 
-- Commission Wazemi
+- Commission Wayicar
 
 - Revenus nets
 

@@ -3,7 +3,7 @@ name: flutter-dart
 domain: dev
 level: critique
 project: WayiCar
-description: Construire l'application mobile iOS/Android WayiCar avec Flutter — state management Riverpod, offline-first, caméra guidée, intégration KKiaPay, et performances optimisées pour les appareils mid-range AOF.
+description: Construire l'application mobile iOS/Android WayiCar avec Flutter — state management Riverpod, offline-first, caméra guidée, intégration FedaPay, et performances optimisées pour les appareils mid-range AOF.
 ---
 
 # Flutter & Dart — WayiCar
@@ -24,7 +24,7 @@ lib/
 │   ├── vehicles/        # Listing, photos, calendrier
 │   ├── search/          # Recherche, filtres, carte
 │   ├── booking/         # Tunnel réservation, statuts
-│   ├── payment/         # KKiaPay, machine d'état
+│   ├── payment/         # FedaPay, machine d'état
 │   ├── checkin/         # Check-in / check-out guidé
 │   ├── messaging/       # Conversations WebSocket
 │   ├── reviews/         # Notation post-trip
@@ -444,7 +444,7 @@ void main() {
 
   tearDown(() => container.dispose());
 
-  test('booking creation triggers KKiaPay payment', () async {
+  test('booking creation triggers FedaPay payment', () async {
     // Arrange
     when(mockRepo.createBooking(any)).thenAnswer(
       (_) async => Success(BookingFixtures.pendingBooking),
@@ -510,7 +510,7 @@ Réseau :
 - [ ] Retry visible à l'utilisateur sur les actions critiques
 
 Paiement :
-- [ ] Testé en mode sandbox KKiaPay (tous les statuts : success, cancel, pending)
+- [ ] Testé en mode sandbox FedaPay (tous les statuts : success, cancel, pending)
 - [ ] Aucun débit possible sans confirmation propriétaire
 - [ ] Message clair pour chaque état d'erreur paiement
 

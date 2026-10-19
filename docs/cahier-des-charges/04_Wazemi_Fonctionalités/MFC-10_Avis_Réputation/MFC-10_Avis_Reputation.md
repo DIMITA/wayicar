@@ -1,6 +1,6 @@
 # MFC-10 – Avis & Réputation
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

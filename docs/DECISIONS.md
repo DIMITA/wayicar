@@ -42,17 +42,17 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Décision** : _à confirmer_
 - **Date** : _à renseigner_
 
-### D-006 · Nom du produit : Wazemi ou Wayicar
+### D-006 · Nom du produit : Wayicar ou Wayicar
 
-- **Contexte** : les 115 fichiers du cahier parlent de « Wazemi » (97 fichiers le citent), aucun ne cite « Wayicar ». Le Figma, le README et le dossier du projet s'appellent Wayicar. Le périmètre (location P2P et B2P, Bénin, KYC, Mobile Money) est le même.
-- **Hypothèse non vérifiée** : Wayicar est le nouveau nom de Wazemi. Si c'est faux, le cahier décrit un autre produit et ne peut pas « faire foi » ici.
+- **Contexte** : les 115 fichiers du cahier parlent de « Wayicar » (97 fichiers le citent), aucun ne cite « Wayicar ». Le Figma, le README et le dossier du projet s'appellent Wayicar. Le périmètre (location P2P et B2P, Bénin, KYC, Mobile Money) est le même.
+- **Hypothèse non vérifiée** : Wayicar est le nouveau nom de Wayicar. Si c'est faux, le cahier décrit un autre produit et ne peut pas « faire foi » ici.
 - **Impact** : nom dans le code, les packages, les textes d'interface, le dépôt de marque (le Figma note « à déposer à l'OAPI »).
 - **Décision** : _à renseigner_
 - **Date** : _à renseigner_
 
 ### D-007 · Agrégateur de paiement
 
-- **Contexte** : le README impose FedaPay. Le cahier ne l'impose pas : il demande une « architecture compatible avec plusieurs PSP » et cite Kkiapay, Stripe, Paystack comme exemples (MFC-06A, MFC-06). FedaPay n'y apparaît pas. Opérateurs cités par le cahier : MTN, Moov.
+- **Contexte** : le README impose FedaPay. Le cahier ne l'impose pas : il demande une « architecture compatible avec plusieurs PSP » et cite FedaPay, Stripe, Paystack comme exemples (MFC-06A, MFC-06). FedaPay n'y apparaît pas. Opérateurs cités par le cahier : MTN, Moov.
 - **Impact** : intégration paiement, remboursements, virements propriétaires, pré-autorisation de caution (tous les PSP ne la supportent pas de la même façon).
 - **Proposition** : une interface `PaymentProvider` dans le backend, FedaPay comme première implémentation si tu le gardes. À vérifier avant de s'engager : support réel de la pré-autorisation de caution et des virements sur Mobile Money.
 - **Décision** : _à renseigner_

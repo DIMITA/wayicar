@@ -1,6 +1,6 @@
 # MFC-07F – Gestion des modèles de contrats
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

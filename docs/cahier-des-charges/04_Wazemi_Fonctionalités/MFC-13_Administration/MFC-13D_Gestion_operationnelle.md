@@ -1,6 +1,6 @@
 # MFC-13D – Gestion opérationnelle
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

@@ -1,6 +1,6 @@
 # MFC-11B – Gestion des preuves et pièces justificatives
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

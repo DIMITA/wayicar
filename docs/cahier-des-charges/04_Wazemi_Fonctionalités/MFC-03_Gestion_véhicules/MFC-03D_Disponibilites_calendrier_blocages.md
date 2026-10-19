@@ -1,6 +1,6 @@
 # MFC-03D – Disponibilités, calendrier et blocages
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

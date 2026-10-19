@@ -528,9 +528,9 @@ Structure écran check-in :
 
 **Progression** : 6 dots horizontal — dots complétés en mustard, dot actif en blanc, dots restants en `cocoa` semi-transparent.
 
-### Paiement KKiaPay — machine d'états visuelle
+### Paiement FedaPay — machine d'états visuelle
 
-L'écran paiement du fichier `guest2.jsx` montre l'explication de la caution sur fond cocoa avec timeline. Chaque état KKiaPay doit avoir un rendu distinct.
+L'écran paiement du fichier `guest2.jsx` montre l'explication de la caution sur fond cocoa avec timeline. Chaque état FedaPay doit avoir un rendu distinct.
 
 ```
 État INITIATED :

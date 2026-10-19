@@ -60,7 +60,7 @@ carPool/
 │       │   ├── TabSwitcher.tsx           Client — liens persona, état usePathname
 │       │   ├── Hero.tsx                  Server — headline + CTA, prop persona
 │       │   ├── ValueProps.tsx            Server — 3 props de valeur par persona
-│       │   ├── TrustBand.tsx             Server — chips + logos KKiaPay/Wave/…
+│       │   ├── TrustBand.tsx             Server — chips + logos FedaPay/Wave/…
 │       │   ├── WaitlistForm.tsx          Client — RHF + zod + Server Action
 │       │   ├── StickyCTA.tsx             Client — mobile-only IntersectionObserver
 │       │   ├── LiveCounter.tsx           Client — EventSource SSE + fallback poll

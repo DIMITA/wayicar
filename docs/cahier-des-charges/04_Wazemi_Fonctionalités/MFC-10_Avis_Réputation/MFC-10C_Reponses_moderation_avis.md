@@ -1,6 +1,6 @@
 # MFC-10C – Réponses et modération des avis
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

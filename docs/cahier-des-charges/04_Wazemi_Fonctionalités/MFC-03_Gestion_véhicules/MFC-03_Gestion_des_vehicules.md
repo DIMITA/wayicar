@@ -1,6 +1,6 @@
 # MFC-03 – Gestion des véhicules
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -16,7 +16,7 @@ Catalogue Fonctionnel Maître
 
 ## 2. Objectif
 
-Permettre aux propriétaires particuliers et professionnels d'ajouter, gérer, publier et retirer des véhicules sur Wazemi, tout en garantissant la conformité des informations et des documents associés.
+Permettre aux propriétaires particuliers et professionnels d'ajouter, gérer, publier et retirer des véhicules sur Wayicar, tout en garantissant la conformité des informations et des documents associés.
 
 ## 3. Périmètre fonctionnel
 

@@ -1,6 +1,6 @@
 # MFC-02 – KYC & Vérification d'identité
 
-Catalogue Fonctionnel Maître - Wazemi
+Catalogue Fonctionnel Maître - Wayicar
 
 ## 1. Identification
 
@@ -15,7 +15,7 @@ Catalogue Fonctionnel Maître - Wazemi
 
 ## 2. Objectif
 
-Garantir que chaque utilisateur de Wazemi est correctement identifié avant d'accéder aux fonctionnalités sensibles, afin de réduire la fraude, protéger les utilisateurs et respecter les exigences réglementaires applicables.
+Garantir que chaque utilisateur de Wayicar est correctement identifié avant d'accéder aux fonctionnalités sensibles, afin de réduire la fraude, protéger les utilisateurs et respecter les exigences réglementaires applicables.
 
 ## 3. Objectifs fonctionnels
 

@@ -1,6 +1,6 @@
 # MFC-06B – Wallet utilisateur
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

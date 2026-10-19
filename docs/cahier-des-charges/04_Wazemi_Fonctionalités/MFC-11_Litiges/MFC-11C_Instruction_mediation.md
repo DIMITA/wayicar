@@ -1,6 +1,6 @@
 # MFC-11C – Instruction et médiation
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

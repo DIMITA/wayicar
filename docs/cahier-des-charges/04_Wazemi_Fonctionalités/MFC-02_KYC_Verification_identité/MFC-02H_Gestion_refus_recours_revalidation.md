@@ -1,6 +1,6 @@
 # MFC-02H – Gestion des refus, recours et revalidation
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -67,7 +67,7 @@ Définir le processus de gestion des dossiers KYC refusés, des demandes de reco
 
 - Chaque refus doit être historisé.
 
-- Un recours peut être limité en nombre ou dans le temps selon la politique Wazemi.
+- Un recours peut être limité en nombre ou dans le temps selon la politique Wayicar.
 
 - Les nouveaux documents remplacent les anciennes versions tout en conservant l'historique.
 

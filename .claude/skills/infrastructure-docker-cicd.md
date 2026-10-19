@@ -81,9 +81,9 @@ services:
       DATABASE_URL: postgresql://WayiCar:${DB_PASSWORD}@postgres:5432/WayiCar
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
-      KKIAPAY_PUBLIC_KEY: ${KKIAPAY_PUBLIC_KEY}
-      KKIAPAY_PRIVATE_KEY: ${KKIAPAY_PRIVATE_KEY}
-      KKIAPAY_SECRET_KEY: ${KKIAPAY_SECRET_KEY}
+      FedaPay_PUBLIC_KEY: ${FedaPay_PUBLIC_KEY}
+      FedaPay_PRIVATE_KEY: ${FedaPay_PRIVATE_KEY}
+      FedaPay_SECRET_KEY: ${FedaPay_SECRET_KEY}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
@@ -360,7 +360,7 @@ jobs:
           flutter build apk --release \
             --obfuscate \
             --split-debug-info=build/debug-info \
-            --dart-define=KKIAPAY_PUBLIC_KEY=${{ secrets.KKIAPAY_PUBLIC_KEY }} \
+            --dart-define=FedaPay_PUBLIC_KEY=${{ secrets.FedaPay_PUBLIC_KEY }} \
             --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
         working-directory: mobile
 
@@ -482,7 +482,7 @@ echo "Backup créé : $BACKUP_FILE"
 ```typescript
 // Alertes à configurer dans Sentry / monitoring
 
-// 1. Webhook KKiaPay échoue 3 fois → alerte immédiate
+// 1. Webhook FedaPay échoue 3 fois → alerte immédiate
 // 2. Queue BullMQ bloquée (0 jobs traités depuis 10 min) → alerte
 // 3. Taux d'erreur API > 5% sur 5 min → alerte
 // 4. Espace disque VPS < 20% → alerte

@@ -1,6 +1,6 @@
 # MFC-05E – Check-in / Check-out (Prise en charge et restitution)
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

@@ -1,6 +1,6 @@
 # MFC-05D – Annulation et remboursement
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

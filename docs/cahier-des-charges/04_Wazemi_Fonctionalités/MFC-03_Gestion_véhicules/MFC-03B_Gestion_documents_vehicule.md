@@ -1,6 +1,6 @@
 # MFC-03B – Gestion des documents du véhicule
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -15,7 +15,7 @@ Catalogue Fonctionnel Maître
 
 ## 2. Objectif
 
-Garantir que chaque véhicule publié sur Wazemi dispose de documents administratifs valides, complets et conformes aux exigences réglementaires du pays d'exploitation.
+Garantir que chaque véhicule publié sur Wayicar dispose de documents administratifs valides, complets et conformes aux exigences réglementaires du pays d'exploitation.
 
 ## 3. Périmètre fonctionnel
 

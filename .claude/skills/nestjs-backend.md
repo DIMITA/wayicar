@@ -29,7 +29,7 @@ src/
 │   ├── vehicles/              # Listings, photos, calendrier
 │   ├── search/                # Requêtes géospatiales, filtres
 │   ├── bookings/              # Réservations, machine d'état
-│   ├── payments/              # KKiaPay, webhooks, virements
+│   ├── payments/              # FedaPay, webhooks, virements
 │   ├── checkin/               # Check-in/out, photos horodatées
 │   ├── messaging/             # WebSocket, conversations
 │   ├── reviews/               # Notes, modération

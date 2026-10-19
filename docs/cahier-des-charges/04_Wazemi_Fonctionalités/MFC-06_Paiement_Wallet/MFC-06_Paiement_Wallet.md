@@ -1,6 +1,6 @@
 # MFC-06 – Paiement & Wallet
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -71,11 +71,11 @@ Permettre des paiements sécurisés, la gestion d'un portefeuille électronique,
 
 - Mobile Money (MTN, Moov, etc.).
 
-- Portefeuille Wazemi.
+- Portefeuille Wayicar.
 
 - Virement bancaire (professionnels).
 
-- Prestataires tels que Kkiapay, Stripe, Paystack ou équivalent selon le pays.
+- Prestataires tels que FedaPay, Stripe, Paystack ou équivalent selon le pays.
 
 ## 7. Règles métier
 

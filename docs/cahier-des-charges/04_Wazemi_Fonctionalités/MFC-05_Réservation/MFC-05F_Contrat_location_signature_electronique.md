@@ -1,6 +1,6 @@
 # MFC-05F – Contrat de location et signature électronique
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

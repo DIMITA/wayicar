@@ -1,6 +1,6 @@
 # MFC-02G – Gestion des statuts KYC
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

@@ -2,7 +2,7 @@
 
 **Code :** MFC-13F  
 **Module parent :** MFC-13 – Administration  
-**Objectif :** Permettre aux administrateurs autorisés de configurer les règles métier de la plateforme Wazemi sans modification du code applicatif.
+**Objectif :** Permettre aux administrateurs autorisés de configurer les règles métier de la plateforme Wayicar sans modification du code applicatif.
 
 ## 1. Fonctionnalités principales
 

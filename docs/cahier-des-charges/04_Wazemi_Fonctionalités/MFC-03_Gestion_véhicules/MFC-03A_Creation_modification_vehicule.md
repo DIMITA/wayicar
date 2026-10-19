@@ -1,6 +1,6 @@
 # MFC-03A – Création et modification d'un véhicule
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -15,7 +15,7 @@ Catalogue Fonctionnel Maître
 
 ## 2. Objectif
 
-Permettre aux propriétaires de créer, modifier et maintenir une fiche véhicule complète, fiable et conforme avant sa publication sur Wazemi.
+Permettre aux propriétaires de créer, modifier et maintenir une fiche véhicule complète, fiable et conforme avant sa publication sur Wayicar.
 
 ## 3. Périmètre fonctionnel
 

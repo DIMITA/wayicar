@@ -1,6 +1,6 @@
 # MFC-08D – Comparaison automatique et détection des écarts
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

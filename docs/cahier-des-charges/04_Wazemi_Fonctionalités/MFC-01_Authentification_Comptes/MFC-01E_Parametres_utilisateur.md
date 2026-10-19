@@ -6,7 +6,7 @@
 
 ## 1. Objectif
 
-Permettre à chaque utilisateur de personnaliser son expérience Wazemi en gérant ses préférences de langue, notifications, confidentialité, communication et paramètres d'utilisation.
+Permettre à chaque utilisateur de personnaliser son expérience Wayicar en gérant ses préférences de langue, notifications, confidentialité, communication et paramètres d'utilisation.
 
 ## 2. Périmètre fonctionnel
 

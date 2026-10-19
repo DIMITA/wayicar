@@ -1,6 +1,6 @@
 # MFC-02F – Vérification des entreprises (professionnels)
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -15,7 +15,7 @@ Catalogue Fonctionnel Maître
 
 ## 2. Objectif
 
-Vérifier l'existence légale des entreprises utilisant Wazemi, l'identité de leur représentant habilité et leur capacité à publier et gérer une flotte de véhicules en conformité avec la réglementation.
+Vérifier l'existence légale des entreprises utilisant Wayicar, l'identité de leur représentant habilité et leur capacité à publier et gérer une flotte de véhicules en conformité avec la réglementation.
 
 ## 3. Périmètre fonctionnel
 

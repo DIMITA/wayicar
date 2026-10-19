@@ -18,7 +18,7 @@ description: Stratégie de tests complète pour WayiCar — tests unitaires Flut
         └──────┬───────┘
         ┌──────┴───────────┐
         │  Intégration     │  ← API routes + base de données réelle
-        │  (Supertest,     │     (endpoints auth, booking, webhook KKiaPay)
+        │  (Supertest,     │     (endpoints auth, booking, webhook FedaPay)
         │  integration_test│
         │   Flutter)       │
         └──────┬───────────┘
@@ -66,7 +66,7 @@ export default {
 describe('BookingsService', () => {
   let service: BookingsService;
   let mockBookingRepo: jest.Mocked<Repository<Booking>>;
-  let mockKkiapayService: jest.Mocked<KkiapayService>;
+  let mockFedaPayService: jest.Mocked<FedaPayService>;
   let mockDataSource: jest.Mocked<DataSource>;
 
   beforeEach(async () => {
@@ -78,8 +78,8 @@ describe('BookingsService', () => {
           useValue: createMock<Repository<Booking>>(),
         },
         {
-          provide: KkiapayService,
-          useValue: createMock<KkiapayService>(),
+          provide: FedaPayService,
+          useValue: createMock<FedaPayService>(),
         },
         {
           provide: DataSource,
@@ -90,7 +90,7 @@ describe('BookingsService', () => {
 
     service = module.get<BookingsService>(BookingsService);
     mockBookingRepo = module.get(getRepositoryToken(Booking));
-    mockKkiapayService = module.get(KkiapayService);
+    mockFedaPayService = module.get(FedaPayService);
     mockDataSource = module.get(DataSource);
   });
 
@@ -199,8 +199,8 @@ describe('POST /payments/webhook (e2e)', () => {
       status: PaymentDbStatus.PENDING,
     });
 
-    // Mock KKiaPay verify
-    jest.spyOn(KkiapayService.prototype, 'verify').mockResolvedValue({
+    // Mock FedaPay verify
+    jest.spyOn(FedaPayService.prototype, 'verify').mockResolvedValue({
       status: 'SUCCESS',
       amount: payment.amount,
     });
@@ -224,7 +224,7 @@ describe('POST /payments/webhook (e2e)', () => {
       status: PaymentDbStatus.SUCCESS,
     });
 
-    const verifySpy = jest.spyOn(KkiapayService.prototype, 'verify');
+    const verifySpy = jest.spyOn(FedaPayService.prototype, 'verify');
 
     await request(app.getHttpServer())
       .post('/payments/webhook')
@@ -300,7 +300,7 @@ void main() {
     test('PAYMENT_SUCCESS → status = success, transactionId populated', () {
       final notifier = container.read(paymentProvider.notifier);
 
-      notifier.handleKkiapayCallback({
+      notifier.handleFedaPayCallback({
         'status': 'Success',
         'transactionId': 'txn_flutter_test',
       }, MockBuildContext());
@@ -312,14 +312,14 @@ void main() {
 
     test('PAYMENT_CANCELLED → status = cancelled', () {
       container.read(paymentProvider.notifier)
-          .handleKkiapayCallback({'status': 'Cancelled'}, MockBuildContext());
+          .handleFedaPayCallback({'status': 'Cancelled'}, MockBuildContext());
 
       expect(container.read(paymentProvider).status, PaymentStatus.cancelled);
     });
 
     test('Unknown status → status = failed', () {
       container.read(paymentProvider.notifier)
-          .handleKkiapayCallback({'status': 'UNKNOWN_XYZ'}, MockBuildContext());
+          .handleFedaPayCallback({'status': 'UNKNOWN_XYZ'}, MockBuildContext());
 
       expect(container.read(paymentProvider).status, PaymentStatus.failed);
     });

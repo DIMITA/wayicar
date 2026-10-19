@@ -1,6 +1,6 @@
 # MFC-13A – Gestion des utilisateurs, rôles et permissions
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

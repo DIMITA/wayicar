@@ -1,6 +1,6 @@
 # MFC-02B – Vérification du permis de conduire
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

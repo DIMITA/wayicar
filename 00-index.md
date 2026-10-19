@@ -11,7 +11,7 @@
 | Sprint 1 | 01–07 juin | Auth & KYC | 20 pts | Phase 1 |
 | Sprint 2 | 08–14 juin | Listing Véhicule | 18 pts | Phase 1 |
 | Sprint 3 | 15–21 juin | Recherche & Découverte | 18 pts | Phase 1 |
-| Sprint 4 | 22–28 juin | Réservation & Paiement KKiaPay | 16 pts | Phase 1 |
+| Sprint 4 | 22–28 juin | Réservation & Paiement FedaPay | 16 pts | Phase 1 |
 | Sprint 5 | 29 juin–05 juil | Check-in / Check-out & Dashboard Host | 21 pts | Phase 1 |
 | Sprint 6 | 06–12 juil | Reviews, Litiges & Clôture MVP | 16 pts | Phase 1 |
 | Sprint 7 | 13–19 juil | KYC Automatisé & GPS Tracking | 16 pts | Phase 2 |

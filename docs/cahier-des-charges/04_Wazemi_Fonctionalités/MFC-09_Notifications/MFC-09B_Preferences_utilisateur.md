@@ -1,6 +1,6 @@
 # MFC-09B – Préférences utilisateur
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

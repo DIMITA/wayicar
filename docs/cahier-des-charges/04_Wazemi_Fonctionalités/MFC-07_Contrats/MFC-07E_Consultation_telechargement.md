@@ -1,6 +1,6 @@
 # MFC-07E – Consultation et téléchargement
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

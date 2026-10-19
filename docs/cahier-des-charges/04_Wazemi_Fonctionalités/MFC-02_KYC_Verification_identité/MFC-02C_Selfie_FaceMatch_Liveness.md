@@ -1,6 +1,6 @@
 # MFC-02C – Selfie, Face Match & preuve de vie (Liveness)
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -69,7 +69,7 @@ Vérifier que la personne réalisant le parcours KYC est bien le titulaire du do
 
 - Le visage doit être entièrement visible.
 
-- Le score de correspondance doit dépasser le seuil défini par Wazemi.
+- Le score de correspondance doit dépasser le seuil défini par Wayicar.
 
 - En cas de doute, une revue manuelle est déclenchée.
 

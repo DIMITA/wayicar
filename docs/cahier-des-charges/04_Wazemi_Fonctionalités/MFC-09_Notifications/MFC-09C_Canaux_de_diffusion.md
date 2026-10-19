@@ -1,6 +1,6 @@
 # MFC-09C – Canaux de diffusion (Push, E-mail, SMS, WhatsApp)
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

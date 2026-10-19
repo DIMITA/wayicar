@@ -1,6 +1,6 @@
 # MFC-13B – Paramètres généraux et référentiels
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

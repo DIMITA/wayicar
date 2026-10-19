@@ -1,6 +1,6 @@
 # MFC-03G – Publication, validation et modération
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

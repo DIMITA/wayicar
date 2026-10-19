@@ -1,6 +1,6 @@
 # MFC-06H – Fraude, conformité et contrôles AML
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

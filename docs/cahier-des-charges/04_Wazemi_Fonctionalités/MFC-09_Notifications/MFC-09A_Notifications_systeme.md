@@ -1,6 +1,6 @@
 # MFC-09A – Notifications système
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

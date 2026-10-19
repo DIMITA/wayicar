@@ -1,6 +1,6 @@
 # MFC-04F – Favoris
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification

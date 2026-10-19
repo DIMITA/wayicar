@@ -1,6 +1,6 @@
 # MFC-05H – Gestion des litiges et résolution des conflits (Phase 2)
 
-Projet : Wazemi  
+Projet : Wayicar  
 Catalogue Fonctionnel Maître
 
 ## 1. Identification
@@ -27,7 +27,7 @@ Permettre l'ouverture, l'instruction, la médiation et la résolution des litige
 
 - Messagerie dédiée entre les parties et le support.
 
-- Médiation et arbitrage par Wazemi.
+- Médiation et arbitrage par Wayicar.
 
 - Décisions financières (remboursement, indemnisation, retenue de caution).
 
