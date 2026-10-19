@@ -1,0 +1,29 @@
+/// Component dimensions measured on the Figma screens (02, 03, 04, 14).
+abstract final class AppSizes {
+  /// Primary/secondary buttons (Figma 02 « Commencer »).
+  static const buttonHeight = 52.0;
+
+  /// Text fields (Figma 03 « Champ téléphone »).
+  static const fieldHeight = 52.0;
+
+  /// OTP cells (Figma 04 « Code »).
+  static const otpCellWidth = 52.0;
+  static const otpCellHeight = 56.0;
+
+  /// Minimum touch target (charte: ≥ 44 × 44).
+  static const minTouchTarget = 44.0;
+
+  /// Profile avatar (Figma 14).
+  static const avatar = 80.0;
+
+  static const iconS = 16.0;
+  static const iconM = 20.0;
+  static const iconL = 24.0;
+
+  static const borderWidth = 1.0;
+  static const focusBorderWidth = 2.0;
+  static const progressBarHeight = 8.0;
+  static const pageIndicatorHeight = 8.0;
+  static const pageIndicatorActiveWidth = 24.0;
+  static const maxContentWidth = 560.0;
+}

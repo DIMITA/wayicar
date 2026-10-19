@@ -1,0 +1,68 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wayicar/core/network/app_failure.dart';
+
+DioException _badResponse(int status, Object? data) {
+  final options = RequestOptions(path: '/x');
+  return DioException(
+    requestOptions: options,
+    type: DioExceptionType.badResponse,
+    response: Response(requestOptions: options, statusCode: status, data: data),
+  );
+}
+
+void main() {
+  test('maps the API error body to code and French message', () {
+    final failure = AppFailure.fromDioException(_badResponse(409, {
+      'statusCode': 409,
+      'code': 'PHONE_ALREADY_USED',
+      'message': 'Ce numéro est déjà associé à un compte.',
+    }));
+    expect(failure.code, 'PHONE_ALREADY_USED');
+    expect(failure.message, 'Ce numéro est déjà associé à un compte.');
+    expect(failure.statusCode, 409);
+    expect(failure.isNetwork, isFalse);
+  });
+
+  test('reads lockedUntil for a locked account', () {
+    final failure = AppFailure.fromDioException(_badResponse(423, {
+      'statusCode': 423,
+      'code': 'ACCOUNT_LOCKED',
+      'message': 'Votre compte a été temporairement verrouillé.',
+      'lockedUntil': '2026-10-19T10:15:00.000Z',
+    }));
+    expect(failure.lockedUntil, DateTime.utc(2026, 10, 19, 10, 15));
+  });
+
+  test('falls back to a generic message when the body is not the contract', () {
+    final failure = AppFailure.fromDioException(_badResponse(500, '<html>'));
+    expect(failure.code, AppFailure.unknownCode);
+    expect(failure.message, AppFailure.unknownMessage);
+    expect(failure.statusCode, 500);
+  });
+
+  test('maps connection errors to a network failure', () {
+    final failure = AppFailure.fromDioException(DioException(
+      requestOptions: RequestOptions(path: '/x'),
+      type: DioExceptionType.connectionError,
+    ));
+    expect(failure.code, AppFailure.networkCode);
+    expect(failure.isNetwork, isTrue);
+    expect(failure.message, 'Connexion impossible. Vérifiez votre réseau puis réessayez.');
+  });
+
+  test('maps timeouts to a slow network failure', () {
+    for (final type in [
+      DioExceptionType.connectionTimeout,
+      DioExceptionType.sendTimeout,
+      DioExceptionType.receiveTimeout,
+    ]) {
+      final failure = AppFailure.fromDioException(
+        DioException(requestOptions: RequestOptions(path: '/x'), type: type),
+      );
+      expect(failure.code, AppFailure.timeoutCode);
+      expect(failure.isNetwork, isTrue);
+      expect(failure.message, 'Le réseau est trop lent. Réessayez dans un instant.');
+    }
+  });
+}
