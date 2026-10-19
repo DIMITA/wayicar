@@ -47,7 +47,7 @@ void main() {
         authRepositoryProvider.overrideWithValue(auth),
         photoPickerProvider.overrideWithValue(picker),
       ],
-      stubs: [AppRoutes.profileEdit, AppRoutes.profileEmail, AppRoutes.settings],
+      stubs: [AppRoutes.profileEdit, AppRoutes.profileEmail, AppRoutes.settings, AppRoutes.kyc],
     );
   }
 
@@ -121,6 +121,15 @@ void main() {
     await tester.tap(find.text('Informations personnelles'));
     await tester.pumpAndSettle();
     expect(find.text(stubFor(AppRoutes.profileEdit)), findsOneWidget);
+  });
+
+  testWidgets('opens the identity verification with its status', (tester) async {
+    await pump(tester, user: sampleUser(kycStatus: 'INFO_REQUIRED'));
+
+    expect(find.text('Compléments demandés'), findsOneWidget);
+    await tester.tap(find.text('Vérification d’identité'));
+    await tester.pumpAndSettle();
+    expect(find.text(stubFor(AppRoutes.kyc)), findsOneWidget);
   });
 
   testWidgets('opens the email and settings sections', (tester) async {

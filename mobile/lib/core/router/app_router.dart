@@ -19,6 +19,15 @@ import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/auth/presentation/session_controller.dart';
 import '../../features/home/presentation/home_shell.dart';
 import '../../features/home/presentation/placeholder_tabs.dart';
+import '../../features/kyc/domain/kyc_document.dart';
+import '../../features/kyc/presentation/screens/identity_details_screen.dart';
+import '../../features/kyc/presentation/screens/identity_type_screen.dart';
+import '../../features/kyc/presentation/screens/kyc_appeal_screen.dart';
+import '../../features/kyc/presentation/screens/kyc_hub_screen.dart';
+import '../../features/kyc/presentation/screens/kyc_photos_screen.dart';
+import '../../features/kyc/presentation/screens/kyc_review_screen.dart';
+import '../../features/kyc/presentation/screens/kyc_selfie_screen.dart';
+import '../../features/kyc/presentation/screens/licence_details_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/email_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
@@ -70,6 +79,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _route(AppRoutes.profileEdit, const EditProfileScreen()),
       _route(AppRoutes.profileEmail, const EmailScreen()),
+      _route(AppRoutes.kyc, const KycHubScreen()),
+      _route(AppRoutes.kycIdentity, const IdentityTypeScreen()),
+      _route(AppRoutes.kycIdentityPhotos, const KycPhotosScreen(type: KycDocumentType.identity)),
+      _route(AppRoutes.kycIdentityDetails, const IdentityDetailsScreen()),
+      _route(AppRoutes.kycLicencePhotos, const KycPhotosScreen(type: KycDocumentType.drivingLicence)),
+      _route(AppRoutes.kycLicenceDetails, const LicenceDetailsScreen()),
+      _route(AppRoutes.kycSelfie, const KycSelfieScreen()),
+      _route(AppRoutes.kycReview, const KycReviewScreen()),
+      _route(AppRoutes.kycAppeal, const KycAppealScreen()),
       _route(AppRoutes.settings, const SettingsScreen()),
       _route(AppRoutes.changePassword, const ChangePasswordScreen()),
       _route(AppRoutes.securityHistory, const SecurityHistoryScreen()),

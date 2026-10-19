@@ -45,4 +45,12 @@ abstract final class AppSizes {
 
   static const progressIndicatorStroke = 2.0;
   static const progressIndicatorSize = 20.0;
+
+  /// KYC screens have no Figma frame yet: sizes follow the 4-base grid.
+  /// Document photo preview (ID-1 card ratio on a 361 wide content area).
+  static const kycDocumentPreviewHeight = 200.0;
+  static const kycSelfiePreview = 200.0;
+
+  /// Round badge behind a status icon.
+  static const statusBadge = 48.0;
 }

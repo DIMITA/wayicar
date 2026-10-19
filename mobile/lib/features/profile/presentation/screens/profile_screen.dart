@@ -144,6 +144,7 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
               leading: const MenuIcon(AppIcons.identite),
               label: 'Vérification d’identité',
               value: kycStatusLabel(user.kycStatus),
+              onTap: () => context.push(AppRoutes.kyc),
             ),
             MenuRow(
               leading: const MenuIcon(AppIcons.bell),

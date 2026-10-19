@@ -25,6 +25,9 @@ class AppTextField extends StatefulWidget {
     this.inputFormatters,
     this.textCapitalization = TextCapitalization.none,
     this.suffix,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
   });
 
   final String label;
@@ -44,6 +47,13 @@ class AppTextField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final TextCapitalization textCapitalization;
   final Widget? suffix;
+
+  /// Ignored for passwords, which stay on one line.
+  final int? maxLines;
+  final int? minLines;
+
+  /// Shows a character counter.
+  final int? maxLength;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -74,6 +84,9 @@ class _AppTextFieldState extends State<AppTextField> {
           enabled: widget.enabled,
           inputFormatters: widget.inputFormatters,
           textCapitalization: widget.textCapitalization,
+          maxLines: widget.isPassword ? 1 : widget.maxLines,
+          minLines: widget.isPassword ? null : widget.minLines,
+          maxLength: widget.maxLength,
           style: context.textStyles.bodyLarge,
           decoration: InputDecoration(
             hintText: widget.hint,

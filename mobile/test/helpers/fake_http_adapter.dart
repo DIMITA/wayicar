@@ -28,7 +28,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
     if (_handlers.isEmpty) {
       throw StateError('No fake response queued for ${options.method} ${options.path}');
     }
-    return _handlers.removeAt(0)(options);
+    final handler = _handlers.removeAt(0);
+    // Consuming the body lets Dio report the upload progress.
+    if (requestStream == null) return handler(options);
+    return requestStream.drain<void>().then((_) => handler(options));
   }
 
   @override

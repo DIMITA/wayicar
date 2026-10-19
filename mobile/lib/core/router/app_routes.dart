@@ -24,6 +24,16 @@ abstract final class AppRoutes {
   static const profileEdit = '/profile/edit';
   static const profileEmail = '/profile/email';
 
+  static const kyc = '/kyc';
+  static const kycIdentity = '/kyc/identity';
+  static const kycIdentityPhotos = '/kyc/identity/photos';
+  static const kycIdentityDetails = '/kyc/identity/details';
+  static const kycLicencePhotos = '/kyc/licence/photos';
+  static const kycLicenceDetails = '/kyc/licence/details';
+  static const kycSelfie = '/kyc/selfie';
+  static const kycReview = '/kyc/review';
+  static const kycAppeal = '/kyc/appeal';
+
   static const settings = '/settings';
   static const changePassword = '/settings/password';
   static const securityHistory = '/settings/security';

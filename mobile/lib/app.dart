@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/kyc/presentation/kyc_required_listener.dart';
 import 'shared/widgets/offline_banner.dart';
 
 class WayicarApp extends ConsumerWidget {
@@ -13,6 +14,7 @@ class WayicarApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: 'Wayicar',
       debugShowCheckedModeBanner: false,
@@ -20,8 +22,11 @@ class WayicarApp extends ConsumerWidget {
       locale: locale,
       supportedLocales: const [locale],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      routerConfig: ref.watch(routerProvider),
-      builder: (_, child) => OfflineBanner(child: child ?? const SizedBox.shrink()),
+      routerConfig: router,
+      builder: (_, child) => KycRequiredListener(
+        router: router,
+        child: OfflineBanner(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

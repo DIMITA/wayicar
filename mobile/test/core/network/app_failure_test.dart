@@ -34,6 +34,17 @@ void main() {
     expect(failure.lockedUntil, DateTime.utc(2026, 10, 19, 10, 15));
   });
 
+  test('keeps the error details and reads lockedUntil from them', () {
+    final failure = AppFailure.fromDioException(_badResponse(429, {
+      'statusCode': 429,
+      'code': 'KYC_TEMPORARILY_LOCKED',
+      'message': 'Trop de tentatives de vérification ont échoué.',
+      'details': {'lockedUntil': '2026-10-21T10:00:00.000Z'},
+    }));
+    expect(failure.details, {'lockedUntil': '2026-10-21T10:00:00.000Z'});
+    expect(failure.lockedUntil, DateTime.utc(2026, 10, 21, 10));
+  });
+
   test('falls back to a generic message when the body is not the contract', () {
     final failure = AppFailure.fromDioException(_badResponse(500, '<html>'));
     expect(failure.code, AppFailure.unknownCode);

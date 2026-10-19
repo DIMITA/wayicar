@@ -7,6 +7,7 @@ class AppFailure implements Exception {
     required this.message,
     this.statusCode,
     this.lockedUntil,
+    this.details,
   });
 
   static const networkCode = 'NETWORK_UNAVAILABLE';
@@ -23,6 +24,9 @@ class AppFailure implements Exception {
 
   /// Set with ACCOUNT_LOCKED.
   final DateTime? lockedUntil;
+
+  /// `details` of the API error body (e.g. KYC_REQUIRED, KYC_INCOMPLETE).
+  final Map<String, dynamic>? details;
 
   bool get isNetwork => code == networkCode || code == timeoutCode;
 
@@ -47,11 +51,14 @@ class AppFailure implements Exception {
   static AppFailure _fromResponse(Response<dynamic>? response) {
     final data = response?.data;
     if (data is Map && data['code'] is String && data['message'] is String) {
+      final details = data['details'] is Map ? Map<String, dynamic>.from(data['details'] as Map) : null;
+      final lockedUntil = data['lockedUntil'] ?? details?['lockedUntil'];
       return AppFailure(
         code: data['code'] as String,
         message: data['message'] as String,
         statusCode: response?.statusCode,
-        lockedUntil: DateTime.tryParse(data['lockedUntil']?.toString() ?? ''),
+        lockedUntil: DateTime.tryParse(lockedUntil?.toString() ?? ''),
+        details: details,
       );
     }
     return AppFailure(
