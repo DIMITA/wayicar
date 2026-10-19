@@ -2,15 +2,15 @@
 name: whatsapp-business-api
 domain: dev
 level: critique
-project: WaiPark
+project: WayiCar
 description: Intégrer WhatsApp Business API (Meta) pour les notifications transactionnelles, le support client, et les confirmations critiques — canal principal de communication avec les utilisateurs AOF.
 ---
 
-# WhatsApp Business API — WaiPark
+# WhatsApp Business API — WayiCar
 
 ## Pourquoi WhatsApp est le canal principal
 
-En AOF, WhatsApp est l'application la plus utilisée sur smartphone, devant les SMS et les emails. Les utilisateurs WaiPark s'attendent à recevoir leurs confirmations et alertes sur WhatsApp. Ignorer ce canal = notifications manquées = litiges évitables.
+En AOF, WhatsApp est l'application la plus utilisée sur smartphone, devant les SMS et les emails. Les utilisateurs WayiCar s'attendent à recevoir leurs confirmations et alertes sur WhatsApp. Ignorer ce canal = notifications manquées = litiges évitables.
 
 **Règle** : tous les événements critiques (confirmation réservation, rappel remise, litige ouvert, caution libérée) passent par WhatsApp en priorité. Les push notifications sont en complément, pas en remplacement.
 
@@ -21,7 +21,7 @@ En AOF, WhatsApp est l'application la plus utilisée sur smartphone, devant les 
 1. **Compte Meta Business** vérifié
 2. **Application Meta for Developers** créée
 3. **WhatsApp Business Account (WABA)** associé
-4. **Numéro de téléphone** dédié WaiPark (pas un numéro personnel)
+4. **Numéro de téléphone** dédié WayiCar (pas un numéro personnel)
 5. **Templates de messages** soumis et approuvés par Meta (délai 1-3 jours ouvrés)
 
 ---
@@ -30,7 +30,7 @@ En AOF, WhatsApp est l'application la plus utilisée sur smartphone, devant les 
 
 Meta exige que tous les messages initiés par l'entreprise utilisent des templates pré-approuvés. Les messages en réponse à un message utilisateur (24h window) peuvent être libres.
 
-### Templates WaiPark à soumettre
+### Templates WayiCar à soumettre
 
 ```
 TEMPLATE 1 : booking_confirmed
@@ -60,7 +60,7 @@ TEMPLATE 2 : booking_reminder_24h
 Catégorie : UTILITY
 
 Corps :
-"Rappel WaiPark : votre location de {{1}} commence demain à {{2}}.
+"Rappel WayiCar : votre location de {{1}} commence demain à {{2}}.
 📍 {{3}}
 
 Pensez à effectuer le check-in dans l'app au moment de la remise 📱"
@@ -71,7 +71,7 @@ TEMPLATE 3 : kyc_validated
 Catégorie : UTILITY
 
 Corps :
-"✅ Votre vérification d'identité WaiPark a été validée.
+"✅ Votre vérification d'identité WayiCar a été validée.
 Vous pouvez maintenant réserver des véhicules.
 Bonne location !"
 ```
@@ -81,7 +81,7 @@ TEMPLATE 4 : kyc_rejected
 Catégorie : UTILITY
 
 Corps :
-"Votre soumission de documents WaiPark a été refusée.
+"Votre soumission de documents WayiCar a été refusée.
 Motif : {{1}}
 
 Vous pouvez soumettre à nouveau depuis l'application.
@@ -96,7 +96,7 @@ Corps :
 "✅ Votre caution de {{1}} FCFA a été libérée.
 Les fonds seront disponibles sur votre compte {{2}} sous 24-48h.
 
-Merci d'avoir utilisé WaiPark !"
+Merci d'avoir utilisé WayiCar !"
 
 Variables : {{1}} = montant, {{2}} = opérateur Mobile Money
 ```
@@ -326,7 +326,7 @@ export class WhatsAppWebhookController {
 
 ```typescript
 // Lors de l'inscription — expliquer à l'utilisateur
-// que les notifications WaiPark passeront par WhatsApp
+// que les notifications WayiCar passeront par WhatsApp
 
 // En base : users.whatsapp_opt_in = boolean
 // Modifiable dans les paramètres du compte
@@ -395,7 +395,7 @@ Le wrapper complet avec fallback SMS est dans `apps/web/lib/twilio.ts`. La fonct
 
 Une fois la vérification Meta Business obtenue et les templates approuvés, la migration suit ces étapes :
 
-1. Acheter un numéro dédié WaiPark (séparé du sandbox Twilio partagé).
+1. Acheter un numéro dédié WayiCar (séparé du sandbox Twilio partagé).
 2. Soumettre les templates listés dans la section principale de ce document (`booking_confirmed`, `kyc_validated`, etc.) — et ajouter `waitlist_confirm_fr` / `waitlist_confirm_en` pour la parité avec la landing.
 3. Remplacer l'implémentation : conserver la même interface `sendWaitlistConfirmation({ phone, locale, city })`, changer le corps de `apps/web/lib/twilio.ts` pour appeler Meta Cloud API. La dépendance Twilio est supprimée.
 4. Mettre à jour les variables d'environnement (`META_WABA_ID`, `META_PHONE_NUMBER_ID`, `META_ACCESS_TOKEN`).

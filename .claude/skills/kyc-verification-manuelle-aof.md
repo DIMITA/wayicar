@@ -2,13 +2,13 @@
 name: kyc-verification-manuelle-aof
 domain: metier
 level: critique
-project: WaiPark
+project: WayiCar
 description: Vérifier les documents d'identité soumis par les utilisateurs AOF avant l'automatisation Smile Identity en Phase 2. Détecter les fraudes documentaires basiques et respecter les obligations légales locales.
 ---
 
 # KYC & Vérification Manuelle — AOF
 
-## Objectif du KYC sur WaiPark
+## Objectif du KYC sur WayiCar
 
 Le KYC (Know Your Customer) est le premier filtre de confiance de la plateforme. Il sert à :
 1. **Confirmer l'identité** du propriétaire et du locataire avant toute transaction

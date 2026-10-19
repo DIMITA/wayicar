@@ -2,15 +2,15 @@
 name: product-management
 domain: metier
 level: critique
-project: WaiPark
+project: WayiCar
 description: Piloter le backlog, prioriser les fonctionnalités, définir les KPIs et tenir la roadmap sur 3 phases d'une plateforme P2P de location de véhicules en AOF.
 ---
 
-# Product Management — WaiPark
+# Product Management — WayiCar
 
 ## Rôle dans le projet
 
-Le PM est le garant de la cohérence entre les besoins terrain AOF, les contraintes techniques, et les objectifs business. Sur WaiPark, ce rôle est critique parce que trois segments (particuliers, PME, touristes) ont des besoins radicalement différents — le PM doit maintenir la discipline de ne pas tout construire en même temps.
+Le PM est le garant de la cohérence entre les besoins terrain AOF, les contraintes techniques, et les objectifs business. Sur WayiCar, ce rôle est critique parce que trois segments (particuliers, PME, touristes) ont des besoins radicalement différents — le PM doit maintenir la discipline de ne pas tout construire en même temps.
 
 ---
 
@@ -35,7 +35,7 @@ Definition of Done :
 - [ ] Aucun crash sur connexion 3G simulée
 ```
 
-### Règles de rédaction WaiPark
+### Règles de rédaction WayiCar
 
 - Le rôle est toujours l'un de : **locataire**, **propriétaire**, **admin plateforme**, **gestionnaire flotte PME**
 - Les CAs décrivent le comportement observable, pas l'implémentation
@@ -47,7 +47,7 @@ Definition of Done :
 
 ## Priorisation Backlog
 
-### Framework MoSCoW adapté WaiPark
+### Framework MoSCoW adapté WayiCar
 
 | Catégorie | Définition | Exemples |
 |---|---|---|
@@ -67,7 +67,7 @@ Confidence: % de certitude sur les estimations
 Effort    : story points
 ```
 
-**Règle WaiPark** : toujours prioriser les features qui réduisent le risque de litige ou augmentent la confiance — leur impact réel dépasse leur score RICE apparent.
+**Règle WayiCar** : toujours prioriser les features qui réduisent le risque de litige ou augmentent la confiance — leur impact réel dépasse leur score RICE apparent.
 
 ---
 
@@ -149,7 +149,7 @@ Phase 3 (Sprint 9 · août 2026)
 
 ---
 
-## Pièges à éviter sur WaiPark
+## Pièges à éviter sur WayiCar
 
 **Scope creep sur le paiement.** Chaque demande d'ajout de moyen de paiement (PayPal, carte) doit être évaluée par rapport à l'adoption réelle en AOF — ne pas construire pour des edge cases qui représentent 2% des utilisateurs.
 

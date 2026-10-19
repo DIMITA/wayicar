@@ -2,13 +2,13 @@
 name: tests-qualite
 domain: dev
 level: avance
-project: WaiPark
-description: Stratégie de tests complète pour WaiPark — tests unitaires Flutter et NestJS, tests d'intégration E2E, tests de concurrence sur les réservations, et tests de charge k6 sur les endpoints critiques.
+project: WayiCar
+description: Stratégie de tests complète pour WayiCar — tests unitaires Flutter et NestJS, tests d'intégration E2E, tests de concurrence sur les réservations, et tests de charge k6 sur les endpoints critiques.
 ---
 
-# Tests & Qualité — WaiPark
+# Tests & Qualité — WayiCar
 
-## Pyramide de tests WaiPark
+## Pyramide de tests WayiCar
 
 ```
         ┌──────────────┐
@@ -432,7 +432,7 @@ export const options = {
 export default function () {
   // Test de recherche de véhicules
   const searchResponse = http.get(
-    'https://api.waipark.com/vehicles/search?city=Dakar&startDate=2026-09-01&endDate=2026-09-03',
+    'https://api.WayiCar.com/vehicles/search?city=Dakar&startDate=2026-09-01&endDate=2026-09-03',
     { headers: { Authorization: `Bearer ${__ENV.TEST_JWT}` } }
   );
 
@@ -461,7 +461,7 @@ export const options = {
 // 1 seule doit réussir, 9 doivent recevoir un 409 Conflict
 export default function () {
   const response = http.post(
-    'https://api.waipark.com/bookings',
+    'https://api.WayiCar.com/bookings',
     JSON.stringify({
       vehicleId: 'vehicle-load-test',
       startDate: '2026-09-15',

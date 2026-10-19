@@ -2,7 +2,7 @@
 name: ux-ui-design-mobile-aof
 domain: metier
 level: critique
-project: carPool / WaiPark
+project: carPool / WayiCar
 description: Concevoir les interfaces Flutter de carPool en respectant le design system existant — palette Earth, typographie Bricolage Grotesque + Geist + JetBrains Mono, composants définis dans styles.css/shared.jsx. Adapté aux utilisateurs AOF : appareils mid-range, connexions 3G, usage en extérieur.
 ---
 

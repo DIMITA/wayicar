@@ -2,13 +2,13 @@
 name: kkiapay-integration
 domain: dev
 level: critique
-project: WaiPark
+project: WayiCar
 description: Intégrer KKiaPay pour les paiements Mobile Money et carte bancaire — SDK Flutter côté client, Node.js Admin SDK côté backend NestJS, machine d'état robuste pour les états asynchrones, webhooks idempotents, et virements automatiques propriétaires.
 ---
 
-# KKiaPay — Intégration complète WaiPark
+# KKiaPay — Intégration complète WayiCar
 
-## Pourquoi KKiaPay sur WaiPark
+## Pourquoi KKiaPay sur WayiCar
 
 KKiaPay est natif AOF — conçu par des développeurs béninois pour les marchés d'Afrique de l'Ouest. Avantages concrets :
 
@@ -20,7 +20,7 @@ KKiaPay est natif AOF — conçu par des développeurs béninois pour les march�
 
 ---
 
-## Architecture paiement WaiPark
+## Architecture paiement WayiCar
 
 ```
 ┌─────────────────┐         ┌──────────────────┐        ┌────────────────┐
@@ -206,7 +206,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       }),
       countries: ['SN', 'CI', 'BJ', 'TG'], // ajuster selon déploiement
       paymentMethods: ['momo', 'card'],
-      theme: '#F97316', // couleur WaiPark
+      theme: '#F97316', // couleur WayiCar
       callback: (response, context) {
         ref.read(paymentProvider.notifier)
             .handleKkiapayCallback(response, context);

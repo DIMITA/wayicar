@@ -2,11 +2,11 @@
 name: nestjs-backend
 domain: dev
 level: critique
-project: WaiPark
-description: Construire l'API backend WaiPark avec NestJS — architecture modulaire, PostgreSQL ACID, auth JWT/OTP, WebSocket temps réel, BullMQ pour les jobs asynchrones, et sécurité production-ready.
+project: WayiCar
+description: Construire l'API backend WayiCar avec NestJS — architecture modulaire, PostgreSQL ACID, auth JWT/OTP, WebSocket temps réel, BullMQ pour les jobs asynchrones, et sécurité production-ready.
 ---
 
-# NestJS Backend — WaiPark
+# NestJS Backend — WayiCar
 
 ## Structure du projet
 
@@ -75,7 +75,7 @@ async function bootstrap() {
   // Swagger (dev only)
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
-      .setTitle('WaiPark API')
+      .setTitle('WayiCar API')
       .setVersion('1.0')
       .addBearerAuth()
       .build();
@@ -120,7 +120,7 @@ export class AuthService {
     await this.redis.setex(otpKey, 600, hashedOtp);
 
     // Envoi SMS
-    await this.smsService.send(phone, `Votre code WaiPark : ${otp}. Valable 10 minutes.`);
+    await this.smsService.send(phone, `Votre code WayiCar : ${otp}. Valable 10 minutes.`);
   }
 
   async verifyOtp(phone: string, otp: string): Promise<AuthTokens> {

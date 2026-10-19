@@ -1,4 +1,4 @@
-# WaiPark — Plan de Sprints
+# WayiCar — Plan de Sprints
 > Récapitulatif · 9 sprints · 9 semaines · Phase 1 → Phase 3
 
 ---

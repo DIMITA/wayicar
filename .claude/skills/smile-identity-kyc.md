@@ -2,7 +2,7 @@
 name: smile-identity-kyc
 domain: dev
 level: avance
-project: WaiPark
+project: WayiCar
 description: Automatiser la vérification KYC en Phase 2 via Smile Identity — OCR documentaire, liveness check, matching biométrique, avec fallback sur validation manuelle pour les cas ambigus.
 ---
 

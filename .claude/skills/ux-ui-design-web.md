@@ -2,7 +2,7 @@
 name: ux-ui-design-web
 domain: metier
 level: avance
-project: carPool / WaiPark
+project: carPool / WayiCar
 description: Concevoir le frontend web Next.js de carPool en respectant le design system existant — dashboard host, interface touriste Phase 3. Basé sur web-dashboard.jsx et browser-window.jsx. Même palette Earth, même typographie, mêmes composants que l'app mobile. Breakpoints desktop-first (1440px référence), responsive jusqu'à 768px.
 ---
 

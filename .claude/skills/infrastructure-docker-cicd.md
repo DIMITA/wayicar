@@ -2,19 +2,19 @@
 name: infrastructure-docker-cicd
 domain: dev
 level: avance
-project: WaiPark
-description: Containeriser et déployer WaiPark sur Hetzner VPS avec Docker Compose, automatiser les tests et déploiements via GitHub Actions, et monitorer l'app avec Sentry.
+project: WayiCar
+description: Containeriser et déployer WayiCar sur Hetzner VPS avec Docker Compose, automatiser les tests et déploiements via GitHub Actions, et monitorer l'app avec Sentry.
 ---
 
-# Infrastructure, Docker & CI/CD — WaiPark
+# Infrastructure, Docker & CI/CD — WayiCar
 
 ## Architecture déploiement
 
 ```
 Hetzner VPS (Ubuntu 24.04)
 ├── Nginx (reverse proxy + SSL Let's Encrypt)
-│   ├── api.waipark.com → NestJS :3000
-│   └── (Phase 3) app.waipark.com → Next.js :3001
+│   ├── api.WayiCar.com → NestJS :3000
+│   └── (Phase 3) app.WayiCar.com → Next.js :3001
 ├── NestJS API (:3000)
 ├── PostgreSQL (:5432) — volume persistant
 ├── Redis (:6379) — sessions OTP + queues BullMQ
@@ -46,14 +46,14 @@ RUN npm prune --production
 FROM node:20-alpine AS production
 
 # Utilisateur non-root pour la sécurité
-RUN addgroup -S waipark && adduser -S waipark -G waipark
+RUN addgroup -S WayiCar && adduser -S WayiCar -G WayiCar
 WORKDIR /app
 
-COPY --from=builder --chown=waipark:waipark /app/dist ./dist
-COPY --from=builder --chown=waipark:waipark /app/node_modules ./node_modules
-COPY --from=builder --chown=waipark:waipark /app/package.json .
+COPY --from=builder --chown=WayiCar:WayiCar /app/dist ./dist
+COPY --from=builder --chown=WayiCar:WayiCar /app/node_modules ./node_modules
+COPY --from=builder --chown=WayiCar:WayiCar /app/package.json .
 
-USER waipark
+USER WayiCar
 
 EXPOSE 3000
 
@@ -78,7 +78,7 @@ services:
       - "127.0.0.1:3000:3000"  # Uniquement accessible localement (Nginx en proxy)
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://waipark:${DB_PASSWORD}@postgres:5432/waipark
+      DATABASE_URL: postgresql://WayiCar:${DB_PASSWORD}@postgres:5432/WayiCar
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       KKIAPAY_PUBLIC_KEY: ${KKIAPAY_PUBLIC_KEY}
@@ -95,24 +95,24 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - waipark-network
+      - WayiCar-network
 
   postgres:
     image: postgis/postgis:16-3.4-alpine  # PostGIS pour les requêtes géospatiales
     restart: unless-stopped
     environment:
-      POSTGRES_USER: waipark
+      POSTGRES_USER: WayiCar
       POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: waipark
+      POSTGRES_DB: WayiCar
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U waipark"]
+      test: ["CMD-SHELL", "pg_isready -U WayiCar"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - waipark-network
+      - WayiCar-network
 
   redis:
     image: redis:7-alpine
@@ -126,7 +126,7 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - waipark-network
+      - WayiCar-network
 
   nginx:
     image: nginx:alpine
@@ -142,7 +142,7 @@ services:
     depends_on:
       - api
     networks:
-      - waipark-network
+      - WayiCar-network
 
 volumes:
   postgres-data:
@@ -151,18 +151,18 @@ volumes:
   letsencrypt-data:
 
 networks:
-  waipark-network:
+  WayiCar-network:
     driver: bridge
 ```
 
 ### Configuration Nginx
 
 ```nginx
-# nginx/sites/api.waipark.com.conf
+# nginx/sites/api.WayiCar.com.conf
 
 server {
     listen 80;
-    server_name api.waipark.com;
+    server_name api.WayiCar.com;
 
     # Let's Encrypt challenge
     location /.well-known/acme-challenge/ {
@@ -176,10 +176,10 @@ server {
 
 server {
     listen 443 ssl http2;
-    server_name api.waipark.com;
+    server_name api.WayiCar.com;
 
-    ssl_certificate /etc/letsencrypt/live/api.waipark.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/api.waipark.com/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/api.WayiCar.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.WayiCar.com/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_ciphers ECDHE-RSA-AES256-GCM-SHA512:DHE-RSA-AES256-GCM-SHA512;
 
@@ -232,7 +232,7 @@ jobs:
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
-          POSTGRES_DB: waipark_test
+          POSTGRES_DB: WayiCar_test
         ports:
           - 5432:5432
         options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
@@ -267,7 +267,7 @@ jobs:
         working-directory: backend
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://test:test@localhost:5432/waipark_test
+          DATABASE_URL: postgresql://test:test@localhost:5432/WayiCar_test
           REDIS_URL: redis://localhost:6379
           JWT_SECRET: test-secret-for-ci
 
@@ -287,10 +287,10 @@ jobs:
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.HETZNER_HOST }}
-          username: waipark
+          username: WayiCar
           key: ${{ secrets.HETZNER_SSH_KEY }}
           script: |
-            cd /opt/waipark
+            cd /opt/WayiCar
             git pull origin main
             docker compose build api
             docker compose up -d api
@@ -367,7 +367,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: waipark-release-${{ github.sha }}
+          name: WayiCar-release-${{ github.sha }}
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
 ```
@@ -406,7 +406,7 @@ void main() async {
       options.environment = AppConfig.isDebug ? 'development' : 'production';
       options.tracesSampleRate = AppConfig.isDebug ? 1.0 : 0.1;
     },
-    appRunner: () => runApp(ProviderScope(child: WaiParkApp())),
+    appRunner: () => runApp(ProviderScope(child: WayiCarApp())),
   );
 }
 ```
@@ -423,7 +423,7 @@ apt update && apt upgrade -y
 
 # 2. Installation Docker
 curl -fsSL https://get.docker.com | sh
-usermod -aG docker waipark
+usermod -aG docker WayiCar
 
 # 3. Firewall UFW
 ufw default deny incoming
@@ -438,17 +438,17 @@ apt install fail2ban -y
 systemctl enable fail2ban
 
 # 5. Dossier application
-mkdir -p /opt/waipark
-chown waipark:waipark /opt/waipark
+mkdir -p /opt/WayiCar
+chown WayiCar:WayiCar /opt/WayiCar
 
 # 6. Clé SSH pour GitHub Actions (deploy key)
-ssh-keygen -t ed25519 -C "github-actions-waipark" -f ~/.ssh/github-deploy
+ssh-keygen -t ed25519 -C "github-actions-WayiCar" -f ~/.ssh/github-deploy
 # Ajouter la clé publique dans GitHub → Settings → Deploy keys
 # Ajouter la clé privée dans GitHub → Secrets → HETZNER_SSH_KEY
 
 # 7. Certificat SSL Let's Encrypt
 apt install certbot -y
-certbot certonly --standalone -d api.waipark.com --email contact@waipark.com --agree-tos
+certbot certonly --standalone -d api.WayiCar.com --email contact@WayiCar.com --agree-tos
 # Renouvellement automatique via cron
 echo "0 12 * * * root certbot renew --quiet" >> /etc/crontab
 ```
@@ -458,21 +458,21 @@ echo "0 12 * * * root certbot renew --quiet" >> /etc/crontab
 ## Backups PostgreSQL
 
 ```bash
-# /opt/waipark/scripts/backup.sh
+# /opt/WayiCar/scripts/backup.sh
 
 #!/bin/bash
 DATE=$(date +%Y%m%d_%H%M%S)
-BACKUP_FILE="/opt/backups/waipark_${DATE}.sql.gz"
+BACKUP_FILE="/opt/backups/WayiCar_${DATE}.sql.gz"
 
-docker compose exec -T postgres pg_dump -U waipark waipark | gzip > $BACKUP_FILE
+docker compose exec -T postgres pg_dump -U WayiCar WayiCar | gzip > $BACKUP_FILE
 
 # Garder seulement les 7 derniers jours
-find /opt/backups -name "waipark_*.sql.gz" -mtime +7 -delete
+find /opt/backups -name "WayiCar_*.sql.gz" -mtime +7 -delete
 
 echo "Backup créé : $BACKUP_FILE"
 
 # Cron : backup quotidien à 3h du matin
-# 0 3 * * * /opt/waipark/scripts/backup.sh >> /var/log/waipark-backup.log 2>&1
+# 0 3 * * * /opt/WayiCar/scripts/backup.sh >> /var/log/WayiCar-backup.log 2>&1
 ```
 
 ---

@@ -2,11 +2,11 @@
 name: flutter-dart
 domain: dev
 level: critique
-project: WaiPark
-description: Construire l'application mobile iOS/Android WaiPark avec Flutter — state management Riverpod, offline-first, caméra guidée, intégration KKiaPay, et performances optimisées pour les appareils mid-range AOF.
+project: WayiCar
+description: Construire l'application mobile iOS/Android WayiCar avec Flutter — state management Riverpod, offline-first, caméra guidée, intégration KKiaPay, et performances optimisées pour les appareils mid-range AOF.
 ---
 
-# Flutter & Dart — WaiPark
+# Flutter & Dart — WayiCar
 
 ## Architecture de l'application
 
@@ -89,7 +89,7 @@ Future<Result<Vehicle>> fetchVehicle(String id) async {
 }
 ```
 
-### Extensions utiles WaiPark
+### Extensions utiles WayiCar
 
 ```dart
 // lib/core/utils/extensions.dart
@@ -468,7 +468,7 @@ void main() {
 ## Performance — appareils mid-range AOF
 
 ```dart
-// Règles de performance WaiPark
+// Règles de performance WayiCar
 
 // 1. Images — toujours utiliser CachedNetworkImage avec placeholder
 CachedNetworkImage(
@@ -485,7 +485,7 @@ ListView.builder(
 )
 
 // 3. Rebuild limité — const constructors partout où possible
-const WaiParkButton(label: 'Réserver') // ← const évite les rebuilds inutiles
+const WayiCarButton(label: 'Réserver') // ← const évite les rebuilds inutiles
 
 // 4. Images vectorielles pour les icônes — pas de PNG
 // Utiliser flutter_svg ou les icônes Material

@@ -1,0 +1,84 @@
+# Décisions
+
+Registre des arbitrages. Une entrée datée prime sur le cahier des charges, le Figma et le PRD.
+Format : une entrée par sujet, jamais supprimée. Pour changer d'avis, ajouter une entrée qui remplace l'ancienne.
+
+## À trancher
+
+Chacune de ces questions bloque une partie du code. Remplir « Décision » et la date pour la fermer.
+
+### D-001 · Caution
+
+- **Contexte** : le README v2.0 en fait le cœur de la phase 1 (escrow FedaPay, barème de dommages, arbitrage plateforme). Le Figma l'affiche partout (fiche véhicule 100 000 FCFA, paiement, confirmation). Le commentaire Figma #1 de Boris dit « Sauter les cautions ». Le cahier (MFC-06C) prévoit une caution préautorisée, « bloquée avant le début de la location » : Boris contredit donc aussi le cahier, pas seulement le README.
+- **Impact** : réservation, paiement, check-out, litiges, écrans 07, 09, 11.
+- **Options** : (a) caution escrow comme prévu ; (b) pas de caution en MVP, litiges traités hors flux de paiement ; (c) autre.
+- **Décision** : _à renseigner_
+- **Date** : _à renseigner_
+
+### D-002 · Moment du paiement
+
+- **Contexte** : README : le locataire paie (tarif pré-autorisé) avant la réponse du propriétaire. Figma (écran 12) : « Vous ne payez qu'après son accord ». Cahier : non vérifié, à lire dans MFC-05A, MFC-05B et MFC-06A avant de trancher.
+- **Impact** : tunnel de réservation, états du paiement, remboursements automatiques.
+- **Décision** : _à renseigner_
+- **Date** : _à renseigner_
+
+### D-003 · Délai de réponse du propriétaire
+
+- **Contexte** : README 4 h, Figma 2 h. Le cahier (MFC-05B) dit seulement que le délai de réponse est configurable, sans valeur fixe. Proposition : un paramètre admin, valeur par défaut à choisir (2 h ou 4 h).
+- **Décision** : _à renseigner_
+- **Date** : _à renseigner_
+
+### D-004 · Ville de lancement
+
+- **Contexte** : README : Dakar ou Abidjan. Cahier : « Bénin puis l'UEMOA », principe directeur « adaptation au contexte béninois ». Le README est donc le seul à viser Dakar ou Abidjan. Figma : Cotonou (+229, numéro à 10 chiffres commençant par 01, exemples de quartiers béninois).
+- **Impact** : validation des numéros, opérateurs Mobile Money prioritaires (Wave n'est pas disponible au Bénin selon le README lui-même : SN et CI), documents KYC acceptés, jeu de données de démo.
+- **Décision** : _à renseigner_
+- **Date** : _à renseigner_
+
+### D-005 · Source de vérité en cas de conflit Figma / cahier des charges
+
+- **Contexte** : le cahier fait foi sur le fonctionnel, le Figma sur le visuel. Les points D-001 à D-004 sont à la frontière des deux, et le cahier ne cite pas le nom Wayicar (D-006).
+- **Décision proposée** : le cahier gagne sur le fonctionnel, le Figma sur le visuel, et tout conflit se tranche ici avant de coder.
+- **Décision** : _à confirmer_
+- **Date** : _à renseigner_
+
+### D-006 · Nom du produit : Wazemi ou Wayicar
+
+- **Contexte** : les 115 fichiers du cahier parlent de « Wazemi » (97 fichiers le citent), aucun ne cite « Wayicar ». Le Figma, le README et le dossier du projet s'appellent Wayicar. Le périmètre (location P2P et B2P, Bénin, KYC, Mobile Money) est le même.
+- **Hypothèse non vérifiée** : Wayicar est le nouveau nom de Wazemi. Si c'est faux, le cahier décrit un autre produit et ne peut pas « faire foi » ici.
+- **Impact** : nom dans le code, les packages, les textes d'interface, le dépôt de marque (le Figma note « à déposer à l'OAPI »).
+- **Décision** : _à renseigner_
+- **Date** : _à renseigner_
+
+### D-007 · Agrégateur de paiement
+
+- **Contexte** : le README impose FedaPay. Le cahier ne l'impose pas : il demande une « architecture compatible avec plusieurs PSP » et cite Kkiapay, Stripe, Paystack comme exemples (MFC-06A, MFC-06). FedaPay n'y apparaît pas. Opérateurs cités par le cahier : MTN, Moov.
+- **Impact** : intégration paiement, remboursements, virements propriétaires, pré-autorisation de caution (tous les PSP ne la supportent pas de la même façon).
+- **Proposition** : une interface `PaymentProvider` dans le backend, FedaPay comme première implémentation si tu le gardes. À vérifier avant de s'engager : support réel de la pré-autorisation de caution et des virements sur Mobile Money.
+- **Décision** : _à renseigner_
+- **Date** : _à renseigner_
+
+### D-008 · Périmètre du MVP
+
+- **Contexte** : README et cahier ne découpent pas les phases de la même façon.
+  - Cahier, MVP : contrat numérique, états des lieux photo horodatés, réservation standard et instantanée, caution, avis et badges, support et litiges.
+  - Cahier, phase 2 : suggestion de prix, livraison, multi-véhicules, wallet, parrainage, location à la demi-journée.
+  - README, phase 1 : livraison et demi-journée présentées comme standard, pas de contrat électronique, pas de réservation instantanée.
+- **Impact** : le volume de travail du MVP. Le cahier a 16 modules, dont contrats, wallet, AML, administration et reporting. Le plan de 10 semaines du README ne le couvre pas.
+- **Décision** : _à renseigner_
+- **Date** : _à renseigner_
+
+## Tranchées
+
+_Aucune pour l'instant._
+
+## Hérité du README v2.0 (à valider ou à écarter)
+
+Ces points viennent du README initial. Ils ne sont pas des décisions tant qu'ils ne sont pas copiés dans « Tranchées ».
+
+- Commission 25 %, niveau unique
+- Phone-first avec OTP SMS
+- KYC manuel en phase 1
+- FedaPay comme agrégateur
+- Flutter + NestJS + PostgreSQL
+- Mistral Nemo via Ollama sur VPS 16 Go : non benchmarké, à valider avant d'engager la phase 2

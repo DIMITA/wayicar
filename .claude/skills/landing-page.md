@@ -2,7 +2,7 @@
 name: landing-page-prelaunch
 domain: dev
 level: avance
-project: carPool / WaiPark
+project: carPool / WayiCar
 description: Construire et déployer la landing page pre-launch de carPool en Next.js 15 (App Router, standalone) — architecture monorepo Turborepo, pages persona-first complètes, collecte waitlist via Drizzle + Postgres, confirmation WhatsApp/SMS via Twilio, compteur live SSE + pg_notify, déployé sur Hetzner via Docker Compose. Live avant le Sprint 1 (1er juin 2026). Design system carPool complet (palette Earth, Bricolage Grotesque, PatternBars, tokens partagés).
 ---
 

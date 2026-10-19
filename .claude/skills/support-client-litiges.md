@@ -2,15 +2,15 @@
 name: support-client-litiges
 domain: metier
 level: critique
-project: WaiPark
+project: WayiCar
 description: Résoudre les conflits entre propriétaires et locataires de façon équitable, rapide, et culturellement adaptée au contexte AOF. Un litige mal géré = deux utilisateurs perdus + réputation abîmée sur les réseaux sociaux.
 ---
 
-# Support Client & Gestion des Litiges — WaiPark
+# Support Client & Gestion des Litiges — WayiCar
 
 ## Principes fondamentaux
 
-**La confiance se perd en un incident, se construit en cent transactions.** Sur WaiPark, chaque litige est une opportunité de démontrer que la plateforme protège les deux parties. La neutralité et la rapidité sont les deux seules choses qui comptent pour l'utilisateur en colère.
+**La confiance se perd en un incident, se construit en cent transactions.** Sur WayiCar, chaque litige est une opportunité de démontrer que la plateforme protège les deux parties. La neutralité et la rapidité sont les deux seules choses qui comptent pour l'utilisateur en colère.
 
 **Règles non négociables :**
 1. Toujours accuser réception dans les **2 heures**

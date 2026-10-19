@@ -1,10 +1,10 @@
 ---
 name: index
-project: WaiPark
-description: Index complet des skills métier et développement de la plateforme WaiPark.
+project: WayiCar
+description: Index complet des skills métier et développement de la plateforme WayiCar.
 ---
 
-# WaiPark — Index des Skills
+# WayiCar — Index des Skills
 
 > Référentiel complet · Métier & Développement · Version 1.0 · Mai 2026
 
@@ -112,7 +112,7 @@ Sprint 9 (Tourisme)
 
 Chaque fichier de skill suit la structure :
 1. **Frontmatter YAML** — name, domain, level, project, description
-2. **Contexte** — pourquoi ce skill est important sur WaiPark
+2. **Contexte** — pourquoi ce skill est important sur WayiCar
 3. **Contenu principal** — code, process, patterns, exemples concrets
 4. **Checklist** — critères de validation avant livraison
 
