@@ -10,7 +10,9 @@ import 'package:wayicar/features/kyc/data/kyc_providers.dart';
 import 'package:wayicar/features/kyc/domain/kyc_draft.dart';
 import 'package:wayicar/features/kyc/domain/kyc_file.dart';
 import 'package:wayicar/features/kyc/domain/kyc_repository.dart';
-import 'package:wayicar/features/kyc/presentation/kyc_controller.dart';
+import 'package:wayicar/features/kyc/domain/kyc_requirements.dart';
+import 'package:wayicar/features/kyc/presentation/kyc_requirements_controller.dart';
+import 'package:wayicar/shared/state/current_user_id.dart';
 
 class MockKycRepository extends Mock implements KycRepository {}
 
@@ -34,6 +36,24 @@ class InMemoryKycLocalStore implements KycLocalStore {
 
   @override
   Future<void> writeDraft(String userId, KycDraft draft) async => drafts[userId] = draft;
+
+  KycRequirements? requirements;
+
+  @override
+  KycRequirements? readRequirements() => requirements;
+
+  @override
+  Future<void> writeRequirements(KycRequirements value) async => requirements = value;
+}
+
+/// `GET /kyc/requirements` already answered.
+class FixedKycRequirements extends KycRequirementsController {
+  FixedKycRequirements(this.requirements);
+
+  final KycRequirements requirements;
+
+  @override
+  Future<KycRequirements> build() async => requirements;
 }
 
 class FakeKycPhotoCapture implements KycPhotoCapture {
@@ -88,12 +108,15 @@ List<Override> kycOverrides({
   KycLocalStore? store,
   KycPhotoCapture? capture,
   KycImageProcessor? processor,
+  KycRequirements requirements = KycRequirements.defaults,
+  bool realRequirements = false,
 }) =>
     [
+      if (!realRequirements) kycRequirementsProvider.overrideWith(() => FixedKycRequirements(requirements)),
       kycRepositoryProvider.overrideWithValue(repository),
       kycLocalStoreProvider.overrideWithValue(store ?? InMemoryKycLocalStore()),
       kycPhotoCaptureProvider.overrideWithValue(capture ?? FakeKycPhotoCapture()),
       kycImageProcessorProvider.overrideWithValue(processor ?? FakeKycImageProcessor()),
-      kycUserIdProvider.overrideWithValue(kycUserId),
+      currentUserIdProvider.overrideWithValue(kycUserId),
       clockProvider.overrideWithValue(() => kycNow),
     ];

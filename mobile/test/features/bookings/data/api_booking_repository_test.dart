@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayicar/core/network/result.dart';
+import 'package:wayicar/core/network/retry_interceptor.dart';
 import 'package:wayicar/features/bookings/data/api_booking_repository.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/bookings/domain/booking_repository.dart';
+import 'package:wayicar/features/payments/domain/payment_operator.dart';
 
 import '../../../helpers/fake_http_adapter.dart';
 import '../booking_fixtures.dart';
@@ -214,5 +216,40 @@ void main() {
     adapter.enqueueError(DioExceptionType.connectionError);
     final result = await repository.fetch('b1');
     expect((result as Failure).failure.isNetwork, isTrue);
+  });
+
+  group('Idempotency-Key', () {
+    BookingDraft draft({String? key}) => BookingDraft(
+      vehicleId: 'v1',
+      startAt: start,
+      endAt: end,
+      options: const {},
+      expectedTotalAmount: 170000,
+      idempotencyKey: key,
+    );
+
+    test('sends the key of the user action and replays it after a cut', () async {
+      final dio = fakeDio(adapter);
+      dio.interceptors.add(RetryInterceptor(dio: dio, delay: (_) async {}));
+      adapter
+        ..enqueueError(DioExceptionType.connectionError)
+        ..enqueueJson(201, bookingJson());
+      final booking = valueOf(await ApiBookingRepository(dio: dio).create(draft(key: 'k-book-1')));
+      expect(booking.id, bookingId);
+      expect(adapter.requests.map((r) => r.headers['Idempotency-Key']), ['k-book-1', 'k-book-1']);
+    });
+
+    test('generates a key when none is given', () async {
+      adapter.enqueueJson(201, bookingJson());
+      await repository.create(draft());
+      expect(last().headers['Idempotency-Key'], isA<String>().having((k) => k.length, 'length', 36));
+    });
+  });
+
+  test('withdraws a change request', () async {
+    adapter.enqueueJson(200, changeJson(status: 'CANCELLED'));
+    final change = valueOf(await repository.withdrawChange('b1', 'c1'));
+    expect(change.status, ChangeStatus.cancelled);
+    expect([last().method, last().path], ['POST', '/bookings/b1/changes/c1/withdraw']);
   });
 }

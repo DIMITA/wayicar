@@ -44,8 +44,10 @@ import '../../features/payments/presentation/screens/booking_financials_screen.d
 import '../../features/payments/presentation/screens/earnings_screen.dart';
 import '../../features/payments/presentation/screens/payments_hub_screen.dart';
 import '../../features/payments/presentation/screens/payout_account_screen.dart';
+import '../../features/payments/presentation/screens/payout_detail_screen.dart';
 import '../../features/payments/presentation/screens/receipt_screen.dart';
 import '../../features/payments/presentation/screens/receipts_screen.dart';
+import '../../features/payments/presentation/screens/transaction_detail_screen.dart';
 import '../../features/payments/presentation/screens/transactions_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/email_screen.dart';
@@ -177,6 +179,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.receiptPattern,
         builder: (_, state) => ReceiptScreen(receiptId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.transactionPattern,
+        builder: (_, state) => TransactionDetailScreen(transactionId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.payoutPattern,
+        builder: (_, state) => PayoutDetailScreen(payoutId: state.pathParameters['id']!),
       ),
       _route(AppRoutes.earnings, const EarningsScreen()),
       _route(AppRoutes.contracts, const MyContractsScreen()),

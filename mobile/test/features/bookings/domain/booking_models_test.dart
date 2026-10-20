@@ -116,4 +116,27 @@ void main() {
     expect(event.toStatus, BookingStatus.pendingPayment);
     expect(event.occurredAt, DateTime.utc(2026, 10, 20, 10));
   });
+
+  group('API additions', () {
+    test('a change carries the actions of the current user', () {
+      final change = BookingChange.fromJson(changeJson(actions: ['WITHDRAW', 'PAY', 'SOMETHING_NEW']));
+      expect(change.actions, {ChangeAction.withdraw, ChangeAction.pay});
+    });
+
+    test('the vehicle zone, Africa/Porto-Novo when missing (bookings.defaultTimezone)', () {
+      expect(Booking.fromJson(bookingJson(timezone: 'Africa/Dakar')).vehicle.timezone, 'Africa/Dakar');
+      expect(Booking.fromJson(bookingJson(timezone: null)).vehicle.timezone, 'Africa/Porto-Novo');
+    });
+
+    test('a list item carries its deadline and the dispute window', () {
+      final summary = BookingSummary.fromJson(bookingSummaryJson(
+        deadlineKind: 'PAYMENT',
+        deadlineAt: '2026-10-20T11:00:00.000Z',
+        disputeWindowEndsAt: '2026-11-06T09:00:00.000Z',
+      ));
+      expect(summary.deadlineKind, DeadlineKind.payment);
+      expect(summary.deadlineAt, DateTime.utc(2026, 10, 20, 11));
+      expect(summary.disputeWindowEndsAt, DateTime.utc(2026, 11, 6, 9));
+    });
+  });
 }

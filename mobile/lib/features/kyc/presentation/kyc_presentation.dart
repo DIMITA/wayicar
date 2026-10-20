@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formats.dart';
 import '../domain/kyc_document.dart';
 import '../domain/kyc_file.dart';
+import '../domain/kyc_requirements.dart';
 import '../domain/kyc_status.dart';
 
 enum KycTone { success, info, warning, danger }
@@ -40,11 +41,13 @@ class KycStatusPresentation {
   final String message;
 }
 
-const _waitingMessage = 'Un membre de l’équipe Wayicar examine vos documents. '
+String _waitingMessage(KycRequirements requirements) =>
+    'Un membre de l’équipe Wayicar examine vos documents. Réponse sous ${requirements.reviewSlaHours} h. '
     'Vous recevrez un SMS et un e-mail dès la décision.';
 const _supportMessage = 'Contactez le support Wayicar si vous pensez qu’il s’agit d’une erreur.';
 
-KycStatusPresentation presentStatus(KycFile file) => switch (file.status) {
+KycStatusPresentation presentStatus(KycFile file, {KycRequirements requirements = KycRequirements.defaults}) =>
+    switch (file.status) {
       KycStatus.notStarted => KycStatusPresentation(
           tone: KycTone.info,
           icon: Icons.badge_outlined,
@@ -52,11 +55,11 @@ KycStatusPresentation presentStatus(KycFile file) => switch (file.status) {
           message: 'Pour réserver ou publier un véhicule, nous vérifions l’identité de chaque membre. '
               'Préparez ${_documentList(file.requiredDocuments)}. Comptez environ 5 minutes.',
         ),
-      KycStatus.inProgress || KycStatus.manualReview => const KycStatusPresentation(
+      KycStatus.inProgress || KycStatus.manualReview => KycStatusPresentation(
           tone: KycTone.info,
           icon: Icons.hourglass_top,
           title: 'Dossier en cours d’examen',
-          message: _waitingMessage,
+          message: _waitingMessage(requirements),
         ),
       KycStatus.appealPending => const KycStatusPresentation(
           tone: KycTone.info,

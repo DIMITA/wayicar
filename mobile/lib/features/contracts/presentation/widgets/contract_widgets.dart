@@ -12,11 +12,12 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/deadline_countdown.dart';
 import '../../../../shared/widgets/feedback.dart';
+import '../../../../shared/widgets/offline_copy_note.dart';
+import '../../../../shared/widgets/outlined_tile.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
-import '../../../bookings/presentation/widgets/booking_widgets.dart';
-import '../../../payments/presentation/widgets/payment_widgets.dart';
 import '../../data/contracts_providers.dart';
 import '../../domain/contract_codes.dart';
 import '../../domain/contract_models.dart';
@@ -87,7 +88,7 @@ class ContractDocumentTile extends StatelessWidget {
   final bool showBooking;
 
   @override
-  Widget build(BuildContext context) => PaymentTile(
+  Widget build(BuildContext context) => OutlinedTile(
     onTap: onTap,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

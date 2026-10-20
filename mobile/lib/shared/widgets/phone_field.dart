@@ -22,6 +22,7 @@ class PhoneField extends StatelessWidget {
     this.errorText,
     this.onChanged,
     this.onSubmitted,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -32,6 +33,7 @@ class PhoneField extends StatelessWidget {
   final String? errorText;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -43,11 +45,12 @@ class PhoneField extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _DialCodeButton(country: country, onTap: () => _pickCountry(context)),
+            _DialCodeButton(country: country, onTap: enabled ? () => _pickCountry(context) : null),
             AppSpacing.gap8,
             Expanded(
               child: TextField(
                 controller: controller,
+                enabled: enabled,
                 keyboardType: TextInputType.phone,
                 autofillHints: const [AutofillHints.telephoneNumberNational],
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]'))],
@@ -95,7 +98,7 @@ class _DialCodeButton extends StatelessWidget {
   const _DialCodeButton({required this.country, required this.onTap});
 
   final UemoaCountry country;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

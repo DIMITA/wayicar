@@ -4,8 +4,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/choice_tile.dart';
 import '../../domain/booking_codes.dart';
-import 'booking_widgets.dart';
 
 /// The owner's answer: a reason (refusal only) and a message to the renter.
 typedef OwnerDecision = ({RefusalReason? reason, String message});

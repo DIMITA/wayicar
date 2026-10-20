@@ -1,5 +1,5 @@
-import '../../bookings/domain/booking_codes.dart';
 import '../../vehicles/domain/vehicle_codes.dart';
+import 'payment_operator.dart';
 
 /// `type` of the history (docs/api/MFC-06.md, MFC-06F).
 enum TransactionType {
@@ -173,11 +173,32 @@ String transactionStatusLabel(TransactionType type, String status) {
   return label.isEmpty ? humanizeCode(status) : label;
 }
 
-/// « MTN Mobile Money »; an operator unknown to this version keeps its code.
-String operatorLabel(String? code) {
+/// « MTN Mobile Money »: the label from [known] (the list of the API when
+/// loaded), else from the default operators; an unknown code shows as is.
+String operatorLabel(String? code, [List<PaymentOperator> known = PaymentOperator.fallback]) {
   if (code == null) return 'Mobile Money';
-  for (final operator in PaymentOperator.values) {
-    if (operator.apiName == code) return operator.label;
+  for (final operator in [...known, ...PaymentOperator.fallback]) {
+    if (operator.code == code) return operator.label;
   }
   return code;
 }
+
+const _refundReasons = {
+  'CANCELLATION_RENTER': 'Annulation par le locataire',
+  'CANCELLATION_OWNER': 'Annulation par le propriétaire',
+  'CANCELLATION_ADMIN': 'Annulation par Wayicar',
+  'CHANGE': 'Modification de la réservation',
+  'CHANGE_NOT_APPLIED': 'Modification non appliquée',
+  'LATE_PAYMENT': 'Paiement reçu après l’échéance',
+  'EXCEPTIONAL_DURING_RENTAL': 'Geste exceptionnel pendant la location',
+  'EXCEPTIONAL_DISPUTE_DECISION': 'Décision de litige',
+  'EXCEPTIONAL_SERVICE_ISSUE': 'Problème de service',
+  'EXCEPTIONAL_GOODWILL': 'Geste commercial',
+  'EXCEPTIONAL_OTHER': 'Remboursement exceptionnel',
+  'DEPOSIT_RELEASE': 'Caution restituée après la location',
+  'DISPUTE_DECISION': 'Caution réglée après décision de litige',
+};
+
+/// `reason` of a refund or deposit settlement (MFC-06D); « Remboursement »
+/// for a reason this version does not know.
+String refundReasonLabel(String reason) => _refundReasons[reason] ?? 'Remboursement';

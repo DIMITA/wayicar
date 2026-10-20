@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import 'idempotency.dart';
 import 'result.dart';
 import 'retry_interceptor.dart';
 
@@ -22,7 +23,9 @@ class UploadFile {
 typedef UploadProgress = void Function(double fraction);
 
 /// Multipart bodies are not replayed by [RetryInterceptor]: uploads retry
-/// here on network failures, rebuilding the body each time.
+/// here on network failures, rebuilding the body each time and sending the
+/// same `Idempotency-Key`, and wait while the server still runs the first
+/// attempt (`409 IDEMPOTENCY_REQUEST_IN_PROGRESS`).
 class MultipartUploader {
   MultipartUploader({
     required this._dio,
@@ -30,6 +33,8 @@ class MultipartUploader {
     this.maxAttempts = 3,
     this.baseDelay = const Duration(seconds: 1),
   }) : _delay = delay ?? Future<void>.delayed;
+
+  static const inProgressDelay = Duration(seconds: 2);
 
   final Dio _dio;
   final Delay _delay;
@@ -41,12 +46,14 @@ class MultipartUploader {
     FormData Function() body,
     T Function(dynamic data) parse, {
     UploadProgress? onProgress,
+    String? idempotencyKey,
   }) async {
     for (var attempt = 0; ; attempt++) {
       final result = await guardApi(() async {
         final response = await _dio.post<dynamic>(
           path,
           data: body(),
+          options: idempotencyKey == null ? null : Options(headers: idempotencyHeaders(idempotencyKey)),
           onSendProgress: onProgress == null
               ? null
               : (sent, total) {
@@ -55,12 +62,10 @@ class MultipartUploader {
         );
         return parse(response.data);
       });
-      final canRetry =
-          result is Failure<T> &&
-          result.failure.isNetwork &&
-          attempt + 1 < maxAttempts;
-      if (!canRetry) return result;
-      await _delay(baseDelay * (1 << attempt));
+      if (result is! Failure<T> || attempt + 1 >= maxAttempts) return result;
+      final inProgress = idempotencyKey != null && result.failure.code == idempotencyInProgressCode;
+      if (!inProgress && !result.failure.isNetwork) return result;
+      await _delay(inProgress ? inProgressDelay : baseDelay * (1 << attempt));
     }
   }
 

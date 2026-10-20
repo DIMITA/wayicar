@@ -7,14 +7,14 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/core/network/connectivity.dart';
 import 'package:wayicar/core/network/result.dart';
-import 'package:wayicar/features/bookings/data/booking_local_store.dart';
-import 'package:wayicar/features/bookings/data/booking_providers.dart';
 import 'package:wayicar/features/contracts/domain/contract_codes.dart';
 import 'package:wayicar/features/contracts/domain/contract_models.dart';
 import 'package:wayicar/features/contracts/domain/contract_rules.dart';
 import 'package:wayicar/features/contracts/presentation/contract_controllers.dart';
-import 'package:wayicar/features/payments/domain/payment_models.dart' show PagedResult;
 import 'package:wayicar/features/profile/presentation/current_user_controller.dart';
+import 'package:wayicar/shared/data/cached.dart';
+import 'package:wayicar/shared/models/paged_result.dart';
+import 'package:wayicar/shared/state/offline_guard.dart';
 
 import '../../../helpers/test_container.dart';
 import '../../payments/payment_fakes.dart';
@@ -26,12 +26,12 @@ void main() {
   setUpAll(registerContractFallbacks);
 
   late MockContractsRepository repository;
-  late InMemoryPaymentsLocalStore store;
+  late InMemoryOfflineCopyStore store;
   late SavedPdfs pdfs;
 
   setUp(() {
     repository = MockContractsRepository();
-    store = InMemoryPaymentsLocalStore();
+    store = InMemoryOfflineCopyStore();
     pdfs = SavedPdfs();
   });
 

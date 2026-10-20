@@ -5,6 +5,7 @@ import 'package:hive_ce/hive.dart';
 
 import '../domain/kyc_draft.dart';
 import '../domain/kyc_file.dart';
+import '../domain/kyc_requirements.dart';
 
 /// Offline copy of GET /me/kyc and the draft in progress, per user so a shared
 /// phone never shows someone else's documents.
@@ -16,6 +17,11 @@ abstract interface class KycLocalStore {
   KycDraft readDraft(String userId);
 
   Future<void> writeDraft(String userId, KycDraft draft);
+
+  /// The same for every account: not keyed by user.
+  KycRequirements? readRequirements();
+
+  Future<void> writeRequirements(KycRequirements requirements);
 }
 
 class HiveKycLocalStore implements KycLocalStore {
@@ -44,6 +50,16 @@ class HiveKycLocalStore implements KycLocalStore {
   @override
   Future<void> writeDraft(String userId, KycDraft draft) =>
       _box.put('draft:$userId', jsonEncode(draft.toJson()));
+
+  @override
+  KycRequirements? readRequirements() {
+    final json = _decode('requirements');
+    return json == null ? null : KycRequirements.fromJson(json);
+  }
+
+  @override
+  Future<void> writeRequirements(KycRequirements requirements) =>
+      _box.put('requirements', jsonEncode(requirements.toJson()));
 
   Map<String, dynamic>? _decode(String key) {
     final raw = _box.get(key);

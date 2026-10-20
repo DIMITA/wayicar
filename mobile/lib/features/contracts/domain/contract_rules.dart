@@ -7,12 +7,6 @@ import 'contract_models.dart';
 // Presentation rules of MFC-07. The API stays the judge of what is allowed
 // (`actions`); these only phrase what it sends.
 
-/// The consent the API keeps with each signature (MFC-07G §4). It must stay
-/// word for word the text of `consentText` in the API.
-String consentText(ContractDocumentSummary document) =>
-    'J’ai lu le document ${document.number} (version ${document.version}, '
-    'empreinte SHA-256 ${document.sha256}) et j’accepte de le signer électroniquement.';
-
 /// « Contrat CT-7K3M9QXA · version 1 ».
 String documentLabel(ContractDocumentSummary document) =>
     '${document.kind.label} ${document.number} · version ${document.version}';

@@ -1,19 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce/hive.dart';
 
+import '../../../shared/data/cached.dart';
 import '../domain/booking.dart';
-
-/// A copy kept for offline reading, with the time it was fetched.
-@immutable
-class Cached<T> {
-  const Cached(this.value, this.savedAt);
-
-  final T value;
-  final DateTime savedAt;
-}
 
 /// Offline copies of « Mes réservations » (first page of each filter) and of
 /// the bookings opened. Keys carry the user id: a shared phone never mixes

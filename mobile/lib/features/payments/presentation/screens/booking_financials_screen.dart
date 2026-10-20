@@ -5,16 +5,17 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
+import '../../../../shared/widgets/amount_row.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/cached_views.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
+import '../../../../shared/widgets/spaced_cards.dart';
 import '../../../../shared/widgets/status_badge.dart';
-import '../../../bookings/presentation/widgets/booking_widgets.dart';
 import '../../domain/payment_codes.dart';
 import '../../domain/payment_models.dart';
 import '../../domain/payment_rules.dart';
 import '../payment_controllers.dart';
-import '../widgets/payment_widgets.dart';
 
 /// MFC-06F · Bilan financier d'une réservation, read from the ledger:
 /// what was collected, refunded, the deposit (D-001) and, for the owner,

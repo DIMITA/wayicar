@@ -310,11 +310,13 @@ class _PhotoRow extends StatelessWidget {
             ),
           ClipRRect(
             borderRadius: AppRadii.borderS,
-            child: VehiclePhotoImage(
-              url: photo.url,
-              height: AppSizes.vehicleThumbnail,
-              width: AppSizes.vehicleThumbnail,
-            ),
+            child: photo.isWithdrawn
+                ? const _WithdrawnThumbnail()
+                : VehiclePhotoImage(
+                    url: photo.url,
+                    height: AppSizes.vehicleThumbnail,
+                    width: AppSizes.vehicleThumbnail,
+                  ),
           ),
           AppSpacing.gap12,
           Expanded(
@@ -338,6 +340,10 @@ class _PhotoRow extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (photo.isWithdrawn) ...[
+                  AppSpacing.gap4,
+                  Text('Photo retirée', style: context.textStyles.bodySmall),
+                ],
                 if (rejected && photo.rejectionReason != null) ...[
                   AppSpacing.gap4,
                   Text(photo.rejectionReason!, style: context.textStyles.bodySmall),
@@ -359,4 +365,19 @@ class _PhotoRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A refused photo is no longer served: a generic thumbnail, never a
+/// broken image.
+class _WithdrawnThumbnail extends StatelessWidget {
+  const _WithdrawnThumbnail();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: AppSizes.vehicleThumbnail,
+    width: AppSizes.vehicleThumbnail,
+    color: context.tokens.surfaceMuted,
+    alignment: Alignment.center,
+    child: Icon(Icons.hide_image_outlined, size: AppSizes.iconL, color: context.tokens.iconMuted),
+  );
 }

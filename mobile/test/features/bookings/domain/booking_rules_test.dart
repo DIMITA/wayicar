@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayicar/core/utils/remaining_time.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/bookings/domain/booking_rules.dart';
+import 'package:wayicar/features/vehicles/domain/vehicle_time.dart';
 import 'package:wayicar/shared/models/app_user.dart';
 import 'package:wayicar/shared/models/status_tone.dart';
 
@@ -107,27 +109,7 @@ void main() {
     });
   });
 
-  group('change actions', () {
-    BookingChange change(String status, {String requestedBy = 'RENTER'}) =>
-        BookingChange.fromJson(changeJson(status: status, requestedBy: requestedBy));
-
-    test('the other party answers a pending request', () {
-      expect(changeActionsFor(change('PENDING_APPROVAL'), BookingRole.owner), {ChangeAction.accept, ChangeAction.refuse});
-      expect(changeActionsFor(change('PENDING_APPROVAL'), BookingRole.renter), isEmpty);
-      expect(changeActionsFor(change('PENDING_APPROVAL', requestedBy: 'OWNER'), BookingRole.renter),
-          {ChangeAction.accept, ChangeAction.refuse});
-    });
-
-    test('only the renter pays the extra amount', () {
-      expect(changeActionsFor(change('PENDING_PAYMENT'), BookingRole.renter), {ChangeAction.pay});
-      expect(changeActionsFor(change('PENDING_PAYMENT'), BookingRole.owner), isEmpty);
-    });
-
-    test('closed requests offer nothing', () {
-      expect(changeActionsFor(change('APPLIED'), BookingRole.owner), isEmpty);
-      expect(changeActionsFor(change('REFUSED'), BookingRole.renter), isEmpty);
-    });
-
+  group('change requests', () {
     test('the open request is the one still pending', () {
       final value = booking(status: 'CONFIRMED', changes: [
         changeJson(id: 'old', status: 'REFUSED'),
@@ -247,6 +229,81 @@ void main() {
 
     test('an unverified e-mail is missing', () {
       expect(missingProfileFields(sampleUser(kycStatus: 'VERIFIED', emailVerified: false)), ['emailVerified']);
+    });
+  });
+
+  group('times in the vehicle zone', () {
+    final start = DateTime.utc(2026, 11, 2, 8);
+    final end = DateTime.utc(2026, 11, 4, 8);
+
+    test('a period is shown at the vehicle wall clock', () {
+      expect(bookingPeriodLabel(start, end, timezone: 'Africa/Porto-Novo'), '2 nov. 2026 à 09h00 → 4 nov. 2026 à 09h00');
+      expect(bookingPeriodLabel(start, end, timezone: 'Africa/Dakar'), '2 nov. 2026 à 08h00 → 4 nov. 2026 à 08h00');
+    });
+
+    test('says so when the phone is in another zone', () {
+      expect(
+        timezoneNotice('Africa/Porto-Novo', city: 'Cotonou', phoneOffset: Duration.zero),
+        'Heures à l’heure locale du véhicule (Cotonou, UTC+1), différente de celle de votre téléphone.',
+      );
+      expect(timezoneNotice('Africa/Porto-Novo', city: 'Cotonou', phoneOffset: const Duration(hours: 1)), isNull);
+      expect(timezoneNotice('Africa/Dakar', city: null, phoneOffset: const Duration(hours: 2)),
+          'Heures à l’heure locale du véhicule (UTC+0), différente de celle de votre téléphone.');
+    });
+
+    test('an unknown zone falls back to the phone time, without notice', () {
+      expect(isKnownTimezone('Europe/Paris'), isFalse);
+      expect(timezoneNotice('Europe/Paris', city: 'Paris', phoneOffset: Duration.zero), isNull);
+      expect(bookingWallClock(start, 'Europe/Paris'), start.toLocal());
+    });
+  });
+
+  group('deadline of a list item', () {
+    BookingSummary summary({String status = 'PENDING_OWNER', String role = 'RENTER', String? kind, String? at, String? dispute}) =>
+        BookingSummary.fromJson(bookingSummaryJson(
+          status: status,
+          role: role,
+          deadlineKind: kind,
+          deadlineAt: at,
+          disputeWindowEndsAt: dispute,
+        ));
+
+    test('the owner response and the payment are counted down, worded for each party', () {
+      final renter = summaryCountdown(summary(kind: 'OWNER_RESPONSE', at: '2026-10-20T12:00:00.000Z'))!;
+      expect(renter.label, 'Réponse du propriétaire sous');
+      expect(renter.deadline, DateTime.utc(2026, 10, 20, 12));
+      expect(summaryCountdown(summary(role: 'OWNER', kind: 'OWNER_RESPONSE', at: '2026-10-20T12:00:00.000Z'))!.label,
+          'Répondez sous');
+      expect(summaryCountdown(summary(status: 'PENDING_PAYMENT', kind: 'PAYMENT', at: '2026-10-20T11:00:00.000Z'))!.label,
+          'Payez sous');
+      expect(
+        summaryCountdown(summary(status: 'PENDING_PAYMENT', role: 'OWNER', kind: 'PAYMENT', at: '2026-10-20T11:00:00.000Z'))!
+            .label,
+        'Paiement attendu sous',
+      );
+    });
+
+    test('a completed rental counts down the dispute window', () {
+      final window = summaryCountdown(summary(status: 'COMPLETED', dispute: '2026-11-06T09:00:00.000Z'))!;
+      expect(window.label, 'Signalement d’un problème possible encore');
+      expect(window.deadline, DateTime.utc(2026, 11, 6, 9));
+    });
+
+    test('nothing to count down otherwise', () {
+      expect(summaryCountdown(summary(status: 'CONFIRMED')), isNull);
+    });
+  });
+
+  group('handover requirements', () {
+    test('the unmet ones block the attempt', () {
+      final booking = Booking.fromJson(bookingJson(status: 'CONFIRMED', checkInRequirements: [
+        requirementJson('CHECK_IN_WINDOW_OPEN', met: false, availableAt: '2026-11-01T21:00:00.000Z'),
+        requirementJson('CONTRACT_SIGNED'),
+      ]));
+      final requirements = booking.checkInRequirements!;
+      expect(requirements.first.availableAt, DateTime.utc(2026, 11, 1, 21));
+      expect(unmetRequirements(requirements).map((r) => r.code), ['CHECK_IN_WINDOW_OPEN']);
+      expect(Booking.fromJson(bookingJson()).checkInRequirements, isNull);
     });
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayicar/features/search/domain/search_criteria.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_catalog.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_codes.dart';
@@ -123,5 +124,19 @@ void main() {
     expect(optionLabel('CHILD_SEAT'), 'Siège enfant');
     expect(categoryLabel('SUV'), 'SUV');
     expect(equipmentLabel('HEATED_SEATS'), 'Heated seats');
+  });
+
+  test('a refused photo has no URL; the public location carries its approximate point', () {
+    final photo = VehiclePhoto.fromJson(photoJson(status: 'REJECTED'));
+    expect(photo.url, isNull);
+    expect(photo.isWithdrawn, isTrue);
+    expect(VehiclePhoto.fromJson(photoJson()).isWithdrawn, isFalse);
+
+    final location = VehicleLocation.fromJson({
+      'city': 'Cotonou',
+      'approximate': {'latitude': 6.35, 'longitude': 2.38},
+    });
+    expect(location.approximate, const GeoPoint(6.35, 2.38));
+    expect(VehicleLocation.fromJson({'approximate': null}).approximate, isNull);
   });
 }

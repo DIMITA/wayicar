@@ -22,7 +22,7 @@ void main() {
 
   setUp(() {
     harness = VehicleHarness();
-    when(() => harness.repository.create(any())).thenAnswer((_) async => Success(harness.vehicle));
+    when(() => harness.repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => Success(harness.vehicle));
     when(() => harness.repository.update(any(), any())).thenAnswer((_) async => Success(harness.vehicle));
     when(() => harness.repository.updatePricing(any(), any())).thenAnswer((_) async => Success(harness.vehicle));
   });
@@ -53,7 +53,7 @@ void main() {
 
     expect(find.text('Indiquez la marque du véhicule.'), findsOneWidget);
     expect(find.text('Étape 1 sur 8'), findsOneWidget);
-    verifyNever(() => harness.repository.create(any()));
+    verifyNever(() => harness.repository.create(any(), idempotencyKey: any(named: 'idempotencyKey')));
   });
 
   testWidgets('creates the listing and moves to the characteristics', (tester) async {
@@ -65,14 +65,14 @@ void main() {
     await enter(tester, 'Immatriculation', 'AB 1234 RB');
     await tapVisible(tester, find.text('Continuer'));
 
-    verify(() => harness.repository.create(any(that: containsPair('plateNumber', 'AB 1234 RB')))).called(1);
+    verify(() => harness.repository.create(any(that: containsPair('plateNumber', 'AB 1234 RB')), idempotencyKey: any(named: 'idempotencyKey'))).called(1);
     expect(find.text('Étape 2 sur 8'), findsOneWidget);
     expect(find.text('Boîte de vitesses'), findsOneWidget);
     expect(harness.store.wizards[vehicleUserId]!.vehicleId, 'v1');
   });
 
   testWidgets('offline, keeps going and says the work is saved on the phone', (tester) async {
-    when(() => harness.repository.create(any())).thenAnswer((_) async => const Failure(offlineFailure));
+    when(() => harness.repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => const Failure(offlineFailure));
     harness.store.wizards[vehicleUserId] = const VehicleWizardDraft(
       form: VehicleForm(values: {'brand': 'Toyota', 'model': 'Corolla', 'year': '2019', 'plateNumber': 'AB12'}),
       unsynced: {},
@@ -98,7 +98,7 @@ void main() {
   });
 
   testWidgets('photos wait for the listing to exist on the server', (tester) async {
-    when(() => harness.repository.create(any())).thenAnswer((_) async => const Failure(offlineFailure));
+    when(() => harness.repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => const Failure(offlineFailure));
     harness.store.wizards[vehicleUserId] = const VehicleWizardDraft(
       step: WizardStep.photos,
       form: VehicleForm(values: {'brand': 'Toyota', 'model': 'Corolla', 'year': '2019', 'plateNumber': 'AB12'}),
@@ -106,7 +106,7 @@ void main() {
     await pump(tester);
 
     expect(find.text('Fiche pas encore envoyée'), findsOneWidget);
-    when(() => harness.repository.create(any())).thenAnswer((_) async => Success(harness.vehicle));
+    when(() => harness.repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => Success(harness.vehicle));
     await tapVisible(tester, find.text('Envoyer maintenant'));
 
     expect(find.text('Prenez ces vues'), findsOneWidget);

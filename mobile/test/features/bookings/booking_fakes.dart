@@ -9,7 +9,10 @@ import 'package:wayicar/features/bookings/data/booking_providers.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/bookings/domain/booking_repository.dart';
+import 'package:wayicar/features/payments/domain/payment_operator.dart';
+import 'package:wayicar/features/payments/presentation/payment_operators_controller.dart';
 import 'package:wayicar/features/profile/data/profile_providers.dart';
+import 'package:wayicar/shared/data/cached.dart';
 import 'package:wayicar/shared/models/app_user.dart';
 
 import '../../helpers/fixtures.dart';
@@ -82,11 +85,23 @@ List<Override> bookingOverrides({
   AppUser? user,
   DateTime Function()? clock,
   bool? online,
+  List<PaymentOperator> operators = PaymentOperator.fallback,
 }) =>
     [
+      paymentOperatorsProvider.overrideWith(() => FixedPaymentOperators(operators)),
       if (online != null) connectivityProvider.overrideWith((ref) => Stream.value(online)),
       bookingRepositoryProvider.overrideWithValue(repository),
       bookingLocalStoreProvider.overrideWithValue(store),
       profileRepositoryProvider.overrideWithValue(profileOf(user ?? verifiedUser())),
       clockProvider.overrideWithValue(clock ?? () => bookingNow),
     ];
+
+/// `GET /payments/operators` already answered.
+class FixedPaymentOperators extends PaymentOperatorsController {
+  FixedPaymentOperators(this.operators);
+
+  final List<PaymentOperator> operators;
+
+  @override
+  Future<List<PaymentOperator>> build() async => operators;
+}

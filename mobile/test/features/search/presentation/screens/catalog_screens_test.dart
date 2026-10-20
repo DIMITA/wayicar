@@ -14,6 +14,7 @@ import 'package:wayicar/features/search/presentation/screens/catalog_vehicle_scr
 import 'package:wayicar/features/search/presentation/screens/compare_screen.dart';
 import 'package:wayicar/features/search/presentation/screens/favorites_screen.dart';
 import 'package:wayicar/features/search/presentation/search_results_controller.dart';
+import 'package:wayicar/features/search/presentation/widgets/vehicle_sheet_widgets.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_records.dart';
 
 import '../../../../helpers/mocks.dart';
@@ -66,6 +67,23 @@ void main() {
       expect(find.text('${formatFcfa(2000)} par jour'), findsOneWidget);
       await scrollTo(tester, find.textContaining('Zone approximative'));
       expect(find.text('Remise et retour entre 08h00 et 19h00'), findsOneWidget);
+    });
+
+    testWidgets('opened directly, shows the approximate area sent by the API', (tester) async {
+      await pump(tester);
+
+      await scrollTo(tester, find.byType(ApproximateAreaMap));
+      final map = tester.widget<ApproximateAreaMap>(find.byType(ApproximateAreaMap));
+      expect(map.point, const GeoPoint(6.35, 2.38));
+    });
+
+    testWidgets('without position, no map', (tester) async {
+      when(() => harness.repository.vehicle(any()))
+          .thenAnswer((_) async => Success(CatalogVehicle.fromJson(publicVehicleJson(approximate: null))));
+      await pump(tester);
+
+      await scrollTo(tester, find.textContaining('Zone approximative'));
+      expect(find.byType(ApproximateAreaMap), findsNothing);
     });
 
     testWidgets('without dates, invites to choose them; with dates, details the quote', (tester) async {

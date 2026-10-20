@@ -76,4 +76,27 @@ void main() {
       expect(failure.message, 'Le réseau est trop lent. Réessayez dans un instant.');
     }
   });
+
+  group('OTP_RATE_LIMITED', () {
+    const limited = AppFailure(
+      code: 'OTP_RATE_LIMITED',
+      message: 'Trop de codes demandés.',
+      statusCode: 429,
+      details: {'retryAfterSeconds': 42},
+    );
+
+    test('reads details.retryAfterSeconds', () {
+      expect(limited.retryAfter, const Duration(seconds: 42));
+      expect(const AppFailure(code: 'X', message: 'm').retryAfter, isNull);
+    });
+
+    test('the message says how long to wait', () {
+      expect(failureMessageWithDelay(limited), 'Trop de codes demandés. Nouvel envoi possible dans 42 s.');
+      expect(
+        failureMessageWithDelay(const AppFailure(code: 'OTP_RATE_LIMITED', message: 'Trop de codes demandés.')),
+        'Trop de codes demandés.',
+      );
+      expect(failureMessageWithDelay(const AppFailure(code: 'OTP_INVALID', message: 'Code faux.')), 'Code faux.');
+    });
+  });
 }

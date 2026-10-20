@@ -11,6 +11,7 @@ import 'package:wayicar/features/vehicles/presentation/screens/vehicle_document_
 import 'package:wayicar/features/vehicles/presentation/screens/vehicle_media_screens.dart';
 import 'package:wayicar/features/vehicles/presentation/widgets/vehicle_photos_panel.dart';
 import 'package:wayicar/shared/media/photo_capture.dart';
+import 'package:wayicar/shared/widgets/network_photo.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../vehicle_fakes.dart';
@@ -90,6 +91,18 @@ void main() {
       await tapVisible(tester, find.widgetWithText(FilledButton, 'Supprimer'));
 
       verify(() => harness.repository.deletePhoto('v1', 'p0')).called(1);
+    });
+
+    testWidgets('a refused photo is shown as withdrawn, with its reason', (tester) async {
+      harness.showVehicle(Vehicle.fromJson(vehicleJson(photos: [
+        photoJson(),
+        photoJson(id: 'p9', position: 1, status: 'REJECTED', rejectionReason: 'Plaque lisible sur la photo.'),
+      ])));
+      await harness.pump(tester, const VehiclePhotosScreen(vehicleId: 'v1'));
+
+      expect(find.text('Photo retirée'), findsOneWidget);
+      expect(find.text('Plaque lisible sur la photo.'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is NetworkPhoto && w.url == null), findsNothing);
     });
 
     testWidgets('photos are frozen during the review', (tester) async {

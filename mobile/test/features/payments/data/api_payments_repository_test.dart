@@ -97,11 +97,20 @@ void main() {
     test('is replaced with a PUT', () async {
       adapter.enqueueJson(200, payoutAccountJson(operator: 'MOOV', holderName: 'Koffi M.'));
       final account = valueOf(await repository.savePayoutAccount(
-        const PayoutAccountInput(operator: 'MOOV', phone: '+2290197000002', holderName: '  Koffi M. '),
+        const PayoutAccountInput(operator: 'MOOV', phone: '+2290197000002', holderName: '  Koffi M. ', code: '123456'),
       ));
       expect(account.operator, 'MOOV');
       expect([last().method, last().path], ['PUT', '/me/payout-account']);
-      expect(last().data, {'operator': 'MOOV', 'phone': '+2290197000002', 'holderName': 'Koffi M.'});
+      expect(last().data, {'operator': 'MOOV', 'phone': '+2290197000002', 'holderName': 'Koffi M.', 'code': '123456'});
+    });
+
+    test('asks for the code bound to the new number', () async {
+      adapter.enqueueJson(200, {'expiresInSeconds': 600, 'phoneMasked': '+229 01 ** ** 99 99'});
+      final ticket = valueOf(await repository.requestPayoutAccountCode(operator: 'MOOV', phone: '+2290197000002'));
+      expect(ticket.phoneMasked, '+229 01 ** ** 99 99');
+      expect(ticket.expiresIn, const Duration(minutes: 10));
+      expect([last().method, last().path], ['POST', '/me/payout-account/code']);
+      expect(last().data, {'operator': 'MOOV', 'phone': '+2290197000002'});
     });
   });
 
@@ -121,5 +130,27 @@ void main() {
     adapter.enqueueError(DioExceptionType.connectionError);
     final result = await repository.payoutOverview();
     expect((result as Failure).failure.isNetwork, isTrue);
+  });
+
+  test('reads the Mobile Money operators', () async {
+    adapter.enqueueJson(200, [
+      {'code': 'MTN', 'label': 'MTN Mobile Money'},
+      {'code': 'WAVE', 'label': 'Wave'},
+    ]);
+    final operators = valueOf(await repository.operators());
+    expect(operators.map((operator) => operator.code), ['MTN', 'WAVE']);
+    expect([last().method, last().path], ['GET', '/payments/operators']);
+  });
+
+  test('reads one operation and one payout by id', () async {
+    adapter.enqueueJson(200, transactionDetailJson());
+    final detail = valueOf(await repository.transaction('t1'));
+    expect(detail.transaction.id, 't1');
+    expect([last().method, last().path], ['GET', '/me/payments/transactions/t1']);
+
+    adapter.enqueueJson(200, payoutJson());
+    final payout = valueOf(await repository.payout('po1'));
+    expect(payout.items.single.bookingReference, 'WC-7K3M9QXA');
+    expect([last().method, last().path], ['GET', '/me/payouts/po1']);
   });
 }

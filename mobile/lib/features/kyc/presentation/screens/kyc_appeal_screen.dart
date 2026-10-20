@@ -9,8 +9,10 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../domain/kyc_requirements.dart';
 import '../kyc_controller.dart';
 import '../kyc_presentation.dart';
+import '../kyc_requirements_controller.dart';
 import '../widgets/kyc_cards.dart';
 
 /// MFC-02H: contest a refusal (POST /me/kyc/appeal).
@@ -65,9 +67,7 @@ class _KycAppealScreenState extends ConsumerState<KycAppealScreen> {
         ),
         if (rejection != null)
           KycNote(tone: KycTone.danger, title: 'Motif du refus', message: rejection.message),
-        if (deadline != null)
-          InfoNote('Vous pouvez contester ce refus jusqu’au ${formatShortDate(deadline.toLocal())}. '
-              'Un seul recours est possible.'),
+        InfoNote(appealLimitsLabel(ref.watch(currentKycRequirementsProvider), deadline: deadline)),
         AppTextField(
           label: 'Votre explication',
           controller: _message,
@@ -85,4 +85,12 @@ class _KycAppealScreenState extends ConsumerState<KycAppealScreen> {
       actions: [PrimaryButton(label: 'Envoyer mon recours', isLoading: _sending, onPressed: _send)],
     );
   }
+}
+
+/// « Un seul recours est possible, dans les 30 jours suivant le refus (jusqu’au 18/11/2026). »
+String appealLimitsLabel(KycRequirements requirements, {DateTime? deadline}) {
+  final count = requirements.appealMaxCount;
+  final how = count <= 1 ? 'Un seul recours est possible' : '$count recours sont possibles';
+  final until = deadline == null ? '' : ' (jusqu’au ${formatShortDate(deadline.toLocal())})';
+  return '$how, dans les ${requirements.appealWindowDays} jours suivant le refus$until.';
 }

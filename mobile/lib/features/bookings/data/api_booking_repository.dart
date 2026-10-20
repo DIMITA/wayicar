@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/network/idempotency.dart';
 import '../../../core/network/result.dart';
 import '../domain/booking.dart';
 import '../domain/booking_codes.dart';
@@ -49,7 +50,8 @@ class ApiBookingRepository implements BookingRepository {
       );
 
   @override
-  Future<Result<Booking>> create(BookingDraft draft) => _bookingCall(() => _dio.post('/bookings', data: {
+  Future<Result<Booking>> create(BookingDraft draft) => _bookingCall(() => _dio.post('/bookings',
+      options: Options(headers: idempotencyHeaders(draft.idempotencyKey ?? newIdempotencyKey())), data: {
         'vehicleId': draft.vehicleId,
         'startAt': _iso(draft.startAt),
         'endAt': _iso(draft.endAt),
@@ -100,7 +102,7 @@ class ApiBookingRepository implements BookingRepository {
   Future<Result<BookingPaymentItem>> pay(String id, PaymentRequest request, {String? changeId}) => _call(
         () => _dio.post(
           changeId == null ? '${_booking(id)}/payment' : '${_booking(id)}/changes/$changeId/payment',
-          data: {'operator': request.operator.apiName, 'phone': ?request.phone},
+          data: {'operator': request.operator.code, 'phone': ?request.phone},
         ),
         (data) => BookingPaymentItem.fromJson(_map(data)),
       );
@@ -131,6 +133,10 @@ class ApiBookingRepository implements BookingRepository {
   @override
   Future<Result<BookingChange>> refuseChange(String id, String changeId) =>
       _changeCall(() => _dio.post('${_booking(id)}/changes/$changeId/refuse'));
+
+  @override
+  Future<Result<BookingChange>> withdrawChange(String id, String changeId) =>
+      _changeCall(() => _dio.post('${_booking(id)}/changes/$changeId/withdraw'));
 
   Map<String, Object> _readings(HandoverReadings readings) => {
         'mileageKm': readings.mileageKm,

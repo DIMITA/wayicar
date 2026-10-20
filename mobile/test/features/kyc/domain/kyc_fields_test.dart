@@ -89,6 +89,18 @@ void main() {
       expect(validateLicenceFields(fields, today: _today).keys, [KycFields.issueDate]);
     });
 
+    test('the categories accepted come from the API', () {
+      expect(
+        validateLicenceFields(_licence({KycFields.categories: 'BE'}), today: _today, acceptedCategories: {'B', 'BE'}),
+        isEmpty,
+      );
+      expect(
+        validateLicenceFields(_licence({KycFields.categories: 'A'}), today: _today, acceptedCategories: {'B', 'BE'})[
+            KycFields.categories],
+        'Votre permis doit comporter l’une des catégories B ou BE pour louer une voiture.',
+      );
+    });
+
     test('requires at least one category, including B', () {
       expect(
         validateLicenceFields(_licence({KycFields.categories: ''}), today: _today)[KycFields.categories],

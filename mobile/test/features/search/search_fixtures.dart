@@ -68,7 +68,11 @@ Map<String, dynamic> facetsJson() => {
       'instantBooking': {'true': 1, 'false': 1},
     };
 
-Map<String, dynamic> publicVehicleJson({String id = 'v1', List<Map<String, dynamic>>? options}) => {
+Map<String, dynamic> publicVehicleJson({
+  String id = 'v1',
+  List<Map<String, dynamic>>? options,
+  Map<String, dynamic>? approximate = const {'latitude': 6.35, 'longitude': 2.38},
+}) => {
       'id': id,
       'brand': 'Toyota',
       'model': 'RAV4',
@@ -97,6 +101,7 @@ Map<String, dynamic> publicVehicleJson({String id = 'v1', List<Map<String, dynam
         'city': 'Cotonou',
         'locationLabel': 'Fidjrossè',
         'timezone': 'Africa/Porto-Novo',
+        'approximate': approximate,
       },
       'handoverStartTime': '08:00',
       'handoverEndTime': '19:00',

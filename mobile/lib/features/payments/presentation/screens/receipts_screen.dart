@@ -6,9 +6,10 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
+import '../../../../shared/widgets/cached_views.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../../../shared/widgets/outlined_tile.dart';
 import '../payment_controllers.dart';
-import '../widgets/payment_widgets.dart';
 
 /// MFC-06G · Reçus et justificatifs: RP- (paiement), RR- (remboursement),
 /// JV- (versement). Readable offline.
@@ -27,7 +28,7 @@ class ReceiptsScreen extends ConsumerWidget {
         onRefresh: () => reportFailure(context, controller.refresh()),
         onRetry: controller.refresh,
         onLoadMore: () => reportFailure(context, controller.loadMore()),
-        itemBuilder: (receipt) => PaymentTile(
+        itemBuilder: (receipt) => OutlinedTile(
           onTap: () => context.push(AppRoutes.receipt(receipt.id)),
           child: Row(
             children: [

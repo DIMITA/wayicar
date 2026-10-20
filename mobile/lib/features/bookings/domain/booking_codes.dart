@@ -82,6 +82,42 @@ enum BookingStatusGroup {
   final List<BookingStatus> statuses;
 }
 
+/// `actions` of a modification request, for the current user (MFC-05C).
+enum ChangeAction {
+  accept('ACCEPT'),
+  refuse('REFUSE'),
+  pay('PAY'),
+  withdraw('WITHDRAW');
+
+  const ChangeAction(this.apiName);
+
+  final String apiName;
+
+  static ChangeAction? fromApi(Object? value) {
+    for (final action in values) {
+      if (action.apiName == value) return action;
+    }
+    return null;
+  }
+}
+
+/// `deadlineKind` of a list item: what makes the booking expire if nobody acts.
+enum DeadlineKind {
+  ownerResponse('OWNER_RESPONSE'),
+  payment('PAYMENT');
+
+  const DeadlineKind(this.apiName);
+
+  final String apiName;
+
+  static DeadlineKind? fromApi(Object? value) {
+    for (final kind in values) {
+      if (kind.apiName == value) return kind;
+    }
+    return null;
+  }
+}
+
 enum ChangeKind {
   modification('MODIFICATION', 'Modification'),
   extension('EXTENSION', 'Prolongation');
@@ -142,17 +178,6 @@ enum PaymentStatus {
 
   static PaymentStatus fromApi(Object? value) =>
       values.firstWhere((status) => status != unknown && status.apiName == value, orElse: () => unknown);
-}
-
-/// Mobile Money operators of the MVP (D-030, `payments.mobileMoneyOperators`).
-enum PaymentOperator {
-  mtn('MTN', 'MTN Mobile Money'),
-  moov('MOOV', 'Moov Money');
-
-  const PaymentOperator(this.apiName, this.label);
-
-  final String apiName;
-  final String label;
 }
 
 enum PriceLineKind {

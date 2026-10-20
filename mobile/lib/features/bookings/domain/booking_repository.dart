@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/network/result.dart';
+import '../../payments/domain/payment_operator.dart';
 import 'booking.dart';
 import 'booking_codes.dart';
 
@@ -14,6 +15,7 @@ class BookingDraft {
     required this.options,
     required this.expectedTotalAmount,
     this.message,
+    this.idempotencyKey,
   });
 
   final String vehicleId;
@@ -22,6 +24,30 @@ class BookingDraft {
   final Set<String> options;
   final int expectedTotalAmount;
   final String? message;
+
+  /// The same for every resend of one request (`Idempotency-Key`); a new
+  /// one is generated when null.
+  final String? idempotencyKey;
+
+  BookingDraft withIdempotencyKey(String key) => BookingDraft(
+    vehicleId: vehicleId,
+    startAt: startAt,
+    endAt: endAt,
+    options: options,
+    expectedTotalAmount: expectedTotalAmount,
+    message: message,
+    idempotencyKey: key,
+  );
+
+  /// Identifies the request: a resend with other values needs a new key.
+  String get fingerprint => [
+    vehicleId,
+    startAt.toUtc().toIso8601String(),
+    endAt.toUtc().toIso8601String(),
+    (options.toList()..sort()).join(','),
+    expectedTotalAmount,
+    message?.trim() ?? '',
+  ].join('|');
 }
 
 /// `{ operator, phone? }`: without [phone], the account number pays.
@@ -90,6 +116,9 @@ abstract interface class BookingRepository {
   Future<Result<BookingChange>> acceptChange(String id, String changeId);
 
   Future<Result<BookingChange>> refuseChange(String id, String changeId);
+
+  /// By its author, while pending: the period it held is released.
+  Future<Result<BookingChange>> withdrawChange(String id, String changeId);
 
   Future<Result<Booking>> checkIn(String id, HandoverReadings readings);
 

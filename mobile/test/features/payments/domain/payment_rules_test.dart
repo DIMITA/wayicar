@@ -86,4 +86,13 @@ void main() {
       expect(text, isNot(contains('Réservation WC')));
     });
   });
+
+  test('payout account code failures lead to the right step', () {
+    expect(PayoutCodeIssue.fromCode('OTP_INVALID'), PayoutCodeIssue.wrongCode);
+    expect(PayoutCodeIssue.fromCode('OTP_EXPIRED'), PayoutCodeIssue.newCodeNeeded);
+    expect(PayoutCodeIssue.fromCode('OTP_TOO_MANY_ATTEMPTS'), PayoutCodeIssue.newCodeNeeded);
+    expect(PayoutCodeIssue.fromCode('PAYOUT_ACCOUNT_CODE_REQUIRED'), PayoutCodeIssue.newCodeNeeded);
+    expect(PayoutCodeIssue.fromCode('PAYOUT_ACCOUNT_PHONE_UNVERIFIED'), PayoutCodeIssue.phoneUnverified);
+    expect(PayoutCodeIssue.fromCode('PAYER_PHONE_INVALID'), PayoutCodeIssue.other);
+  });
 }

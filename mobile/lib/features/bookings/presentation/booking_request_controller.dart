@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_failure.dart';
+import '../../../core/network/idempotency.dart';
 import '../../../core/network/result.dart';
+import '../../../shared/state/offline_guard.dart';
 import '../../search/presentation/catalog_vehicle_controller.dart';
 import '../data/booking_providers.dart';
 import '../domain/booking.dart';
@@ -73,6 +75,9 @@ class BookingRequestController extends Notifier<BookingRequestState> {
 
   int _quoteRequest = 0;
 
+  /// One key per request sent, kept while the renter resends it.
+  final _sending = IdempotentAction();
+
   @override
   BookingRequestState build() {
     final (:vehicleId, :startAt, :endAt) = args;
@@ -129,17 +134,22 @@ class BookingRequestController extends Notifier<BookingRequestState> {
       return null;
     }
     state = state.copyWith(submitting: true, failure: () => null);
-    final result = await ref.read(bookingRepositoryProvider).create(BookingDraft(
-          vehicleId: args.vehicleId,
-          startAt: period.startAt,
-          endAt: period.endAt,
-          options: state.options,
-          message: message,
-          expectedTotalAmount: quote.price.totalAmount,
-        ));
+    final draft = BookingDraft(
+      vehicleId: args.vehicleId,
+      startAt: period.startAt,
+      endAt: period.endAt,
+      options: state.options,
+      message: message,
+      expectedTotalAmount: quote.price.totalAmount,
+    );
+    final result = await ref
+        .read(bookingRepositoryProvider)
+        .create(draft.withIdempotencyKey(_sending.keyFor(draft.fingerprint)));
     if (!ref.mounted) return null;
+    if (result case Failure(:final failure)) _sending.failed(failure);
     switch (result) {
       case Success(:final value):
+        _sending.succeeded();
         state = state.copyWith(submitting: false);
         ref.invalidate(myBookingsProvider);
         return value;

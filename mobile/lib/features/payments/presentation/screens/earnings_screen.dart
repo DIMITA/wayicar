@@ -7,12 +7,15 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
+import '../../../../shared/state/cached_resource.dart';
+import '../../../../shared/widgets/amount_row.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/cached_views.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../../../shared/widgets/offline_copy_note.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
-import '../../../bookings/presentation/widgets/booking_widgets.dart';
 import '../../domain/payment_codes.dart';
 import '../../domain/payment_models.dart';
 import '../payment_controllers.dart';
@@ -77,7 +80,10 @@ class EarningsScreen extends ConsumerWidget {
       Text('Aucun versement pour le moment.', style: context.textStyles.bodyMedium),
     ],
     AsyncData(:final value) => [
-      for (final payout in value) ...[PayoutCard(payout: payout), AppSpacing.gap12],
+      for (final payout in value) ...[
+        PayoutCard(payout: payout, onTap: () => context.push(AppRoutes.payout(payout.id))),
+        AppSpacing.gap12,
+      ],
       if (state.hasMore)
         SecondaryButton(
           label: 'Afficher plus de versements',

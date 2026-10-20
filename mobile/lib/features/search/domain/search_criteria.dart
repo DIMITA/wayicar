@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../shared/models/geo_point.dart';
+
+export '../../../shared/models/geo_point.dart';
+
 /// `sort` of GET /search/vehicles (MFC-04B §5). « Popularité » waits for the
 /// booking counter of MFC-05.
 enum SearchSort {
@@ -20,23 +24,6 @@ enum SearchSort {
 
   static SearchSort fromApi(Object? value) =>
       values.firstWhere((sort) => sort.apiName == value, orElse: () => relevance);
-}
-
-@immutable
-class GeoPoint {
-  const GeoPoint(this.latitude, this.longitude);
-
-  final double latitude;
-  final double longitude;
-
-  @override
-  bool operator ==(Object other) => other is GeoPoint && other.latitude == latitude && other.longitude == longitude;
-
-  @override
-  int get hashCode => Object.hash(latitude, longitude);
-
-  @override
-  String toString() => 'GeoPoint($latitude, $longitude)';
 }
 
 /// Visible area of the map (WGS 84).

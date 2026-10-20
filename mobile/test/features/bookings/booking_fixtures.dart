@@ -98,11 +98,13 @@ Map<String, dynamic> changeJson({
   int refundAmount = 0,
   String? responseDeadline = '2026-10-20T12:00:00.000Z',
   String? paymentDeadline,
+  List<String> actions = const [],
 }) =>
     {
       'id': id,
       'kind': kind,
       'status': status,
+      'actions': actions,
       'requestedBy': requestedBy,
       'startAt': '2026-11-02T09:00:00.000Z',
       'endAt': '2026-11-05T09:00:00.000Z',
@@ -152,6 +154,9 @@ Map<String, dynamic> bookingJson({
   bool instantBooking = false,
   String? refusalReason,
   int paidAmount = 0,
+  String? timezone = 'Africa/Porto-Novo',
+  List<Map<String, dynamic>>? checkInRequirements,
+  List<Map<String, dynamic>>? checkOutRequirements,
 }) =>
     {
       'id': id,
@@ -164,6 +169,7 @@ Map<String, dynamic> bookingJson({
         'model': 'Corolla',
         'year': 2019,
         'city': 'Cotonou',
+        'timezone': timezone,
         'locationLabel': 'Fidjrossè',
         'mainPhotoUrl': null,
         'plateNumber': plateNumber,
@@ -199,6 +205,8 @@ Map<String, dynamic> bookingJson({
       'deposit': {'amount': 100000, 'status': 'HELD', 'retainedAmount': null},
       'checkIn': checkIn,
       'checkOut': checkOut,
+      'checkInRequirements': checkInRequirements,
+      'checkOutRequirements': checkOutRequirements,
       'dispute': {'openedAt': null, 'reason': null, 'resolvedAt': null},
       'changes': changes,
       'actions': actions,
@@ -219,6 +227,9 @@ Map<String, dynamic> bookingSummaryJson({
   String role = 'RENTER',
   String counterpart = 'Koffi',
   int? ownerPayoutAmount,
+  String? deadlineKind,
+  String? deadlineAt,
+  String? disputeWindowEndsAt,
 }) =>
     {
       'id': id,
@@ -234,7 +245,17 @@ Map<String, dynamic> bookingSummaryJson({
       'ownerPayoutAmount': ownerPayoutAmount,
       'paidAmount': 0,
       'refundedAmount': 0,
+      'deadlineKind': deadlineKind,
+      'deadlineAt': deadlineAt,
+      'disputeWindowEndsAt': disputeWindowEndsAt,
       'createdAt': '2026-10-20T10:00:00.000Z',
+    };
+
+Map<String, dynamic> requirementJson(String code, {bool met = true, String? availableAt, String? message}) => {
+      'code': code,
+      'met': met,
+      'availableAt': ?availableAt,
+      'message': message ?? 'Pré-requis $code.',
     };
 
 Map<String, dynamic> bookingPageJson(List<Map<String, dynamic>> items, {int total = -1, int page = 1, int pageSize = 20}) =>

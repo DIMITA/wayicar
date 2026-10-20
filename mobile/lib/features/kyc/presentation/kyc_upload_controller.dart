@@ -14,6 +14,7 @@ import '../domain/kyc_fields.dart';
 import '../domain/kyc_repository.dart';
 import 'kyc_controller.dart';
 import 'kyc_draft_controller.dart';
+import 'kyc_requirements_controller.dart';
 
 enum UploadPhase { idle, preparing, sending }
 
@@ -77,7 +78,11 @@ class KycUploadController extends Notifier<KycUploadState> {
     final today = dateOnly(ref.read(clockProvider)());
     final errors = switch (type) {
       KycDocumentType.identity => validateIdentityFields(fields, today: today),
-      KycDocumentType.drivingLicence => validateLicenceFields(fields, today: today),
+      KycDocumentType.drivingLicence => validateLicenceFields(
+        fields,
+        today: today,
+        acceptedCategories: ref.read(currentKycRequirementsProvider).acceptedLicenceCategories,
+      ),
       KycDocumentType.selfie => const <String, String>{},
     };
     return errors.values.firstOrNull;

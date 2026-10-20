@@ -3,10 +3,10 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
-import 'package:wayicar/features/bookings/data/booking_local_store.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/bookings/presentation/screens/bookings_screen.dart';
+import 'package:wayicar/shared/data/cached.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../booking_fakes.dart';
@@ -99,5 +99,16 @@ void main() {
     await harness.pump(tester, const BookingsScreen());
 
     expect(find.textContaining('Vous n’avez pas encore de réservation'), findsOneWidget);
+  });
+
+  testWidgets('each booking counts down its deadline or its dispute window', (tester) async {
+    answer([
+      bookingSummaryJson(deadlineKind: 'OWNER_RESPONSE', deadlineAt: '2026-10-20T12:00:00.000Z'),
+      bookingSummaryJson(id: 'b2', status: 'COMPLETED', disputeWindowEndsAt: '2026-10-21T10:00:00.000Z'),
+    ]);
+    await harness.pump(tester, const BookingsScreen());
+
+    expect(find.text('Réponse du propriétaire sous : 2 h 00 min'), findsOneWidget);
+    expect(find.text('Signalement d’un problème possible encore : 1 j 0 h'), findsOneWidget);
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayicar/features/kyc/domain/kyc_file.dart';
+import 'package:wayicar/features/kyc/domain/kyc_requirements.dart';
 import 'package:wayicar/features/kyc/domain/kyc_status.dart';
 import 'package:wayicar/features/kyc/presentation/kyc_presentation.dart';
 
@@ -80,5 +81,13 @@ void main() {
       expect(canAppeal(_file(status: 'REJECTED'), kycNow), isFalse);
       expect(canAppeal(_file(status: 'REJECTED_FINAL', appealAllowed: true), kycNow), isFalse);
     });
+  });
+
+  test('a file in review announces the review time of the API', () {
+    final presentation = presentStatus(
+      _file(status: 'MANUAL_REVIEW'),
+      requirements: KycRequirements.fromJson(kycRequirementsJson(reviewSlaHours: 48)),
+    );
+    expect(presentation.message, contains('Réponse sous 48 h'));
   });
 }

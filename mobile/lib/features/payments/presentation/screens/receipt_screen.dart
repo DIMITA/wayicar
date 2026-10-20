@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
+import '../../../../shared/widgets/amount_row.dart';
 import '../../../../shared/widgets/app_buttons.dart';
+import '../../../../shared/widgets/cached_views.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
-import '../../../bookings/presentation/widgets/booking_widgets.dart';
 import '../../domain/payment_codes.dart';
 import '../../domain/payment_models.dart';
 import '../../domain/payment_rules.dart';
@@ -50,12 +53,15 @@ class ReceiptScreen extends ConsumerWidget {
                 Text('Émis le ${formatDateTime(receipt.issuedAt.toLocal())}', style: context.textStyles.bodySmall),
                 if (receipt.bookingReference case final reference?)
                   Text('Réservation $reference', style: context.textStyles.bodySmall),
-                if (receipt.items.isNotEmpty)
-                  Text(
-                    receipt.items.length > 1 ? '${receipt.items.length} réservations' : '1 réservation',
-                    style: context.textStyles.bodySmall,
-                  ),
+                if (receipt.items.isNotEmpty) Text(coveredBookingsLabel(receipt.items.length), style: context.textStyles.bodySmall),
                 const Divider(height: AppSpacing.s32),
+                if (receipt.items.isNotEmpty) ...[
+                  PayoutItemsList(
+                    items: receipt.items,
+                    onOpenBooking: (bookingId) => context.push(AppRoutes.booking(bookingId)),
+                  ),
+                  const Divider(),
+                ],
                 for (final line in receipt.lines) AmountRow(line.kind.label, formatFcfa(line.amount)),
                 if (receipt.lines.isNotEmpty) const Divider(),
                 AmountRow('Total', formatFcfa(receipt.amount), emphasised: true),

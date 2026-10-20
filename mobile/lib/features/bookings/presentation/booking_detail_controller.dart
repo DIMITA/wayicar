@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/clock.dart';
+import '../../../shared/state/current_user_id.dart';
+import '../../../shared/state/offline_guard.dart';
 import '../data/booking_local_store.dart';
 import '../data/booking_providers.dart';
 import '../domain/booking.dart';
@@ -49,7 +51,7 @@ class BookingDetailController extends AsyncNotifier<BookingDetail> {
   @override
   Future<BookingDetail> build() async {
     ref.onDispose(_stopWatching);
-    final userId = ref.watch(bookingUserIdProvider);
+    final userId = ref.watch(currentUserIdProvider);
     final cached = userId == null ? null : ref.read(bookingLocalStoreProvider).readBooking(userId, bookingId);
     if (cached != null) {
       unawaited(Future.microtask(refresh));
@@ -104,6 +106,9 @@ class BookingDetailController extends AsyncNotifier<BookingDetail> {
   Future<AppFailure?> acceptChange(String changeId) => _changeCall(() => _repository.acceptChange(bookingId, changeId));
 
   Future<AppFailure?> refuseChange(String changeId) => _changeCall(() => _repository.refuseChange(bookingId, changeId));
+
+  Future<AppFailure?> withdrawChange(String changeId) =>
+      _changeCall(() => _repository.withdrawChange(bookingId, changeId));
 
   /// Starts the Mobile Money payment, then re-reads the booking until the
   /// operator's answer arrives (or the deadline passes).
@@ -170,7 +175,7 @@ class BookingDetailController extends AsyncNotifier<BookingDetail> {
   }
 
   Booking _remember(Booking booking) {
-    final userId = ref.read(bookingUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId != null) {
       unawaited(ref.read(bookingLocalStoreProvider).writeBooking(userId, booking, ref.read(clockProvider)()));
     }

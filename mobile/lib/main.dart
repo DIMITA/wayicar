@@ -15,6 +15,7 @@ import 'features/kyc/data/kyc_local_store.dart';
 import 'features/payments/data/payments_local_store.dart';
 import 'features/search/data/search_local_store.dart';
 import 'features/vehicles/data/vehicle_local_store.dart';
+import 'shared/data/offline_copy_store.dart';
 import 'shared/data/user_cache.dart';
 
 Future<void> main() async {
@@ -30,7 +31,7 @@ Future<void> main() async {
   final vehicleBox = await Hive.openBox<String>(HiveVehicleLocalStore.boxName);
   final searchBox = await Hive.openBox<String>(HiveSearchLocalStore.boxName);
   final bookingBox = await Hive.openBox<String>(HiveBookingLocalStore.boxName);
-  final paymentsBox = await Hive.openBox<String>(HivePaymentsLocalStore.boxName);
+  final paymentsBox = await Hive.openBox<String>(paymentsBoxName);
   final contractsBox = await Hive.openBox<String>(contractsBoxName);
   final tokens = SecureTokenStorage(const FlutterSecureStorage());
   final hasSession = await tokens.readRefreshToken() != null;
@@ -43,8 +44,8 @@ Future<void> main() async {
       vehicleLocalStoreProvider.overrideWithValue(HiveVehicleLocalStore(vehicleBox)),
       searchLocalStoreProvider.overrideWithValue(HiveSearchLocalStore(searchBox)),
       bookingLocalStoreProvider.overrideWithValue(HiveBookingLocalStore(bookingBox)),
-      paymentsLocalStoreProvider.overrideWithValue(HivePaymentsLocalStore(paymentsBox)),
-      contractsLocalStoreProvider.overrideWithValue(HivePaymentsLocalStore(contractsBox)),
+      paymentsLocalStoreProvider.overrideWithValue(HiveOfflineCopyStore(paymentsBox)),
+      contractsLocalStoreProvider.overrideWithValue(HiveOfflineCopyStore(contractsBox)),
       initialSessionProvider.overrideWithValue(
         hasSession ? SessionStatus.authenticated : SessionStatus.unauthenticated,
       ),

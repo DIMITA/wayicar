@@ -13,7 +13,7 @@ import 'contract_fakes.dart';
 /// saver and a verified renter `u1`.
 class ContractHarness {
   final repository = MockContractsRepository();
-  final store = InMemoryPaymentsLocalStore();
+  final store = InMemoryOfflineCopyStore();
   final pdfs = SavedPdfs();
   AppUser user = verifiedUser();
 

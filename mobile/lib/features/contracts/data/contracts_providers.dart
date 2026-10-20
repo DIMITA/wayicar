@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/network/api_client.dart';
-import '../../payments/data/payments_local_store.dart';
+import '../../../shared/data/offline_copy_store.dart';
 import '../domain/contract_models.dart';
 import '../domain/contract_rules.dart';
 import '../domain/contracts_repository.dart';
@@ -19,7 +19,7 @@ final contractsRepositoryProvider = Provider<ContractsRepository>(
 const contractsBoxName = 'contracts';
 
 /// Overridden in `main` once the Hive box is open.
-final contractsLocalStoreProvider = Provider<PaymentsLocalStore>(
+final contractsLocalStoreProvider = Provider<OfflineCopyStore>(
   (ref) => throw UnimplementedError('contractsLocalStoreProvider must be overridden'),
 );
 

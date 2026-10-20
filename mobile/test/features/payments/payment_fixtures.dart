@@ -183,7 +183,7 @@ Map<String, dynamic> payoutJson({
       'amount': amount,
       'currency': 'XOF',
       'items': [
-        {'bookingId': paymentBookingId, 'amount': amount},
+        {'bookingId': paymentBookingId, 'bookingReference': 'WC-7K3M9QXA', 'amount': amount},
       ],
       'blockers': blockers,
       'operator': 'MTN',
@@ -213,3 +213,34 @@ Map<String, dynamic> overviewJson({
           ],
       'openPayout': openPayout,
     };
+
+/// `GET /me/payments/transactions/:id`: the history item plus `details`.
+Map<String, dynamic> transactionDetailJson({
+  String id = 't1',
+  String type = 'CHARGE',
+  String status = 'SUCCEEDED',
+  String state = 'SUCCEEDED',
+  Map<String, dynamic>? details,
+}) => {
+  ...transactionJson(
+    id: id,
+    type: type,
+    status: status,
+    state: state,
+    operator: type == 'CHARGE' ? 'MTN' : null,
+    phoneMasked: type == 'CHARGE' ? '+229 01 ** ** 00 01' : null,
+    bookingId: type == 'PAYOUT' ? null : paymentBookingId,
+    bookingReference: type == 'PAYOUT' ? null : 'WC-7K3M9QXA',
+  ),
+  'details':
+      details ??
+      {
+        'lines': [
+          {'kind': 'RENTAL', 'amount': 70000},
+          {'kind': 'DEPOSIT', 'amount': 50000},
+        ],
+        'method': 'MOBILE_MONEY',
+        'refundedAmount': 0,
+        'succeededAt': '2026-10-20T10:06:00.000Z',
+      },
+};

@@ -68,7 +68,7 @@ class _PhoneStepViewState extends State<PhoneStepView> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => canSubmit ? _submit() : null,
         ),
-        if (failure != null && fieldError == null) FailureMessage(failure.message),
+        if (failure != null && fieldError == null) FailureMessage(failureMessageWithDelay(failure)),
       ],
       actions: [
         PrimaryButton(

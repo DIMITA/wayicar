@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../shared/widgets/cached_views.dart';
 import '../../../../shared/widgets/chip_row.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/selectable_chip.dart';
-import '../../../payments/presentation/widgets/payment_widgets.dart';
 import '../../domain/contract_codes.dart';
 import '../../domain/contract_rules.dart';
 import '../contract_controllers.dart';

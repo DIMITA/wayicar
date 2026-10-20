@@ -1,26 +1,12 @@
 import '../../../core/utils/date_formats.dart';
 import '../../../core/utils/fcfa_formatter.dart';
 import '../../../shared/models/app_user.dart';
+import '../../vehicles/domain/vehicle_time.dart';
 import 'booking.dart';
 import 'booking_codes.dart';
 
 // Presentation rules of a booking. The API stays the judge of what is
 // allowed (`actions`); these only phrase and order what it sends.
-
-const expiredDeadlineLabel = 'Délai dépassé';
-
-/// « 1 h 45 min », « 12 min 05 s », « 40 s », « 2 j 3 h ».
-String formatRemaining(Duration remaining) {
-  if (remaining <= Duration.zero) return expiredDeadlineLabel;
-  final days = remaining.inDays;
-  final hours = remaining.inHours % 24;
-  final minutes = remaining.inMinutes % 60;
-  final seconds = (remaining.inSeconds % 60).toString().padLeft(2, '0');
-  if (days > 0) return '$days j $hours h';
-  if (remaining.inHours > 0) return '${remaining.inHours} h ${minutes.toString().padLeft(2, '0')} min';
-  if (minutes > 0) return '$minutes min $seconds s';
-  return '${remaining.inSeconds} s';
-}
 
 String _beforeStart(int hours) {
   if (hours % 24 != 0) return '$hours h';
@@ -51,12 +37,14 @@ DateTime? activeDeadline(Booking booking) => switch (booking.status) {
       _ => null,
     };
 
-String _at(DateTime? instant) => instant == null ? 'l’échéance' : formatDateTime(instant.toLocal());
+String _at(DateTime? instant, String timezone) =>
+    instant == null ? 'l’échéance' : formatDateTime(bookingWallClock(instant, timezone));
 
 /// One sentence telling the current user where the booking stands.
 String statusGuidance(Booking booking) {
   final renter = booking.role == BookingRole.renter;
-  final deadline = _at(activeDeadline(booking));
+  final timezone = booking.vehicle.timezone;
+  final deadline = _at(activeDeadline(booking), timezone);
   return switch (booking.status) {
     BookingStatus.pendingOwner => renter
         ? '${booking.owner.firstName} a jusqu’au $deadline pour répondre. Vous ne payez qu’après son accord.'
@@ -67,7 +55,7 @@ String statusGuidance(Booking booking) {
     BookingStatus.confirmed => renter
         ? 'Réservation confirmée. L’adresse exacte et l’immatriculation sont indiquées ci-dessous.'
         : 'Réservation confirmée. Préparez le véhicule pour la remise.',
-    BookingStatus.inProgress => 'Location en cours. Retour prévu le ${_at(booking.endAt)}.',
+    BookingStatus.inProgress => 'Location en cours. Retour prévu le ${_at(booking.endAt, timezone)}.',
     BookingStatus.completed => 'Location terminée. La caution est restituée 48 h après le retour, sauf litige.',
     BookingStatus.disputed => 'Un litige est en cours d’examen par Wayicar : la caution est gelée.',
     BookingStatus.refused => booking.refusalReason == null
@@ -76,19 +64,6 @@ String statusGuidance(Booking booking) {
     BookingStatus.expired => 'Délai dépassé : la réservation a expiré. Le créneau est libéré.',
     BookingStatus.cancelled => 'Réservation annulée.',
     BookingStatus.unknown => 'Mettez l’application à jour pour suivre cette réservation.',
-  };
-}
-
-/// Answers available on a modification request. The booking `actions` do not
-/// cover changes, so the app derives them from who asked and the status.
-enum ChangeAction { accept, refuse, pay }
-
-Set<ChangeAction> changeActionsFor(BookingChange change, BookingRole role) {
-  if (role == BookingRole.admin) return const {};
-  return switch (change.status) {
-    ChangeStatus.pendingApproval when change.requestedBy != role => const {ChangeAction.accept, ChangeAction.refuse},
-    ChangeStatus.pendingPayment when role == BookingRole.renter => const {ChangeAction.pay},
-    _ => const {},
   };
 }
 
@@ -208,3 +183,46 @@ BookingBlocker? bookingBlocker(AppUser user) {
   if (!user.isIdentityVerified) return BookingBlocker.identity;
   return null;
 }
+
+/// [instant] as the wall clock of the vehicle zone (only its fields are
+/// meaningful); the phone time when the zone is unknown or not given.
+DateTime bookingWallClock(DateTime instant, String? timezone) =>
+    timezone != null && isKnownTimezone(timezone) ? wallClock(instant, timezone) : instant.toLocal();
+
+/// « 2 nov. 2026 à 09h00 → 4 nov. 2026 à 09h00 », in the vehicle zone (the
+/// phone time without [timezone]: a list item does not carry it).
+String bookingPeriodLabel(DateTime startAt, DateTime endAt, {String? timezone}) =>
+    '${formatDateTime(bookingWallClock(startAt, timezone))} → ${formatDateTime(bookingWallClock(endAt, timezone))}';
+
+/// Shown when the phone is not in the vehicle zone: the times are not those
+/// of its clock.
+String? timezoneNotice(String timezone, {required String? city, required Duration phoneOffset}) {
+  if (!isKnownTimezone(timezone)) return null;
+  final offset = utcOffsetOf(timezone);
+  if (offset == phoneOffset) return null;
+  final utc = 'UTC${offset.isNegative ? '−' : '+'}${offset.inHours.abs()}';
+  final where = city == null || city.isEmpty ? utc : '$city, $utc';
+  return 'Heures à l’heure locale du véhicule ($where), différente de celle de votre téléphone.';
+}
+
+/// The countdown of a list item: its deadline, or the dispute window of a
+/// completed rental.
+({String label, DateTime deadline})? summaryCountdown(BookingSummary summary) {
+  final renter = summary.role != BookingRole.owner;
+  if (summary.deadlineAt case final deadline?) {
+    final label = switch (summary.deadlineKind) {
+      DeadlineKind.ownerResponse => renter ? 'Réponse du propriétaire sous' : 'Répondez sous',
+      DeadlineKind.payment => renter ? 'Payez sous' : 'Paiement attendu sous',
+      null => 'Échéance dans',
+    };
+    return (label: label, deadline: deadline);
+  }
+  if (summary.disputeWindowEndsAt case final end?) {
+    return (label: 'Signalement d’un problème possible encore', deadline: end);
+  }
+  return null;
+}
+
+/// What still stops the check-in or check-out.
+List<HandoverRequirement> unmetRequirements(List<HandoverRequirement> requirements) =>
+    requirements.where((requirement) => !requirement.met).toList();

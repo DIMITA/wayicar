@@ -35,7 +35,7 @@ void main() {
     repository = MockVehicleRepository();
     store = InMemoryVehicleLocalStore()..catalog = VehicleCatalog.fromJson(catalogJson());
     when(() => repository.fetchCatalog()).thenAnswer((_) async => Success(VehicleCatalog.fromJson(catalogJson())));
-    when(() => repository.create(any())).thenAnswer((_) async => Success(Vehicle.fromJson(vehicleJson())));
+    when(() => repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => Success(Vehicle.fromJson(vehicleJson())));
     when(() => repository.update(any(), any())).thenAnswer((_) async => Success(Vehicle.fromJson(vehicleJson())));
     container = makeContainer(signedIn: true, overrides: vehicleOverrides(repository: repository, store: store));
   });
@@ -67,7 +67,7 @@ void main() {
     expect(await wizard().next(), isFalse);
 
     expect(state().errors.keys, containsAll(['model', 'year', 'plateNumber']));
-    verifyNever(() => repository.create(any()));
+    verifyNever(() => repository.create(any(), idempotencyKey: any(named: 'idempotencyKey')));
   });
 
   test('creates the listing after the identity step', () async {
@@ -82,14 +82,14 @@ void main() {
           'plateNumber': 'AB 1234 RB',
           'version': null,
           'vin': null,
-        })).called(1);
+        }, idempotencyKey: any(named: 'idempotencyKey'))).called(1);
     expect(state().draft.vehicleId, 'v1');
     expect(state().draft.step, WizardStep.characteristics);
     expect(state().draft.unsynced, isEmpty);
   });
 
   test('a refused plate keeps the owner on the step with the API message', () async {
-    when(() => repository.create(any())).thenAnswer(
+    when(() => repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer(
       (_) async => Failure(apiFailure('PLATE_ALREADY_USED', 'Cette immatriculation est déjà enregistrée sur Wayicar.')),
     );
     when(() => repository.fetchMine()).thenAnswer((_) async => const Success([]));
@@ -102,7 +102,7 @@ void main() {
   });
 
   test('a lost answer to the creation adopts the draft already on the server', () async {
-    when(() => repository.create(any())).thenAnswer(
+    when(() => repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer(
       (_) async => Failure(apiFailure('PLATE_ALREADY_USED', 'Déjà enregistrée.')),
     );
     when(() => repository.fetchMine()).thenAnswer((_) async => Success([VehicleSummary.fromJson(summaryJson(id: 'v9'))]));
@@ -115,7 +115,7 @@ void main() {
   });
 
   test('offline, moves on and keeps the sections to send', () async {
-    when(() => repository.create(any())).thenAnswer((_) async => const Failure(offlineFailure));
+    when(() => repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => const Failure(offlineFailure));
     type(_identity);
 
     expect(await wizard().next(), isTrue);
@@ -126,7 +126,7 @@ void main() {
     expect(state().draft.unsynced, {VehicleSection.identity, VehicleSection.characteristics});
     expect(state().notice, VehicleWizardController.savedOffline);
 
-    when(() => repository.create(any())).thenAnswer((_) async => Success(Vehicle.fromJson(vehicleJson())));
+    when(() => repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => Success(Vehicle.fromJson(vehicleJson())));
     expect(await wizard().sync(), isNull);
 
     expect(state().draft.vehicleId, 'v1');
@@ -171,5 +171,21 @@ void main() {
     await wizard().discard();
 
     expect(state().draft.isEmpty, isTrue);
+  });
+
+  test('the creation resent after a network failure keeps its Idempotency-Key', () async {
+    when(() => repository.create(any(), idempotencyKey: any(named: 'idempotencyKey')))
+        .thenAnswer((_) async => const Failure(offlineFailure));
+    type(_identity);
+    await wizard().next();
+    when(() => repository.create(any(), idempotencyKey: any(named: 'idempotencyKey')))
+        .thenAnswer((_) async => Success(Vehicle.fromJson(vehicleJson())));
+
+    await wizard().sync();
+
+    final keys = verify(() => repository.create(any(), idempotencyKey: captureAny(named: 'idempotencyKey'))).captured;
+    expect(keys, hasLength(2));
+    expect(keys.first, isA<String>());
+    expect(keys.last, keys.first);
   });
 }

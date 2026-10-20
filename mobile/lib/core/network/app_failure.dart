@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../utils/remaining_time.dart';
+
 /// A failure with a French message ready to display.
 class AppFailure implements Exception {
   const AppFailure({
@@ -29,6 +31,13 @@ class AppFailure implements Exception {
   final Map<String, dynamic>? details;
 
   bool get isNetwork => code == networkCode || code == timeoutCode;
+
+  /// How long to wait before asking again (`details.retryAfterSeconds`,
+  /// e.g. `429 OTP_RATE_LIMITED`).
+  Duration? get retryAfter {
+    final seconds = details?['retryAfterSeconds'];
+    return seconds is num && seconds > 0 ? Duration(seconds: seconds.ceil()) : null;
+  }
 
   factory AppFailure.fromDioException(DioException error) {
     switch (error.type) {
@@ -70,4 +79,11 @@ class AppFailure implements Exception {
 
   @override
   String toString() => 'AppFailure($code, $statusCode)';
+}
+
+/// The message, completed with the wait the API imposes when it gives one:
+/// « Trop de codes demandés. Nouvel envoi possible dans 42 s. »
+String failureMessageWithDelay(AppFailure failure) {
+  final wait = failure.retryAfter;
+  return wait == null ? failure.message : '${failure.message} Nouvel envoi possible dans ${formatRemaining(wait)}.';
 }

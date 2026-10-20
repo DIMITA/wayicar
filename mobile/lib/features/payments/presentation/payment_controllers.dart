@@ -1,12 +1,13 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/clock.dart';
-import '../../bookings/data/booking_providers.dart';
+import '../../../shared/data/offline_copy_store.dart';
+import '../../../shared/models/paged_result.dart';
+import '../../../shared/models/sms_code_ticket.dart';
+import '../../../shared/state/cached_resource.dart';
+import '../../../shared/state/offline_guard.dart';
 import '../data/payments_local_store.dart';
 import '../data/payments_providers.dart';
 import '../domain/payment_models.dart';
@@ -15,187 +16,15 @@ import '../domain/payments_repository.dart';
 
 const paymentsPageSize = 20;
 
-/// A value shown on screen; [savedAt] is set while it is the offline copy.
-@immutable
-class Snapshot<T> {
-  const Snapshot(this.value, {this.savedAt});
-
-  final T value;
-  final DateTime? savedAt;
-}
-
-/// Every payment screen reads the offline copy, then the API, and writes
-/// each fresh answer back. Reads only: changes always go through the API.
-/// The decoded copy under [key], or null when there is none or it no longer
-/// parses.
-({V value, DateTime savedAt})? _readCopy<V>(
-  Ref ref,
-  PaymentsLocalStore store,
-  String key,
-  V Function(Object? json) decode,
-) {
-  final userId = ref.read(bookingUserIdProvider);
-  final cached = userId == null ? null : store.read(userId, key);
-  if (cached == null) return null;
-  try {
-    return (value: decode(cached.value), savedAt: cached.savedAt);
-  } on TypeError {
-    // A copy written by an older version of the app: ignored, not fatal.
-    return null;
-  }
-}
-
-void _writeCopy(Ref ref, PaymentsLocalStore store, String key, Object? json) {
-  final userId = ref.read(bookingUserIdProvider);
-  if (userId == null) return;
-  unawaited(store.write(userId, key, json, ref.read(clockProvider)()));
-}
-
-/// One resource of the API with its offline copy.
-abstract class CachedResourceController<T> extends AsyncNotifier<Snapshot<T>> {
-  String get cacheKey;
-
-  /// Where the offline copy lives; other features read the same way.
-  @protected
-  PaymentsLocalStore get localStore => ref.read(paymentsLocalStoreProvider);
-
-  Future<Result<T>> fetch();
-
-  T decode(Object? json);
-
-  Object? encode(T value);
-
+/// The payment screens keep their offline copies in the payments box.
+abstract class PaymentsResourceController<T> extends CachedResourceController<T> {
   @override
-  Future<Snapshot<T>> build() async {
-    ref.watch(bookingUserIdProvider);
-    final copy = _readCopy(ref, localStore, cacheKey, decode);
-    if (copy != null) {
-      unawaited(Future.microtask(refresh));
-      return Snapshot(copy.value, savedAt: copy.savedAt);
-    }
-    return switch (await fetch()) {
-      Success(:final value) => Snapshot(_remember(value)),
-      Failure(:final failure) => throw failure,
-    };
-  }
-
-  /// Keeps what is shown when the network is down.
-  Future<AppFailure?> refresh() async {
-    final result = await fetch();
-    if (!ref.mounted) return null;
-    switch (result) {
-      case Success(:final value):
-        show(value);
-        return null;
-      case Failure(:final failure):
-        return failure;
-    }
-  }
-
-  @protected
-  void show(T value) => state = AsyncData(Snapshot(_remember(value)));
-
-  T _remember(T value) {
-    _writeCopy(ref, localStore, cacheKey, encode(value));
-    return value;
-  }
+  OfflineCopyStore get localStore => ref.read(paymentsLocalStoreProvider);
 }
 
-@immutable
-class PagedState<T> {
-  const PagedState({
-    this.items = const AsyncLoading(),
-    this.page = 0,
-    this.hasMore = false,
-    this.loadingMore = false,
-    this.savedAt,
-  });
-
-  final AsyncValue<List<T>> items;
-  final int page;
-  final bool hasMore;
-  final bool loadingMore;
-
-  /// Set while the list is the offline copy.
-  final DateTime? savedAt;
-
-  PagedState<T> copyWith({
-    AsyncValue<List<T>>? items,
-    int? page,
-    bool? hasMore,
-    bool? loadingMore,
-    DateTime? Function()? savedAt,
-  }) => PagedState(
-    items: items ?? this.items,
-    page: page ?? this.page,
-    hasMore: hasMore ?? this.hasMore,
-    loadingMore: loadingMore ?? this.loadingMore,
-    savedAt: savedAt == null ? this.savedAt : savedAt(),
-  );
-}
-
-/// A paged list: its first page is kept for offline reading.
-abstract class PagedController<T> extends Notifier<PagedState<T>> {
-  String get cacheKey;
-
-  @protected
-  PaymentsLocalStore get localStore => ref.read(paymentsLocalStoreProvider);
-
-  Future<Result<PagedResult<T>>> fetchPage(int page);
-
-  T decodeItem(Map<String, dynamic> json);
-
-  Map<String, dynamic> rawOf(T item);
-
+abstract class PaymentsPagedController<T> extends PagedController<T> {
   @override
-  PagedState<T> build() {
-    ref.watch(bookingUserIdProvider);
-    unawaited(Future.microtask(refresh));
-    final copy = _readCopy(
-      ref,
-      localStore,
-      cacheKey,
-      (json) => (json as List).cast<Map<String, dynamic>>().map(decodeItem).toList(),
-    );
-    return copy == null ? PagedState<T>() : PagedState<T>(items: AsyncData(copy.value), savedAt: copy.savedAt);
-  }
-
-  Future<AppFailure?> refresh() async {
-    final key = cacheKey;
-    final result = await fetchPage(1);
-    if (!ref.mounted || key != cacheKey) return null;
-    switch (result) {
-      case Success(:final value):
-        _writeCopy(ref, localStore, cacheKey, [for (final item in value.items) rawOf(item)]);
-        state = PagedState(items: AsyncData(value.items), page: 1, hasMore: value.hasMore);
-        return null;
-      case Failure(:final failure):
-        if (!state.items.hasValue) state = state.copyWith(items: AsyncError(failure, StackTrace.current));
-        return failure;
-    }
-  }
-
-  Future<AppFailure?> loadMore() async {
-    final current = state.items.value;
-    if (current == null || !state.hasMore || state.loadingMore) return null;
-    final key = cacheKey;
-    state = state.copyWith(loadingMore: true);
-    final result = await fetchPage(state.page + 1);
-    if (!ref.mounted || key != cacheKey) return null;
-    switch (result) {
-      case Success(:final value):
-        state = state.copyWith(
-          items: AsyncData([...current, ...value.items]),
-          page: value.page,
-          hasMore: value.hasMore,
-          loadingMore: false,
-        );
-        return null;
-      case Failure(:final failure):
-        state = state.copyWith(loadingMore: false);
-        return failure;
-    }
-  }
+  OfflineCopyStore get localStore => ref.read(paymentsLocalStoreProvider);
 }
 
 PaymentsRepository _repository(Ref ref) => ref.read(paymentsRepositoryProvider);
@@ -212,7 +41,7 @@ final transactionFilterProvider = NotifierProvider<TransactionFilterController, 
 );
 
 /// MFC-06F · « Historique des transactions », filtered by type and period.
-class TransactionsController extends PagedController<PaymentTransaction> {
+class TransactionsController extends PaymentsPagedController<PaymentTransaction> {
   TransactionFilter _filter = const TransactionFilter();
 
   @override
@@ -243,7 +72,7 @@ final transactionsProvider = NotifierProvider.autoDispose<TransactionsController
 );
 
 /// MFC-06G · receipts and statements of the user.
-class ReceiptsController extends PagedController<Receipt> {
+class ReceiptsController extends PaymentsPagedController<Receipt> {
   @override
   String get cacheKey => 'receipts';
 
@@ -261,7 +90,7 @@ class ReceiptsController extends PagedController<Receipt> {
 final receiptsProvider = NotifierProvider.autoDispose<ReceiptsController, PagedState<Receipt>>(ReceiptsController.new);
 
 /// MFC-06E · payouts of the owner.
-class PayoutsController extends PagedController<Payout> {
+class PayoutsController extends PaymentsPagedController<Payout> {
   @override
   String get cacheKey => 'payouts';
 
@@ -281,7 +110,7 @@ final payoutsProvider = NotifierProvider.autoDispose<PayoutsController, PagedSta
 Map<String, dynamic> _json(Object? json) => json as Map<String, dynamic>;
 
 /// `GET /payments/bookings/:id`: collected, refunded, deposit, owner share.
-class BookingFinancialsController extends CachedResourceController<BookingFinancials> {
+class BookingFinancialsController extends PaymentsResourceController<BookingFinancials> {
   BookingFinancialsController(this.bookingId);
 
   final String bookingId;
@@ -302,7 +131,7 @@ class BookingFinancialsController extends CachedResourceController<BookingFinanc
 final bookingFinancialsProvider = AsyncNotifierProvider.autoDispose
     .family<BookingFinancialsController, Snapshot<BookingFinancials>, String>(BookingFinancialsController.new);
 
-class ReceiptController extends CachedResourceController<Receipt> {
+class ReceiptController extends PaymentsResourceController<Receipt> {
   ReceiptController(this.receiptId);
 
   final String receiptId;
@@ -324,7 +153,7 @@ final receiptProvider = AsyncNotifierProvider.autoDispose.family<ReceiptControll
   ReceiptController.new,
 );
 
-class PayoutOverviewController extends CachedResourceController<PayoutOverview> {
+class PayoutOverviewController extends PaymentsResourceController<PayoutOverview> {
   @override
   String get cacheKey => 'overview';
 
@@ -344,7 +173,7 @@ final payoutOverviewProvider = AsyncNotifierProvider.autoDispose<PayoutOverviewC
 
 /// The Mobile Money number that receives the owner's payouts. Changing it
 /// needs the network: never queued (it redirects money).
-class PayoutAccountController extends CachedResourceController<PayoutAccount?> {
+class PayoutAccountController extends PaymentsResourceController<PayoutAccount?> {
   @override
   String get cacheKey => 'payoutAccount';
 
@@ -356,6 +185,15 @@ class PayoutAccountController extends CachedResourceController<PayoutAccount?> {
 
   @override
   Object? encode(PayoutAccount? value) => value?.raw;
+
+  /// The code that confirms [operator] and [phone]; never queued offline.
+  Future<(SmsCodeTicket?, AppFailure?)> requestCode({required String operator, required String phone}) async {
+    if (offlineGuard(ref) case final offline?) return (null, offline);
+    return switch (await _repository(ref).requestPayoutAccountCode(operator: operator, phone: phone)) {
+      Success(:final value) => (value, null),
+      Failure(:final failure) => (null, failure),
+    };
+  }
 
   Future<AppFailure?> save(PayoutAccountInput input) async {
     if (offlineGuard(ref) case final offline?) return offline;
@@ -376,4 +214,50 @@ class PayoutAccountController extends CachedResourceController<PayoutAccount?> {
 
 final payoutAccountProvider = AsyncNotifierProvider.autoDispose<PayoutAccountController, Snapshot<PayoutAccount?>>(
   PayoutAccountController.new,
+);
+
+/// One operation of the history, from its id alone (a notification may open
+/// it): read from `GET /me/payments/transactions/:id`, kept offline.
+class TransactionDetailController extends PaymentsResourceController<PaymentTransactionDetail> {
+  TransactionDetailController(this.transactionId);
+
+  final String transactionId;
+
+  @override
+  String get cacheKey => 'transaction:$transactionId';
+
+  @override
+  Future<Result<PaymentTransactionDetail>> fetch() => _repository(ref).transaction(transactionId);
+
+  @override
+  PaymentTransactionDetail decode(Object? json) => PaymentTransactionDetail.fromJson(_json(json));
+
+  @override
+  Object? encode(PaymentTransactionDetail value) => value.raw;
+}
+
+final transactionDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<TransactionDetailController, Snapshot<PaymentTransactionDetail>, String>(TransactionDetailController.new);
+
+/// One payout, from its id alone: `GET /me/payouts/:id`, kept offline.
+class PayoutDetailController extends PaymentsResourceController<Payout> {
+  PayoutDetailController(this.payoutId);
+
+  final String payoutId;
+
+  @override
+  String get cacheKey => 'payout:$payoutId';
+
+  @override
+  Future<Result<Payout>> fetch() => _repository(ref).payout(payoutId);
+
+  @override
+  Payout decode(Object? json) => Payout.fromJson(_json(json));
+
+  @override
+  Object? encode(Payout value) => value.raw;
+}
+
+final payoutDetailProvider = AsyncNotifierProvider.autoDispose.family<PayoutDetailController, Snapshot<Payout>, String>(
+  PayoutDetailController.new,
 );

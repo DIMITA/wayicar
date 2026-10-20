@@ -100,6 +100,11 @@ abstract final class AppRoutes {
   static const receiptPattern = '/payments/receipts/:id';
   static const earnings = '/payments/earnings';
   static const payoutAccount = '/payments/payout-account';
+  static const transactionPattern = '/payments/transactions/:id';
+  static const payoutPattern = '/payments/payouts/:id';
+
+  static String transaction(String id) => '$transactions/$id';
+  static String payout(String id) => '$payments/payouts/$id';
 
   static String receipt(String id) => '$receipts/$id';
 

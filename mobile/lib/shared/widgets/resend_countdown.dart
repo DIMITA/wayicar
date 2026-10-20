@@ -10,12 +10,17 @@ import 'app_icon.dart';
 
 /// « Renvoyer le code dans 0:42 », then a resend link (Figma 04 « Renvoi »).
 class ResendCountdown extends StatefulWidget {
-  const ResendCountdown({super.key, required this.cooldown, required this.onResend});
+  const ResendCountdown({super.key, required this.cooldown, required this.onResend, this.initialWait});
 
   final Duration cooldown;
 
-  /// Restarts the countdown once the future completes.
-  final Future<void> Function() onResend;
+  /// The first countdown, when shorter or longer than [cooldown] (a wait
+  /// imposed by the API).
+  final Duration? initialWait;
+
+  /// Restarts the countdown once the future completes: from the wait it
+  /// returns (`retryAfterSeconds` of a refused resend), else from [cooldown].
+  final Future<Duration?> Function() onResend;
 
   @override
   State<ResendCountdown> createState() => _ResendCountdownState();
@@ -29,7 +34,7 @@ class _ResendCountdownState extends State<ResendCountdown> {
   @override
   void initState() {
     super.initState();
-    _start();
+    _start(widget.initialWait ?? widget.cooldown);
   }
 
   @override
@@ -38,8 +43,8 @@ class _ResendCountdownState extends State<ResendCountdown> {
     super.dispose();
   }
 
-  void _start() {
-    _remaining = widget.cooldown.inSeconds;
+  void _start(Duration wait) {
+    _remaining = wait.inSeconds;
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       setState(() => _remaining--);
@@ -49,11 +54,11 @@ class _ResendCountdownState extends State<ResendCountdown> {
 
   Future<void> _resend() async {
     setState(() => _sending = true);
-    await widget.onResend();
+    final wait = await widget.onResend();
     if (!mounted) return;
     setState(() {
       _sending = false;
-      _start();
+      _start(wait ?? widget.cooldown);
     });
   }
 

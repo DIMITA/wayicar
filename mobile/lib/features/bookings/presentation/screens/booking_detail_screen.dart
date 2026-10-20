@@ -8,13 +8,17 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/clock.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
+import '../../../../shared/widgets/amount_row.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/deadline_countdown.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../../../shared/widgets/offline_copy_note.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../contracts/domain/contract_rules.dart';
@@ -138,8 +142,15 @@ class _Body extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AmountRow('Départ', formatDateTime(booking.startAt.toLocal())),
-              AmountRow('Retour', formatDateTime(booking.endAt.toLocal())),
+              AmountRow('Départ', formatDateTime(bookingWallClock(booking.startAt, booking.vehicle.timezone))),
+              AmountRow('Retour', formatDateTime(bookingWallClock(booking.endAt, booking.vehicle.timezone))),
+              if (timezoneNotice(
+                    booking.vehicle.timezone,
+                    city: booking.vehicle.city,
+                    phoneOffset: ref.watch(phoneUtcOffsetProvider),
+                  )
+                  case final notice?)
+                Text(notice, style: context.textStyles.bodySmall),
               AmountRow('Durée', '${booking.days} jour${booking.days > 1 ? 's' : ''}'),
               if (booking.options.isNotEmpty) AmountRow('Options', booking.options.map(optionLabel).join(', ')),
               if (booking.vehicle.place.isNotEmpty) AmountRow('Quartier', booking.vehicle.place),
@@ -306,9 +317,22 @@ class _ChangeTile extends ConsumerWidget {
     showMessage(context, failure?.message ?? (accept ? 'Modification acceptée.' : 'Modification refusée.'));
   }
 
+  Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Retirer la demande',
+      message: 'La réservation garde ses dates actuelles. Un supplément déjà payé vous sera remboursé.',
+      confirmLabel: 'Retirer',
+      isDestructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    final failure = await ref.read(bookingDetailProvider(booking.id).notifier).withdrawChange(change.id);
+    if (!context.mounted) return;
+    showMessage(context, failure?.message ?? 'Demande de modification retirée.');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final actions = changeActionsFor(change, booking.role);
     final online = !ref.watch(isOfflineProvider);
     final deadline = switch (change.status) {
       ChangeStatus.pendingApproval => change.responseDeadline,
@@ -328,31 +352,43 @@ class _ChangeTile extends ConsumerWidget {
           ),
           AppSpacing.gap4,
           Text(
-            'Avant : ${bookingPeriodLabel(change.previousStartAt, change.previousEndAt)}',
+            'Avant : ${bookingPeriodLabel(change.previousStartAt, change.previousEndAt, timezone: booking.vehicle.timezone)}',
             style: context.textStyles.bodySmall,
           ),
-          Text('Demandé : ${bookingPeriodLabel(change.startAt, change.endAt)}', style: context.textStyles.bodyMedium),
+          Text(
+            'Demandé : ${bookingPeriodLabel(change.startAt, change.endAt, timezone: booking.vehicle.timezone)}',
+            style: context.textStyles.bodyMedium,
+          ),
           Text(changeAmountLabel(change), style: context.textStyles.labelMedium),
           if (change.message case final message? when message.isNotEmpty)
             Text('« $message »', style: context.textStyles.bodySmall),
           if (deadline != null) ...[AppSpacing.gap8, DeadlineCountdown(deadline: deadline)],
-          if (actions.contains(ChangeAction.pay)) ...[
+          if (change.can(ChangeAction.pay)) ...[
             AppSpacing.gap8,
             PrimaryButton(
               label: 'Payer le supplément de ${formatFcfa(change.chargeAmount)}',
               onPressed: online ? () => context.push(AppRoutes.bookingPayment(booking.id, changeId: change.id)) : null,
             ),
           ],
-          if (actions.contains(ChangeAction.accept)) ...[
+          if (change.can(ChangeAction.accept)) ...[
             AppSpacing.gap8,
             PrimaryButton(
               label: 'Accepter la modification',
               onPressed: online ? () => _answer(context, ref, accept: true) : null,
             ),
+          ],
+          if (change.can(ChangeAction.refuse)) ...[
             AppSpacing.gap8,
             DangerButton(
               label: 'Refuser la modification',
               onPressed: online ? () => _answer(context, ref, accept: false) : null,
+            ),
+          ],
+          if (change.can(ChangeAction.withdraw)) ...[
+            AppSpacing.gap8,
+            SecondaryButton(
+              label: 'Retirer la demande',
+              onPressed: online ? () => _withdraw(context, ref) : null,
             ),
           ],
         ],

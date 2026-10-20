@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../shared/models/sms_code_ticket.dart';
 import 'contract_codes.dart';
 
 int _int(Object? value) => (value as num?)?.toInt() ?? 0;
@@ -209,22 +210,47 @@ class ContractVersion {
   final String generationReason;
 }
 
+/// `signature` of a document: what signing requires.
+@immutable
+class SignatureRequirements {
+  const SignatureRequirements({required this.otpRequired, required this.consentText});
+
+  factory SignatureRequirements.fromJson(Map<String, dynamic> json) =>
+      SignatureRequirements(otpRequired: json['otpRequired'] != false, consentText: _string(json['consentText']));
+
+  /// `contracts.signatureOtpRequired`: false, no SMS code is asked.
+  final bool otpRequired;
+
+  /// The exact text shown beside the consent box and kept in the proof.
+  final String consentText;
+}
+
 /// `GET /contracts/documents/:id`: the summary plus the exact text.
 @immutable
 class ContractDocument {
-  const ContractDocument({required this.summary, required this.sections, required this.versions, this.amendment});
+  const ContractDocument({
+    required this.summary,
+    required this.sections,
+    required this.versions,
+    this.amendment,
+    this.signature,
+  });
 
   factory ContractDocument.fromJson(Map<String, dynamic> json) => ContractDocument(
     summary: ContractDocumentSummary.fromJson(json),
     sections: _maps(json['sections']).map(ContractSection.fromJson).toList(),
     versions: _maps(json['versions']).map(ContractVersion.fromJson).toList(),
     amendment: json['amendment'] is Map<String, dynamic> ? ContractAmendment.fromJson(json['amendment']) : null,
+    signature: json['signature'] is Map<String, dynamic> ? SignatureRequirements.fromJson(json['signature']) : null,
   );
 
   final ContractDocumentSummary summary;
   final List<ContractSection> sections;
   final List<ContractVersion> versions;
   final ContractAmendment? amendment;
+
+  /// Null in a copy saved before the API sent it.
+  final SignatureRequirements? signature;
 
   Map<String, dynamic> get raw => summary.raw;
 }
@@ -264,18 +290,7 @@ class BookingContract {
 }
 
 /// `POST /contracts/documents/:id/signature-code`.
-@immutable
-class SignatureCodeTicket {
-  const SignatureCodeTicket({required this.expiresIn, required this.phoneMasked});
-
-  factory SignatureCodeTicket.fromJson(Map<String, dynamic> json) => SignatureCodeTicket(
-    expiresIn: Duration(seconds: _int(json['expiresInSeconds'])),
-    phoneMasked: _string(json['phoneMasked']),
-  );
-
-  final Duration expiresIn;
-  final String phoneMasked;
-}
+typedef SignatureCodeTicket = SmsCodeTicket;
 
 /// `GET /contracts/documents/:id/integrity`.
 @immutable

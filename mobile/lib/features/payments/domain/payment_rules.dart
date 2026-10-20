@@ -76,6 +76,8 @@ String receiptAsText(Receipt receipt) {
     'Émis le ${formatDateTime(receipt.issuedAt.toLocal())}',
     if (receipt.bookingReference case final reference?) 'Réservation $reference',
     if (receipt.items.isNotEmpty) _coveredBookings(receipt.items.length),
+    for (final item in receipt.items)
+      '${item.bookingReference == null ? 'Réservation' : 'Réservation ${item.bookingReference}'} : ${formatFcfa(item.amount)}',
     '',
     for (final line in receipt.lines) '${line.kind.label} : ${formatFcfa(line.amount)}',
     'Total : ${formatFcfa(receipt.amount)}',
@@ -87,3 +89,26 @@ String receiptAsText(Receipt receipt) {
 }
 
 String _coveredBookings(int count) => count > 1 ? '$count réservations' : '1 réservation';
+
+/// What a failed payout account change asks the owner to do
+/// (docs/api/MFC-06.md, « Coordonnées de versement »).
+enum PayoutCodeIssue {
+  /// Wrong code: type it again.
+  wrongCode,
+
+  /// Expired, too many tries or missing: ask for a new code.
+  newCodeNeeded,
+
+  /// The account has no verified phone to receive the code.
+  phoneUnverified,
+
+  /// The number or operator is refused, or anything else: fix the form.
+  other;
+
+  static PayoutCodeIssue fromCode(String code) => switch (code) {
+    'OTP_INVALID' => wrongCode,
+    'OTP_EXPIRED' || 'OTP_TOO_MANY_ATTEMPTS' || 'PAYOUT_ACCOUNT_CODE_REQUIRED' => newCodeNeeded,
+    'PAYOUT_ACCOUNT_PHONE_UNVERIFIED' => phoneUnverified,
+    _ => other,
+  };
+}

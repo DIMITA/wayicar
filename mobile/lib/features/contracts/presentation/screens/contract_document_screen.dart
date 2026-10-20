@@ -9,10 +9,11 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/cached_views.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
-import '../../../payments/presentation/widgets/payment_widgets.dart';
+import '../../../../shared/widgets/spaced_cards.dart';
 import '../../domain/contract_codes.dart';
 import '../../domain/contract_models.dart';
 import '../../domain/contract_rules.dart';
@@ -48,7 +49,11 @@ class ContractDocumentScreen extends ConsumerWidget {
           _Files(document: value.summary),
           if (value.versions.length > 1) _Versions(current: value.summary, versions: value.versions),
           if (value.summary.can(ContractDocumentAction.sign))
-            SignaturePanel(key: ValueKey(value.summary.sha256), document: value.summary),
+            SignaturePanel(
+              key: ValueKey(value.summary.sha256),
+              document: value.summary,
+              requirements: value.signature,
+            ),
           if (value.summary.can(ContractDocumentAction.refuse)) _RefuseButton(document: value.summary),
         ]),
       ),

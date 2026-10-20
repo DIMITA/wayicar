@@ -75,4 +75,36 @@ void main() {
     expect((result as Failure<String>).failure.code, 'FILE_TOO_LARGE');
     expect(adapter.requests, hasLength(1));
   });
+
+  test('sends the same Idempotency-Key on every attempt', () async {
+    adapter
+      ..enqueueError(DioExceptionType.connectionError)
+      ..enqueueJson(201, {'id': 'p3'});
+
+    await uploader.post(
+      '/upload',
+      () => MultipartUploader.form(const {}, {'file': file}),
+      (data) => (data as Map)['id'] as String,
+      idempotencyKey: 'k-u1',
+    );
+
+    expect(adapter.requests.map((r) => r.headers['Idempotency-Key']), ['k-u1', 'k-u1']);
+  });
+
+  test('waits and resends while the first upload is still in progress', () async {
+    adapter
+      ..enqueueJson(409, {'statusCode': 409, 'code': 'IDEMPOTENCY_REQUEST_IN_PROGRESS', 'message': 'En cours.'})
+      ..enqueueJson(201, {'id': 'p4'});
+
+    final result = await uploader.post(
+      '/upload',
+      () => MultipartUploader.form(const {}, {'file': file}),
+      (data) => (data as Map)['id'] as String,
+      idempotencyKey: 'k-u2',
+    );
+
+    expect((result as Success<String>).value, 'p4');
+    expect(adapter.requests, hasLength(2));
+    expect(delays, [MultipartUploader.inProgressDelay]);
+  });
 }

@@ -11,30 +11,44 @@ import '../../../../core/utils/date_formats.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/choice_tile.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../search/domain/search_period.dart';
 import '../../../search/presentation/catalog_vehicle_controller.dart';
 import '../../../search/presentation/widgets/period_picker.dart';
+import '../../../vehicles/domain/vehicle_time.dart';
 import '../../domain/booking.dart';
 import '../../domain/booking_codes.dart';
+import '../../domain/booking_rules.dart';
 import '../booking_detail_controller.dart';
 import '../widgets/booking_widgets.dart';
 
-/// Picks a new return date and time; null when cancelled.
-typedef ReturnPicker = Future<DateTime?> Function(BuildContext context, {required DateTime current, required DateTime now});
+/// Picks a new return date and time on the clock of [timezone] (the vehicle
+/// zone); returns the UTC instant, null when cancelled.
+typedef ReturnPicker = Future<DateTime?> Function(
+  BuildContext context, {
+  required DateTime current,
+  required DateTime now,
+  required String timezone,
+});
 
 /// Overridable in widget tests, which cannot drive the native dialogs.
 final returnPickerProvider = Provider<ReturnPicker>((ref) => _pickReturn);
 
-Future<DateTime?> _pickReturn(BuildContext context, {required DateTime current, required DateTime now}) async {
-  final local = current.toLocal();
+Future<DateTime?> _pickReturn(
+  BuildContext context, {
+  required DateTime current,
+  required DateTime now,
+  required String timezone,
+}) async {
+  final local = bookingWallClock(current, timezone);
   final day = await showDatePicker(
     context: context,
     initialDate: local,
     firstDate: dateOnly(local),
-    lastDate: dateOnly(now.toLocal()).add(const Duration(days: searchHorizonDays)),
+    lastDate: dateOnly(bookingWallClock(now, timezone)).add(const Duration(days: searchHorizonDays)),
     helpText: 'Nouvelle date de retour',
     confirmText: 'Valider',
     cancelText: 'Annuler',
@@ -52,7 +66,9 @@ Future<DateTime?> _pickReturn(BuildContext context, {required DateTime current, 
     ),
   );
   if (time == null) return null;
-  return atTimeOfDay(day, hour: time.hour, minute: time.minute).toUtc();
+  return isKnownTimezone(timezone)
+      ? localTimeUtc(day, time.hour, time.minute, timezone)
+      : atTimeOfDay(day, hour: time.hour, minute: time.minute).toUtc();
 }
 
 /// MFC-05C · Modification et prolongation. The renter may move the dates
@@ -128,10 +144,14 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
       context,
       current: _endAt ?? _booking.endAt,
       now: ref.read(clockProvider)(),
+      timezone: _booking.vehicle.timezone,
     );
     if (end == null || !mounted) return;
     if (!end.isAfter(_booking.endAt)) {
-      showMessage(context, 'Choisissez un retour après le ${formatDateTime(_booking.endAt.toLocal())}.');
+      showMessage(
+        context,
+        'Choisissez un retour après le ${formatDateTime(bookingWallClock(_booking.endAt, _booking.vehicle.timezone))}.',
+      );
       return;
     }
     setState(() => _setPeriod(null, end));
@@ -175,7 +195,7 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
             children: [
               SectionCard(
                 title: 'Dates actuelles',
-                child: Text(bookingPeriodLabel(_booking.startAt, _booking.endAt), style: context.textStyles.bodyMedium),
+                child: Text(bookingPeriodLabel(_booking.startAt, _booking.endAt, timezone: _booking.vehicle.timezone), style: context.textStyles.bodyMedium),
               ),
               if (_canMoveDates) ...[
                 AppSpacing.gap16,
@@ -199,7 +219,7 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
                 trailing: TextButton(onPressed: _choose, child: Text(chosen ? 'Modifier' : 'Choisir')),
                 child: Text(
                   chosen
-                      ? bookingPeriodLabel(_startAt ?? _booking.startAt, _endAt!)
+                      ? bookingPeriodLabel(_startAt ?? _booking.startAt, _endAt!, timezone: _booking.vehicle.timezone)
                       : 'Choisissez les nouvelles dates. Le prix est recalculé au tarif en vigueur ; '
                           'un supplément éventuel se paie avant application.',
                   style: chosen ? context.textStyles.labelLarge : context.textStyles.bodyMedium,

@@ -11,6 +11,7 @@ import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/chip_row.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../../../shared/widgets/offline_copy_note.dart';
 import '../../../../shared/widgets/selectable_chip.dart';
 import '../../../profile/presentation/current_user_controller.dart';
 import '../../domain/booking.dart';

@@ -2,12 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_failure.dart';
+import '../../../shared/state/current_user_id.dart';
 import '../data/kyc_local_store.dart';
 import '../data/kyc_photo_capture.dart';
 import '../domain/kyc_document.dart';
 import '../domain/kyc_draft.dart';
 import '../domain/kyc_fields.dart';
-import 'kyc_controller.dart';
 
 /// Every change is written to Hive at once: the user can quit, lose the
 /// network or the app can crash without losing photos or typed values.
@@ -19,7 +19,7 @@ class KycDraftController extends Notifier<KycDraft> {
 
   @override
   KycDraft build() {
-    final userId = ref.watch(kycUserIdProvider);
+    final userId = ref.watch(currentUserIdProvider);
     return userId == null ? KycDraft.empty : ref.read(kycLocalStoreProvider).readDraft(userId);
   }
 
@@ -63,7 +63,7 @@ class KycDraftController extends Notifier<KycDraft> {
 
   Future<void> _save(KycDraft draft) async {
     state = draft;
-    final userId = ref.read(kycUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId != null) await ref.read(kycLocalStoreProvider).writeDraft(userId, draft);
   }
 }

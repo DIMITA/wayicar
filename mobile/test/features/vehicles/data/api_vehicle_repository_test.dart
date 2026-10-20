@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayicar/core/network/result.dart';
+import 'package:wayicar/core/network/retry_interceptor.dart';
 import 'package:wayicar/features/vehicles/data/api_vehicle_repository.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_calendar.dart';
@@ -244,6 +245,38 @@ void main() {
       expect(last().data, {'resolution': 'Vidange faite'});
       expect(valueOf(await repository.closeMaintenance('v1', 'm1')).isClosed, isTrue);
       expect(last().path, '/me/vehicles/v1/maintenances/m1/close');
+    });
+  });
+
+  group('Idempotency-Key', () {
+    test('a draft creation carries the given key, kept on retry', () async {
+      final dio = fakeDio(adapter);
+      dio.interceptors.add(RetryInterceptor(dio: dio, delay: (_) async {}));
+      adapter
+        ..enqueueError(DioExceptionType.connectionError)
+        ..enqueueJson(201, vehicleJson());
+      await ApiVehicleRepository(dio: dio).create({'brand': 'Toyota'}, idempotencyKey: 'k-veh-1');
+      expect(adapter.requests.map((r) => r.headers['Idempotency-Key']), ['k-veh-1', 'k-veh-1']);
+    });
+
+    test('a photo upload sends one key for all its attempts', () async {
+      adapter
+        ..enqueueError(DioExceptionType.connectionError)
+        ..enqueueJson(201, [photoJson()]);
+      await repository.uploadPhoto('v1', file);
+      final keys = adapter.requests.map((r) => r.headers['Idempotency-Key']).toList();
+      expect(keys.first, isA<String>());
+      expect(keys.toSet(), hasLength(1));
+    });
+
+    test('two photo uploads use two keys', () async {
+      adapter
+        ..enqueueJson(201, [photoJson()])
+        ..enqueueJson(201, [photoJson()]);
+      await repository.uploadPhoto('v1', file);
+      await repository.uploadPhoto('v1', file);
+      final keys = adapter.requests.map((r) => r.headers['Idempotency-Key']).toSet();
+      expect(keys, hasLength(2));
     });
   });
 }

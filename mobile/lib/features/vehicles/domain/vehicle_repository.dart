@@ -17,7 +17,9 @@ abstract interface class VehicleRepository {
 
   Future<Result<Vehicle>> fetch(String id);
 
-  Future<Result<Vehicle>> create(Map<String, Object?> body);
+  /// [idempotencyKey]: kept by the caller while it resends the same draft;
+  /// a new one is generated when null.
+  Future<Result<Vehicle>> create(Map<String, Object?> body, {String? idempotencyKey});
 
   Future<Result<Vehicle>> update(String id, Map<String, Object?> patch);
 

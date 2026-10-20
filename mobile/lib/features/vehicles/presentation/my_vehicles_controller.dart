@@ -4,16 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
+import '../../../shared/state/current_user_id.dart';
 import '../data/vehicle_local_store.dart';
 import '../data/vehicle_providers.dart';
 import '../domain/vehicle.dart';
-import 'vehicle_session.dart';
 
 /// « Mes véhicules ». Shows the offline copy first, then refreshes.
 class MyVehiclesController extends AsyncNotifier<List<VehicleSummary>> {
   @override
   Future<List<VehicleSummary>> build() async {
-    final userId = ref.watch(vehicleUserIdProvider);
+    final userId = ref.watch(currentUserIdProvider);
     final cached = userId == null ? null : ref.read(vehicleLocalStoreProvider).readList(userId);
     if (cached != null) {
       unawaited(Future.microtask(refresh));
@@ -60,7 +60,7 @@ class MyVehiclesController extends AsyncNotifier<List<VehicleSummary>> {
   }
 
   List<VehicleSummary> _remember(List<VehicleSummary> vehicles) {
-    final userId = ref.read(vehicleUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId != null) unawaited(ref.read(vehicleLocalStoreProvider).writeList(userId, vehicles));
     return vehicles;
   }

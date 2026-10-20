@@ -12,7 +12,29 @@ const _offsets = {
   'Africa/Kinshasa': 1,
 };
 
+/// West African zones at UTC+0, listed so that an unknown zone is told apart.
+const _utcZones = {
+  'Africa/Abidjan',
+  'Africa/Dakar',
+  'Africa/Bamako',
+  'Africa/Ouagadougou',
+  'Africa/Lome',
+  'Africa/Accra',
+  'Africa/Conakry',
+  'Africa/Bissau',
+  'Africa/Banjul',
+  'Africa/Freetown',
+  'Africa/Monrovia',
+  'Africa/Nouakchott',
+  'UTC',
+  'Etc/UTC',
+};
+
 Duration utcOffsetOf(String timezone) => Duration(hours: _offsets[timezone] ?? 0);
+
+/// True when the fixed offset of [timezone] is known (no time-zone database
+/// is shipped: other zones are shown in the phone time).
+bool isKnownTimezone(String timezone) => _offsets.containsKey(timezone) || _utcZones.contains(timezone);
 
 /// A half-open period `[startAt, endAt[` in UTC. [endAt] null means open-ended.
 @immutable

@@ -3,14 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/connectivity.dart';
 import 'package:wayicar/core/network/result.dart';
-import 'package:wayicar/features/bookings/data/booking_local_store.dart';
-import 'package:wayicar/features/bookings/data/booking_providers.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/bookings/domain/booking_repository.dart';
 import 'package:wayicar/features/bookings/presentation/booking_detail_controller.dart';
 import 'package:wayicar/features/bookings/presentation/my_bookings_controller.dart';
+import 'package:wayicar/features/payments/domain/payment_operator.dart';
 import 'package:wayicar/features/profile/presentation/current_user_controller.dart';
+import 'package:wayicar/shared/data/cached.dart';
+import 'package:wayicar/shared/state/offline_guard.dart';
 
 import '../../../helpers/test_container.dart';
 import '../booking_fakes.dart';
@@ -168,6 +169,20 @@ void main() {
       expect(await c.read(bookingDetailProvider(bookingId).notifier).acceptChange('c1'), isNull);
 
       expect(c.read(bookingDetailProvider(bookingId)).value!.booking.changes.single.status, ChangeStatus.pendingPayment);
+    });
+
+    test('withdrawing a change reloads the booking', () async {
+      answer(bookingJson(status: 'CONFIRMED', changes: [changeJson(actions: ['WITHDRAW'])]));
+      when(() => repository.withdrawChange(bookingId, 'c1'))
+          .thenAnswer((_) async => Success(BookingChange.fromJson(changeJson(status: 'CANCELLED'))));
+      final c = await container();
+      await c.read(bookingDetailProvider(bookingId).future);
+      answer(bookingJson(status: 'CONFIRMED', changes: [changeJson(status: 'CANCELLED')]));
+
+      expect(await c.read(bookingDetailProvider(bookingId).notifier).withdrawChange('c1'), isNull);
+
+      verify(() => repository.withdrawChange(bookingId, 'c1')).called(1);
+      expect(c.read(bookingDetailProvider(bookingId)).value!.booking.changes.single.status, ChangeStatus.cancelled);
     });
 
     test('a change request returns the change', () async {

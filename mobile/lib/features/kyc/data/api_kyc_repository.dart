@@ -1,11 +1,13 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/network/idempotency.dart';
 import '../../../core/network/multipart_uploader.dart';
 import '../../../core/network/result.dart';
 import '../../../core/network/retry_interceptor.dart';
 import '../domain/kyc_document.dart';
 import '../domain/kyc_file.dart';
 import '../domain/kyc_repository.dart';
+import '../domain/kyc_requirements.dart';
 
 class ApiKycRepository implements KycRepository {
   ApiKycRepository({required this._dio, Delay? delay}) : _uploader = MultipartUploader(dio: _dio, delay: delay);
@@ -15,6 +17,11 @@ class ApiKycRepository implements KycRepository {
 
   @override
   Future<Result<KycFile>> fetch() => _fileCall(() => _dio.get('/me/kyc'));
+
+  @override
+  Future<Result<KycRequirements>> requirements() => guardApi(
+        () async => KycRequirements.fromJson((await _dio.get('/kyc/requirements')).data as Map<String, dynamic>),
+      );
 
   @override
   Future<Result<KycDocument>> uploadIdentity({
@@ -58,7 +65,13 @@ class ApiKycRepository implements KycRepository {
       );
 
   Future<Result<KycDocument>> _upload(String path, FormData Function() body, UploadProgress? onProgress) =>
-      _uploader.post(path, body, (data) => KycDocument.fromJson(data as Map<String, dynamic>), onProgress: onProgress);
+      _uploader.post(
+        path,
+        body,
+        (data) => KycDocument.fromJson(data as Map<String, dynamic>),
+        onProgress: onProgress,
+        idempotencyKey: newIdempotencyKey(),
+      );
 
   static FormData _form(Map<String, String> fields, Map<String, UploadFile> files) =>
       MultipartUploader.form(fields, files);

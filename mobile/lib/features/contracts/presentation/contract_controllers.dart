@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
-import '../../bookings/data/booking_providers.dart';
+import '../../../shared/data/offline_copy_store.dart';
+import '../../../shared/models/paged_result.dart';
+import '../../../shared/state/cached_resource.dart';
+import '../../../shared/state/offline_guard.dart';
 import '../../bookings/presentation/booking_detail_controller.dart';
-import '../../payments/data/payments_local_store.dart';
-import '../../payments/domain/payment_models.dart' show PagedResult;
-import '../../payments/presentation/payment_controllers.dart';
 import '../data/contracts_providers.dart';
 import '../domain/contract_codes.dart';
 import '../domain/contract_models.dart';
@@ -33,7 +33,7 @@ class BookingContractController extends CachedResourceController<BookingContract
   final String bookingId;
 
   @override
-  PaymentsLocalStore get localStore => ref.read(contractsLocalStoreProvider);
+  OfflineCopyStore get localStore => ref.read(contractsLocalStoreProvider);
 
   @override
   String get cacheKey => 'booking:$bookingId';
@@ -60,7 +60,7 @@ class ContractDocumentController extends CachedResourceController<ContractDocume
   final String documentId;
 
   @override
-  PaymentsLocalStore get localStore => ref.read(contractsLocalStoreProvider);
+  OfflineCopyStore get localStore => ref.read(contractsLocalStoreProvider);
 
   @override
   String get cacheKey => 'document:$documentId';
@@ -82,8 +82,9 @@ class ContractDocumentController extends CachedResourceController<ContractDocume
     };
   }
 
-  /// Signs the version on screen: its fingerprint is the one sent.
-  Future<AppFailure?> sign(String code) async {
+  /// Signs the version on screen: its fingerprint is the one sent. [code]
+  /// is null when the API asks for none (`signature.otpRequired`).
+  Future<AppFailure?> sign(String? code) async {
     final read = state.value?.value.summary;
     if (read == null) return null;
     if (offlineGuard(ref) case final offline?) return offline;
@@ -155,7 +156,7 @@ class MyContractsController extends PagedController<ContractDocumentSummary> {
   ContractListFilter _filter = const ContractListFilter();
 
   @override
-  PaymentsLocalStore get localStore => ref.read(contractsLocalStoreProvider);
+  OfflineCopyStore get localStore => ref.read(contractsLocalStoreProvider);
 
   @override
   String get cacheKey => 'mine:${_filter.key}';

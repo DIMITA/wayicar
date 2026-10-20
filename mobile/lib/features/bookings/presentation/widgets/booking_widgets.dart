@@ -1,20 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
-import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/clock.dart';
-import '../../../../core/utils/date_formats.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
-import '../../../../shared/widgets/app_icon.dart';
-import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/amount_row.dart';
+import '../../../../shared/widgets/deadline_countdown.dart';
 import '../../../../shared/widgets/network_photo.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../domain/booking.dart';
@@ -31,62 +25,6 @@ void leaveToBooking(BuildContext context, String bookingId) {
   }
 }
 
-/// « Il reste 1 h 45 min », refreshed every second, « Délai dépassé » after.
-class DeadlineCountdown extends ConsumerStatefulWidget {
-  const DeadlineCountdown({super.key, required this.deadline, this.label = 'Temps restant'});
-
-  final DateTime deadline;
-  final String label;
-
-  @override
-  ConsumerState<DeadlineCountdown> createState() => _DeadlineCountdownState();
-}
-
-class _DeadlineCountdownState extends ConsumerState<DeadlineCountdown> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final remaining = widget.deadline.difference(ref.read(clockProvider)());
-    final over = remaining <= Duration.zero;
-    if (over) _timer?.cancel();
-    final color = over ? context.tokens.danger : context.tokens.warning;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
-      decoration: BoxDecoration(
-        color: over ? context.tokens.dangerSoft : context.tokens.warningSoft,
-        borderRadius: AppRadii.borderM,
-      ),
-      child: Row(
-        children: [
-          AppIcon(AppIcons.clock, size: AppSizes.iconM, color: color),
-          AppSpacing.gap8,
-          Expanded(
-            child: Text(
-              over ? expiredDeadlineLabel : '${widget.label} : ${formatRemaining(remaining)}',
-              style: context.textStyles.labelLarge?.copyWith(color: color),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class BookingStatusBadge extends StatelessWidget {
   const BookingStatusBadge(this.status, {super.key});
 
@@ -94,36 +32,6 @@ class BookingStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => StatusBadge(label: status.label, tone: status.tone);
-}
-
-/// A label and its value on one line; the value is emphasised for totals.
-class AmountRow extends StatelessWidget {
-  const AmountRow(this.label, this.value, {super.key, this.emphasised = false});
-
-  final String label;
-  final String value;
-  final bool emphasised;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text(label, style: emphasised ? context.textStyles.labelLarge : context.textStyles.bodyMedium),
-            ),
-            AppSpacing.gap12,
-            Flexible(
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                style: emphasised ? context.tokens.price : context.textStyles.bodyMedium,
-              ),
-            ),
-          ],
-        ),
-      );
 }
 
 /// Rental, options, fees, deposit, total: what the renter pays.
@@ -170,23 +78,6 @@ class CancellationPolicyView extends StatelessWidget {
       );
 }
 
-/// Shown above data read from the offline copy.
-class OfflineCopyNote extends StatelessWidget {
-  const OfflineCopyNote({super.key, required this.savedAt});
-
-  final DateTime savedAt;
-
-  @override
-  Widget build(BuildContext context) => InfoNote(
-        'Données enregistrées le ${formatDateTime(savedAt.toLocal())}. '
-        'Elles seront mises à jour au retour du réseau.',
-      );
-}
-
-/// « 2 nov. 2026 à 09h00 → 4 nov. 2026 à 09h00 » (phone time).
-String bookingPeriodLabel(DateTime startAt, DateTime endAt) =>
-    '${formatDateTime(startAt.toLocal())} → ${formatDateTime(endAt.toLocal())}';
-
 /// One booking in « Mes réservations ».
 class BookingSummaryCard extends StatelessWidget {
   const BookingSummaryCard({super.key, required this.summary, required this.onTap});
@@ -230,6 +121,10 @@ class BookingSummaryCard extends StatelessWidget {
                     BookingStatusBadge(summary.status),
                     AppSpacing.gap4,
                     Text(bookingPeriodLabel(summary.startAt, summary.endAt), style: context.textStyles.bodySmall),
+                    if (summaryCountdown(summary) case final countdown?) ...[
+                      AppSpacing.gap4,
+                      DeadlineCountdown(deadline: countdown.deadline, label: countdown.label),
+                    ],
                     Text(
                       owner ? 'Locataire : ${summary.counterpartName}' : 'Propriétaire : ${summary.counterpartName}',
                       style: context.textStyles.bodySmall?.copyWith(color: context.tokens.textMuted),
@@ -243,62 +138,6 @@ class BookingSummaryCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A choice in a list: a check circle and a label (no Radio deprecations,
-/// same look everywhere).
-class ChoiceTile extends StatelessWidget {
-  const ChoiceTile({super.key, required this.label, required this.selected, required this.onTap, this.subtitle});
-
-  final String label;
-  final String? subtitle;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: Material(
-        color: selected ? context.tokens.brandSoft : colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadii.borderM,
-          side: BorderSide(color: selected ? colors.primary : context.tokens.divider),
-        ),
-        child: InkWell(
-          customBorder: const RoundedRectangleBorder(borderRadius: AppRadii.borderM),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
-              child: Row(
-                children: [
-                  Icon(
-                    selected ? Icons.check_circle : Icons.radio_button_unchecked,
-                    size: AppSizes.iconM,
-                    color: selected ? colors.primary : context.tokens.iconMuted,
-                  ),
-                  AppSpacing.gap12,
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label, style: context.textStyles.labelLarge),
-                        if (subtitle != null) Text(subtitle!, style: context.textStyles.bodySmall),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),

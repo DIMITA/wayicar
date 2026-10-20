@@ -72,7 +72,7 @@ class _Sheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final period = ref.watch(rentalPeriodProvider(vehicle.id));
     final quote = ref.watch(vehicleQuoteProvider(vehicle.id));
-    final approximate = ref.watch(approximatePositionProvider(vehicle.id));
+    final approximate = vehicle.location.approximate ?? ref.watch(approximatePositionProvider(vehicle.id));
     final pricing = vehicle.pricing;
 
     return Scaffold(

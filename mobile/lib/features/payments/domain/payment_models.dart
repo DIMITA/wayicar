@@ -16,26 +16,6 @@ List<Map<String, dynamic>> _maps(Object? value) =>
 
 List<PriceLine> _lines(Object? value) => _maps(value).map(PriceLine.fromJson).toList();
 
-/// `{ items, total, page, pageSize }`.
-@immutable
-class PagedResult<T> {
-  const PagedResult({required this.items, required this.total, required this.page, required this.pageSize});
-
-  factory PagedResult.fromJson(Map<String, dynamic> json, T Function(Map<String, dynamic>) parse) => PagedResult(
-    items: _maps(json['items']).map(parse).toList(),
-    total: _int(json['total']),
-    page: _int(json['page']),
-    pageSize: _int(json['pageSize']),
-  );
-
-  final List<T> items;
-  final int total;
-  final int page;
-  final int pageSize;
-
-  bool get hasMore => page * pageSize < total;
-}
-
 /// An item of `GET /me/payments/transactions`. [raw] feeds the offline copy.
 @immutable
 class PaymentTransaction {
@@ -267,16 +247,23 @@ class BookingFinancials {
   final List<RefundRecord>? refunds;
 }
 
-/// A booking covered by a payout, and its share.
+/// A booking covered by a payout, and its share; negative for a debt
+/// deducted (a refund after an earlier payout).
 @immutable
 class PayoutItem {
-  const PayoutItem(this.bookingId, this.amount);
+  const PayoutItem(this.bookingId, this.amount, {this.bookingReference});
 
-  factory PayoutItem.fromJson(Map<String, dynamic> json) =>
-      PayoutItem(json['bookingId']?.toString() ?? '', _int(json['amount']));
+  factory PayoutItem.fromJson(Map<String, dynamic> json) => PayoutItem(
+    json['bookingId']?.toString() ?? '',
+    _int(json['amount']),
+    bookingReference: json['bookingReference'] as String?,
+  );
 
   final String bookingId;
   final int amount;
+
+  /// Missing from payouts and statements issued before the API sent it.
+  final String? bookingReference;
 }
 
 /// `GET /me/receipts/:id` (MFC-06G).
@@ -367,13 +354,17 @@ class PayoutAccount {
 /// `PUT /me/payout-account`.
 @immutable
 class PayoutAccountInput {
-  const PayoutAccountInput({required this.operator, required this.phone, required this.holderName});
+  const PayoutAccountInput({required this.operator, required this.phone, required this.holderName, required this.code});
 
   final String operator;
 
   /// E.164.
   final String phone;
   final String holderName;
+
+  /// Sent to the verified phone of the account for this [operator] and
+  /// [phone] (`POST /me/payout-account/code`).
+  final String code;
 }
 
 /// A payout to the owner (MFC-06E).
@@ -475,4 +466,34 @@ class PayoutOverview {
   final List<PayoutBlocker> blockers;
   final List<Earning> earnings;
   final Payout? openPayout;
+}
+
+/// `GET /me/payments/transactions/:id`: the history item and the full view
+/// of the operation (`details`), read by type.
+@immutable
+class PaymentTransactionDetail {
+  const PaymentTransactionDetail({required this.raw, required this.transaction, required this.details});
+
+  factory PaymentTransactionDetail.fromJson(Map<String, dynamic> json) => PaymentTransactionDetail(
+    raw: json,
+    transaction: PaymentTransaction.fromJson(json),
+    details: _map(json['details']),
+  );
+
+  final Map<String, dynamic> raw;
+  final PaymentTransaction transaction;
+  final Map<String, dynamic> details;
+
+  List<PriceLine> get lines => _lines(details['lines']);
+
+  /// Payout: the bookings it covers.
+  List<PayoutItem> get items => _maps(details['items']).map(PayoutItem.fromJson).toList();
+
+  List<PayoutBlocker> get blockers => _blockers(details['blockers']);
+
+  /// Refund or deposit settlement: why it was requested.
+  String? get reasonLabel => details['reason'] is String ? refundReasonLabel(details['reason'] as String) : null;
+
+  /// When the operation closed: paid, refunded or paid out.
+  DateTime? get completedAt => _instant(details['succeededAt'] ?? details['completedAt']);
 }

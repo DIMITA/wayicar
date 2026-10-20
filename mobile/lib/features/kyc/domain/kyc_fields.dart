@@ -17,9 +17,10 @@ abstract final class KycFields {
   static const restrictions = 'restrictions';
 }
 
-/// Server default of `kyc.requiredLicenceCategories`. The API stays the judge:
-/// this only spares a 3G round trip.
-const requiredLicenceCategory = 'B';
+/// Server default of the accepted licence categories, until
+/// `GET /kyc/requirements` answers. The API stays the judge: this only
+/// spares a 3G round trip.
+const defaultLicenceCategories = {'B'};
 
 const _documentNumberMessage = 'Le numéro du document doit contenir de 3 à 30 lettres ou chiffres.';
 const _expiredMessage = 'Ce document est expiré. Envoyez un document en cours de validité.';
@@ -51,13 +52,17 @@ Map<String, String> validateIdentityFields(Map<String, String> fields, {required
   return errors;
 }
 
-Map<String, String> validateLicenceFields(Map<String, String> fields, {required DateTime today}) {
+Map<String, String> validateLicenceFields(
+  Map<String, String> fields, {
+  required DateTime today,
+  Set<String> acceptedCategories = defaultLicenceCategories,
+}) {
   final errors = _validatePerson(fields, today: today, issueDateRequired: true);
   final categories = parseCategories(fields[KycFields.categories] ?? '');
   if (categories.isEmpty) {
     errors[KycFields.categories] = 'Indiquez au moins une catégorie de permis.';
-  } else if (!categories.contains(requiredLicenceCategory)) {
-    errors[KycFields.categories] = 'Votre permis doit comporter la catégorie B pour louer une voiture.';
+  } else if (acceptedCategories.isNotEmpty && categories.intersection(acceptedCategories).isEmpty) {
+    errors[KycFields.categories] = licenceCategoryRule(acceptedCategories);
   }
   _maxLength(errors, fields, KycFields.restrictions, 255);
   return errors;
@@ -125,4 +130,12 @@ void _validateDates(
 
 void _maxLength(Map<String, String> errors, Map<String, String> fields, String key, int max) {
   if ((fields[key] ?? '').trim().length > max) errors[key] = '$max caractères maximum.';
+}
+
+/// « Votre permis doit comporter la catégorie B pour louer une voiture. »
+String licenceCategoryRule(Set<String> accepted) {
+  final sorted = accepted.toList()..sort();
+  if (sorted.length == 1) return 'Votre permis doit comporter la catégorie ${sorted.single} pour louer une voiture.';
+  final list = '${sorted.sublist(0, sorted.length - 1).join(', ')} ou ${sorted.last}';
+  return 'Votre permis doit comporter l’une des catégories $list pour louer une voiture.';
 }

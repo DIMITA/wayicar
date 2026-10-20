@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/clock.dart';
+import '../../../shared/state/current_user_id.dart';
 import '../data/booking_local_store.dart';
 import '../data/booking_providers.dart';
 import '../domain/booking.dart';
@@ -61,7 +62,7 @@ class MyBookingsState {
 class MyBookingsController extends Notifier<MyBookingsState> {
   @override
   MyBookingsState build() {
-    ref.watch(bookingUserIdProvider);
+    ref.watch(currentUserIdProvider);
     unawaited(Future.microtask(refresh));
     return _withCopy(const MyBookingsState());
   }
@@ -124,14 +125,14 @@ class MyBookingsController extends Notifier<MyBookingsState> {
       );
 
   MyBookingsState _withCopy(MyBookingsState next) {
-    final userId = ref.read(bookingUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     final cached = userId == null ? null : ref.read(bookingLocalStoreProvider).readList(userId, next.filterKey);
     if (cached == null) return next;
     return next.copyWith(items: AsyncData(cached.value), savedAt: () => cached.savedAt);
   }
 
   void _remember(List<BookingSummary> items) {
-    final userId = ref.read(bookingUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId == null) return;
     unawaited(ref.read(bookingLocalStoreProvider).writeList(userId, state.filterKey, items, ref.read(clockProvider)()));
   }

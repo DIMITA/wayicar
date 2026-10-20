@@ -107,7 +107,7 @@ Map<String, dynamic> photoJson({
 }) =>
     {
       'id': id,
-      'url': 'https://cdn.test/$id.jpg',
+      'url': status == 'REJECTED' ? null : 'https://cdn.test/$id.jpg',
       'position': position,
       'angle': angle,
       'status': status,

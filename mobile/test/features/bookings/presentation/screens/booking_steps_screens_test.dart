@@ -104,6 +104,37 @@ void main() {
       expect(find.text('Ce pré-requis doit être rempli avant le check-in.'), findsOneWidget);
     });
 
+    testWidgets('shows the requirements before any attempt and waits for them', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN'], checkInRequirements: [
+        requirementJson('CHECK_IN_WINDOW_OPEN', met: false, availableAt: '2026-11-01T21:00:00.000Z',
+            message: 'Le check-in ouvre 12 h avant le départ.'),
+        requirementJson('CONTRACT_SIGNED', met: false,
+            message: 'Le contrat et ses avenants doivent être signés par les deux parties.'),
+        requirementJson('INSPECTION_COMPLETE', message: 'L’état des lieux de départ doit être complet.'),
+      ]));
+      await harness.pump(tester, const HandoverScreen(bookingId: bookingId, step: HandoverStep.checkIn));
+
+      expect(find.text('Le check-in ouvre 12 h avant le départ.'), findsOneWidget);
+      expect(find.textContaining('Possible à partir du 1 nov. 2026 à 22h00'), findsOneWidget);
+      expect(find.text('Le contrat et ses avenants doivent être signés par les deux parties.'), findsOneWidget);
+      expect(find.text('L’état des lieux de départ doit être complet.'), findsOneWidget);
+      expect(find.text('Ouvrir le contrat à signer'), findsOneWidget);
+      final send = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Envoyer les relevés'));
+      expect(send.onPressed, isNull);
+    });
+
+    testWidgets('all requirements met: the readings can be sent', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN'], checkInRequirements: [
+        requirementJson('CHECK_IN_WINDOW_OPEN'),
+        requirementJson('CONTRACT_SIGNED'),
+      ]));
+      await harness.pump(tester, const HandoverScreen(bookingId: bookingId, step: HandoverStep.checkIn));
+
+      expect(find.text('Ouvrir le contrat à signer'), findsNothing);
+      final send = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Envoyer les relevés'));
+      expect(send.onPressed, isNotNull);
+    });
+
     testWidgets('the check-out may report a damage', (tester) async {
       harness.showBooking(bookingJson(status: 'IN_PROGRESS', actions: ['CHECK_OUT']));
       when(() => harness.repository.checkOut(bookingId, any()))

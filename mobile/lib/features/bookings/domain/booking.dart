@@ -157,6 +157,9 @@ class BookingPerson {
   final String firstName;
 }
 
+/// `bookings.defaultTimezone`: the zone of a vehicle whose country is unknown.
+const defaultBookingTimezone = 'Africa/Porto-Novo';
+
 @immutable
 class BookingVehicle {
   const BookingVehicle({
@@ -165,6 +168,7 @@ class BookingVehicle {
     required this.model,
     this.year,
     this.city,
+    this.timezone = defaultBookingTimezone,
     this.locationLabel,
     this.mainPhotoUrl,
     this.plateNumber,
@@ -179,6 +183,7 @@ class BookingVehicle {
         model: json['model']?.toString() ?? '',
         year: _intOrNull(json['year']),
         city: json['city'] as String?,
+        timezone: json['timezone'] as String? ?? defaultBookingTimezone,
         locationLabel: json['locationLabel'] as String?,
         mainPhotoUrl: json['mainPhotoUrl'] as String?,
         plateNumber: json['plateNumber'] as String?,
@@ -192,6 +197,9 @@ class BookingVehicle {
   final String model;
   final int? year;
   final String? city;
+
+  /// IANA zone the booking times are shown in (`vehicle.timezone`).
+  final String timezone;
   final String? locationLabel;
   final String? mainPhotoUrl;
 
@@ -343,6 +351,7 @@ class BookingChange {
     this.message,
     this.responseDeadline,
     this.paymentDeadline,
+    this.actions = const {},
   });
 
   factory BookingChange.fromJson(Map<String, dynamic> json) {
@@ -363,6 +372,7 @@ class BookingChange {
       message: json['message'] as String?,
       responseDeadline: _instant(json['responseDeadline']),
       paymentDeadline: _instant(json['paymentDeadline']),
+      actions: _strings(json['actions']).map(ChangeAction.fromApi).whereType<ChangeAction>().toSet(),
       createdAt: _instant(json['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
     );
   }
@@ -383,6 +393,40 @@ class BookingChange {
   final DateTime? responseDeadline;
   final DateTime? paymentDeadline;
   final DateTime createdAt;
+
+  /// What the current user may do (`actions`), never guessed by the app.
+  final Set<ChangeAction> actions;
+
+  bool can(ChangeAction action) => actions.contains(action);
+}
+
+/// A condition of the check-in or check-out, shown before the attempt
+/// (`checkInRequirements`, `checkOutRequirements`).
+@immutable
+class HandoverRequirement {
+  const HandoverRequirement({required this.code, required this.met, required this.message, this.availableAt});
+
+  factory HandoverRequirement.fromJson(Map<String, dynamic> json) => HandoverRequirement(
+        code: json['code']?.toString() ?? '',
+        met: json['met'] == true,
+        message: json['message']?.toString() ?? '',
+        availableAt: _instant(json['availableAt']),
+      );
+
+  static const windowOpen = 'CHECK_IN_WINDOW_OPEN';
+  static const contractSigned = 'CONTRACT_SIGNED';
+  static const inspectionComplete = 'INSPECTION_COMPLETE';
+
+  /// Null when the API sent none (not the matching status).
+  static List<HandoverRequirement>? listFrom(Object? value) =>
+      value is List ? _maps(value).map(HandoverRequirement.fromJson).toList() : null;
+
+  final String code;
+  final bool met;
+  final String message;
+
+  /// When the check-in window opens (`CHECK_IN_WINDOW_OPEN`).
+  final DateTime? availableAt;
 }
 
 /// `GET /bookings/:id`. [raw] is kept for the offline copy.
@@ -417,6 +461,8 @@ class Booking {
     this.cancellationReason,
     this.disputeOpenedAt,
     this.checkedOutAt,
+    this.checkInRequirements,
+    this.checkOutRequirements,
   });
 
   factory Booking.fromJson(Map<String, dynamic> json) {
@@ -449,6 +495,8 @@ class Booking {
       deposit: BookingDeposit.fromJson(_map(json['deposit'])),
       checkIn: Handover.maybe(json['checkIn']),
       checkOut: Handover.maybe(json['checkOut']),
+      checkInRequirements: HandoverRequirement.listFrom(json['checkInRequirements']),
+      checkOutRequirements: HandoverRequirement.listFrom(json['checkOutRequirements']),
       changes: _maps(json['changes']).map(BookingChange.fromJson).toList(),
       actions: _strings(json['actions']).map(BookingAction.fromApi).whereType<BookingAction>().toSet(),
       refusalReason: json['refusalReason'] as String?,
@@ -486,6 +534,12 @@ class Booking {
   final DateTime? disputeOpenedAt;
   final DateTime? checkedOutAt;
 
+  /// `CONFIRMED` only; null otherwise.
+  final List<HandoverRequirement>? checkInRequirements;
+
+  /// `IN_PROGRESS` only; null otherwise.
+  final List<HandoverRequirement>? checkOutRequirements;
+
   /// The other party, as seen by the current user.
   BookingPerson get counterpart => role == BookingRole.owner ? renter : owner;
 
@@ -515,6 +569,9 @@ class BookingSummary {
     required this.totalAmount,
     this.mainPhotoUrl,
     this.ownerPayoutAmount,
+    this.deadlineKind,
+    this.deadlineAt,
+    this.disputeWindowEndsAt,
   });
 
   factory BookingSummary.fromJson(Map<String, dynamic> json) {
@@ -532,6 +589,9 @@ class BookingSummary {
       endAt: _instant(json['endAt'])!,
       totalAmount: _int(json['totalAmount']),
       ownerPayoutAmount: _intOrNull(json['ownerPayoutAmount']),
+      deadlineKind: DeadlineKind.fromApi(json['deadlineKind']),
+      deadlineAt: _instant(json['deadlineAt']),
+      disputeWindowEndsAt: _instant(json['disputeWindowEndsAt']),
     );
   }
 
@@ -547,6 +607,13 @@ class BookingSummary {
   final DateTime endAt;
   final int totalAmount;
   final int? ownerPayoutAmount;
+
+  /// The deadline that expires the booking if nobody acts.
+  final DeadlineKind? deadlineKind;
+  final DateTime? deadlineAt;
+
+  /// `COMPLETED` only: a dispute may be opened until then.
+  final DateTime? disputeWindowEndsAt;
 }
 
 @immutable

@@ -1,5 +1,5 @@
 import '../../../core/network/result.dart';
-import '../../payments/domain/payment_models.dart' show PagedResult;
+import '../../../shared/models/paged_result.dart';
 import 'contract_codes.dart';
 import 'contract_models.dart';
 import 'contract_rules.dart';
@@ -24,7 +24,7 @@ abstract interface class ContractsRepository {
 
   /// [documentSha256]: the fingerprint of the version the user read.
   /// The consent is always explicit: only called once the box is ticked.
-  Future<Result<ContractDocument>> sign(String documentId, {required String documentSha256, required String code});
+  Future<Result<ContractDocument>> sign(String documentId, {required String documentSha256, required String? code});
 
   Future<Result<ContractDocument>> refuse(String documentId, {String? reason});
 

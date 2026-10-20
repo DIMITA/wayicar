@@ -7,11 +7,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_buttons.dart';
+import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../data/kyc_photo_capture.dart';
 import '../../domain/kyc_document.dart';
 import '../kyc_draft_controller.dart';
+import '../kyc_requirements_controller.dart';
 import '../kyc_upload_controller.dart';
 import '../widgets/kyc_cards.dart';
 import '../widgets/kyc_upload_widgets.dart';
@@ -58,6 +60,7 @@ class KycSelfieScreen extends ConsumerWidget {
         ),
         Center(child: _SelfiePreview(path: path)),
         const KycTips(tips: _tips),
+        InfoNote('Formats acceptés : ${ref.watch(currentKycRequirementsProvider).formatsLabel(_type)}.'),
         KycUploadStatus(state: upload),
       ],
       actions: [

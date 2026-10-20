@@ -1,7 +1,10 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/network/result.dart';
+import '../../../shared/models/paged_result.dart';
+import '../../../shared/models/sms_code_ticket.dart';
 import '../domain/payment_models.dart';
+import '../domain/payment_operator.dart';
 import '../domain/payments_repository.dart';
 
 class ApiPaymentsRepository implements PaymentsRepository {
@@ -21,6 +24,10 @@ class ApiPaymentsRepository implements PaymentsRepository {
       guardApi(() async => parse(_map((await _dio.get(path, queryParameters: query)).data)));
 
   @override
+  Future<Result<List<PaymentOperator>>> operators() =>
+      guardApi(() async => PaymentOperator.listFromJson((await _dio.get('/payments/operators')).data));
+
+  @override
   Future<Result<PagedResult<PaymentTransaction>>> transactions(
     TransactionQuery query, {
     required int page,
@@ -36,6 +43,10 @@ class ApiPaymentsRepository implements PaymentsRepository {
       ..._page(page, pageSize),
     },
   );
+
+  @override
+  Future<Result<PaymentTransactionDetail>> transaction(String id) =>
+      _get('/me/payments/transactions/$id', PaymentTransactionDetail.fromJson);
 
   @override
   Future<Result<BookingFinancials>> bookingFinancials(String bookingId) =>
@@ -56,10 +67,22 @@ class ApiPaymentsRepository implements PaymentsRepository {
   }
 
   @override
+  Future<Result<SmsCodeTicket>> requestPayoutAccountCode({required String operator, required String phone}) =>
+      guardApi(() async {
+        final response = await _dio.post('/me/payout-account/code', data: {'operator': operator, 'phone': phone});
+        return SmsCodeTicket.fromJson(_map(response.data));
+      });
+
+  @override
   Future<Result<PayoutAccount>> savePayoutAccount(PayoutAccountInput input) => guardApi(() async {
     final response = await _dio.put(
       '/me/payout-account',
-      data: {'operator': input.operator, 'phone': input.phone, 'holderName': input.holderName.trim()},
+      data: {
+        'operator': input.operator,
+        'phone': input.phone,
+        'holderName': input.holderName.trim(),
+        'code': input.code,
+      },
     );
     return PayoutAccount.fromJson(_map(response.data));
   });
@@ -70,4 +93,7 @@ class ApiPaymentsRepository implements PaymentsRepository {
 
   @override
   Future<Result<PayoutOverview>> payoutOverview() => _get('/me/payouts/overview', PayoutOverview.fromJson);
+
+  @override
+  Future<Result<Payout>> payout(String id) => _get('/me/payouts/$id', Payout.fromJson);
 }

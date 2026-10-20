@@ -20,7 +20,10 @@ class OtpLoginCodeScreen extends ConsumerWidget {
       phone: state.phone,
       isSubmitting: state.isSubmitting,
       errorMessage: failure == null ? null : loginFailureMessage(failure),
-      onResend: controller.resendCode,
+      onResend: () async {
+        await controller.resendCode();
+        return ref.read(otpLoginControllerProvider).failure?.retryAfter;
+      },
       onChangeNumber: () => context.canPop() ? context.pop() : context.go(AppRoutes.loginSms),
       onCompleted: controller.verifyCode,
     );

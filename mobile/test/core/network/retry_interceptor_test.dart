@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayicar/core/network/idempotency.dart';
 import 'package:wayicar/core/network/retry_interceptor.dart';
 
 import '../../helpers/fake_http_adapter.dart';
@@ -81,5 +82,61 @@ void main() {
 
     await expectLater(dio.get<void>('/me'), throwsA(isA<DioException>()));
     expect(adapter.requests, hasLength(1));
+  });
+
+  test('replays a keyed POST with the same Idempotency-Key', () async {
+    adapter
+      ..enqueueError(DioExceptionType.receiveTimeout)
+      ..enqueueJson(201, {'id': 1});
+
+    await dio.post<void>('/bookings', options: Options(headers: {'Idempotency-Key': 'k-7'}));
+
+    expect(adapter.requests.map((r) => r.headers['Idempotency-Key']), ['k-7', 'k-7']);
+  });
+
+  test('waits and replays while the first request is still in progress (409)', () async {
+    adapter
+      ..enqueueJson(409, {'statusCode': 409, 'code': 'IDEMPOTENCY_REQUEST_IN_PROGRESS', 'message': 'En cours.'})
+      ..enqueueJson(201, {'id': 1});
+
+    final response = await dio.post<Map<String, dynamic>>(
+      '/bookings',
+      options: Options(headers: {'Idempotency-Key': 'k-8'}),
+    );
+
+    expect(response.data, {'id': 1});
+    expect(adapter.requests.map((r) => r.headers['Idempotency-Key']), ['k-8', 'k-8']);
+    expect(waits, [RetryInterceptor.inProgressDelay]);
+  });
+
+  test('does not replay a 409 that is not about idempotency', () async {
+    adapter.enqueueJson(409, {'statusCode': 409, 'code': 'VEHICLE_UNAVAILABLE', 'message': 'Pris.'});
+
+    await expectLater(
+      dio.post<void>('/bookings', options: Options(headers: {'Idempotency-Key': 'k-9'})),
+      throwsA(isA<DioException>()),
+    );
+    expect(adapter.requests, hasLength(1));
+  });
+
+  test('a replayed answer (Idempotent-Replayed) is a plain success', () async {
+    adapter.enqueue(
+      (_) async => ResponseBody.fromString(
+        '{"id":"b1"}',
+        201,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+          'idempotent-replayed': ['true'],
+        },
+      ),
+    );
+
+    final response = await dio.post<Map<String, dynamic>>(
+      '/bookings',
+      options: Options(headers: {'Idempotency-Key': 'k-10'}),
+    );
+
+    expect(response.data, {'id': 'b1'});
+    expect(isIdempotentReplay(response), isTrue);
   });
 }

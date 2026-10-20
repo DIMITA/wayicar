@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/network/idempotency.dart';
 import '../../../core/network/multipart_uploader.dart';
 import '../../../core/network/result.dart';
 import '../../../core/network/retry_interceptor.dart';
@@ -51,7 +52,13 @@ class ApiVehicleRepository implements VehicleRepository {
   Future<Result<Vehicle>> fetch(String id) => _vehicleCall(() => _dio.get(_vehicle(id)));
 
   @override
-  Future<Result<Vehicle>> create(Map<String, Object?> body) => _vehicleCall(() => _dio.post('/me/vehicles', data: body));
+  Future<Result<Vehicle>> create(Map<String, Object?> body, {String? idempotencyKey}) => _vehicleCall(
+    () => _dio.post(
+      '/me/vehicles',
+      data: body,
+      options: Options(headers: idempotencyHeaders(idempotencyKey ?? newIdempotencyKey())),
+    ),
+  );
 
   @override
   Future<Result<Vehicle>> update(String id, Map<String, Object?> patch) =>
@@ -98,6 +105,7 @@ class ApiVehicleRepository implements VehicleRepository {
         () => MultipartUploader.form({'angle': ?angle?.apiName}, {'file': file}),
         VehiclePhoto.listFromJson,
         onProgress: onProgress,
+        idempotencyKey: newIdempotencyKey(),
       );
 
   @override

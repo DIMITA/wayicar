@@ -22,13 +22,18 @@ import '../contract_controllers.dart';
 /// One code per minute (`otp.resendCooldownSeconds`).
 const _resendCooldown = Duration(seconds: 60);
 
-/// MFC-07B · simple electronic signature: explicit consent, a code received
-/// by SMS, then the signature of the version read. Keyed by the document's
-/// fingerprint: a new version starts the journey over.
+/// MFC-07B · simple electronic signature: explicit consent (the exact text
+/// of the API), a code received by SMS when the API requires one, then the
+/// signature of the version read. Keyed by the document's fingerprint: a
+/// new version starts the journey over.
 class SignaturePanel extends ConsumerStatefulWidget {
-  const SignaturePanel({super.key, required this.document});
+  const SignaturePanel({super.key, required this.document, required this.requirements});
 
   final ContractDocumentSummary document;
+
+  /// Null in a copy saved before the API sent it: signing waits for the
+  /// fresh document.
+  final SignatureRequirements? requirements;
 
   @override
   ConsumerState<SignaturePanel> createState() => _SignaturePanelState();
@@ -51,13 +56,14 @@ class _SignaturePanelState extends ConsumerState<SignaturePanel> {
     super.dispose();
   }
 
-  Future<void> _requestCode() async {
+  /// Returns the wait imposed by the API when it refuses a new code.
+  Future<Duration?> _requestCode() async {
     setState(() {
       _requesting = true;
       _failure = null;
     });
     final (ticket, failure) = await _controller.requestCode();
-    if (!mounted) return;
+    if (!mounted) return null;
     setState(() {
       _requesting = false;
       _failure = failure;
@@ -67,6 +73,7 @@ class _SignaturePanelState extends ConsumerState<SignaturePanel> {
         _code.clear();
       }
     });
+    return failure?.retryAfter;
   }
 
   Future<void> _sign() async {
@@ -75,7 +82,7 @@ class _SignaturePanelState extends ConsumerState<SignaturePanel> {
       _failure = null;
       _codeError = null;
     });
-    final failure = await _controller.sign(_code.text);
+    final failure = await _controller.sign(_otpRequired ? _code.text : null);
     if (!mounted) return;
     if (failure == null) {
       showMessage(context, _successMessage());
@@ -124,20 +131,32 @@ class _SignaturePanelState extends ConsumerState<SignaturePanel> {
     }
   }
 
+  bool get _otpRequired => widget.requirements?.otpRequired ?? true;
+
   @override
   Widget build(BuildContext context) {
     final online = !ref.watch(isOfflineProvider);
     final document = widget.document;
+    final requirements = widget.requirements;
     final ticket = _ticket;
     final signLabel = document.kind == ContractKind.amendment ? 'Signer l’avenant' : 'Signer le contrat';
+    if (requirements == null) {
+      return const SectionCard(
+        title: 'Signature électronique',
+        child: InfoNote('Actualisez le document, connexion requise, pour le signer.'),
+      );
+    }
     return SectionCard(
       title: 'Signature électronique',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Signature simple : votre compte Wayicar, un code à usage unique reçu par SMS et votre consentement '
-            'ci-dessous. L’heure de signature est celle du serveur.',
+            requirements.otpRequired
+                ? 'Signature simple : votre compte Wayicar, un code à usage unique reçu par SMS et votre '
+                      'consentement ci-dessous. L’heure de signature est celle du serveur.'
+                : 'Signature simple : votre compte Wayicar et votre consentement ci-dessous. '
+                      'L’heure de signature est celle du serveur.',
             style: context.textStyles.bodySmall,
           ),
           AppSpacing.gap8,
@@ -149,7 +168,7 @@ class _SignaturePanelState extends ConsumerState<SignaturePanel> {
               controlAffinity: ListTileControlAffinity.leading,
               value: _consent,
               onChanged: _signing ? null : (value) => setState(() => _consent = value ?? false),
-              title: Text(consentText(document), style: context.textStyles.bodySmall),
+              title: Text(requirements.consentText, style: context.textStyles.bodySmall),
             ),
           ),
           if (!online) ...[
@@ -157,7 +176,13 @@ class _SignaturePanelState extends ConsumerState<SignaturePanel> {
             const InfoNote('Connexion requise pour signer ou refuser. Rien n’est envoyé hors ligne.'),
           ],
           AppSpacing.gap12,
-          if (ticket == null)
+          if (!requirements.otpRequired)
+            PrimaryButton(
+              label: signLabel,
+              isLoading: _signing,
+              onPressed: online && _consent ? _sign : null,
+            )
+          else if (ticket == null)
             PrimaryButton(
               label: 'Recevoir le code par SMS',
               isLoading: _requesting,
@@ -184,7 +209,7 @@ class _SignaturePanelState extends ConsumerState<SignaturePanel> {
           ],
           if (_failure case final failure?) ...[
             AppSpacing.gap12,
-            FailureMessage(failure.message),
+            FailureMessage(failureMessageWithDelay(failure)),
             if (SignatureIssue.fromCode(failure.code) == SignatureIssue.identity) ...[
               AppSpacing.gap8,
               SecondaryButton(label: 'Vérifier mon identité', onPressed: () => context.push(AppRoutes.kyc)),

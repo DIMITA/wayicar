@@ -154,6 +154,12 @@ void main() {
       expect(find.textContaining('18/11/2026'), findsOneWidget);
     });
 
+    testWidgets('states the appeal limits of the API', (tester) async {
+      await pump(tester, const KycAppealScreen(), rejected());
+
+      expect(find.textContaining('Un seul recours est possible, dans les 30 jours suivant le refus'), findsOneWidget);
+    });
+
     testWidgets('asks for a longer explanation', (tester) async {
       await pump(tester, const KycAppealScreen(), rejected());
 

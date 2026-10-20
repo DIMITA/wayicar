@@ -10,15 +10,19 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
 import '../../../../core/utils/identifier.dart';
 import '../../../../core/utils/phone_number_validator.dart';
+import '../../../../shared/widgets/amount_row.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/choice_tile.dart';
+import '../../../../shared/widgets/deadline_countdown.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/phone_field.dart';
 import '../../../../shared/widgets/section_card.dart';
+import '../../../payments/domain/payment_operator.dart';
+import '../../../payments/presentation/payment_operators_controller.dart';
 import '../../../profile/presentation/current_user_controller.dart';
 import '../../domain/booking.dart';
-import '../../domain/booking_codes.dart';
 import '../../domain/booking_repository.dart';
 import '../../domain/booking_rules.dart';
 import '../booking_detail_controller.dart';
@@ -121,7 +125,7 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
   static const _validator = PhoneNumberValidator();
 
   final _phone = TextEditingController();
-  PaymentOperator _operator = PaymentOperator.mtn;
+  PaymentOperator? _chosen;
   UemoaCountry _country = defaultCountry;
   bool _otherNumber = false;
   String? _phoneError;
@@ -150,7 +154,7 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
     });
     final failure = await ref
         .read(bookingDetailProvider(widget.booking.id).notifier)
-        .pay(PaymentRequest(operator: _operator, phone: phone), changeId: widget.changeId);
+        .pay(PaymentRequest(operator: _operatorAmong(_operators()), phone: phone), changeId: widget.changeId);
     if (!mounted) return;
     setState(() {
       _sending = false;
@@ -158,9 +162,17 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
     });
   }
 
+  List<PaymentOperator> _operators() => ref.read(paymentOperatorsProvider).value ?? PaymentOperator.fallback;
+
+  /// The operator chosen, or the first offered.
+  PaymentOperator _operatorAmong(List<PaymentOperator> operators) =>
+      operators.contains(_chosen) ? _chosen! : operators.first;
+
   @override
   Widget build(BuildContext context) {
     final booking = widget.booking;
+    final operators = ref.watch(paymentOperatorsProvider).value ?? PaymentOperator.fallback;
+    final selected = _operatorAmong(operators);
     final amount = amountToPay(booking, changeId: widget.changeId);
     final deadline = paymentDeadlineOf(booking, changeId: widget.changeId);
     final accountPhone = ref.watch(currentUserProvider.select((user) => user.value?.phone));
@@ -176,7 +188,7 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(bookingPeriodLabel(booking.startAt, booking.endAt), style: context.textStyles.bodySmall),
+                    Text(bookingPeriodLabel(booking.startAt, booking.endAt, timezone: booking.vehicle.timezone), style: context.textStyles.bodySmall),
                     AppSpacing.gap12,
                     if (widget.changeId == null)
                       PriceBreakdown(price: booking.price, days: booking.days)
@@ -199,11 +211,11 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
               AppSpacing.gap24,
               Text('Opérateur Mobile Money', style: context.textStyles.titleMedium),
               AppSpacing.gap8,
-              for (final operator in PaymentOperator.values) ...[
+              for (final operator in operators) ...[
                 ChoiceTile(
                   label: operator.label,
-                  selected: _operator == operator,
-                  onTap: () => setState(() => _operator = operator),
+                  selected: selected == operator,
+                  onTap: () => setState(() => _chosen = operator),
                 ),
                 AppSpacing.gap8,
               ],
@@ -326,7 +338,7 @@ class _Confirmed extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AmountRow('Départ', bookingPeriodLabel(booking.startAt, booking.endAt)),
+                AmountRow('Départ', bookingPeriodLabel(booking.startAt, booking.endAt, timezone: booking.vehicle.timezone)),
                 if (booking.vehicle.address case final address?) AmountRow('Adresse de remise', address),
                 if (booking.vehicle.plateNumber case final plate?) AmountRow('Immatriculation', plate),
                 AmountRow('Référence', booking.reference),

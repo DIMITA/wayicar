@@ -29,16 +29,6 @@ ContractDocumentSummary doc({
 );
 
 void main() {
-  group('consent', () {
-    test('is the exact text the API keeps with the signature', () {
-      expect(
-        consentText(doc(version: 2)),
-        'J’ai lu le document CT-7K3M9QXA (version 2, empreinte SHA-256 $sha) '
-        'et j’accepte de le signer électroniquement.',
-      );
-    });
-  });
-
   group('document label', () {
     test('names the kind, the number and the version', () {
       expect(documentLabel(doc()), 'Contrat CT-7K3M9QXA · version 1');

@@ -12,6 +12,7 @@ import '../../../../shared/widgets/form_screen.dart';
 import '../../../profile/presentation/current_user_controller.dart';
 import '../../domain/kyc_document.dart';
 import '../../domain/kyc_fields.dart';
+import '../kyc_requirements_controller.dart';
 import '../kyc_upload_controller.dart';
 import '../widgets/kyc_document_form.dart';
 import '../widgets/kyc_form_fields.dart';
@@ -77,7 +78,11 @@ class _LicenceDetailsFormState extends ConsumerState<_LicenceDetailsForm> with K
 
   @override
   Map<String, String> validate(Map<String, String> fields, {required DateTime today}) =>
-      validateLicenceFields(fields, today: today);
+      validateLicenceFields(
+        fields,
+        today: today,
+        acceptedCategories: ref.read(currentKycRequirementsProvider).acceptedLicenceCategories,
+      );
 
   static String? _apiDate(DateTime? date) => date == null ? null : formatApiDate(date);
 
@@ -162,6 +167,7 @@ class _LicenceDetailsFormState extends ConsumerState<_LicenceDetailsForm> with K
             ),
             AppSpacing.gap16,
             _CategoryChips(
+              accepted: ref.watch(currentKycRequirementsProvider).acceptedLicenceCategories,
               selected: _categories,
               errorText: errors[KycFields.categories],
               onToggle: _toggle,
@@ -186,8 +192,10 @@ class _LicenceDetailsFormState extends ConsumerState<_LicenceDetailsForm> with K
 }
 
 class _CategoryChips extends StatelessWidget {
-  const _CategoryChips({required this.selected, required this.onToggle, this.errorText});
+  const _CategoryChips({required this.accepted, required this.selected, required this.onToggle, this.errorText});
 
+  /// `acceptedLicenceCategories` of the API.
+  final Set<String> accepted;
   final Set<String> selected;
   final void Function(String category, bool selected) onToggle;
   final String? errorText;
@@ -200,7 +208,7 @@ class _CategoryChips extends StatelessWidget {
         Text('Catégories du permis', style: context.textStyles.labelMedium),
         AppSpacing.gap4,
         Text(
-          'Cochez toutes les catégories inscrites. La catégorie B est nécessaire pour louer une voiture.',
+          'Cochez toutes les catégories inscrites. ${licenceCategoryRule(accepted)}',
           style: context.textStyles.bodySmall,
         ),
         AppSpacing.gap8,
@@ -208,7 +216,7 @@ class _CategoryChips extends StatelessWidget {
           spacing: AppSpacing.s8,
           runSpacing: AppSpacing.s8,
           children: [
-            for (final category in LicenceDetailsScreen.categories)
+            for (final category in {...LicenceDetailsScreen.categories, ...(accepted.toList()..sort())})
               FilterChip(
                 label: Text(category),
                 selected: selected.contains(category),

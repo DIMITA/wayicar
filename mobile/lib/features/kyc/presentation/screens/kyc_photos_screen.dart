@@ -10,7 +10,9 @@ import '../../../../shared/widgets/form_screen.dart';
 import '../../data/kyc_photo_capture.dart';
 import '../../domain/kyc_document.dart';
 import '../../domain/kyc_fields.dart';
+import '../../domain/kyc_requirements.dart';
 import '../kyc_draft_controller.dart';
+import '../kyc_requirements_controller.dart';
 import '../widgets/kyc_cards.dart';
 import '../widgets/kyc_upload_widgets.dart';
 
@@ -65,12 +67,21 @@ class KycPhotosScreen extends ConsumerWidget {
             onCamera: () => _capture(context, ref, side, CaptureSource.camera),
             onGallery: () => _capture(context, ref, side, CaptureSource.gallery),
           ),
-        const InfoNote('Formats acceptés : JPEG, PNG ou WebP. Vos photos sont compressées avant l’envoi '
-            'pour économiser vos données.'),
+        InfoNote(documentFormatsNote(ref.watch(currentKycRequirementsProvider), type)),
       ],
       actions: [
         PrimaryButton(label: 'Continuer', onPressed: complete ? () => _continue(context) : null),
       ],
     );
   }
+}
+
+/// Formats of the API, and what the app sends: photos, compressed. A PDF
+/// accepted by the API cannot be picked yet (no file picker without a new
+/// native plugin).
+String documentFormatsNote(KycRequirements requirements, KycDocumentType type) {
+  final formats = 'Formats acceptés : ${requirements.formatsLabel(type)}.';
+  const photos = ' Vos photos sont compressées avant l’envoi pour économiser vos données.';
+  if (!requirements.acceptsPdf(type)) return '$formats$photos';
+  return '$formats$photos L’envoi d’un PDF n’est pas encore possible depuis l’application : photographiez le document.';
 }

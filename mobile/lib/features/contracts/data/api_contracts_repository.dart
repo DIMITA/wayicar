@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
-import '../../payments/domain/payment_models.dart' show PagedResult;
+import '../../../shared/models/paged_result.dart';
 import '../domain/contract_codes.dart';
 import '../domain/contract_models.dart';
 import '../domain/contract_rules.dart';
@@ -49,11 +49,11 @@ class ApiContractsRepository implements ContractsRepository {
       _post('${_documentPath(documentId)}/signature-code', SignatureCodeTicket.fromJson);
 
   @override
-  Future<Result<ContractDocument>> sign(String documentId, {required String documentSha256, required String code}) =>
+  Future<Result<ContractDocument>> sign(String documentId, {required String documentSha256, required String? code}) =>
       _post(
         '${_documentPath(documentId)}/sign',
         ContractDocument.fromJson,
-        data: {'documentSha256': documentSha256, 'consent': true, 'code': code},
+        data: {'documentSha256': documentSha256, 'consent': true, 'code': ?code},
       );
 
   @override

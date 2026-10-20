@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/payments/domain/payment_codes.dart';
 import 'package:wayicar/features/payments/domain/payment_models.dart';
+import 'package:wayicar/shared/models/paged_result.dart';
 
 import '../payment_fixtures.dart';
 
@@ -97,5 +98,41 @@ void main() {
     expect(overview.openPayout!.status, PayoutStatus.held);
     expect(overview.earnings.first.wait, 'PAYOUT_DELAY');
     expect(overview.earnings.last.balance, -5000);
+  });
+
+  group('operation detail', () {
+    test('a charge keeps its lines and its success time', () {
+      final detail = PaymentTransactionDetail.fromJson(transactionDetailJson());
+      expect(detail.transaction.type, TransactionType.charge);
+      expect(detail.lines.map((line) => line.amount), [70000, 50000]);
+      expect(detail.completedAt, DateTime.utc(2026, 10, 20, 10, 6));
+    });
+
+    test('a refund says why, with a generic label for an unknown reason', () {
+      final refund = PaymentTransactionDetail.fromJson(transactionDetailJson(
+        type: 'REFUND',
+        status: 'REFUNDED',
+        details: {'reason': 'CANCELLATION_OWNER', 'lines': [], 'completedAt': '2026-10-21T08:00:00.000Z'},
+      ));
+      expect(refund.reasonLabel, 'Annulation par le propriétaire');
+      expect(refund.completedAt, DateTime.utc(2026, 10, 21, 8));
+      expect(refundReasonLabel('SOMETHING_NEW'), 'Remboursement');
+      expect(refundReasonLabel('CHANGE_NOT_APPLIED'), 'Modification non appliquée');
+    });
+
+    test('a payout lists its bookings by reference; older ones have none', () {
+      final payout = PaymentTransactionDetail.fromJson(transactionDetailJson(
+        type: 'PAYOUT',
+        status: 'PAID',
+        details: {
+          'items': [
+            {'bookingId': 'b1', 'bookingReference': 'WC-1', 'amount': 52500},
+            {'bookingId': 'b2', 'amount': -5000},
+          ],
+        },
+      ));
+      expect(payout.items.map((item) => item.bookingReference), ['WC-1', null]);
+      expect(payout.items.last.amount, -5000);
+    });
   });
 }

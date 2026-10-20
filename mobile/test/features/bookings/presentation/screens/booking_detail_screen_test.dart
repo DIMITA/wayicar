@@ -4,10 +4,10 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
-import 'package:wayicar/features/bookings/data/booking_local_store.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/bookings/presentation/screens/booking_detail_screen.dart';
+import 'package:wayicar/shared/data/cached.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../booking_fakes.dart';
@@ -102,7 +102,7 @@ void main() {
       status: 'CONFIRMED',
       role: 'OWNER',
       actions: ['CANCEL', 'CHECK_IN'],
-      changes: [changeJson()],
+      changes: [changeJson(actions: ['ACCEPT', 'REFUSE'])],
       address: 'Rue 12',
       plateNumber: 'AB 1001 RB',
     ));
@@ -144,5 +144,61 @@ void main() {
     await harness.pump(tester, screen);
 
     expect(find.text('Voir le bilan financier'), findsNothing);
+  });
+
+  group('modification requests follow their actions', () {
+    testWidgets('the author withdraws his pending request', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CANCEL'], changes: [changeJson(actions: ['WITHDRAW'])]));
+      when(() => harness.repository.withdrawChange(bookingId, 'c1'))
+          .thenAnswer((_) async => Success(BookingChange.fromJson(changeJson(status: 'CANCELLED'))));
+      await harness.pump(tester, screen);
+
+      expect(find.text('Accepter la modification'), findsNothing);
+      await tapVisible(tester, find.widgetWithText(OutlinedButton, 'Retirer la demande'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Retirer'));
+      await tester.pumpAndSettle();
+
+      verify(() => harness.repository.withdrawChange(bookingId, 'c1')).called(1);
+      expect(find.text('Demande de modification retirée.'), findsOneWidget);
+    });
+
+    testWidgets('without actions from the API, no button is guessed', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', role: 'OWNER', actions: ['CANCEL'], changes: [changeJson()]));
+      await harness.pump(tester, screen);
+
+      await scrollTo(tester, find.text('Prolongation'));
+      expect(find.text('Accepter la modification'), findsNothing);
+      expect(find.text('Retirer la demande'), findsNothing);
+    });
+
+    testWidgets('the renter pays the extra amount when the API offers it', (tester) async {
+      harness.showBooking(bookingJson(
+        status: 'CONFIRMED',
+        actions: ['CANCEL'],
+        changes: [changeJson(status: 'PENDING_PAYMENT', actions: ['PAY', 'WITHDRAW'], paymentDeadline: '2026-10-20T11:00:00.000Z')],
+      ));
+      await harness.pump(tester, screen, stubs: [AppRoutes.bookingPaymentPattern]);
+
+      await scrollTo(tester, find.text('Payer le supplément de ${formatFcfa(35000)}'));
+      expect(find.text('Retirer la demande'), findsOneWidget);
+    });
+  });
+
+  testWidgets('times are those of the vehicle, with a notice when the phone differs', (tester) async {
+    harness.phoneOffset = Duration.zero;
+    harness.showBooking(bookingJson(status: 'CONFIRMED', actions: const []));
+    await harness.pump(tester, screen);
+
+    await scrollTo(tester, find.text('2 nov. 2026 à 10h00'));
+    expect(find.text('2 nov. 2026 à 10h00'), findsOneWidget);
+    expect(find.textContaining('heure locale du véhicule (Cotonou, UTC+1)'), findsOneWidget);
+  });
+
+  testWidgets('no notice when the phone is in the vehicle zone', (tester) async {
+    harness.phoneOffset = const Duration(hours: 1);
+    harness.showBooking(bookingJson(status: 'CONFIRMED', actions: const []));
+    await harness.pump(tester, screen);
+
+    expect(find.textContaining('heure locale du véhicule'), findsNothing);
   });
 }

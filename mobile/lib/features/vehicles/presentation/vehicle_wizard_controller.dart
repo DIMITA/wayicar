@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_failure.dart';
+import '../../../core/network/idempotency.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/clock.dart';
+import '../../../shared/state/current_user_id.dart';
 import '../data/vehicle_local_store.dart';
 import '../data/vehicle_providers.dart';
 import '../domain/vehicle.dart';
@@ -17,7 +20,6 @@ import '../domain/vehicle_sync.dart';
 import 'my_vehicles_controller.dart';
 import 'vehicle_catalog_controller.dart';
 import 'vehicle_controller.dart';
-import 'vehicle_session.dart';
 
 @immutable
 class WizardState {
@@ -61,9 +63,12 @@ class VehicleWizardController extends Notifier<WizardState> {
 
   VehicleRepository get _repository => ref.read(vehicleRepositoryProvider);
 
+  /// Kept while the same identity is resent (offline, then [sync]).
+  final _creation = IdempotentAction();
+
   @override
   WizardState build() {
-    final userId = ref.watch(vehicleUserIdProvider);
+    final userId = ref.watch(currentUserIdProvider);
     final draft = userId == null ? VehicleWizardDraft.empty : ref.read(vehicleLocalStoreProvider).readWizard(userId);
     return WizardState(draft: draft);
   }
@@ -172,10 +177,13 @@ class VehicleWizardController extends Notifier<WizardState> {
   }
 
   Future<AppFailure?> _create() async {
-    final result = await _repository.create(createPayload(_draft.form));
+    final payload = createPayload(_draft.form);
+    final result = await _repository.create(payload, idempotencyKey: _creation.keyFor(jsonEncode(payload)));
     if (!ref.mounted) return null;
+    if (result case Failure(:final failure)) _creation.failed(failure);
     switch (result) {
       case Success(:final value):
+        _creation.succeeded();
         _remember(value);
         _save(_draft.copyWith(vehicleId: value.id, unsynced: {..._draft.unsynced}..remove(VehicleSection.identity)));
         return null;
@@ -207,7 +215,7 @@ class VehicleWizardController extends Notifier<WizardState> {
       );
 
   void _remember(Vehicle vehicle) {
-    final userId = ref.read(vehicleUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId != null) unawaited(ref.read(vehicleLocalStoreProvider).writeVehicle(userId, vehicle));
     if (ref.exists(myVehiclesProvider)) ref.read(myVehiclesProvider.notifier).upsert(vehicle);
     if (ref.exists(vehicleProvider(vehicle.id))) ref.read(vehicleProvider(vehicle.id).notifier).replace(vehicle);
@@ -215,7 +223,7 @@ class VehicleWizardController extends Notifier<WizardState> {
 
   void _save(VehicleWizardDraft draft) {
     state = state.copyWith(draft: draft);
-    final userId = ref.read(vehicleUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId != null) unawaited(ref.read(vehicleLocalStoreProvider).writeWizard(userId, draft));
   }
 

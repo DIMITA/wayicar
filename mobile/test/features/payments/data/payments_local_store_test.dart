@@ -3,19 +3,20 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:wayicar/features/payments/data/payments_local_store.dart';
+import 'package:wayicar/shared/data/offline_copy_store.dart';
 
 void main() {
   late Directory dir;
   late Box<String> box;
-  late HivePaymentsLocalStore store;
+  late HiveOfflineCopyStore store;
 
   final savedAt = DateTime.utc(2026, 10, 20, 10, 15);
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('wayicar_payments_hive');
     Hive.init(dir.path);
-    box = await Hive.openBox<String>(HivePaymentsLocalStore.boxName);
-    store = HivePaymentsLocalStore(box);
+    box = await Hive.openBox<String>(paymentsBoxName);
+    store = HiveOfflineCopyStore(box);
   });
 
   tearDown(() async {

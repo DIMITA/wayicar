@@ -5,13 +5,15 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/core/network/connectivity.dart';
 import 'package:wayicar/core/network/result.dart';
-import 'package:wayicar/features/bookings/data/booking_local_store.dart';
 import 'package:wayicar/features/payments/domain/payment_codes.dart';
 import 'package:wayicar/features/payments/domain/payment_models.dart';
 import 'package:wayicar/features/payments/domain/payment_rules.dart';
 import 'package:wayicar/features/payments/domain/payments_repository.dart';
 import 'package:wayicar/features/payments/presentation/payment_controllers.dart';
 import 'package:wayicar/features/profile/presentation/current_user_controller.dart';
+import 'package:wayicar/shared/data/cached.dart';
+import 'package:wayicar/shared/models/paged_result.dart';
+import 'package:wayicar/shared/models/sms_code_ticket.dart';
 
 import '../../../helpers/test_container.dart';
 import '../../bookings/booking_fakes.dart';
@@ -22,11 +24,11 @@ void main() {
   setUpAll(registerPaymentFallbacks);
 
   late MockPaymentsRepository repository;
-  late InMemoryPaymentsLocalStore store;
+  late InMemoryOfflineCopyStore store;
 
   setUp(() {
     repository = MockPaymentsRepository();
-    store = InMemoryPaymentsLocalStore();
+    store = InMemoryOfflineCopyStore();
   });
 
   final savedAt = DateTime.utc(2026, 10, 19, 18);
@@ -148,7 +150,7 @@ void main() {
   });
 
   group('payout account', () {
-    const input = PayoutAccountInput(operator: 'MOOV', phone: '+2290197000002', holderName: 'Koffi');
+    const input = PayoutAccountInput(operator: 'MOOV', phone: '+2290197000002', holderName: 'Koffi', code: '123456');
 
     test('none yet', () async {
       when(() => repository.payoutAccount()).thenAnswer((_) async => const Success(null));
@@ -188,6 +190,28 @@ void main() {
 
       expect(failure!.code, 'OFFLINE_ACTION');
       verifyNever(() => repository.savePayoutAccount(any()));
+    });
+
+    test('the code is requested for the new number, never offline', () async {
+      when(() => repository.payoutAccount()).thenAnswer((_) async => const Success(null));
+      when(() => repository.requestPayoutAccountCode(operator: 'MOOV', phone: '+2290197000002')).thenAnswer(
+        (_) async => const Success(SmsCodeTicket(expiresIn: Duration(minutes: 10), phoneMasked: '+229 01 ** ** 99 99')),
+      );
+      final online = await container();
+      await listen(online, payoutAccountProvider);
+
+      final (ticket, failure) =
+          await online.read(payoutAccountProvider.notifier).requestCode(operator: 'MOOV', phone: '+2290197000002');
+      expect(failure, isNull);
+      expect(ticket!.phoneMasked, '+229 01 ** ** 99 99');
+
+      final offline = await container(online: false);
+      await listen(offline, payoutAccountProvider);
+      final (_, offlineFailure) =
+          await offline.read(payoutAccountProvider.notifier).requestCode(operator: 'MOOV', phone: '+2290197000002');
+      expect(offlineFailure!.code, 'OFFLINE_ACTION');
+      verify(() => repository.requestPayoutAccountCode(operator: any(named: 'operator'), phone: any(named: 'phone')))
+          .called(1);
     });
 
     test('a refusal of the API is returned, the current account stays', () async {

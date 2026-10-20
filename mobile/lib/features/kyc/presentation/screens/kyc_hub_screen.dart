@@ -17,6 +17,7 @@ import '../../domain/kyc_status.dart';
 import '../kyc_controller.dart';
 import '../kyc_draft_controller.dart';
 import '../kyc_presentation.dart';
+import '../kyc_requirements_controller.dart';
 import '../widgets/kyc_cards.dart';
 
 /// MFC-02 entry point: status of the file, documents to provide and the next
@@ -73,7 +74,9 @@ class _HubContent extends ConsumerWidget {
                 AppSpacing.s24,
               ),
               children: [
-                KycStatusCard(presentation: presentStatus(file)),
+                KycStatusCard(
+                  presentation: presentStatus(file, requirements: ref.watch(currentKycRequirementsProvider)),
+                ),
                 ..._notes(now).expand((note) => [AppSpacing.gap12, note]),
                 AppSpacing.gap24,
                 Text('Documents demandés', style: context.textStyles.titleMedium),

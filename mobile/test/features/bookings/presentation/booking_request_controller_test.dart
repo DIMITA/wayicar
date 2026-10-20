@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/connectivity.dart';
 import 'package:wayicar/core/network/result.dart';
-import 'package:wayicar/features/bookings/data/booking_providers.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/domain/booking_repository.dart';
 import 'package:wayicar/features/bookings/presentation/booking_request_controller.dart';
+import 'package:wayicar/shared/state/offline_guard.dart';
 
 import '../../../helpers/test_container.dart';
 import '../booking_fakes.dart';
@@ -132,5 +132,49 @@ void main() {
     final c = await container();
     c.read(bookingRequestProvider(args).notifier).setAcceptTerms(true);
     expect(c.read(bookingRequestProvider(args)).canSubmit, isFalse);
+  });
+
+  group('Idempotency-Key', () {
+    List<String?> keysSent() =>
+        verify(() => repository.create(captureAny())).captured.map((d) => (d as BookingDraft).idempotencyKey).toList();
+
+    test('a resend after a network failure reuses the key: no second request is created', () async {
+      when(() => repository.create(any())).thenAnswer((_) async => Failure(bookingFailure('NETWORK_UNAVAILABLE', 'x')));
+      final c = await container();
+      final notifier = c.read(bookingRequestProvider(args).notifier)..setAcceptTerms(true);
+
+      await notifier.submit(message: 'Bonjour');
+      when(() => repository.create(any())).thenAnswer((_) async => Success(sampleBooking()));
+      await notifier.submit(message: 'Bonjour');
+
+      final keys = keysSent();
+      expect(keys, hasLength(2));
+      expect(keys.first, isNotNull);
+      expect(keys.last, keys.first);
+    });
+
+    test('a different message is a different request: new key', () async {
+      when(() => repository.create(any())).thenAnswer((_) async => Failure(bookingFailure('NETWORK_UNAVAILABLE', 'x')));
+      final c = await container();
+      final notifier = c.read(bookingRequestProvider(args).notifier)..setAcceptTerms(true);
+
+      await notifier.submit(message: 'Bonjour');
+      await notifier.submit(message: 'Bonsoir');
+
+      final keys = keysSent();
+      expect(keys.toSet(), hasLength(2));
+    });
+
+    test('IDEMPOTENCY_KEY_REUSED: the next attempt takes a new key', () async {
+      when(() => repository.create(any()))
+          .thenAnswer((_) async => Failure(bookingFailure('IDEMPOTENCY_KEY_REUSED', 'Clé déjà utilisée.')));
+      final c = await container();
+      final notifier = c.read(bookingRequestProvider(args).notifier)..setAcceptTerms(true);
+
+      await notifier.submit();
+      await notifier.submit();
+
+      expect(keysSent().toSet(), hasLength(2));
+    });
   });
 }

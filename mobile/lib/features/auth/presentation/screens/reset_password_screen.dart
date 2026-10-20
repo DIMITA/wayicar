@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/network/app_failure.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -80,7 +81,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         OtpInput(controller: _code, onCompleted: (_) {}),
         ResendCountdown(
           cooldown: AppConfig.otpResendCooldown,
-          onResend: () => ref.read(forgotPasswordControllerProvider.notifier).requestReset(identifier),
+          onResend: () async {
+            await ref.read(forgotPasswordControllerProvider.notifier).requestReset(identifier);
+            return ref.read(forgotPasswordControllerProvider).failure?.retryAfter;
+          },
         ),
         NewPasswordFields(
           passwordLabel: 'Nouveau mot de passe',
@@ -89,7 +93,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           check: check,
           onChanged: () => setState(() {}),
         ),
-        if (failure != null) FailureMessage(failure.message),
+        if (failure != null) FailureMessage(failureMessageWithDelay(failure)),
       ],
       actions: [
         PrimaryButton(

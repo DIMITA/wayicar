@@ -4,13 +4,13 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
-import 'package:wayicar/features/bookings/data/booking_local_store.dart';
 import 'package:wayicar/features/contracts/domain/contract_codes.dart';
 import 'package:wayicar/features/contracts/domain/contract_models.dart';
 import 'package:wayicar/features/contracts/domain/contract_rules.dart';
 import 'package:wayicar/features/contracts/presentation/screens/contract_proof_screen.dart';
 import 'package:wayicar/features/contracts/presentation/screens/my_contracts_screen.dart';
 import 'package:wayicar/features/contracts/presentation/widgets/contract_widgets.dart';
+import 'package:wayicar/shared/data/cached.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../../bookings/booking_screen_harness.dart';

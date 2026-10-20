@@ -3,13 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/app_failure.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/date_formats.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../../../shared/widgets/section_card.dart';
 import '../../../contracts/presentation/widgets/contract_widgets.dart';
 import '../../domain/booking.dart';
 import '../../domain/booking_repository.dart';
@@ -90,6 +93,12 @@ class _HandoverFormState extends ConsumerState<_HandoverForm> {
     super.dispose();
   }
 
+  List<HandoverRequirement>? get _requirements => widget.step == HandoverStep.checkIn
+      ? widget.booking.checkInRequirements
+      : widget.booking.checkOutRequirements;
+
+  bool get _blocked => unmetRequirements(_requirements ?? const []).isNotEmpty;
+
   bool get _sameAsProposal =>
       _state != null && parseMileage(_mileage.text) == _state.mileageKm && _fuel == _state.fuelLevelPercent;
 
@@ -155,7 +164,10 @@ class _HandoverFormState extends ConsumerState<_HandoverForm> {
                 AppSpacing.gap12,
                 InfoNote('Remarque de ${widget.booking.counterpart.firstName} : $proposedNote'),
               ],
-              if (widget.step == HandoverStep.checkIn) ...[
+              if (_requirements case final requirements? when requirements.isNotEmpty) ...[
+                AppSpacing.gap12,
+                _Requirements(booking: widget.booking, step: widget.step, requirements: requirements),
+              ] else if (widget.step == HandoverStep.checkIn) ...[
                 AppSpacing.gap12,
                 const InfoNote(
                   'Le check-in exige le contrat signé et l’état des lieux de départ. '
@@ -216,7 +228,7 @@ class _HandoverFormState extends ConsumerState<_HandoverForm> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 0, AppSpacing.screenMargin, AppSpacing.s8),
-            child: PrimaryButton(label: submitLabel, isLoading: _sending, onPressed: _send),
+            child: PrimaryButton(label: submitLabel, isLoading: _sending, onPressed: _blocked ? null : _send),
           ),
         ),
       ],
@@ -224,3 +236,54 @@ class _HandoverFormState extends ConsumerState<_HandoverForm> {
   }
 }
 
+
+/// The conditions of the step, sent by the API, before any attempt.
+class _Requirements extends StatelessWidget {
+  const _Requirements({required this.booking, required this.step, required this.requirements});
+
+  final Booking booking;
+  final HandoverStep step;
+  final List<HandoverRequirement> requirements;
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+    title: 'Avant le ${step.title.toLowerCase()}',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final requirement in requirements) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                requirement.met ? Icons.check_circle_outline : Icons.radio_button_unchecked,
+                size: AppSizes.iconM,
+                color: requirement.met ? context.colors.primary : context.tokens.warning,
+              ),
+              AppSpacing.gap8,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(requirement.message, style: context.textStyles.bodyMedium),
+                    if (!requirement.met)
+                      if (requirement.availableAt case final at?)
+                        Text(
+                          'Possible à partir du ${formatDateTime(bookingWallClock(at, booking.vehicle.timezone))}.',
+                          style: context.textStyles.bodySmall,
+                        ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (!requirement.met && requirement.code == HandoverRequirement.contractSigned) ...[
+            AppSpacing.gap8,
+            OpenBlockingContractButton(bookingId: booking.id),
+          ],
+          AppSpacing.gap8,
+        ],
+      ],
+    ),
+  );
+}

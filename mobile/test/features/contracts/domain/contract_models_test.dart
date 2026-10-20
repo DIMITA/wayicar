@@ -128,4 +128,17 @@ void main() {
       expect(proof.integrity, IntegrityStatus.valid);
     });
   });
+
+  group('signature requirements', () {
+    test('reads signature.otpRequired and signature.consentText', () {
+      final document = ContractDocument.fromJson(documentDetailJson(otpRequired: false));
+      expect(document.signature!.otpRequired, isFalse);
+      expect(document.signature!.consentText, apiConsentText);
+    });
+
+    test('an older copy without signature has none', () {
+      final document = ContractDocument.fromJson(documentDetailJson()..remove('signature'));
+      expect(document.signature, isNull);
+    });
+  });
 }

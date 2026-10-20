@@ -55,4 +55,9 @@ void main() {
     expect(AppRoutes.bookingHandover('b1', 'check-in'), '/booking/b1/handover/check-in');
     expect(AppRoutes.isPublic(AppRoutes.booking('b1')), isFalse);
   });
+
+  test('an operation or a payout opens from its id alone', () {
+    expect(AppRoutes.transaction('t1'), '/payments/transactions/t1');
+    expect(AppRoutes.payout('po1'), '/payments/payouts/po1');
+  });
 }

@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/features/payments/domain/payment_models.dart';
+import 'package:wayicar/features/payments/domain/payment_operator.dart';
 import 'package:wayicar/shared/models/app_user.dart';
+import 'package:wayicar/shared/models/paged_result.dart';
 
 import '../../helpers/pump_app.dart';
 import 'payment_fakes.dart';
@@ -14,8 +16,12 @@ import 'payment_fixtures.dart';
 /// Everything a payment screen needs: the API, the offline store and a
 /// verified owner `u1` (or the [user] set before pumping).
 class PaymentHarness {
+  PaymentHarness() {
+    when(() => repository.operators()).thenAnswer((_) async => const Success(PaymentOperator.fallback));
+  }
+
   final repository = MockPaymentsRepository();
-  final store = InMemoryPaymentsLocalStore();
+  final store = InMemoryOfflineCopyStore();
   AppUser user = verifiedOwner();
 
   void showTransactions(List<Map<String, dynamic>> items, {int? total}) =>

@@ -9,6 +9,7 @@ import 'package:wayicar/features/kyc/domain/kyc_document.dart';
 import 'package:wayicar/features/kyc/domain/kyc_fields.dart';
 import 'package:wayicar/features/kyc/domain/kyc_file.dart';
 import 'package:wayicar/features/kyc/domain/kyc_repository.dart';
+import 'package:wayicar/features/kyc/domain/kyc_requirements.dart';
 import 'package:wayicar/features/kyc/domain/kyc_status.dart';
 
 import '../../../helpers/fake_http_adapter.dart';
@@ -156,5 +157,31 @@ void main() {
     expect(request.path, '/me/kyc/appeal');
     final body = request.data is String ? jsonDecode(request.data as String) : request.data;
     expect(body, {'message': 'Mon permis est valide, voici pourquoi.'});
+  });
+
+  test('the three deposits send an Idempotency-Key, the same on every attempt', () async {
+    adapter
+      ..enqueueError(DioExceptionType.connectionError)
+      ..enqueueJson(201, kycDocumentJson())
+      ..enqueueJson(201, kycDocumentJson(type: 'DRIVING_LICENCE'))
+      ..enqueueJson(201, kycDocumentJson(type: 'SELFIE', kind: null));
+
+    await repository.uploadIdentity(fields: const {KycFields.kind: 'PASSPORT'}, front: _file('p.jpg'));
+    await repository.uploadDrivingLicence(fields: const {}, front: _file('f.jpg'), back: _file('b.jpg'));
+    await repository.uploadSelfie(_file('selfie.jpg'));
+
+    final keys = adapter.requests.map((r) => r.headers['Idempotency-Key'] as String?).toList();
+    expect(keys.every((key) => key != null && key.length == 36), isTrue);
+    expect(keys[0], keys[1]);
+    expect({keys[1], keys[2], keys[3]}, hasLength(3));
+  });
+
+  test('requirements reads GET /kyc/requirements', () async {
+    adapter.enqueueJson(200, kycRequirementsJson(reviewSlaHours: 48));
+
+    final result = await repository.requirements();
+
+    expect((result as Success<KycRequirements>).value.reviewSlaHours, 48);
+    expect(adapter.requests.single.path, '/kyc/requirements');
   });
 }

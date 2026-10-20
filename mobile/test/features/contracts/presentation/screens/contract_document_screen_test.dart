@@ -6,11 +6,10 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
-import 'package:wayicar/features/bookings/data/booking_local_store.dart';
 import 'package:wayicar/features/contracts/domain/contract_codes.dart';
 import 'package:wayicar/features/contracts/domain/contract_models.dart';
-import 'package:wayicar/features/contracts/domain/contract_rules.dart';
 import 'package:wayicar/features/contracts/presentation/screens/contract_document_screen.dart';
+import 'package:wayicar/shared/data/cached.dart';
 import 'package:wayicar/shared/widgets/otp_input.dart';
 
 import '../../../../helpers/pump_app.dart';
@@ -28,7 +27,7 @@ void main() {
 
   const screen = ContractDocumentScreen(documentId: 'd1');
 
-  final consent = consentText(ContractDocumentSummary.fromJson(documentJson()));
+  const consent = apiConsentText;
 
   void answerCode() => when(() => harness.repository.requestSignatureCode('d1')).thenAnswer(
     (_) async => Success(SignatureCodeTicket.fromJson({'expiresInSeconds': 600, 'phoneMasked': '+229 01 ** ** 00 02'})),
@@ -267,6 +266,49 @@ void main() {
       await tester.pumpAndSettle();
 
       verifyNever(() => harness.repository.refuse(any(), reason: any(named: 'reason')));
+    });
+  });
+
+  group('signature requirements of the API', () {
+    testWidgets('the consent shown is the exact text of the API', (tester) async {
+      harness.repository.showDocument(documentDetailJson());
+      await harness.pump(tester, screen);
+
+      await scrollTo(tester, find.text(apiConsentText));
+      expect(find.text(apiConsentText), findsOneWidget);
+    });
+
+    testWidgets('without OTP required, signs with the consent only', (tester) async {
+      harness.repository.showDocument(documentDetailJson(otpRequired: false));
+      answerSign(Success(ContractDocument.fromJson(documentDetailJson(status: 'PARTIALLY_SIGNED', actions: const ['DOWNLOAD'], awaiting: const ['OWNER']))));
+      await harness.pump(tester, screen);
+
+      expect(find.text('Recevoir le code par SMS'), findsNothing);
+      await tapVisible(tester, find.text(apiConsentText));
+      await tapVisible(tester, find.text('Signer le contrat'));
+
+      verify(() => harness.repository.sign('d1', documentSha256: sha, code: null)).called(1);
+      verifyNever(() => harness.repository.requestSignatureCode(any()));
+    });
+
+    testWidgets('too many codes: the delay before a new one is shown', (tester) async {
+      harness.repository.showDocument(documentDetailJson());
+      when(() => harness.repository.requestSignatureCode('d1')).thenAnswer(
+        (_) async => const Failure(
+          AppFailure(
+            code: 'OTP_RATE_LIMITED',
+            message: 'Trop de codes demandés.',
+            statusCode: 429,
+            details: {'retryAfterSeconds': 40},
+          ),
+        ),
+      );
+      await harness.pump(tester, screen);
+
+      await askCode(tester);
+
+      await scrollTo(tester, find.text('Trop de codes demandés. Nouvel envoi possible dans 40 s.'));
+      expect(find.text('Trop de codes demandés. Nouvel envoi possible dans 40 s.'), findsOneWidget);
     });
   });
 }

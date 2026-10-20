@@ -73,6 +73,7 @@ Map<String, dynamic> documentDetailJson({
   String? signedSha256,
   String? signatureDeadline = '2026-11-02T15:00:00.000Z',
   List<Map<String, dynamic>>? versions,
+  bool otpRequired = true,
 }) => {
   ...documentJson(
     id: id,
@@ -91,6 +92,7 @@ Map<String, dynamic> documentDetailJson({
     {'title': 'Le véhicule', 'body': 'Toyota Corolla 2019'},
   ],
   'templateVersion': 1,
+  'signature': {'otpRequired': otpRequired, 'consentText': apiConsentText},
   'amendment': amendment,
   'versions':
       versions ??
@@ -187,3 +189,7 @@ Map<String, dynamic> proofJson() => {
     {'type': 'SIGNED', 'actorRole': 'RENTER', 'occurredAt': '2026-10-19T10:00:00.000Z'},
   ],
 };
+
+/// `signature.consentText` of the API: shown as is, never rebuilt by the app.
+const apiConsentText =
+    'J’ai lu le document CT-7K3M9QXA (version 1, empreinte SHA-256 abc) et j’accepte de le signer électroniquement.';

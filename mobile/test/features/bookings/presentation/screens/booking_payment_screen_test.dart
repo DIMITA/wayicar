@@ -4,9 +4,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
-import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/bookings/domain/booking_repository.dart';
 import 'package:wayicar/features/bookings/presentation/screens/booking_payment_screen.dart';
+import 'package:wayicar/features/payments/domain/payment_operator.dart';
 
 import '../../booking_fakes.dart';
 import '../../booking_fixtures.dart';
@@ -127,5 +127,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     verify(() => harness.repository.pay(bookingId, any(), changeId: 'c1')).called(1);
+  });
+
+  testWidgets('offers the operators of the API', (tester) async {
+    harness.operators = const [PaymentOperator.mtn, PaymentOperator('WAVE', 'Wave')];
+    harness.showBooking(toPay());
+    await harness.pump(tester, screen);
+
+    expect(find.text('Moov Money'), findsNothing);
+    harness.showBooking(toPay(payments: [paymentItemJson()]));
+    await tapVisible(tester, find.text('Wave'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Payer ${formatFcfa(170000)}'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final request = verify(() => harness.repository.pay(bookingId, captureAny(), changeId: null)).captured.single
+        as PaymentRequest;
+    expect(request.operator.code, 'WAVE');
   });
 }

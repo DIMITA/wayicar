@@ -8,9 +8,9 @@ import 'package:wayicar/features/contracts/domain/contract_codes.dart';
 import 'package:wayicar/features/contracts/domain/contract_models.dart';
 import 'package:wayicar/features/contracts/domain/contract_rules.dart';
 import 'package:wayicar/features/contracts/domain/contracts_repository.dart';
-import 'package:wayicar/features/payments/domain/payment_models.dart';
 import 'package:wayicar/features/profile/data/profile_providers.dart';
 import 'package:wayicar/shared/models/app_user.dart';
+import 'package:wayicar/shared/models/paged_result.dart';
 
 import '../bookings/booking_fakes.dart';
 import '../payments/payment_fakes.dart';
@@ -59,7 +59,7 @@ class SavedPdfs {
 
 List<Override> contractOverrides({
   required ContractsRepository repository,
-  required InMemoryPaymentsLocalStore store,
+  required InMemoryOfflineCopyStore store,
   SavedPdfs? pdfs,
   AppUser? user,
   bool? online,

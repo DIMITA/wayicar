@@ -90,6 +90,12 @@ void main() {
     expect(last().data, {'documentSha256': sha, 'consent': true, 'code': '123456'});
   });
 
+  test('signs without code when the API does not require one', () async {
+    adapter.enqueueJson(200, documentDetailJson(status: 'PARTIALLY_SIGNED', actions: const ['DOWNLOAD']));
+    await repository.sign('d1', documentSha256: sha, code: null);
+    expect(last().data, {'documentSha256': sha, 'consent': true});
+  });
+
   test('a wrong code is a failure with its code', () async {
     adapter.enqueueJson(400, {
       'statusCode': 400,

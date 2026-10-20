@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
 import '../../../shared/media/photo_capture.dart';
+import '../../../shared/state/current_user_id.dart';
 import '../data/vehicle_local_store.dart';
 import '../data/vehicle_providers.dart';
 import '../domain/field_errors.dart';
@@ -15,7 +16,6 @@ import '../domain/vehicle_codes.dart';
 import '../domain/vehicle_drafts.dart';
 import '../domain/vehicle_repository.dart';
 import 'vehicle_controller.dart';
-import 'vehicle_session.dart';
 
 @immutable
 class PhotosState {
@@ -83,7 +83,7 @@ class VehiclePhotosController extends Notifier<PhotosState> {
 
   @override
   PhotosState build() {
-    final userId = ref.watch(vehicleUserIdProvider);
+    final userId = ref.watch(currentUserIdProvider);
     final store = ref.read(vehicleLocalStoreProvider);
     final cached = userId == null ? null : store.readVehicle(userId, vehicleId);
     unawaited(Future.microtask(load));
@@ -202,7 +202,7 @@ class VehiclePhotosController extends Notifier<PhotosState> {
 
   void _saveQueue(List<PendingPhoto> queue) {
     state = state.copyWith(queue: queue);
-    final userId = ref.read(vehicleUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId != null) unawaited(ref.read(vehicleLocalStoreProvider).writePhotoQueue(userId, vehicleId, queue));
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/clock.dart';
+import '../../../shared/state/current_user_id.dart';
 import '../data/vehicle_local_store.dart';
 import '../data/vehicle_providers.dart';
 import '../domain/field_errors.dart';
@@ -15,7 +16,6 @@ import '../domain/vehicle_repository.dart';
 import '../domain/vehicle_sync.dart';
 import 'my_vehicles_controller.dart';
 import 'vehicle_catalog_controller.dart';
-import 'vehicle_session.dart';
 
 /// One listing, owner view. Shows the offline copy first, then refreshes.
 class VehicleController extends AsyncNotifier<Vehicle> {
@@ -27,7 +27,7 @@ class VehicleController extends AsyncNotifier<Vehicle> {
 
   @override
   Future<Vehicle> build() async {
-    final userId = ref.watch(vehicleUserIdProvider);
+    final userId = ref.watch(currentUserIdProvider);
     final cached = userId == null ? null : ref.read(vehicleLocalStoreProvider).readVehicle(userId, vehicleId);
     if (cached != null) {
       unawaited(Future.microtask(refresh));
@@ -87,7 +87,7 @@ class VehicleController extends AsyncNotifier<Vehicle> {
   }
 
   Vehicle _remember(Vehicle vehicle) {
-    final userId = ref.read(vehicleUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId != null) unawaited(ref.read(vehicleLocalStoreProvider).writeVehicle(userId, vehicle));
     if (ref.exists(myVehiclesProvider)) ref.read(myVehiclesProvider.notifier).upsert(vehicle);
     return vehicle;
@@ -107,7 +107,7 @@ void refreshVehicleIfShown(Ref ref, String vehicleId) {
 final vehicleTimezoneProvider = Provider.family<String, String>((ref, vehicleId) {
   final shown = ref.watch(vehicleProvider(vehicleId)).value;
   if (shown != null) return shown.location.timezone;
-  final userId = ref.watch(vehicleUserIdProvider);
+  final userId = ref.watch(currentUserIdProvider);
   final cached = userId == null ? null : ref.read(vehicleLocalStoreProvider).readVehicle(userId, vehicleId);
   return cached?.location.timezone ?? 'UTC';
 });

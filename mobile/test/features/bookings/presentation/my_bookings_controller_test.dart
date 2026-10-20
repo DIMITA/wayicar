@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
-import 'package:wayicar/features/bookings/data/booking_local_store.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/bookings/presentation/my_bookings_controller.dart';
 import 'package:wayicar/features/profile/presentation/current_user_controller.dart';
+import 'package:wayicar/shared/data/cached.dart';
 
 import '../../../helpers/test_container.dart';
 import '../booking_fakes.dart';

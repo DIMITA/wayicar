@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../shared/models/geo_point.dart';
 import 'vehicle_codes.dart';
 
 DateTime? parseInstant(Object? value) => value == null ? null : DateTime.tryParse(value.toString());
@@ -120,6 +121,7 @@ class VehicleLocation {
     this.latitude,
     this.longitude,
     this.timezone = 'UTC',
+    this.approximate,
   });
 
   factory VehicleLocation.fromJson(Map<String, dynamic>? json) => VehicleLocation(
@@ -130,7 +132,15 @@ class VehicleLocation {
         latitude: _double(json?['latitude']),
         longitude: _double(json?['longitude']),
         timezone: json?['timezone'] as String? ?? 'UTC',
+        approximate: _point(json?['approximate']),
       );
+
+  static GeoPoint? _point(Object? value) {
+    if (value is! Map) return null;
+    final latitude = _double(value['latitude']);
+    final longitude = _double(value['longitude']);
+    return latitude == null || longitude == null ? null : GeoPoint(latitude, longitude);
+  }
 
   final String? countryCode;
   final String? city;
@@ -139,6 +149,9 @@ class VehicleLocation {
   final double? latitude;
   final double? longitude;
   final String timezone;
+
+  /// Public position on the search grid (~1,1 km, D-019), never the exact one.
+  final GeoPoint? approximate;
 
   bool get hasCoordinates => latitude != null && longitude != null;
 
@@ -192,7 +205,7 @@ class VehiclePhoto {
 
   factory VehiclePhoto.fromJson(Map<String, dynamic> json) => VehiclePhoto(
         id: json['id'] as String,
-        url: json['url'] as String? ?? '',
+        url: json['url'] as String?,
         position: _int(json['position']) ?? 0,
         angle: PhotoAngle.fromApi(json['angle']),
         status: PhotoStatus.fromApi(json['status']),
@@ -204,11 +217,16 @@ class VehiclePhoto {
         ..sort((a, b) => a.position.compareTo(b.position));
 
   final String id;
-  final String url;
+
+  /// Null for a refused photo: no longer served (MFC-03).
+  final String? url;
   final int position;
   final PhotoAngle? angle;
   final PhotoStatus status;
   final String? rejectionReason;
+
+  /// Refused or no longer served: shown as « Photo retirée ».
+  bool get isWithdrawn => status == PhotoStatus.rejected || url == null || url!.isEmpty;
 }
 
 /// A line of `requiredDocuments`.

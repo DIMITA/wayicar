@@ -27,7 +27,8 @@ class CodeStepView extends StatefulWidget {
   /// E.164 number the code was sent to.
   final String? phone;
   final ValueChanged<String> onCompleted;
-  final Future<void> Function() onResend;
+  /// Returns the wait imposed by the API when the resend is refused.
+  final Future<Duration?> Function() onResend;
   final VoidCallback onChangeNumber;
   final bool isSubmitting;
   final String? errorMessage;

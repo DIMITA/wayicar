@@ -14,7 +14,7 @@ import 'package:wayicar/features/vehicles/domain/vehicle_codes.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_drafts.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_repository.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_time.dart';
-import 'package:wayicar/features/vehicles/presentation/vehicle_session.dart';
+import 'package:wayicar/shared/state/current_user_id.dart';
 
 import '../kyc/kyc_fakes.dart';
 
@@ -114,6 +114,6 @@ List<Override> vehicleOverrides({
       vehiclePhotoProcessorProvider.overrideWithValue(processor ?? FakeKycImageProcessor()),
       vehicleDocumentProcessorProvider.overrideWithValue(processor ?? FakeKycImageProcessor()),
       vehicleLocationServiceProvider.overrideWithValue(location ?? FakeLocationService()),
-      vehicleUserIdProvider.overrideWithValue(vehicleUserId),
+      currentUserIdProvider.overrideWithValue(vehicleUserId),
       clockProvider.overrideWithValue(() => vehicleNow),
     ];

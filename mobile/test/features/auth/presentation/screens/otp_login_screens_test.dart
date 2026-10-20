@@ -82,4 +82,50 @@ void main() {
       expect(find.text('Ce code a expiré. Demandez-en un nouveau.'), findsOneWidget);
     });
   });
+
+  const limited = AppFailure(
+    code: 'OTP_RATE_LIMITED',
+    message: 'Trop de codes demandés.',
+    statusCode: 429,
+    details: {'retryAfterSeconds': 75},
+  );
+
+  testWidgets('phone step: a refused request says how long to wait', (tester) async {
+    when(() => auth.requestLoginOtp(any())).thenAnswer((_) async => const Failure(limited));
+    await pumpScreen(
+      tester,
+      const OtpLoginPhoneScreen(),
+      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      stubs: [AppRoutes.loginSmsCode],
+    );
+
+    await tester.enterText(find.byType(TextField), '0197123456');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Recevoir le code par SMS'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Trop de codes demandés. Nouvel envoi possible dans 1 min 15 s.'), findsOneWidget);
+  });
+
+  testWidgets('code step: a refused resend counts down the delay of the API', (tester) async {
+    await pumpScreen(
+      tester,
+      const OtpLoginCodeScreen(),
+      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(OtpLoginCodeScreen)));
+    await container
+        .read(otpLoginControllerProvider.notifier)
+        .requestCode(rawPhone: '0197123456', country: UemoaCountry.bj);
+    await tester.pump();
+    when(() => auth.requestLoginOtp(any())).thenAnswer((_) async => const Failure(limited));
+
+    await tester.pump(const Duration(seconds: 61));
+    await tester.tap(find.text('Renvoyer le code'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Renvoyer le code dans 1:15'), findsOneWidget);
+    expect(find.text('Trop de codes demandés. Nouvel envoi possible dans 1 min 15 s.'), findsOneWidget);
+  });
 }

@@ -8,7 +8,10 @@ void main() {
     var resent = 0;
     await pumpWidgetInApp(
       tester,
-      ResendCountdown(cooldown: const Duration(seconds: 42), onResend: () async => resent++),
+      ResendCountdown(cooldown: const Duration(seconds: 42), onResend: () async {
+        resent++;
+        return null;
+      }),
     );
 
     expect(find.text('Renvoyer le code dans 0:42'), findsOneWidget);
@@ -21,5 +24,31 @@ void main() {
 
     expect(resent, 1);
     expect(find.text('Renvoyer le code dans 0:42'), findsOneWidget);
+  });
+
+  testWidgets('waits the delay imposed by the API after a refused resend', (tester) async {
+    await pumpWidgetInApp(
+      tester,
+      ResendCountdown(cooldown: const Duration(seconds: 1), onResend: () async => const Duration(seconds: 95)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.text('Renvoyer le code'));
+    await tester.pump();
+
+    expect(find.text('Renvoyer le code dans 1:35'), findsOneWidget);
+  });
+
+  testWidgets('starts with the wait still to run when given one', (tester) async {
+    await pumpWidgetInApp(
+      tester,
+      ResendCountdown(
+        cooldown: const Duration(seconds: 60),
+        initialWait: const Duration(seconds: 12),
+        onResend: () async => null,
+      ),
+    );
+
+    expect(find.text('Renvoyer le code dans 0:12'), findsOneWidget);
   });
 }

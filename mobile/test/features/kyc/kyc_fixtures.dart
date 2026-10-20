@@ -70,3 +70,18 @@ Map<String, dynamic> readyKycFileJson() => kycFileJson(
       missing: [],
       canSubmit: true,
     );
+
+Map<String, dynamic> kycRequirementsJson({int reviewSlaHours = 24, List<String> categories = const ['B']}) => {
+  'reviewSlaHours': reviewSlaHours,
+  'acceptedLicenceCategories': categories,
+  'requiredDocuments': {
+    'driver': ['IDENTITY', 'DRIVING_LICENCE', 'SELFIE'],
+    'owner': ['IDENTITY', 'SELFIE'],
+  },
+  'files': {
+    'maxBytes': 8388608,
+    'documentMimeTypes': ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+    'selfieMimeTypes': ['image/jpeg', 'image/png', 'image/webp'],
+  },
+  'appeal': {'maxAppeals': 1, 'windowDays': 30},
+};

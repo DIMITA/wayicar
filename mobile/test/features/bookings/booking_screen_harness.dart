@@ -5,15 +5,17 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/core/theme/app_theme.dart';
+import 'package:wayicar/core/utils/clock.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/presentation/booking_detail_controller.dart';
 import 'package:wayicar/features/bookings/presentation/screens/booking_change_screen.dart';
 import 'package:wayicar/features/contracts/data/contracts_providers.dart';
 import 'package:wayicar/features/contracts/domain/contract_models.dart';
-import 'package:wayicar/core/network/app_failure.dart';
+import 'package:wayicar/features/payments/domain/payment_operator.dart';
 import 'package:wayicar/features/search/data/search_local_store.dart';
 import 'package:wayicar/features/search/data/search_providers.dart';
 import 'package:wayicar/features/search/domain/catalog_vehicle.dart';
@@ -22,10 +24,10 @@ import 'package:wayicar/features/search/presentation/widgets/period_picker.dart'
 import 'package:wayicar/shared/models/app_user.dart';
 
 import '../../helpers/pump_app.dart';
-import '../search/search_fakes.dart';
-import '../search/search_fixtures.dart';
 import '../contracts/contract_fakes.dart';
 import '../payments/payment_fakes.dart';
+import '../search/search_fakes.dart';
+import '../search/search_fixtures.dart';
 import 'booking_fakes.dart';
 
 /// Everything a booking screen needs: the booking API, the offline store, a
@@ -44,6 +46,10 @@ class BookingHarness {
   final search = MockSearchRepository();
   final contracts = MockContractsRepository();
   AppUser user = verifiedUser();
+  List<PaymentOperator> operators = PaymentOperator.fallback;
+
+  /// UTC offset of the phone; the vehicle zone of the fixtures is UTC+1.
+  Duration phoneOffset = const Duration(hours: 1);
 
   /// What the pickers « choose ».
   RentalPeriod? pickedPeriod;
@@ -56,13 +62,16 @@ class BookingHarness {
       when(() => repository.fetch(json['id'] as String)).thenAnswer((_) async => Success(Booking.fromJson(json)));
 
   List<Override> get overrides => [
-        ...bookingOverrides(repository: repository, store: store, user: user),
+        ...bookingOverrides(repository: repository, store: store, user: user, operators: operators),
+        phoneUtcOffsetProvider.overrideWithValue(phoneOffset),
         searchRepositoryProvider.overrideWithValue(search),
         searchLocalStoreProvider.overrideWithValue(MemorySearchLocalStore()),
         contractsRepositoryProvider.overrideWithValue(contracts),
-        contractsLocalStoreProvider.overrideWithValue(InMemoryPaymentsLocalStore()),
+        contractsLocalStoreProvider.overrideWithValue(InMemoryOfflineCopyStore()),
         periodPickerProvider.overrideWithValue((context, {initial}) async => pickedPeriod),
-        returnPickerProvider.overrideWithValue((context, {required current, required now}) async => pickedReturn),
+        returnPickerProvider.overrideWithValue(
+          (context, {required current, required now, required timezone}) async => pickedReturn,
+        ),
         bookingPollIntervalProvider.overrideWithValue(const Duration(seconds: 5)),
       ];
 

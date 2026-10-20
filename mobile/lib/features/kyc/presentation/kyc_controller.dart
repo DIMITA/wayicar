@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
+import '../../../shared/state/current_user_id.dart';
 import '../../profile/presentation/current_user_controller.dart';
 import '../data/kyc_local_store.dart';
 import '../data/kyc_providers.dart';
@@ -11,19 +12,13 @@ import '../domain/kyc_fields.dart';
 import '../domain/kyc_file.dart';
 import '../domain/kyc_repository.dart';
 
-/// Owner of the local KYC data (offline copy, draft). Null until the profile
-/// is known.
-final kycUserIdProvider = Provider<String?>(
-  (ref) => ref.watch(currentUserProvider.select((user) => user.value?.id)),
-);
-
 /// The KYC file. Shows the offline copy first, then refreshes.
 class KycController extends AsyncNotifier<KycFile> {
   KycRepository get _repository => ref.read(kycRepositoryProvider);
 
   @override
   Future<KycFile> build() async {
-    final userId = ref.watch(kycUserIdProvider);
+    final userId = ref.watch(currentUserIdProvider);
     final cached = userId == null ? null : ref.read(kycLocalStoreProvider).readFile(userId);
     if (cached != null) {
       unawaited(Future.microtask(refresh));
@@ -62,7 +57,7 @@ class KycController extends AsyncNotifier<KycFile> {
   }
 
   KycFile _remember(KycFile file) {
-    final userId = ref.read(kycUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId != null) unawaited(ref.read(kycLocalStoreProvider).writeFile(userId, file));
     return file;
   }

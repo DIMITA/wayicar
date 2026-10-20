@@ -5,14 +5,17 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
-import 'package:wayicar/features/bookings/data/booking_local_store.dart';
 import 'package:wayicar/features/payments/domain/payment_codes.dart';
+import 'package:wayicar/features/payments/domain/payment_models.dart';
 import 'package:wayicar/features/payments/domain/payments_repository.dart';
 import 'package:wayicar/features/payments/presentation/screens/booking_financials_screen.dart';
 import 'package:wayicar/features/payments/presentation/screens/payments_hub_screen.dart';
+import 'package:wayicar/features/payments/presentation/screens/payout_detail_screen.dart';
 import 'package:wayicar/features/payments/presentation/screens/receipt_screen.dart';
 import 'package:wayicar/features/payments/presentation/screens/receipts_screen.dart';
+import 'package:wayicar/features/payments/presentation/screens/transaction_detail_screen.dart';
 import 'package:wayicar/features/payments/presentation/screens/transactions_screen.dart';
+import 'package:wayicar/shared/data/cached.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../../bookings/booking_fakes.dart';
@@ -69,18 +72,13 @@ void main() {
       expect(find.text('Réservation WC-7K3M9QXA'), findsNWidgets(2));
     });
 
-    testWidgets('a detail leads to its booking', (tester) async {
+    testWidgets('an operation opens its own screen', (tester) async {
       harness.showTransactions([transactionJson()]);
-      await harness.pump(tester, const TransactionsScreen(), stubs: [AppRoutes.bookingPattern]);
+      await harness.pump(tester, const TransactionsScreen(), stubs: [AppRoutes.transactionPattern]);
 
       await tester.tap(find.text('Payé'));
       await tester.pumpAndSettle();
-      expect(find.text('Référence de l’opération'), findsOneWidget);
-      expect(find.text('+229 01 ** ** 00 01'), findsOneWidget);
-
-      await tester.tap(find.text('Voir la réservation'));
-      await tester.pumpAndSettle();
-      expect(find.text(stubFor(AppRoutes.bookingPattern)), findsOneWidget);
+      expect(find.text(stubFor(AppRoutes.transactionPattern)), findsOneWidget);
     });
 
     testWidgets('filters by type', (tester) async {
@@ -188,5 +186,70 @@ void main() {
       expect(copied, contains('RP-2026-000001'));
       expect(find.text('Reçu copié : collez-le dans un message.'), findsOneWidget);
     });
+  });
+
+  group('operation detail', () {
+    testWidgets('opens from its id: amount, lines, operator, and the booking', (tester) async {
+      when(() => harness.repository.transaction('t1'))
+          .thenAnswer((_) async => Success(PaymentTransactionDetail.fromJson(transactionDetailJson())));
+      await harness.pump(tester, const TransactionDetailScreen(transactionId: 't1'), stubs: [AppRoutes.bookingPattern]);
+
+      expect(find.text('Paiement'), findsOneWidget);
+      expect(find.text('Location'), findsOneWidget);
+      expect(find.text('Référence de l’opération'), findsOneWidget);
+      expect(find.text('+229 01 ** ** 00 01'), findsOneWidget);
+
+      await tapVisible(tester, find.text('Voir la réservation'));
+      expect(find.text(stubFor(AppRoutes.bookingPattern)), findsOneWidget);
+    });
+
+    testWidgets('a refund shows its reason', (tester) async {
+      when(() => harness.repository.transaction('t2')).thenAnswer((_) async => Success(PaymentTransactionDetail.fromJson(
+        transactionDetailJson(id: 't2', type: 'REFUND', status: 'REFUNDED', details: {'reason': 'CANCELLATION_RENTER'}),
+      )));
+      await harness.pump(tester, const TransactionDetailScreen(transactionId: 't2'));
+
+      expect(find.text('Annulation par le locataire'), findsOneWidget);
+    });
+
+    testWidgets('offline, the copy read earlier is shown', (tester) async {
+      harness.store.copies['u1:transaction:t1'] = Cached(transactionDetailJson(), DateTime.utc(2026, 10, 19, 18));
+      when(() => harness.repository.transaction('t1')).thenAnswer((_) async => const Failure(offlineFailure));
+      await harness.pump(tester, const TransactionDetailScreen(transactionId: 't1'), online: false);
+
+      expect(find.textContaining('Données enregistrées le'), findsOneWidget);
+      expect(find.text('Paiement'), findsOneWidget);
+    });
+  });
+
+  group('payout detail', () {
+    testWidgets('opens from its id and lists each booking by reference', (tester) async {
+      when(() => harness.repository.payout('po1')).thenAnswer((_) async => Success(Payout.fromJson(payoutJson())));
+      await harness.pump(tester, const PayoutDetailScreen(payoutId: 'po1'), stubs: [AppRoutes.bookingPattern]);
+
+      expect(find.text('Versé'), findsOneWidget);
+      expect(find.text('Réservation WC-7K3M9QXA'), findsOneWidget);
+
+      await tapVisible(tester, find.text('Réservation WC-7K3M9QXA'));
+      expect(find.text(stubFor(AppRoutes.bookingPattern)), findsOneWidget);
+    });
+  });
+
+  testWidgets('a payout statement names the bookings it covers', (tester) async {
+    harness.showReceipt(receiptJson(
+      id: 'rc2',
+      number: 'JV-2026-000001',
+      type: 'PAYOUT_STATEMENT',
+      lines: const [],
+      bookingReference: null,
+      items: [
+        {'bookingId': 'b1', 'bookingReference': 'WC-AAA', 'amount': 52500},
+        {'bookingId': 'b2', 'amount': -5000},
+      ],
+    ));
+    await harness.pump(tester, const ReceiptScreen(receiptId: 'rc2'));
+
+    expect(find.text('Réservation WC-AAA'), findsOneWidget);
+    expect(find.text('Réservation sans référence'), findsOneWidget);
   });
 }

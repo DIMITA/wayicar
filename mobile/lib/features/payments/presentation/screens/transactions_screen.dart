@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_routes.dart';
+import '../../../../shared/widgets/cached_views.dart';
 import '../../../../shared/widgets/chip_row.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/selectable_chip.dart';
@@ -66,7 +69,7 @@ class TransactionsScreen extends ConsumerWidget {
               onRetry: controller.refresh,
               onLoadMore: () => reportFailure(context, controller.loadMore()),
               itemBuilder: (item) =>
-                  TransactionTile(transaction: item, onTap: () => showTransactionDetails(context, item)),
+                  TransactionTile(transaction: item, onTap: () => context.push(AppRoutes.transaction(item.id))),
             ),
           ),
         ],

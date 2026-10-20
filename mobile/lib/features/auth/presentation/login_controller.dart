@@ -17,7 +17,7 @@ String loginFailureMessage(AppFailure failure) {
   if (failure.code == 'ACCOUNT_SUSPENDED') {
     return '${failure.message} Contactez l’assistance Wayicar pour en savoir plus.';
   }
-  return failure.message;
+  return failureMessageWithDelay(failure);
 }
 
 class LoginController extends Notifier<SubmissionState> {

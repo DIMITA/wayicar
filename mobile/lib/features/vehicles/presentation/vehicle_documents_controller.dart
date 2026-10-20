@@ -8,6 +8,7 @@ import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../shared/media/photo_capture.dart';
+import '../../../shared/state/current_user_id.dart';
 import '../../kyc/domain/kyc_document.dart' show DocumentSide;
 import '../../kyc/domain/kyc_draft.dart';
 import '../../kyc/presentation/kyc_upload_controller.dart' show KycUploadState, UploadPhase;
@@ -21,7 +22,6 @@ import '../domain/vehicle_repository.dart';
 import 'vehicle_catalog_controller.dart';
 import 'vehicle_controller.dart';
 import 'vehicle_photos_controller.dart';
-import 'vehicle_session.dart';
 
 @immutable
 class DocumentsState {
@@ -80,7 +80,7 @@ class VehicleDocumentsController extends Notifier<DocumentsState> {
 
   @override
   DocumentsState build() {
-    final userId = ref.watch(vehicleUserIdProvider);
+    final userId = ref.watch(currentUserIdProvider);
     unawaited(Future.microtask(load));
     return DocumentsState(
       drafts: userId == null ? const {} : ref.read(vehicleLocalStoreProvider).readDocumentDrafts(userId, vehicleId),
@@ -211,7 +211,7 @@ class VehicleDocumentsController extends Notifier<DocumentsState> {
       drafts[type] = draft;
     }
     state = state.copyWith(drafts: drafts);
-    final userId = ref.read(vehicleUserIdProvider);
+    final userId = ref.read(currentUserIdProvider);
     if (userId != null) await ref.read(vehicleLocalStoreProvider).writeDocumentDrafts(userId, vehicleId, drafts);
   }
 }
