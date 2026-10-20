@@ -34,6 +34,28 @@ abstract final class AppRoutes {
   static const kycReview = '/kyc/review';
   static const kycAppeal = '/kyc/appeal';
 
+  static const vehicles = '/vehicles';
+  static const vehicleNew = '/vehicles/new';
+  static const vehiclePattern = '/vehicles/:id';
+  static const vehicleSectionPattern = '/vehicles/:id/edit/:section';
+  static const vehiclePhotosPattern = '/vehicles/:id/photos';
+  static const vehicleDocumentsPattern = '/vehicles/:id/documents';
+  static const vehicleDocumentPattern = '/vehicles/:id/documents/:type';
+  static const vehicleCalendarPattern = '/vehicles/:id/calendar';
+  static const vehiclePriceRulesPattern = '/vehicles/:id/price-rules';
+  static const vehicleMaintenancePattern = '/vehicles/:id/maintenance';
+  static const vehicleHistoryPattern = '/vehicles/:id/history';
+
+  static String vehicle(String id) => '$vehicles/$id';
+  static String vehicleSection(String id, String section) => '${vehicle(id)}/edit/$section';
+  static String vehiclePhotos(String id) => '${vehicle(id)}/photos';
+  static String vehicleDocuments(String id) => '${vehicle(id)}/documents';
+  static String vehicleDocument(String id, String type) => '${vehicle(id)}/documents/$type';
+  static String vehicleCalendar(String id) => '${vehicle(id)}/calendar';
+  static String vehiclePriceRules(String id) => '${vehicle(id)}/price-rules';
+  static String vehicleMaintenance(String id) => '${vehicle(id)}/maintenance';
+  static String vehicleHistory(String id) => '${vehicle(id)}/history';
+
   static const settings = '/settings';
   static const changePassword = '/settings/password';
   static const securityHistory = '/settings/security';

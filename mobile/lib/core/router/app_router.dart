@@ -35,6 +35,17 @@ import '../../features/settings/presentation/screens/change_password_screen.dart
 import '../../features/settings/presentation/screens/deactivate_account_screen.dart';
 import '../../features/settings/presentation/screens/security_history_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../features/vehicles/domain/vehicle_codes.dart';
+import '../../features/vehicles/presentation/screens/my_vehicles_screen.dart';
+import '../../features/vehicles/presentation/screens/vehicle_calendar_screen.dart';
+import '../../features/vehicles/presentation/screens/vehicle_detail_screen.dart';
+import '../../features/vehicles/presentation/screens/vehicle_document_upload_screen.dart';
+import '../../features/vehicles/presentation/screens/vehicle_history_screen.dart';
+import '../../features/vehicles/presentation/screens/vehicle_maintenance_screen.dart';
+import '../../features/vehicles/presentation/screens/vehicle_media_screens.dart';
+import '../../features/vehicles/presentation/screens/vehicle_price_rules_screen.dart';
+import '../../features/vehicles/presentation/screens/vehicle_section_edit_screen.dart';
+import '../../features/vehicles/presentation/screens/vehicle_wizard_screen.dart';
 import 'app_routes.dart';
 
 /// Where the session state sends [location], or null to stay.
@@ -44,6 +55,10 @@ String? sessionRedirect(SessionStatus status, String location) => switch (status
     };
 
 GoRoute _route(String path, Widget screen) => GoRoute(path: path, builder: (_, _) => screen);
+
+/// A route of one vehicle (`:id`).
+GoRoute _vehicleRoute(String path, Widget Function(String id, GoRouterState state) screen) =>
+    GoRoute(path: path, builder: (_, state) => screen(state.pathParameters['id']!, state));
 
 final routerProvider = Provider<GoRouter>((ref) {
   final session = ValueNotifier(ref.read(sessionControllerProvider));
@@ -75,8 +90,31 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [_route(AppRoutes.bookings, const BookingsScreen())]),
           StatefulShellBranch(routes: [_route(AppRoutes.messages, const MessagesScreen())]),
           StatefulShellBranch(routes: [_route(AppRoutes.profile, const ProfileScreen())]),
+          StatefulShellBranch(routes: [_route(AppRoutes.vehicles, const MyVehiclesScreen())]),
         ],
       ),
+      _route(AppRoutes.vehicleNew, const VehicleWizardScreen()),
+      _vehicleRoute(AppRoutes.vehiclePattern, (id, _) => VehicleDetailScreen(vehicleId: id)),
+      _vehicleRoute(
+        AppRoutes.vehicleSectionPattern,
+        (id, state) => VehicleSectionEditScreen(
+          vehicleId: id,
+          section: VehicleSection.fromName(state.pathParameters['section']) ?? VehicleSection.identity,
+        ),
+      ),
+      _vehicleRoute(AppRoutes.vehiclePhotosPattern, (id, _) => VehiclePhotosScreen(vehicleId: id)),
+      _vehicleRoute(AppRoutes.vehicleDocumentsPattern, (id, _) => VehicleDocumentsScreen(vehicleId: id)),
+      _vehicleRoute(
+        AppRoutes.vehicleDocumentPattern,
+        (id, state) => VehicleDocumentUploadScreen(
+          vehicleId: id,
+          type: VehicleDocumentType.fromApi(state.pathParameters['type']) ?? VehicleDocumentType.registration,
+        ),
+      ),
+      _vehicleRoute(AppRoutes.vehicleCalendarPattern, (id, _) => VehicleCalendarScreen(vehicleId: id)),
+      _vehicleRoute(AppRoutes.vehiclePriceRulesPattern, (id, _) => VehiclePriceRulesScreen(vehicleId: id)),
+      _vehicleRoute(AppRoutes.vehicleMaintenancePattern, (id, _) => VehicleMaintenanceScreen(vehicleId: id)),
+      _vehicleRoute(AppRoutes.vehicleHistoryPattern, (id, _) => VehicleHistoryScreen(vehicleId: id)),
       _route(AppRoutes.profileEdit, const EditProfileScreen()),
       _route(AppRoutes.profileEmail, const EmailScreen()),
       _route(AppRoutes.kyc, const KycHubScreen()),

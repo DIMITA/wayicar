@@ -129,6 +129,12 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
           ],
           AppSpacing.gap16,
           MenuCard(rows: [
+            if (user.isOwner)
+              MenuRow(
+                leading: const MenuIcon(AppIcons.car),
+                label: 'Mes véhicules',
+                onTap: () => context.go(AppRoutes.vehicles),
+              ),
             MenuRow(
               leading: const MenuIcon(AppIcons.user),
               label: 'Informations personnelles',

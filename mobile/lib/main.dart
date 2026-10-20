@@ -9,6 +9,7 @@ import 'app.dart';
 import 'core/storage/token_storage.dart';
 import 'features/auth/presentation/session_controller.dart';
 import 'features/kyc/data/kyc_local_store.dart';
+import 'features/vehicles/data/vehicle_local_store.dart';
 import 'shared/data/user_cache.dart';
 
 Future<void> main() async {
@@ -20,6 +21,7 @@ Future<void> main() async {
   await Hive.initFlutter();
   final userBox = await Hive.openBox<String>(HiveUserCache.boxName);
   final kycBox = await Hive.openBox<String>(HiveKycLocalStore.boxName);
+  final vehicleBox = await Hive.openBox<String>(HiveVehicleLocalStore.boxName);
   final tokens = SecureTokenStorage(const FlutterSecureStorage());
   final hasSession = await tokens.readRefreshToken() != null;
 
@@ -28,6 +30,7 @@ Future<void> main() async {
       tokenStorageProvider.overrideWithValue(tokens),
       userCacheProvider.overrideWithValue(HiveUserCache(userBox)),
       kycLocalStoreProvider.overrideWithValue(HiveKycLocalStore(kycBox)),
+      vehicleLocalStoreProvider.overrideWithValue(HiveVehicleLocalStore(vehicleBox)),
       initialSessionProvider.overrideWithValue(
         hasSession ? SessionStatus.authenticated : SessionStatus.unauthenticated,
       ),

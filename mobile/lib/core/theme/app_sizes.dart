@@ -53,4 +53,16 @@ abstract final class AppSizes {
 
   /// Round badge behind a status icon.
   static const statusBadge = 48.0;
+
+  /// Figma « Photo véhicule » (01 · Composants, 343 × 200).
+  static const vehiclePhotoHeight = 200.0;
+
+  /// Photo row of the owner photo manager.
+  static const vehicleThumbnail = 72.0;
+
+  /// Dot of the Figma « Badge statut ».
+  static const statusDot = 6.0;
+
+  /// Day cell of the owner calendar (touch target).
+  static const calendarDay = 44.0;
 }

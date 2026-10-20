@@ -1,27 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_icon.dart';
+import '../../profile/presentation/current_user_controller.dart';
 import 'home_tab.dart';
 
 /// Signed-in shell: each tab keeps its own navigation stack.
-class HomeShell extends StatelessWidget {
+class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isOwner = ref.watch(currentUserProvider.select((user) => user.value?.isOwner ?? false));
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: AppTabBar(
-        current: HomeTab.values[navigationShell.currentIndex],
+        tabs: HomeTab.visibleTo(isOwner: isOwner),
+        current: HomeTab.ofBranch(navigationShell.currentIndex),
         onSelected: (tab) => navigationShell.goBranch(
-          tab.index,
-          initialLocation: tab.index == navigationShell.currentIndex,
+          tab.branch,
+          initialLocation: tab.branch == navigationShell.currentIndex,
         ),
       ),
     );
@@ -30,8 +34,9 @@ class HomeShell extends StatelessWidget {
 
 /// Active tab: action green + semibold label (two signals, not colour only).
 class AppTabBar extends StatelessWidget {
-  const AppTabBar({super.key, required this.current, required this.onSelected});
+  const AppTabBar({super.key, required this.tabs, required this.current, required this.onSelected});
 
+  final List<HomeTab> tabs;
   final HomeTab current;
   final ValueChanged<HomeTab> onSelected;
 
@@ -48,7 +53,7 @@ class AppTabBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s8, AppSpacing.s8, AppSpacing.s4),
           child: Row(
             children: [
-              for (final tab in HomeTab.values)
+              for (final tab in tabs)
                 Expanded(
                   child: _TabItem(tab: tab, selected: tab == current, onTap: () => onSelected(tab)),
                 ),

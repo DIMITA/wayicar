@@ -52,6 +52,13 @@ class FakeKycPhotoCapture implements KycPhotoCapture {
   }
 
   @override
+  Future<List<String>> captureMany({required int limit}) async {
+    calls.add((source: CaptureSource.gallery, selfie: false));
+    if (error != null) throw error!;
+    return [for (var i = 0; i < limit && next.isNotEmpty; i++) ?next.removeAt(0)];
+  }
+
+  @override
   Future<void> delete(String path) async => deleted.add(path);
 }
 

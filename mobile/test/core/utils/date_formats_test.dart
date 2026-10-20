@@ -13,4 +13,12 @@ void main() {
   test('formats a date and time', () {
     expect(formatDateTime(DateTime(2026, 10, 19, 10, 15)), '19 oct. 2026 à 10h15');
   });
+
+  test('formats a day with its abbreviated month', () {
+    expect(formatDay(DateTime(2026, 11, 3)), '3 nov. 2026');
+  });
+
+  test('formats a month title', () {
+    expect(formatMonth(2026, 11), 'Novembre 2026');
+  });
 }

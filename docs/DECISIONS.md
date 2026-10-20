@@ -12,21 +12,21 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Contexte** : le README v2.0 en fait le cœur de la phase 1 (escrow FedaPay, barème de dommages, arbitrage plateforme). Le Figma l'affiche partout (fiche véhicule 100 000 FCFA, paiement, confirmation). Le commentaire Figma #1 de Boris dit « Sauter les cautions ». Le cahier (MFC-06C) prévoit une caution préautorisée, « bloquée avant le début de la location » : Boris contredit donc aussi le cahier, pas seulement le README.
 - **Impact** : réservation, paiement, check-out, litiges, écrans 07, 09, 11.
 - **Options** : (a) caution escrow comme prévu ; (b) pas de caution en MVP, litiges traités hors flux de paiement ; (c) autre.
-- **Décision** : _à renseigner_
-- **Date** : _à renseigner_
+- **Décision** : (a) caution en escrow : montant fixé par véhicule, encaissé avec la location (Mobile Money ne permet pas de préautorisation), restitué après le check-out, retenu en tout ou partie en cas de dommage constaté. Dépend de D-007 pour le PSP : coder derrière `PaymentProvider`.
+- **Date** : 2026-10-20
 
 ### D-002 · Moment du paiement
 
 - **Contexte** : README : le locataire paie (tarif pré-autorisé) avant la réponse du propriétaire. Figma (écran 12) : « Vous ne payez qu'après son accord ». Cahier : non vérifié, à lire dans MFC-05A, MFC-05B et MFC-06A avant de trancher.
 - **Impact** : tunnel de réservation, états du paiement, remboursements automatiques.
-- **Décision** : _à renseigner_
-- **Date** : _à renseigner_
+- **Décision** : paiement après l'accord du propriétaire. Demande → accord → paiement sous un délai configurable, sinon la réservation expire. Réservation instantanée : paiement immédiat. Aucun remboursement n'est nécessaire en cas de refus.
+- **Date** : 2026-10-20
 
 ### D-003 · Délai de réponse du propriétaire
 
 - **Contexte** : README 4 h, Figma 2 h. Le cahier (MFC-05B) dit seulement que le délai de réponse est configurable, sans valeur fixe. Proposition : un paramètre admin, valeur par défaut à choisir (2 h ou 4 h).
-- **Décision** : _à renseigner_
-- **Date** : _à renseigner_
+- **Décision** : paramètre admin, valeur par défaut 2 h (Figma).
+- **Date** : 2026-10-20
 
 ### D-004 · Ville de lancement
 

@@ -18,6 +18,8 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
     required this.warningSoft,
     required this.danger,
     required this.dangerSoft,
+    required this.neutral,
+    required this.neutralSoft,
     required this.star,
     required this.textMuted,
     required this.iconMuted,
@@ -37,6 +39,10 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
   final Color warningSoft;
   final Color danger;
   final Color dangerSoft;
+
+  /// Archived, draft: informative but inactive.
+  final Color neutral;
+  final Color neutralSoft;
   final Color star;
   final Color textMuted;
 
@@ -58,6 +64,8 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
     warningSoft: AppColors.alerte50,
     danger: AppColors.erreur700,
     dangerSoft: AppColors.erreur50,
+    neutral: AppColors.neutre700,
+    neutralSoft: AppColors.neutre100,
     star: AppColors.etoile,
     textMuted: AppColors.neutre500,
     iconMuted: AppColors.neutre400,

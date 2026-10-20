@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/network/multipart_uploader.dart';
 import '../../../core/network/result.dart';
 import '../../../core/network/retry_interceptor.dart';
 import '../domain/kyc_document.dart';
@@ -7,20 +8,10 @@ import '../domain/kyc_file.dart';
 import '../domain/kyc_repository.dart';
 
 class ApiKycRepository implements KycRepository {
-  ApiKycRepository({
-    required this._dio,
-    Delay? delay,
-    this.maxAttempts = 3,
-    this.baseDelay = const Duration(seconds: 1),
-  }) : _delay = delay ?? Future<void>.delayed;
+  ApiKycRepository({required this._dio, Delay? delay}) : _uploader = MultipartUploader(dio: _dio, delay: delay);
 
   final Dio _dio;
-  final Delay _delay;
-
-  /// Multipart bodies are not replayed by [RetryInterceptor]: uploads retry
-  /// here, rebuilding the body each time.
-  final int maxAttempts;
-  final Duration baseDelay;
+  final MultipartUploader _uploader;
 
   @override
   Future<Result<KycFile>> fetch() => _fileCall(() => _dio.get('/me/kyc'));
@@ -66,39 +57,9 @@ class ApiKycRepository implements KycRepository {
         () async => KycFile.fromJson((await call()).data as Map<String, dynamic>),
       );
 
-  Future<Result<KycDocument>> _upload(
-    String path,
-    FormData Function() body,
-    UploadProgress? onProgress,
-  ) async {
-    for (var attempt = 0;; attempt++) {
-      final result = await guardApi(() async {
-        final response = await _dio.post<dynamic>(
-          path,
-          data: body(),
-          onSendProgress: onProgress == null
-              ? null
-              : (sent, total) {
-                  if (total > 0) onProgress(sent / total);
-                },
-        );
-        return KycDocument.fromJson(response.data as Map<String, dynamic>);
-      });
-      final canRetry = result is Failure<KycDocument> &&
-          result.failure.isNetwork &&
-          attempt + 1 < maxAttempts;
-      if (!canRetry) return result;
-      await _delay(baseDelay * (1 << attempt));
-    }
-  }
+  Future<Result<KycDocument>> _upload(String path, FormData Function() body, UploadProgress? onProgress) =>
+      _uploader.post(path, body, (data) => KycDocument.fromJson(data as Map<String, dynamic>), onProgress: onProgress);
 
-  static FormData _form(Map<String, String> fields, Map<String, UploadFile> files) => FormData.fromMap({
-        ...fields,
-        for (final MapEntry(:key, :value) in files.entries)
-          key: MultipartFile.fromBytes(
-            value.bytes,
-            filename: value.fileName,
-            contentType: DioMediaType.parse(value.mediaType),
-          ),
-      });
+  static FormData _form(Map<String, String> fields, Map<String, UploadFile> files) =>
+      MultipartUploader.form(fields, files);
 }
