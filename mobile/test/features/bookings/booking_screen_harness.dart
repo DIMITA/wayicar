@@ -11,6 +11,9 @@ import 'package:wayicar/core/theme/app_theme.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/presentation/booking_detail_controller.dart';
 import 'package:wayicar/features/bookings/presentation/screens/booking_change_screen.dart';
+import 'package:wayicar/features/contracts/data/contracts_providers.dart';
+import 'package:wayicar/features/contracts/domain/contract_models.dart';
+import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/features/search/data/search_local_store.dart';
 import 'package:wayicar/features/search/data/search_providers.dart';
 import 'package:wayicar/features/search/domain/catalog_vehicle.dart';
@@ -21,6 +24,8 @@ import 'package:wayicar/shared/models/app_user.dart';
 import '../../helpers/pump_app.dart';
 import '../search/search_fakes.dart';
 import '../search/search_fixtures.dart';
+import '../contracts/contract_fakes.dart';
+import '../payments/payment_fakes.dart';
 import 'booking_fakes.dart';
 
 /// Everything a booking screen needs: the booking API, the offline store, a
@@ -28,16 +33,24 @@ import 'booking_fakes.dart';
 class BookingHarness {
   BookingHarness() {
     when(() => search.vehicle(any())).thenAnswer((_) async => Success(CatalogVehicle.fromJson(publicVehicleJson())));
+    // A confirmed booking shows its contract (MFC-07): none by default.
+    when(() => contracts.bookingContract(any())).thenAnswer(
+      (_) async => const Failure(AppFailure(code: 'CONTRACT_NOT_AVAILABLE', message: 'Pas encore de contrat.')),
+    );
   }
 
   final repository = MockBookingRepository();
   final store = InMemoryBookingLocalStore();
   final search = MockSearchRepository();
+  final contracts = MockContractsRepository();
   AppUser user = verifiedUser();
 
   /// What the pickers « choose ».
   RentalPeriod? pickedPeriod;
   DateTime? pickedReturn;
+
+  void showContract(Map<String, dynamic> json) => when(() => contracts.bookingContract(json['bookingId'] as String))
+      .thenAnswer((_) async => Success(BookingContract.fromJson(json)));
 
   void showBooking(Map<String, dynamic> json) =>
       when(() => repository.fetch(json['id'] as String)).thenAnswer((_) async => Success(Booking.fromJson(json)));
@@ -46,6 +59,8 @@ class BookingHarness {
         ...bookingOverrides(repository: repository, store: store, user: user),
         searchRepositoryProvider.overrideWithValue(search),
         searchLocalStoreProvider.overrideWithValue(MemorySearchLocalStore()),
+        contractsRepositoryProvider.overrideWithValue(contracts),
+        contractsLocalStoreProvider.overrideWithValue(InMemoryPaymentsLocalStore()),
         periodPickerProvider.overrideWithValue((context, {initial}) async => pickedPeriod),
         returnPickerProvider.overrideWithValue((context, {required current, required now}) async => pickedReturn),
         bookingPollIntervalProvider.overrideWithValue(const Duration(seconds: 5)),

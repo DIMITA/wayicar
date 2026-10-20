@@ -17,7 +17,8 @@ abstract interface class PhotoCapture {
 }
 
 /// The picker's temporary files can be purged by the OS: photos are copied to
-/// the app documents so a draft survives a crash or a restart.
+/// the app support folder (never the shared Documents folder) so a draft
+/// survives a crash or a restart.
 class ImagePickerPhotoCapture implements PhotoCapture {
   ImagePickerPhotoCapture({
     required this.folder,
@@ -25,7 +26,7 @@ class ImagePickerPhotoCapture implements PhotoCapture {
     ImagePicker? picker,
     Future<Directory> Function()? directory,
   }) : _picker = picker ?? ImagePicker(),
-       _directory = directory ?? getApplicationDocumentsDirectory;
+       _directory = directory ?? getApplicationSupportDirectory;
 
   /// First pass on the device; the upload compression does the rest.
   static const _maxDimension = 2400.0;

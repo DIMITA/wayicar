@@ -28,9 +28,14 @@ class Snapshot<T> {
 /// each fresh answer back. Reads only: changes always go through the API.
 /// The decoded copy under [key], or null when there is none or it no longer
 /// parses.
-({V value, DateTime savedAt})? _readCopy<V>(Ref ref, String key, V Function(Object? json) decode) {
+({V value, DateTime savedAt})? _readCopy<V>(
+  Ref ref,
+  PaymentsLocalStore store,
+  String key,
+  V Function(Object? json) decode,
+) {
   final userId = ref.read(bookingUserIdProvider);
-  final cached = userId == null ? null : ref.read(paymentsLocalStoreProvider).read(userId, key);
+  final cached = userId == null ? null : store.read(userId, key);
   if (cached == null) return null;
   try {
     return (value: decode(cached.value), savedAt: cached.savedAt);
@@ -40,15 +45,19 @@ class Snapshot<T> {
   }
 }
 
-void _writeCopy(Ref ref, String key, Object? json) {
+void _writeCopy(Ref ref, PaymentsLocalStore store, String key, Object? json) {
   final userId = ref.read(bookingUserIdProvider);
   if (userId == null) return;
-  unawaited(ref.read(paymentsLocalStoreProvider).write(userId, key, json, ref.read(clockProvider)()));
+  unawaited(store.write(userId, key, json, ref.read(clockProvider)()));
 }
 
 /// One resource of the API with its offline copy.
 abstract class CachedResourceController<T> extends AsyncNotifier<Snapshot<T>> {
   String get cacheKey;
+
+  /// Where the offline copy lives; other features read the same way.
+  @protected
+  PaymentsLocalStore get localStore => ref.read(paymentsLocalStoreProvider);
 
   Future<Result<T>> fetch();
 
@@ -59,7 +68,7 @@ abstract class CachedResourceController<T> extends AsyncNotifier<Snapshot<T>> {
   @override
   Future<Snapshot<T>> build() async {
     ref.watch(bookingUserIdProvider);
-    final copy = _readCopy(ref, cacheKey, decode);
+    final copy = _readCopy(ref, localStore, cacheKey, decode);
     if (copy != null) {
       unawaited(Future.microtask(refresh));
       return Snapshot(copy.value, savedAt: copy.savedAt);
@@ -87,7 +96,7 @@ abstract class CachedResourceController<T> extends AsyncNotifier<Snapshot<T>> {
   void show(T value) => state = AsyncData(Snapshot(_remember(value)));
 
   T _remember(T value) {
-    _writeCopy(ref, cacheKey, encode(value));
+    _writeCopy(ref, localStore, cacheKey, encode(value));
     return value;
   }
 }
@@ -129,6 +138,9 @@ class PagedState<T> {
 abstract class PagedController<T> extends Notifier<PagedState<T>> {
   String get cacheKey;
 
+  @protected
+  PaymentsLocalStore get localStore => ref.read(paymentsLocalStoreProvider);
+
   Future<Result<PagedResult<T>>> fetchPage(int page);
 
   T decodeItem(Map<String, dynamic> json);
@@ -141,6 +153,7 @@ abstract class PagedController<T> extends Notifier<PagedState<T>> {
     unawaited(Future.microtask(refresh));
     final copy = _readCopy(
       ref,
+      localStore,
       cacheKey,
       (json) => (json as List).cast<Map<String, dynamic>>().map(decodeItem).toList(),
     );
@@ -153,7 +166,7 @@ abstract class PagedController<T> extends Notifier<PagedState<T>> {
     if (!ref.mounted || key != cacheKey) return null;
     switch (result) {
       case Success(:final value):
-        _writeCopy(ref, cacheKey, [for (final item in value.items) rawOf(item)]);
+        _writeCopy(ref, localStore, cacheKey, [for (final item in value.items) rawOf(item)]);
         state = PagedState(items: AsyncData(value.items), page: 1, hasMore: value.hasMore);
         return null;
       case Failure(:final failure):

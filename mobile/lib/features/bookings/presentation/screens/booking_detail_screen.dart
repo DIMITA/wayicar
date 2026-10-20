@@ -17,6 +17,9 @@ import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
+import '../../../contracts/domain/contract_rules.dart';
+import '../../../contracts/presentation/contract_controllers.dart';
+import '../../../contracts/presentation/widgets/contract_widgets.dart';
 import '../../../vehicles/domain/vehicle_codes.dart';
 import '../../domain/booking.dart';
 import '../../domain/booking_codes.dart';
@@ -55,6 +58,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
   }
 
   Future<void> _refresh() async {
+    ref.invalidate(bookingContractProvider(widget.bookingId));
     final failure = await _controller.refresh();
     if (failure != null && mounted) showMessage(context, failure.message);
   }
@@ -128,6 +132,7 @@ class _Body extends ConsumerWidget {
         AppSpacing.gap16,
         _Actions(booking: booking),
         AppSpacing.gap16,
+        if (hasContract(booking.status)) ...[BookingContractCard(bookingId: booking.id), AppSpacing.gap16],
         SectionCard(
           title: 'Dates et lieu',
           child: Column(

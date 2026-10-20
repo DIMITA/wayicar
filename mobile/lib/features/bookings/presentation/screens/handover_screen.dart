@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../../contracts/presentation/widgets/contract_widgets.dart';
 import '../../domain/booking.dart';
 import '../../domain/booking_repository.dart';
 import '../../domain/booking_rules.dart';
@@ -30,7 +31,9 @@ enum HandoverStep {
 }
 
 /// API refusals that name a missing prerequisite (MFC-05E, MFC-07, MFC-08).
-const _prerequisiteCodes = {'CHECK_IN_NOT_OPEN', 'CONTRACT_NOT_SIGNED', 'INSPECTION_INCOMPLETE'};
+const _prerequisiteCodes = {'CHECK_IN_NOT_OPEN', _contractNotSigned, 'INSPECTION_INCOMPLETE'};
+
+const _contractNotSigned = 'CONTRACT_NOT_SIGNED';
 
 /// MFC-05E · Check-in / check-out: one party enters mileage and fuel, the
 /// other confirms the same values (or proposes others).
@@ -200,6 +203,10 @@ class _HandoverFormState extends ConsumerState<_HandoverForm> {
                 if (_prerequisiteCodes.contains(failure.code)) ...[
                   AppSpacing.gap8,
                   Text('Ce pré-requis doit être rempli avant le check-in.', style: context.textStyles.bodySmall),
+                ],
+                if (failure.code == _contractNotSigned) ...[
+                  AppSpacing.gap8,
+                  OpenBlockingContractButton(bookingId: widget.booking.id),
                 ],
               ],
             ],

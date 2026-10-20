@@ -4,11 +4,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'core/storage/token_storage.dart';
 import 'features/auth/presentation/session_controller.dart';
 import 'features/bookings/data/booking_local_store.dart';
+import 'features/contracts/data/contracts_providers.dart';
 import 'features/kyc/data/kyc_local_store.dart';
 import 'features/payments/data/payments_local_store.dart';
 import 'features/search/data/search_local_store.dart';
@@ -21,13 +23,15 @@ Future<void> main() async {
   await initializeDateFormatting('fr_FR');
   await initializeDateFormatting('fr');
 
-  await Hive.initFlutter();
+  // Hors de Documents : iOS partage ce dossier dans l'app Fichiers (PDF de contrats).
+  Hive.init((await getApplicationSupportDirectory()).path);
   final userBox = await Hive.openBox<String>(HiveUserCache.boxName);
   final kycBox = await Hive.openBox<String>(HiveKycLocalStore.boxName);
   final vehicleBox = await Hive.openBox<String>(HiveVehicleLocalStore.boxName);
   final searchBox = await Hive.openBox<String>(HiveSearchLocalStore.boxName);
   final bookingBox = await Hive.openBox<String>(HiveBookingLocalStore.boxName);
   final paymentsBox = await Hive.openBox<String>(HivePaymentsLocalStore.boxName);
+  final contractsBox = await Hive.openBox<String>(contractsBoxName);
   final tokens = SecureTokenStorage(const FlutterSecureStorage());
   final hasSession = await tokens.readRefreshToken() != null;
 
@@ -40,6 +44,7 @@ Future<void> main() async {
       searchLocalStoreProvider.overrideWithValue(HiveSearchLocalStore(searchBox)),
       bookingLocalStoreProvider.overrideWithValue(HiveBookingLocalStore(bookingBox)),
       paymentsLocalStoreProvider.overrideWithValue(HivePaymentsLocalStore(paymentsBox)),
+      contractsLocalStoreProvider.overrideWithValue(HivePaymentsLocalStore(contractsBox)),
       initialSessionProvider.overrideWithValue(
         hasSession ? SessionStatus.authenticated : SessionStatus.unauthenticated,
       ),

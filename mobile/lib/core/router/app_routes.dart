@@ -103,6 +103,15 @@ abstract final class AppRoutes {
 
   static String receipt(String id) => '$receipts/$id';
 
+  /// Contracts (MFC-07): « Mes contrats », a document to read and sign, its
+  /// proof file.
+  static const contracts = '/contracts';
+  static const contractDocumentPattern = '/contracts/documents/:id';
+  static const contractProofPattern = '/contracts/documents/:id/proof';
+
+  static String contractDocument(String id) => '$contracts/documents/$id';
+  static String contractProof(String id) => '${contractDocument(id)}/proof';
+
   static const settings = '/settings';
   static const changePassword = '/settings/password';
   static const securityHistory = '/settings/security';

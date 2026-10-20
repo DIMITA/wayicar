@@ -26,6 +26,9 @@ import '../../features/bookings/presentation/screens/bookings_screen.dart';
 import '../../features/bookings/presentation/screens/cancel_booking_screen.dart';
 import '../../features/bookings/presentation/screens/dispute_screen.dart';
 import '../../features/bookings/presentation/screens/handover_screen.dart';
+import '../../features/contracts/presentation/screens/contract_document_screen.dart';
+import '../../features/contracts/presentation/screens/contract_proof_screen.dart';
+import '../../features/contracts/presentation/screens/my_contracts_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
 import '../../features/home/presentation/placeholder_tabs.dart';
 import '../../features/kyc/domain/kyc_document.dart';
@@ -176,6 +179,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => ReceiptScreen(receiptId: state.pathParameters['id']!),
       ),
       _route(AppRoutes.earnings, const EarningsScreen()),
+      _route(AppRoutes.contracts, const MyContractsScreen()),
+      GoRoute(
+        path: AppRoutes.contractDocumentPattern,
+        builder: (_, state) => ContractDocumentScreen(documentId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.contractProofPattern,
+        builder: (_, state) => ContractProofScreen(documentId: state.pathParameters['id']!),
+      ),
       _route(AppRoutes.payoutAccount, const PayoutAccountScreen()),
       _route(AppRoutes.vehicleNew, const VehicleWizardScreen()),
       _vehicleRoute(AppRoutes.vehiclePattern, (id, _) => VehicleDetailScreen(vehicleId: id)),

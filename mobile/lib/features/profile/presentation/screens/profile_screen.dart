@@ -141,6 +141,11 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
               onTap: () => context.push(AppRoutes.payments),
             ),
             MenuRow(
+              leading: const Icon(Icons.description_outlined),
+              label: 'Mes contrats',
+              onTap: () => context.push(AppRoutes.contracts),
+            ),
+            MenuRow(
               leading: const MenuIcon(AppIcons.user),
               label: 'Informations personnelles',
               onTap: () => context.push(AppRoutes.profileEdit),
