@@ -129,4 +129,20 @@ void main() {
 
     expect(find.text(stubFor(AppRoutes.bookingHandoverPattern)), findsOneWidget);
   });
+
+  testWidgets('once paid, the financial summary is one tap away (MFC-06F)', (tester) async {
+    harness.showBooking(bookingJson(status: 'CONFIRMED', actions: const [], paidAmount: 170000));
+    await harness.pump(tester, screen, stubs: [AppRoutes.bookingFinancesPattern]);
+
+    await tapVisible(tester, find.text('Voir le bilan financier'));
+
+    expect(find.text(stubFor(AppRoutes.bookingFinancesPattern)), findsOneWidget);
+  });
+
+  testWidgets('nothing paid, no financial summary', (tester) async {
+    harness.showBooking(bookingJson());
+    await harness.pump(tester, screen);
+
+    expect(find.text('Voir le bilan financier'), findsNothing);
+  });
 }

@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/chip_row.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/selectable_chip.dart';
@@ -38,11 +39,11 @@ class BookingsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (isOwner)
-            _ChipRow(children: [
+            ChipRow(children: [
               for (final (role, label) in const [(null, 'Toutes'), (BookingRole.renter, 'Locataire'), (BookingRole.owner, 'Propriétaire')])
                 SelectableChip(label: label, selected: state.role == role, onTap: () => notifier.setRole(role)),
             ]),
-          _ChipRow(children: [
+          ChipRow(children: [
             for (final group in BookingStatusGroup.values)
               SelectableChip(
                 label: group == BookingStatusGroup.toHandle && state.role == BookingRole.owner ? 'Demandes reçues' : group.label,
@@ -67,23 +68,6 @@ class BookingsScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _ChipRow extends StatelessWidget {
-  const _ChipRow({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s8, AppSpacing.screenMargin, 0),
-        child: Row(
-          children: [
-            for (var i = 0; i < children.length; i++) ...[if (i > 0) AppSpacing.gap8, children[i]],
-          ],
-        ),
-      );
 }
 
 class _BookingList extends ConsumerWidget {

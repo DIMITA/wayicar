@@ -47,7 +47,7 @@ void main() {
         authRepositoryProvider.overrideWithValue(auth),
         photoPickerProvider.overrideWithValue(picker),
       ],
-      stubs: [AppRoutes.profileEdit, AppRoutes.profileEmail, AppRoutes.settings, AppRoutes.kyc],
+      stubs: [AppRoutes.profileEdit, AppRoutes.profileEmail, AppRoutes.settings, AppRoutes.kyc, AppRoutes.payments],
     );
   }
 
@@ -194,5 +194,17 @@ void main() {
 
     verify(() => profile.uploadPhoto(bytes: any(named: 'bytes'), fileName: 'photo.png')).called(1);
     expect(find.text('Photo de profil mise à jour.'), findsOneWidget);
+  });
+
+  testWidgets('« Paiements et reçus » opens the payments (MFC-06)', (tester) async {
+    await pump(tester);
+
+    final row = find.text('Paiements et reçus');
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(find.text(stubFor(AppRoutes.payments)), findsOneWidget);
   });
 }

@@ -214,6 +214,14 @@ class _Body extends ConsumerWidget {
                 AmountRow('Remboursé', formatFcfa(booking.payments.refundedAmount)),
               if (booking.deposit.amount > 0 && booking.payments.paidAmount > 0)
                 AmountRow('Caution', depositStatusLabel(booking.deposit.status)),
+              // What was actually collected, refunded and owed (MFC-06F).
+              if (booking.payments.paidAmount > 0) ...[
+                AppSpacing.gap8,
+                GhostButton(
+                  label: 'Voir le bilan financier',
+                  onPressed: () => context.push(AppRoutes.bookingFinances(booking.id)),
+                ),
+              ],
             ],
           ),
         ),

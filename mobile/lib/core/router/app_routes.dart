@@ -34,6 +34,7 @@ abstract final class AppRoutes {
   static const bookingHandoverPattern = '/booking/:id/handover/:step';
   static const bookingDisputePattern = '/booking/:id/dispute';
   static const bookingHistoryPattern = '/booking/:id/history';
+  static const bookingFinancesPattern = '/booking/:id/finances';
   static const messages = '/messages';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
@@ -90,6 +91,17 @@ abstract final class AppRoutes {
   static String bookingHandover(String id, String step) => '/booking/$id/handover/$step';
   static String bookingDispute(String id) => '/booking/$id/dispute';
   static String bookingHistory(String id) => '/booking/$id/history';
+  static String bookingFinances(String id) => '/booking/$id/finances';
+
+  /// Payments (MFC-06): history, receipts, and the owner's payouts.
+  static const payments = '/payments';
+  static const transactions = '/payments/transactions';
+  static const receipts = '/payments/receipts';
+  static const receiptPattern = '/payments/receipts/:id';
+  static const earnings = '/payments/earnings';
+  static const payoutAccount = '/payments/payout-account';
+
+  static String receipt(String id) => '$receipts/$id';
 
   static const settings = '/settings';
   static const changePassword = '/settings/password';

@@ -37,6 +37,13 @@ import '../../features/kyc/presentation/screens/kyc_photos_screen.dart';
 import '../../features/kyc/presentation/screens/kyc_review_screen.dart';
 import '../../features/kyc/presentation/screens/kyc_selfie_screen.dart';
 import '../../features/kyc/presentation/screens/licence_details_screen.dart';
+import '../../features/payments/presentation/screens/booking_financials_screen.dart';
+import '../../features/payments/presentation/screens/earnings_screen.dart';
+import '../../features/payments/presentation/screens/payments_hub_screen.dart';
+import '../../features/payments/presentation/screens/payout_account_screen.dart';
+import '../../features/payments/presentation/screens/receipt_screen.dart';
+import '../../features/payments/presentation/screens/receipts_screen.dart';
+import '../../features/payments/presentation/screens/transactions_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/email_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
@@ -160,6 +167,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _bookingRoute(AppRoutes.bookingDisputePattern, (id, _) => DisputeScreen(bookingId: id)),
       _bookingRoute(AppRoutes.bookingHistoryPattern, (id, _) => BookingHistoryScreen(bookingId: id)),
+      _bookingRoute(AppRoutes.bookingFinancesPattern, (id, _) => BookingFinancialsScreen(bookingId: id)),
+      _route(AppRoutes.payments, const PaymentsHubScreen()),
+      _route(AppRoutes.transactions, const TransactionsScreen()),
+      _route(AppRoutes.receipts, const ReceiptsScreen()),
+      GoRoute(
+        path: AppRoutes.receiptPattern,
+        builder: (_, state) => ReceiptScreen(receiptId: state.pathParameters['id']!),
+      ),
+      _route(AppRoutes.earnings, const EarningsScreen()),
+      _route(AppRoutes.payoutAccount, const PayoutAccountScreen()),
       _route(AppRoutes.vehicleNew, const VehicleWizardScreen()),
       _vehicleRoute(AppRoutes.vehiclePattern, (id, _) => VehicleDetailScreen(vehicleId: id)),
       _vehicleRoute(
