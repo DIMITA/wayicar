@@ -31,6 +31,11 @@ export enum SecurityEventType {
   VehiclePurged = 'VEHICLE_PURGED',
   BookingAdminAction = 'BOOKING_ADMIN_ACTION',
   PaymentSimulated = 'PAYMENT_SIMULATED',
+  /** Le prestataire contredit un état ou renvoie un montant incohérent (MFC-06A §8). */
+  PaymentAnomaly = 'PAYMENT_ANOMALY',
+  PaymentWebhookRejected = 'PAYMENT_WEBHOOK_REJECTED',
+  PaymentAdminAction = 'PAYMENT_ADMIN_ACTION',
+  PayoutAccountChanged = 'PAYOUT_ACCOUNT_CHANGED',
 }
 
 export type SecurityEventResult = 'SUCCESS' | 'FAILURE';

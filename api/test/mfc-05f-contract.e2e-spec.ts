@@ -8,6 +8,7 @@ import {
   inHours,
   readyRenter,
   simulate,
+  MOBILE_MONEY,
 } from './support/bookings';
 import { staff } from './support/kyc';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
@@ -98,9 +99,13 @@ describe('MFC-05F Contrat de location (côté réservation)', () => {
     }).expect(201);
     await act(ctx, owner, id, `changes/${change.id}/accept`).expect(200);
     expect(contracts.amended).toEqual([]);
-    const { body: payment } = await act(ctx, renter, id, `changes/${change.id}/payment`).expect(
-      200,
-    );
+    const { body: payment } = await act(
+      ctx,
+      renter,
+      id,
+      `changes/${change.id}/payment`,
+      MOBILE_MONEY,
+    ).expect(200);
     await simulate(ctx, admin, payment.id, 'success').expect(200);
     expect(contracts.amended).toEqual([id]);
   });

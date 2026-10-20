@@ -11,6 +11,7 @@ import { ClockModule } from './common/clock/clock.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
 import { KycModule } from './modules/kyc/kyc.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { SearchModule } from './modules/search/search.module';
 import { SecurityEventsModule } from './modules/security-events/security-events.module';
 import { UsersModule } from './modules/users/users.module';
@@ -46,6 +47,7 @@ import { StorageModule } from './storage/storage.module';
     VehiclesModule,
     SearchModule,
     BookingsModule,
+    PaymentsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

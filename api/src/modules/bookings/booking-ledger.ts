@@ -11,7 +11,8 @@ import {
 import { Booking } from './entities/booking.entity';
 import { isUniqueViolation } from '../vehicles/vehicles.errors';
 import { paymentProviderUnavailable } from './bookings.errors';
-import { BookingPayments } from './ports/booking-payments.port';
+import { DomainError } from '../../common/errors/domain-error';
+import { BookingPayments, PayerInput } from './ports/booking-payments.port';
 
 export interface ChargeCommand {
   booking: Booking;
@@ -20,6 +21,7 @@ export interface ChargeCommand {
   purpose: 'BOOKING' | 'CHANGE';
   changeId?: string | null;
   expiresAt: Date;
+  payer: PayerInput;
 }
 
 export interface RefundCommand {
@@ -76,6 +78,7 @@ export class BookingLedger {
   async charge(command: ChargeCommand): Promise<BookingPayment> {
     const existing = await this.pendingCharge(command.booking.id);
     if (existing) return existing;
+    const payer = await this.port.resolvePayer(command.booking.renterId, command.payer);
     let payment: BookingPayment;
     try {
       payment = await this.payments.save(
@@ -106,21 +109,23 @@ export class BookingLedger {
         amount: command.amount,
         lines: command.lines,
         purpose: command.purpose,
+        payer,
         expiresAt: command.expiresAt,
       });
       await this.payments.update({ id: payment.id }, { providerReference });
       return { ...payment, providerReference };
     } catch (error) {
+      const refused = error instanceof DomainError;
       this.logger.error(`Demande de paiement ${payment.id} refusée : ${String(error)}`);
       await this.payments.update(
         { id: payment.id, status: BookingPaymentStatus.Pending },
         {
           status: BookingPaymentStatus.Failed,
-          failureReason: 'PROVIDER_UNAVAILABLE',
+          failureReason: refused ? error.code : 'PROVIDER_UNAVAILABLE',
           settledAt: this.clock.now(),
         },
       );
-      throw paymentProviderUnavailable();
+      throw refused ? error : paymentProviderUnavailable();
     }
   }
 

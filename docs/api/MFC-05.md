@@ -91,23 +91,23 @@ Réponse : la réservation (voir « Vue d'une réservation »). Le prix est fig�
 |---|---|---|---|
 | POST | `/bookings/:id/accept` | propriétaire | `{ message? }` → `PENDING_PAYMENT`, `deadlines.payment` = accord + 60 min (sans dépasser le départ) |
 | POST | `/bookings/:id/refuse` | propriétaire | `{ reason?: "VEHICLE_UNAVAILABLE" \| "DATES_NOT_SUITABLE" \| "RENTER_PROFILE" \| "OTHER", message? }` → `REFUSED`, créneau libéré |
-| POST | `/bookings/:id/payment` | locataire | Lance le paiement attendu ; un second appel renvoie la demande en cours |
+| POST | `/bookings/:id/payment` | locataire | `{ operator: "MTN" \| "MOOV", phone? }` : lance le paiement Mobile Money attendu ; un second appel renvoie la demande en cours (voir MFC-06A) |
 
 Accepter revérifie le KYC du locataire (`409 RENTER_KYC_INVALID`) et l'état du véhicule (`409 VEHICLE_UNAVAILABLE`). Une seconde décision répond `409 BOOKING_TRANSITION_FORBIDDEN`. Payer avant l'accord : `409 PAYMENT_NOT_EXPECTED`.
 
-`POST /bookings/:id/payment` → `200` :
+`POST /bookings/:id/payment` → `200`. Corps obligatoire : `{ operator, phone? }` (numéro du compte si `phone` est absent). Erreurs du moyen de paiement : `422 PAYMENT_OPERATOR_UNSUPPORTED`, `422 PAYER_PHONE_INVALID`, `422 PAYMENT_DECLINED`, `502 PAYMENT_PROVIDER_UNAVAILABLE` (détail : `docs/api/MFC-06.md`).
 
 ```json
 {
   "id": "uuid", "kind": "CHARGE", "purpose": "BOOKING", "status": "PENDING",
   "amount": 170000, "currency": "XOF",
   "lines": [{ "kind": "RENTAL", "amount": 70000 }, { "kind": "DEPOSIT", "amount": 100000 }],
-  "changeId": null, "providerReference": "FAKE-uuid", "failureReason": null,
+  "changeId": null, "providerReference": "FAKE-CH-uuid", "failureReason": null,
   "createdAt": "…", "settledAt": null
 }
 ```
 
-Le prestataire de paiement (D-007) n'est pas encore branché : la confirmation est donnée par MFC-06 après vérification de la transaction auprès du prestataire, jamais sur le seul webhook (RG-PAY-01). En attendant, `PAYMENTS_PROVIDER=fake` (interdit en production) et l'administration simule le retour (voir Back-office). Le paiement confirmé fait passer la réservation en `CONFIRMED` ; un paiement refusé laisse le locataire réessayer jusqu'à l'échéance ; un paiement reçu après l'échéance est remboursé et la réservation expire.
+Le locataire valide sur son téléphone (« Paiement en attente »). MFC-06 confirme après vérification de la transaction auprès du prestataire, jamais sur le seul webhook (RG-PAY-01). Le paiement confirmé fait passer la réservation en `CONFIRMED` ; un paiement refusé laisse le locataire réessayer jusqu'à l'échéance ; un paiement reçu après l'échéance est remboursé et la réservation expire. Le prestataire réel n'est pas choisi (D-007) : `PAYMENTS_PROVIDER=fake` (interdit en production), piloté par les routes de simulation (voir Back-office).
 
 ## MFC-05C · Modification et prolongation
 
@@ -116,7 +116,7 @@ Le prestataire de paiement (D-007) n'est pas encore branché : la confirmation e
 | POST | `/bookings/:id/changes` | locataire ; propriétaire (prolongation seulement) | `{ startAt?, endAt?, options?, message? }` → `201` demande |
 | POST | `/bookings/:id/changes/:changeId/accept` | l'autre partie | — |
 | POST | `/bookings/:id/changes/:changeId/refuse` | l'autre partie | — |
-| POST | `/bookings/:id/changes/:changeId/payment` | locataire | — → `200` paiement du complément |
+| POST | `/bookings/:id/changes/:changeId/payment` | locataire | `{ operator, phone? }` → `200` paiement du complément |
 
 Règles :
 - Seulement sur une réservation `CONFIRMED` ou `IN_PROGRESS` (`409 CHANGE_NOT_ALLOWED`). Une demande non payée se retire et se refait.
@@ -251,7 +251,7 @@ Sans `role`, la liste mélange réservations comme locataire et comme propriéta
 ```
 
 - `vehicle.address` et `vehicle.plateNumber` : `null` pour le locataire tant que la réservation n'est pas payée.
-- `price.commissionPercent`, `price.commissionAmount`, `price.ownerPayoutAmount` : visibles du propriétaire et du staff seulement.
+- `price.commissionPercent`, `price.commissionAmount`, `price.ownerPayoutAmount` : visibles du propriétaire et du staff seulement. `ownerPayoutAmount` est le revenu prévu au tarif ; il ne tient pas compte d'un remboursement partiel. Revenu réel, retenues et versements : `GET /payments/bookings/:id` (MFC-06F).
 - `role` : `RENTER`, `OWNER` ou `ADMIN` (support et administration).
 
 Types d'événements : `CREATED`, `ACCEPT`, `REFUSE`, `EXPIRE`, `PAYMENT_REQUESTED`, `PAYMENT_SUCCEEDED`, `PAYMENT_FAILED`, `CONFIRM_PAYMENT`, `CANCEL`, `CHANGE_REQUESTED`, `CHANGE_ACCEPTED`, `CHANGE_REFUSED`, `CHANGE_PAYMENT_REQUESTED`, `CHANGE_APPLIED`, `CHANGE_EXPIRED`, `CHANGE_CANCELLED`, `CHECK_IN_SUBMITTED`, `START`, `CHECK_OUT_SUBMITTED`, `COMPLETE`, `LATE_RETURN`, `OPEN_DISPUTE`, `RESOLVE_DISPUTE`, `DEPOSIT_RELEASE_REQUESTED`, `REFUND_COMPLETED`, `DEPOSIT_SETTLED`. Le journal est en ajout seul (trigger PostgreSQL).
@@ -275,9 +275,9 @@ Rôles `ADMIN` et `SUPPORT` sauf mention. Chaque action est journalisée (`secur
 | POST | `/admin/bookings/:id/changes/:changeId/accept`, `/refuse` | admin | Mise à jour forcée (MFC-05C §9) |
 | POST | `/admin/bookings/:id/dispute/resolve` | staff | `{ retainedDepositAmount, comment? }` (`422 DEPOSIT_RETENTION_INVALID` au-delà de la caution) |
 | POST | `/admin/bookings/maintenance/sweep` | admin | Applique les échéances dépassées (le balayage BullMQ le fait toutes les 5 min) |
-| POST | `/admin/bookings/payments/:paymentId/simulate-success` | admin | **Paiements simulés uniquement** (`PAYMENTS_PROVIDER=fake`, hors production ; `404` sinon) : retour positif du prestataire. `{ outcome: "CONFIRMED" \| "ALREADY_PROCESSED" \| "REFUNDED_LATE_PAYMENT" \| "CHANGE_SETTLED" }` |
-| POST | `/admin/bookings/payments/:paymentId/simulate-failure` | admin | `{ reason? }` : paiement refusé |
-| POST | `/admin/bookings/payments/:paymentId/simulate-settlement` | admin | Remboursement ou mouvement de caution exécuté |
+| POST | `/admin/bookings/payments/:paymentId/simulate-success` | admin | **Prestataire simulé uniquement** (`PAYMENTS_PROVIDER=fake`, hors production ; `404` sinon) : fixe le succès chez le prestataire simulé et émet un webhook signé, vérifié comme un vrai (MFC-06). `{ amount? }`. `{ outcome: "CONFIRMED" \| "ALREADY_PROCESSED" \| "REFUNDED_LATE_PAYMENT" \| "CHANGE_SETTLED" }` |
+| POST | `/admin/bookings/payments/:paymentId/simulate-failure` | admin | `{ reason? }` : paiement refusé par le prestataire |
+| POST | `/admin/bookings/payments/:paymentId/simulate-settlement` | admin | Remboursement ou mouvement de caution exécuté par le prestataire |
 
 ## Notifications envoyées (SMS + e-mail en phase 1)
 
@@ -297,7 +297,7 @@ Rôles `ADMIN` et `SUPPORT` sauf mention. Chaque action est journalisée (`secur
 
 ## Pour les autres modules
 
-- **MFC-06 (paiement)** : implémenter le port `BookingPayments` (`requestPayment`, `cancelPayment`, `requestRefund`, `settleDeposit`) et, après vérification de chaque transaction auprès du prestataire, appeler `BookingPaymentEvents.markPaid(paymentId, providerReference)`, `markFailed(paymentId, reason)` ou `markSettled(paymentId, providerReference)` (idempotents). La demande porte son identifiant (`booking_payments.id`, clé d'idempotence), ses lignes et son échéance `expiresAt`. Retirer alors `PAYMENTS_PROVIDER=fake` et les routes `simulate-*`.
+- **MFC-06 (paiement)** : fait. `PaymentsCoreModule` implémente `BookingPayments` (`resolvePayer`, `requestPayment`, `cancelPayment`, `requestRefund`, `settleDeposit`) et rappelle `BookingPaymentEvents` après vérification auprès du prestataire. Les routes `simulate-*` passent par le prestataire simulé (voir `docs/api/MFC-06.md`).
 - **MFC-07 (contrats)** : implémenter `BookingContracts` (`onConfirmed`, `onAmended`, `isSignedByBothParties`).
 - **MFC-08 (états des lieux)** : implémenter `BookingInspections.isComplete(bookingId, 'CHECK_IN' | 'CHECK_OUT')`.
 - **MFC-11 (litiges)** : implémenter `BookingDisputes.opened(...)` et appeler `BookingDisputeService.resolve(actorId, bookingId, { retainedDepositAmount, comment })`.

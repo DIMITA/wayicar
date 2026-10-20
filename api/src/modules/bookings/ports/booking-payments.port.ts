@@ -1,5 +1,17 @@
-import { Injectable, Logger } from '@nestjs/common';
 import type { PaymentLine } from '../domain/booking-price';
+
+/** Moyen de paiement choisi par le locataire (WF-13 : Mobile Money, numéro saisi ou confirmé). */
+export interface PayerInput {
+  operator: string;
+  /** Absent : numéro du compte. */
+  phone?: string | null;
+}
+
+/** Payeur validé par MFC-06 : opérateur proposé, numéro E.164. */
+export interface PayerDetails {
+  operator: string;
+  phone: string;
+}
 
 export interface PaymentRequest {
   /** Identifiant de l'intention côté réservation (booking_payments.id), clé d'idempotence. */
@@ -12,6 +24,7 @@ export interface PaymentRequest {
   /** Location, options, frais et caution sur des lignes séparées (MFC-06A §4). */
   lines: PaymentLine[];
   purpose: 'BOOKING' | 'CHANGE';
+  payer: PayerDetails;
   /** Au-delà, la réservation ou la modification expire : MFC-06 ne doit plus encaisser. */
   expiresAt: Date;
 }
@@ -51,42 +64,11 @@ export interface DepositSettlementRequest {
  * (RG-PAY-01).
  */
 export abstract class BookingPayments {
+  /** Valide le moyen de paiement avant d'enregistrer la demande (opérateur, numéro). */
+  abstract resolvePayer(payerId: string, input: PayerInput): Promise<PayerDetails>;
   abstract requestPayment(request: PaymentRequest): Promise<PaymentInitiation>;
   /** Demande devenue sans objet (expiration, annulation avant paiement). */
   abstract cancelPayment(paymentId: string): Promise<void>;
   abstract requestRefund(request: RefundRequest): Promise<void>;
   abstract settleDeposit(request: DepositSettlementRequest): Promise<void>;
-}
-
-/**
- * Développement et tests uniquement (PAYMENTS_PROVIDER=fake, interdit en production) : n'appelle
- * aucun prestataire. Les paiements se confirment via /admin/bookings/payments/:id/simulate-….
- */
-@Injectable()
-export class FakeBookingPayments extends BookingPayments {
-  private readonly logger = new Logger('FakePayments');
-
-  requestPayment(request: PaymentRequest): Promise<PaymentInitiation> {
-    this.logger.log(
-      `Paiement simulé ${request.paymentId} : ${request.amount} XOF (${request.purpose})`,
-    );
-    return Promise.resolve({ providerReference: `FAKE-${request.paymentId}` });
-  }
-
-  cancelPayment(paymentId: string): Promise<void> {
-    this.logger.log(`Paiement simulé ${paymentId} annulé`);
-    return Promise.resolve();
-  }
-
-  requestRefund(request: RefundRequest): Promise<void> {
-    this.logger.log(`Remboursement simulé ${request.refundId} : ${request.amount} XOF`);
-    return Promise.resolve();
-  }
-
-  settleDeposit(request: DepositSettlementRequest): Promise<void> {
-    this.logger.log(
-      `Caution simulée ${request.settlementId} : ${request.retainedAmount} XOF retenus sur ${request.depositAmount} XOF`,
-    );
-    return Promise.resolve();
-  }
 }

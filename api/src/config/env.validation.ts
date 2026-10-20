@@ -35,8 +35,8 @@ export const envValidationSchema = Joi.object({
     .uri({ scheme: ['redis', 'rediss'] })
     .default('redis://localhost:6380'),
   /**
-   * fake : paiements simulés, confirmés à la main par l'administration (MFC-06 non livré, D-007).
-   * Interdit en production : aucun encaissement réel.
+   * fake : prestataire simulé (MFC-06), piloté par les routes d'administration simulate-*. Aucun
+   * prestataire réel tant que D-007 n'est pas tranché : la production refuse de démarrer.
    */
   PAYMENTS_PROVIDER: Joi.string()
     .valid('fake')
@@ -48,4 +48,10 @@ export const envValidationSchema = Joi.object({
           'PAYMENTS_PROVIDER=fake confirme des paiements sans encaissement : interdit en production.',
       }),
     }),
+  /** Secret de signature des webhooks du prestataire (HMAC). Valeur de développement par défaut. */
+  PAYMENTS_WEBHOOK_SECRET: Joi.string()
+    .empty('')
+    .min(32)
+    .default('dev-only-fake-payments-webhook-secret-0000')
+    .when('NODE_ENV', { is: 'production', then: Joi.required() }),
 });

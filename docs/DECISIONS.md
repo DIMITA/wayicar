@@ -160,6 +160,61 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Contexte** : non chiffrées par le cahier. Posées dans `DEFAULT_SETTINGS` (`bookings.*`) : réservation au moins 1 h avant le début, modification jusqu'à 24 h avant, check-in ouvert 12 h avant, rappel 2 h avant, tolérance de retour 30 min.
 - **Décision** : _à confirmer_
 
+### D-027 · Délai de versement au propriétaire
+
+- **Contexte** : WF-24 vise un versement sous 24 h ; la fenêtre de contestation d'une réservation est de 48 h (MFC-05H).
+- **Implémenté en attendant** : revenu de location versé 24 h après le check-out ; une retenue de caution est versée après la résolution du litige.
+- **Décision** : _à confirmer_
+
+### D-028 · Capacités exigées du prestataire de paiement (suite de D-007)
+
+- **Contexte** : le code suppose un remboursement vers le payeur (natif ou par transfert), des versements Mobile Money et des webhooks signés. À vérifier chez le PSP retenu avant de l'intégrer.
+- **Décision** : _à renseigner avec D-007_
+
+### D-029 · Fréquence et seuil des versements
+
+- **Implémenté en attendant** : un versement net par propriétaire à chaque balayage (5 min), à partir de 1 FCFA.
+- **Décision** : _à renseigner_
+
+### D-030 · Opérateurs Mobile Money proposés
+
+- **Contexte** : le cahier cite MTN et Moov. Wave et Orange dépendent du pays de lancement (D-004).
+- **Implémenté en attendant** : MTN et Moov.
+- **Décision** : _à renseigner avec D-004_
+
+### D-031 · Double validation des remboursements exceptionnels
+
+- **Contexte** : `02_Modules_Fonctionnels` §6 recommande un double contrôle.
+- **Implémenté en attendant** : une seule validation (support ou admin), journalisée.
+- **Décision** : _à renseigner_
+
+### D-032 · Mentions fiscales, factures et reçus PDF
+
+- **Contexte** : il faut la raison sociale, l'IFU, le RCCM et le régime de TVA de l'émetteur.
+- **Implémenté en attendant** : reçus JSON numérotés sans trou par année (`RP-`, `RR-`, `JV-`), pas de PDF ni de facture.
+- **Décision** : _à renseigner_
+
+### D-033 · Échec d'un versement
+
+- **Implémenté en attendant** : pas de nouvel essai automatique tant que le propriétaire n'a pas changé ses coordonnées ; l'admin peut relancer.
+- **Décision** : _à confirmer_
+
+### D-034 · Qui supporte les frais Mobile Money
+
+- **Contexte** : le cahier ne le dit pas. Non modélisés aujourd'hui.
+- **Décision** : _à renseigner_
+
+### D-035 · Commission sur la caution retenue
+
+- **Implémenté en attendant** : aucune, le propriétaire reçoit 100 % de la retenue.
+- **Décision** : _à confirmer_
+
+### D-036 · Payer depuis le numéro d'un tiers
+
+- **Contexte** : WF-13 l'autorise. Rien ne vérifie que le payeur possède ce numéro : risque de fraude (paiement avec un compte Mobile Money volé).
+- **Implémenté en attendant** : autorisé, numéro masqué et journalisé.
+- **Décision** : _à renseigner_
+
 ## Tranchées
 
 ### D-009 · Mode de connexion

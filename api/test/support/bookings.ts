@@ -93,14 +93,17 @@ export const act = (
   body: Record<string, unknown> = {},
 ) => ctx.http().post(`/bookings/${id}/${action}`).set(bearer(account.accessToken)).send(body);
 
-/** Paiement lancé par le locataire puis confirmé par le prestataire simulé (MFC-06 à venir). */
+/** Moyen de paiement par défaut des tests : Mobile Money MTN, numéro du compte (WF-13). */
+export const MOBILE_MONEY = { operator: 'MTN' };
+
+/** Paiement lancé par le locataire puis confirmé par le prestataire simulé (MFC-06). */
 export async function payBooking(
   ctx: TestContext,
   renter: RegisteredAccount,
   admin: RegisteredAccount,
   id: string,
 ): Promise<{ paymentId: string }> {
-  const { body: payment } = await act(ctx, renter, id, 'payment').expect(200);
+  const { body: payment } = await act(ctx, renter, id, 'payment', MOBILE_MONEY).expect(200);
   await simulate(ctx, admin, payment.id as string, 'success').expect(200);
   return { paymentId: payment.id as string };
 }

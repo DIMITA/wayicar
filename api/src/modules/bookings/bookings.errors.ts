@@ -200,9 +200,6 @@ export const retainedAmountInvalid = (depositAmount: number) =>
     { depositAmount },
   );
 
-export const fakePaymentsDisabled = () =>
-  new DomainError('NOT_FOUND', 'Route introuvable.', HttpStatus.NOT_FOUND);
-
 /** Violation d'une contrainte d'exclusion PostgreSQL (chevauchement). */
 export function isExclusionViolation(error: unknown, constraint: string): boolean {
   const driverError = (error as { driverError?: { code?: string; constraint?: string } })

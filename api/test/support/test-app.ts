@@ -8,8 +8,10 @@ import { configureApp } from '../../src/app.setup';
 import { Clock } from '../../src/common/clock/clock';
 import { MessageSender } from '../../src/messaging/message-sender';
 import { BookingScheduler } from '../../src/modules/bookings/ports/booking-scheduler';
+import { PaymentScheduler } from '../../src/modules/payments/ports/payment-scheduler';
 import { FakeClock } from './clock';
 import { RecordingMessageSender } from './recording-message-sender';
+import { RecordingPaymentScheduler } from './recording-payment-scheduler';
 import { RecordingScheduler } from './recording-scheduler';
 
 export interface TestContext {
@@ -19,11 +21,13 @@ export interface TestContext {
   dataSource: DataSource;
   clock: FakeClock;
   scheduler: RecordingScheduler;
+  paymentScheduler: RecordingPaymentScheduler;
 }
 
 /**
  * `customize` remplace des providers, par exemple un port vers un module pas encore livré.
- * Par défaut : horloge pilotable et tâches différées enregistrées, sans Redis.
+ * Par défaut : horloge pilotable et tâches différées (réservation, paiement) enregistrées, sans
+ * Redis. Paiements : prestataire simulé (PAYMENTS_PROVIDER=fake).
  */
 export async function createTestApp(
   customize: (builder: TestingModuleBuilder) => TestingModuleBuilder = (builder) => builder,
@@ -31,6 +35,7 @@ export async function createTestApp(
   const messages = new RecordingMessageSender();
   const clock = new FakeClock();
   const scheduler = new RecordingScheduler();
+  const paymentScheduler = new RecordingPaymentScheduler();
   const moduleRef = await customize(
     Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(MessageSender)
@@ -38,9 +43,14 @@ export async function createTestApp(
       .overrideProvider(Clock)
       .useValue(clock)
       .overrideProvider(BookingScheduler)
-      .useValue(scheduler),
+      .useValue(scheduler)
+      .overrideProvider(PaymentScheduler)
+      .useValue(paymentScheduler),
   ).compile();
-  const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+  const app = moduleRef.createNestApplication<NestExpressApplication>({
+    logger: false,
+    rawBody: true,
+  });
   configureApp(app);
   await app.init();
   return {
@@ -48,6 +58,7 @@ export async function createTestApp(
     messages,
     clock,
     scheduler,
+    paymentScheduler,
     dataSource: app.get(DataSource),
     http: () => request(app.getHttpServer()),
   };

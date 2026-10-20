@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { KycModule } from '../kyc/kyc.module';
+import { PaymentsCoreModule } from '../payments/payments-core.module';
 import { User } from '../users/entities/user.entity';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import { VehiclesModule } from '../vehicles/vehicles.module';
@@ -29,19 +30,19 @@ import { MeBookingsController } from './me-bookings.controller';
 import { BookingContracts, TermsAcceptanceContracts } from './ports/booking-contracts.port';
 import { BookingDisputes, SupportHandledDisputes } from './ports/booking-disputes.port';
 import { BookingInspections, ReadingsOnlyInspections } from './ports/booking-inspections.port';
-import { BookingPayments, FakeBookingPayments } from './ports/booking-payments.port';
 import { BookingScheduler } from './ports/booking-scheduler';
 
 /**
- * Réservation (MFC-05). Ports vers les modules suivants, avec une implémentation par défaut à
- * remplacer : paiements (MFC-06, simulés tant que PAYMENTS_PROVIDER=fake), contrats (MFC-07),
- * états des lieux (MFC-08), litiges (MFC-11).
+ * Réservation (MFC-05). Paiements : port BookingPayments implémenté par MFC-06 (PaymentsCoreModule).
+ * Ports vers les modules suivants, avec une implémentation par défaut à remplacer : contrats
+ * (MFC-07), états des lieux (MFC-08), litiges (MFC-11).
  */
 @Module({
   imports: [
     TypeOrmModule.forFeature([Booking, BookingEvent, BookingChange, BookingPayment, Vehicle, User]),
     VehiclesModule,
     KycModule,
+    PaymentsCoreModule,
   ],
   controllers: [BookingsController, MeBookingsController, AdminBookingsController],
   providers: [
@@ -61,11 +62,10 @@ import { BookingScheduler } from './ports/booking-scheduler';
     BookingJobRunner,
     BookingWorker,
     { provide: BookingScheduler, useClass: BullBookingScheduler },
-    { provide: BookingPayments, useClass: FakeBookingPayments },
     { provide: BookingContracts, useClass: TermsAcceptanceContracts },
     { provide: BookingInspections, useClass: ReadingsOnlyInspections },
     { provide: BookingDisputes, useClass: SupportHandledDisputes },
   ],
-  exports: [BookingPaymentEvents, BookingDisputeService],
+  exports: [BookingPaymentEvents, BookingDisputeService, BookingLedger, BookingStore],
 })
 export class BookingsModule {}

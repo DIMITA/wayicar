@@ -24,12 +24,37 @@ describe('envValidationSchema', () => {
     expect(error?.message).toContain('PAYMENTS_PROVIDER');
   });
 
+  it('fournit un secret de webhook de développement pour le prestataire simulé', () => {
+    const { value } = validate(base);
+    expect((value as Record<string, string>).PAYMENTS_WEBHOOK_SECRET.length).toBeGreaterThanOrEqual(
+      32,
+    );
+  });
+
+  it('une valeur vide (copie de .env.example) prend la valeur de développement', () => {
+    const { error, value } = validate({ ...base, PAYMENTS_WEBHOOK_SECRET: '' });
+    expect(error).toBeUndefined();
+    expect((value as Record<string, string>).PAYMENTS_WEBHOOK_SECRET.length).toBeGreaterThanOrEqual(
+      32,
+    );
+  });
+
+  it('refuse un secret de webhook trop court', () => {
+    const { error } = validate({ ...base, PAYMENTS_WEBHOOK_SECRET: 'court' });
+    expect(error?.message).toContain('PAYMENTS_WEBHOOK_SECRET');
+  });
+
   it('refuse une URL Redis invalide', () => {
     expect(validate({ ...base, REDIS_URL: 'http://localhost' }).error).toBeDefined();
   });
 });
 
 describe('envValidationSchema en production', () => {
+  it('exige un secret de webhook explicite', () => {
+    const { error } = validate({ ...base, NODE_ENV: 'production' });
+    expect(error?.message).toContain('PAYMENTS_WEBHOOK_SECRET');
+  });
+
   it('n’applique pas en silence le transport console des OTP', () => {
     const { error } = validate({ ...base, NODE_ENV: 'production' });
     expect(error?.message).toContain('MESSAGE_SENDER');

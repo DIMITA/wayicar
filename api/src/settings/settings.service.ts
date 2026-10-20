@@ -123,6 +123,18 @@ export const DEFAULT_SETTINGS = {
   'payments.commissionPercent': 25,
   /** Frais de service payés par le locataire en plus de la location (D-021 : 0 en attendant). */
   'payments.renterServiceFeePercent': 0,
+  /** Opérateurs Mobile Money proposés au paiement et au versement (cahier : MTN, Moov). */
+  'payments.mobileMoneyOperators': ['MTN', 'MOOV'] as string[],
+  /** Versement au propriétaire N heures après le check-out sans litige (WF-24 : moins de 24 h). */
+  'payments.payoutDelayHours': 24,
+  /** Net minimum pour déclencher un versement ; le cahier ne le chiffre pas. */
+  'payments.minPayoutAmount': 1,
+  /** Balayage : vérification des opérations en attente auprès du prestataire, versements dus. */
+  'payments.sweepIntervalMinutes': 5,
+  /** Une session expirée ou annulée est revérifiée pendant N heures (encaissement tardif). */
+  'payments.lateCaptureWatchHours': 24,
+  'payments.historyMaxPageSize': 50,
+  'payments.exportMaxRows': 5000,
   /** Réservation (MFC-05). D-003 : 2 h. D-020 : délai de paiement après l'accord, proposé à 60 min. */
   'bookings.ownerResponseHours': 2,
   'bookings.paymentDeadlineMinutes': 60,

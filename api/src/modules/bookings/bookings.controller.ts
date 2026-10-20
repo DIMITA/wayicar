@@ -28,6 +28,7 @@ import {
   CreateBookingDto,
   DecisionDto,
   OpenDisputeDto,
+  PayDto,
   ReadingsDto,
   RefuseDto,
 } from './bookings.dto';
@@ -89,8 +90,8 @@ export class BookingsController {
   /** Lance le paiement attendu (D-002) ; reprend la demande en cours en cas de double envoi. */
   @Post(':id/payment')
   @HttpCode(HttpStatus.OK)
-  async pay(@CurrentUser() user: AuthUser, @Id() id: string) {
-    return toPaymentView(await this.decisions.requestPayment(user, id));
+  async pay(@CurrentUser() user: AuthUser, @Id() id: string, @Body() dto: PayDto) {
+    return toPaymentView(await this.decisions.requestPayment(user, id, dto));
   }
 
   @Get(':id/cancellation')
@@ -138,8 +139,13 @@ export class BookingsController {
 
   @Post(':id/changes/:changeId/payment')
   @HttpCode(HttpStatus.OK)
-  async payChange(@CurrentUser() user: AuthUser, @Id() id: string, @ChangeId() changeId: string) {
-    return toPaymentView(await this.changes.requestPayment(user, id, changeId));
+  async payChange(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @ChangeId() changeId: string,
+    @Body() dto: PayDto,
+  ) {
+    return toPaymentView(await this.changes.requestPayment(user, id, changeId, dto));
   }
 
   @Post(':id/check-in')

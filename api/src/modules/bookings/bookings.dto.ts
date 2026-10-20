@@ -260,10 +260,16 @@ export class AdminBookingListQueryDto extends BookingListQueryDto {
   userId?: string;
 }
 
-export class SimulatedFailureDto {
+/** Moyen de paiement (WF-13) : opérateur Mobile Money, numéro saisi ou celui du compte. */
+export class PayDto {
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(20)
+  operator: string;
+
   @IsOptional()
   @Transform(trimmed)
   @IsString()
-  @MaxLength(100)
-  reason?: string;
+  @MaxLength(30)
+  phone?: string;
 }

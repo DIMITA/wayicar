@@ -11,6 +11,7 @@ import {
   requestBooking,
   simulate,
   subjectsOf,
+  MOBILE_MONEY,
 } from './support/bookings';
 import { staff } from './support/kyc';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
@@ -80,6 +81,7 @@ describe('MFC-05C Modification et prolongation', () => {
         renter,
         booking.id,
         `changes/${requested.id}/payment`,
+        MOBILE_MONEY,
       ).expect(200);
       expect(payment).toMatchObject({ amount: 35_000, changeId: requested.id });
       await simulate(ctx, admin, payment.id, 'success').expect(200);
@@ -229,6 +231,7 @@ describe('MFC-05C Modification et prolongation', () => {
         renter,
         booking.id,
         `changes/${requested.id}/payment`,
+        MOBILE_MONEY,
       ).expect(200);
       ctx.clock.advanceHours(2);
       expect((await getBooking(ctx, renter, booking.id)).body.changes[0].status).toBe('EXPIRED');

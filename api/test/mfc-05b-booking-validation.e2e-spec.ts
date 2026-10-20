@@ -13,6 +13,7 @@ import {
   runJob,
   simulate,
   subjectsOf,
+  MOBILE_MONEY,
 } from './support/bookings';
 import { staff } from './support/kyc';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
@@ -165,7 +166,7 @@ describe('MFC-05B Validation et acceptation de la réservation', () => {
     it('une acceptation non payée dans le délai expire (WF-11)', async () => {
       const { id } = await request();
       await act(ctx, owner, id, 'accept').expect(200);
-      const { body: payment } = await act(ctx, renter, id, 'payment').expect(200);
+      const { body: payment } = await act(ctx, renter, id, 'payment', MOBILE_MONEY).expect(200);
       ctx.clock.advanceHours(1.1);
       await runJob(ctx, BookingJob.PaymentDeadline, id);
       const { body } = await getBooking(ctx, renter, id).expect(200);
@@ -181,7 +182,7 @@ describe('MFC-05B Validation et acceptation de la réservation', () => {
     it('demande le montant détaillé, réutilise la demande en cours', async () => {
       const { id } = await request();
       await act(ctx, owner, id, 'accept').expect(200);
-      const { body: first } = await act(ctx, renter, id, 'payment').expect(200);
+      const { body: first } = await act(ctx, renter, id, 'payment', MOBILE_MONEY).expect(200);
       expect(first).toMatchObject({
         kind: 'CHARGE',
         status: 'PENDING',
@@ -190,15 +191,15 @@ describe('MFC-05B Validation et acceptation de la réservation', () => {
           { kind: 'RENTAL', amount: 70_000 },
           { kind: 'DEPOSIT', amount: 50_000 },
         ],
-        providerReference: `FAKE-${first.id}`,
+        providerReference: expect.stringMatching(/^FAKE-CH-/) as string,
       });
-      const { body: again } = await act(ctx, renter, id, 'payment').expect(200);
+      const { body: again } = await act(ctx, renter, id, 'payment', MOBILE_MONEY).expect(200);
       expect(again.id).toBe(first.id);
     });
 
     it('aucun paiement avant l’accord du propriétaire', async () => {
       const { id } = await request();
-      const { body } = await act(ctx, renter, id, 'payment').expect(409);
+      const { body } = await act(ctx, renter, id, 'payment', MOBILE_MONEY).expect(409);
       expect(body.code).toBe('PAYMENT_NOT_EXPECTED');
     });
 
@@ -229,19 +230,19 @@ describe('MFC-05B Validation et acceptation de la réservation', () => {
     it('un paiement refusé laisse le locataire réessayer dans le délai', async () => {
       const { id } = await request();
       await act(ctx, owner, id, 'accept').expect(200);
-      const { body: first } = await act(ctx, renter, id, 'payment').expect(200);
+      const { body: first } = await act(ctx, renter, id, 'payment', MOBILE_MONEY).expect(200);
       await simulate(ctx, admin, first.id, 'failure').expect(200);
       const { body } = await getBooking(ctx, renter, id).expect(200);
       expect(body.status).toBe('PENDING_PAYMENT');
       expect(subjectsOf(ctx, renter)).toContain('Paiement refusé');
-      const { body: retry } = await act(ctx, renter, id, 'payment').expect(200);
+      const { body: retry } = await act(ctx, renter, id, 'payment', MOBILE_MONEY).expect(200);
       expect(retry.id).not.toBe(first.id);
     });
 
     it('un paiement reçu après l’échéance est remboursé, la réservation expire', async () => {
       const { id } = await request();
       await act(ctx, owner, id, 'accept').expect(200);
-      const { body: payment } = await act(ctx, renter, id, 'payment').expect(200);
+      const { body: payment } = await act(ctx, renter, id, 'payment', MOBILE_MONEY).expect(200);
       ctx.clock.advanceHours(2);
       const { body: result } = await simulate(ctx, admin, payment.id, 'success').expect(200);
       expect(result.outcome).toBe('REFUNDED_LATE_PAYMENT');
@@ -253,7 +254,7 @@ describe('MFC-05B Validation et acceptation de la réservation', () => {
     it('réservé à l’administration et aux paiements simulés', async () => {
       const { id } = await request();
       await act(ctx, owner, id, 'accept').expect(200);
-      const { body: payment } = await act(ctx, renter, id, 'payment').expect(200);
+      const { body: payment } = await act(ctx, renter, id, 'payment', MOBILE_MONEY).expect(200);
       await simulate(ctx, renter, payment.id, 'success').expect(403);
       const support = await staff(ctx, 'SUPPORT');
       await simulate(ctx, support, payment.id, 'success').expect(403);

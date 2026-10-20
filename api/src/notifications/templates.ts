@@ -72,6 +72,13 @@ export enum NotificationTemplate {
   BookingDisputeOpened = 'BOOKING_DISPUTE_OPENED',
   BookingDisputeResolved = 'BOOKING_DISPUTE_RESOLVED',
   BookingDepositReleased = 'BOOKING_DEPOSIT_RELEASED',
+  PaymentPending = 'PAYMENT_PENDING',
+  RefundFailed = 'REFUND_FAILED',
+  PayoutPaid = 'PAYOUT_PAID',
+  PayoutFailed = 'PAYOUT_FAILED',
+  PayoutBlocked = 'PAYOUT_BLOCKED',
+  PayoutHeld = 'PAYOUT_HELD',
+  PayoutAccountChanged = 'PAYOUT_ACCOUNT_CHANGED',
 }
 
 const REPORT_HINT = "Si vous n'êtes pas à l'origine de cette action, contactez le support Wayicar.";
@@ -368,6 +375,34 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   [NotificationTemplate.BookingDepositReleased]: {
     subject: 'Caution restituée',
     body: 'Bonjour {firstName}, la restitution de votre caution de {amount} pour la réservation {reference} est lancée.',
+  },
+  [NotificationTemplate.PaymentPending]: {
+    subject: 'Paiement en attente',
+    body: 'Bonjour {firstName}, validez le paiement de {amount} pour la réservation {reference} sur votre téléphone ({operator}, {phone}). Sans validation à temps, la demande expire.',
+  },
+  [NotificationTemplate.RefundFailed]: {
+    subject: 'Remboursement retardé',
+    body: 'Bonjour {firstName}, le remboursement de {amount} pour la réservation {reference} a rencontré un problème technique. Notre équipe le traite : vous n’avez rien à faire.',
+  },
+  [NotificationTemplate.PayoutPaid]: {
+    subject: 'Versement effectué',
+    body: 'Bonjour {firstName}, {amount} ont été versés sur votre compte {operator} ({phone}). Justificatif : {number}.',
+  },
+  [NotificationTemplate.PayoutFailed]: {
+    subject: 'Versement échoué',
+    body: 'Bonjour {firstName}, le versement de {amount} sur votre compte {operator} ({phone}) n’a pas abouti. Vérifiez et mettez à jour vos coordonnées de versement : le versement sera relancé.',
+  },
+  [NotificationTemplate.PayoutBlocked]: {
+    subject: 'Versement en attente',
+    body: 'Bonjour {firstName}, {amount} vous attendent. {action}',
+  },
+  [NotificationTemplate.PayoutHeld]: {
+    subject: 'Retenue appliquée',
+    body: 'Bonjour {firstName}, les revenus de la réservation {reference} sont retenus le temps d’une vérification par l’équipe Wayicar. Motif : {reason}',
+  },
+  [NotificationTemplate.PayoutAccountChanged]: {
+    subject: 'Coordonnées de versement modifiées',
+    body: `Bonjour {firstName}, vos versements seront désormais envoyés sur le compte {operator} ({phone}). ${REPORT_HINT}`,
   },
 };
 

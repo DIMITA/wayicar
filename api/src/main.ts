@@ -5,7 +5,8 @@ import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Corps brut conservé : signature des webhooks de paiement (MFC-06).
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   configureApp(app);
   if (process.env.NODE_ENV !== 'production') {
     const document = SwaggerModule.createDocument(

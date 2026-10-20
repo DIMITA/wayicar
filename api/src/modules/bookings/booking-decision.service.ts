@@ -19,6 +19,7 @@ import { BookingStore } from './booking.store';
 import { paymentNotExpected, renterKycInvalid, vehicleUnavailable } from './bookings.errors';
 import { DecisionDto, RefuseDto } from './bookings.dto';
 import { priceOf } from './bookings.view';
+import { PayerInput } from './ports/booking-payments.port';
 import { BookingJob, BookingScheduler } from './ports/booking-scheduler';
 
 /**
@@ -60,7 +61,7 @@ export class BookingDecisionService {
   }
 
   /** Lance (ou reprend) le paiement attendu : réservation acceptée ou instantanée. */
-  async requestPayment(user: AuthUser, id: string): Promise<BookingPayment> {
+  async requestPayment(user: AuthUser, id: string, payer: PayerInput): Promise<BookingPayment> {
     const booking = await this.load(id);
     this.store.assertParty(booking, user, [BookingParty.Renter]);
     if (booking.status !== BookingStatus.PendingPayment) throw paymentNotExpected();
@@ -70,6 +71,7 @@ export class BookingDecisionService {
       lines: paymentLines(priceOf(booking)),
       purpose: 'BOOKING',
       expiresAt: booking.paymentDeadline!,
+      payer,
     });
     await this.store.record(booking.id, {
       type: 'PAYMENT_REQUESTED',

@@ -10,6 +10,7 @@ import {
   requestBooking,
   simulate,
   subjectsOf,
+  MOBILE_MONEY,
 } from './support/bookings';
 import { staff } from './support/kyc';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
@@ -211,7 +212,9 @@ describe('MFC-05D Annulation et remboursement', () => {
         endAt: inHours(ctx, 50),
       }).expect(201);
       await act(ctx, owner, created.id, 'accept').expect(200);
-      const { body: payment } = await act(ctx, renter, created.id, 'payment').expect(200);
+      const { body: payment } = await act(ctx, renter, created.id, 'payment', MOBILE_MONEY).expect(
+        200,
+      );
       await simulate(ctx, admin, payment.id, 'success').expect(200);
       await handover(ctx, 'check-in', { renter, owner }, created.id, {
         mileageKm: 85_000,

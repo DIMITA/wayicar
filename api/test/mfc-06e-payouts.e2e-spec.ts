@@ -1,0 +1,272 @@
+import { bearer, RegisteredAccount } from './support/accounts';
+import {
+  act,
+  bookableVehicle,
+  confirmedBooking,
+  getBooking,
+  handover,
+  inHours,
+  readyRenter,
+  simulate,
+  subjectsOf,
+} from './support/bookings';
+import { staff } from './support/kyc';
+import {
+  count,
+  ledgerTotal,
+  refundsOfBooking,
+  securityEventTypes,
+  setPayoutAccount,
+  simulatePayout,
+  summaryOf,
+  sweepPayments,
+} from './support/payments';
+import { createTestApp, resetDatabase, TestContext } from './support/test-app';
+import { verifiedOwner } from './support/vehicles';
+
+describe('MFC-06E Versements aux propriétaires', () => {
+  let ctx: TestContext;
+  let admin: RegisteredAccount;
+  let owner: RegisteredAccount;
+  let renter: RegisteredAccount;
+  let vehicleId: string;
+
+  beforeAll(async () => {
+    ctx = await createTestApp();
+  });
+  beforeEach(async () => {
+    await resetDatabase(ctx.dataSource);
+    ctx.messages.clear();
+    ctx.scheduler.clear();
+    ctx.paymentScheduler.clear();
+    ctx.clock.reset();
+    admin = await staff(ctx, 'ADMIN');
+    owner = await verifiedOwner(ctx, admin);
+    renter = await readyRenter(ctx, admin);
+    vehicleId = await bookableVehicle(ctx, owner, admin, { depositAmount: 50_000 });
+  });
+  afterAll(() => ctx.app.close());
+
+  const readings = { mileageKm: 85_000, fuelLevelPercent: 75 };
+
+  /** Location de 2 jours terminée : 70 000 FCFA, 52 500 nets pour le propriétaire. */
+  const completed = async (damage = false): Promise<string> => {
+    const { id } = (await confirmedBooking(
+      ctx,
+      { renter, owner, admin },
+      { vehicleId, startAt: inHours(ctx, 2), endAt: inHours(ctx, 50) },
+    )) as { id: string };
+    await handover(ctx, 'check-in', { renter, owner }, id, readings);
+    await act(ctx, owner, id, 'check-out', { ...readings, damageReported: damage }).expect(200);
+    await act(ctx, renter, id, 'check-out', readings).expect(200);
+    return id;
+  };
+
+  const overview = async () =>
+    (await ctx.http().get('/me/payouts/overview').set(bearer(owner.accessToken)).expect(200))
+      .body as {
+      availableAmount: number;
+      pendingAmount: number;
+      blockers: string[];
+      earnings: { bookingId: string; balance: number; wait: string | null }[];
+      openPayout: { id: string; status: string; amount: number } | null;
+    };
+
+  describe('coordonnées de versement Mobile Money (WF-05, MFC-06E §9)', () => {
+    it('enregistrées chiffrées, affichées masquées, changement journalisé et notifié', async () => {
+      const { body } = await setPayoutAccount(ctx, owner).expect(200);
+      expect(body).toMatchObject({
+        method: 'MOBILE_MONEY',
+        operator: 'MTN',
+        phoneMasked: '+229 01 ** ** 00 02',
+        holderName: 'Koffi Mensah',
+      });
+      expect(JSON.stringify(body)).not.toContain('0197000002');
+      const [stored] = await ctx.dataSource.query<{ phoneEncrypted: string }[]>(
+        `SELECT "phoneEncrypted" FROM payout_accounts`,
+      );
+      expect(Buffer.from(stored.phoneEncrypted, 'base64').toString('latin1')).not.toContain(
+        '0197000002',
+      );
+      await ctx.http().get('/me/payout-account').set(bearer(owner.accessToken)).expect(200);
+      expect(await securityEventTypes(ctx)).toContain('PAYOUT_ACCOUNT_CHANGED');
+      expect(subjectsOf(ctx, owner)).toContain('Coordonnées de versement modifiées');
+    });
+
+    it('refuse un numéro invalide, un opérateur inconnu, un compte non propriétaire', async () => {
+      const invalid = await setPayoutAccount(ctx, owner, {
+        operator: 'MTN',
+        phone: '12345',
+        holderName: 'Koffi',
+      }).expect(422);
+      expect(invalid.body.code).toBe('PAYER_PHONE_INVALID');
+      await setPayoutAccount(ctx, owner, {
+        operator: 'ORANGE',
+        phone: '+2290197000002',
+        holderName: 'Koffi',
+      }).expect(422);
+      await setPayoutAccount(ctx, renter).expect(403);
+      const { body } = await ctx
+        .http()
+        .get('/me/payout-account')
+        .set(bearer(owner.accessToken))
+        .expect(404);
+      expect(body.code).toBe('PAYOUT_ACCOUNT_NOT_FOUND');
+    });
+  });
+
+  describe('critère : le montant net est correctement calculé et versé', () => {
+    it('versé après le délai suivant le check-out, justificatif et notification', async () => {
+      await setPayoutAccount(ctx, owner).expect(200);
+      const id = await completed();
+      ctx.clock.advanceHours(23);
+      await sweepPayments(ctx);
+      const waiting = await overview();
+      expect(waiting).toMatchObject({
+        availableAmount: 0,
+        pendingAmount: 52_500,
+        openPayout: null,
+      });
+      expect(waiting.earnings).toEqual([
+        expect.objectContaining({ bookingId: id, balance: 52_500, wait: 'PAYOUT_DELAY' }),
+      ]);
+
+      ctx.clock.advanceHours(1);
+      const report = await sweepPayments(ctx);
+      expect(report.payoutsSubmitted).toBe(1);
+      const { openPayout } = await overview();
+      expect(openPayout).toMatchObject({ status: 'IN_PROGRESS', amount: 52_500 });
+      const { body: listed } = await ctx
+        .http()
+        .get('/me/payouts')
+        .set(bearer(owner.accessToken))
+        .expect(200);
+      expect(listed.items[0]).toMatchObject({
+        items: [{ bookingId: id, amount: 52_500 }],
+        phoneMasked: '+229 01 ** ** 00 02',
+      });
+
+      await simulatePayout(ctx, admin, openPayout!.id, 'success').expect(200);
+      const after = await overview();
+      expect(after).toMatchObject({ availableAmount: 0, pendingAmount: 0, openPayout: null });
+      const { body: summary } = await summaryOf(ctx, owner, id).expect(200);
+      expect(summary.owner).toMatchObject({ earned: 52_500, paidOut: 52_500, balance: 0 });
+      expect(subjectsOf(ctx, owner)).toContain('Versement effectué');
+      expect(await count(ctx, 'receipts', `type = 'PAYOUT_STATEMENT'`)).toBe(1);
+      expect(await ledgerTotal(ctx)).toBe(0);
+    });
+
+    it('sans coordonnées : versement retenu, propriétaire prévenu, puis versé une fois renseignées', async () => {
+      await completed();
+      ctx.clock.advanceHours(24);
+      await sweepPayments(ctx);
+      const held = await overview();
+      expect(held.blockers).toEqual(['PAYOUT_ACCOUNT_MISSING']);
+      expect(held.openPayout).toMatchObject({ status: 'HELD', amount: 52_500 });
+      expect(subjectsOf(ctx, owner)).toContain('Versement en attente');
+      await sweepPayments(ctx);
+      expect(subjectsOf(ctx, owner).filter((s) => s === 'Versement en attente')).toHaveLength(1);
+
+      await setPayoutAccount(ctx, owner).expect(200);
+      await sweepPayments(ctx);
+      const released = await overview();
+      expect(released.openPayout).toMatchObject({
+        id: held.openPayout!.id,
+        status: 'IN_PROGRESS',
+      });
+    });
+
+    it('dette MFC-05 : le versement tient compte d’un remboursement partiel', async () => {
+      await setPayoutAccount(ctx, owner).expect(200);
+      const { id } = (await confirmedBooking(
+        ctx,
+        { renter, owner, admin },
+        { vehicleId, startAt: inHours(ctx, 72), endAt: inHours(ctx, 120) },
+      )) as { id: string };
+      await act(ctx, renter, id, 'cancel', { reason: 'CHANGE_OF_PLANS' }).expect(200);
+      await sweepPayments(ctx);
+      expect((await overview()).earnings[0]).toMatchObject({ wait: 'REFUND_IN_PROGRESS' });
+      const [refund] = await refundsOfBooking(ctx, id);
+      await simulate(ctx, admin, refund.bookingPaymentId, 'settlement').expect(200);
+      await sweepPayments(ctx);
+      const { openPayout } = await overview();
+      expect(openPayout).toMatchObject({ status: 'IN_PROGRESS', amount: 26_250 });
+      const { body: booking } = await getBooking(ctx, owner, id).expect(200);
+      expect(booking.price.ownerPayoutAmount).toBe(52_500);
+    });
+  });
+
+  describe('critère : aucun versement tant que la réservation est bloquée (MFC-06E §6)', () => {
+    it('litige : gelé, puis versé avec la retenue de caution après décision', async () => {
+      await setPayoutAccount(ctx, owner).expect(200);
+      const id = await completed(true);
+      ctx.clock.advanceHours(24);
+      await sweepPayments(ctx);
+      expect((await overview()).earnings[0].wait).toBe('DISPUTE_OPEN');
+      await ctx
+        .http()
+        .post(`/admin/bookings/${id}/dispute/resolve`)
+        .set(bearer(admin.accessToken))
+        .send({ retainedDepositAmount: 20_000 })
+        .expect(200);
+      const [settlement] = await refundsOfBooking(ctx, id);
+      await simulate(ctx, admin, settlement.bookingPaymentId, 'settlement').expect(200);
+      await sweepPayments(ctx);
+      expect((await overview()).openPayout).toMatchObject({ amount: 72_500 });
+    });
+
+    it('retenue imposée par l’administration, levée ensuite', async () => {
+      await setPayoutAccount(ctx, owner).expect(200);
+      const id = await completed();
+      ctx.clock.advanceHours(24);
+      const support = await staff(ctx, 'SUPPORT');
+      const holdUrl = `/admin/payments/bookings/${id}/payout-hold`;
+      await ctx
+        .http()
+        .post(holdUrl)
+        .set(bearer(support.accessToken))
+        .send({ reason: 'Vérification de fraude' })
+        .expect(403);
+      await ctx
+        .http()
+        .post(holdUrl)
+        .set(bearer(admin.accessToken))
+        .send({ reason: 'Vérification de fraude' })
+        .expect(201);
+      expect(subjectsOf(ctx, owner)).toContain('Retenue appliquée');
+      await sweepPayments(ctx);
+      expect((await overview()).earnings[0].wait).toBe('HELD_BY_ADMIN');
+      await ctx.http().delete(holdUrl).set(bearer(admin.accessToken)).expect(204);
+      await sweepPayments(ctx);
+      expect((await overview()).openPayout).toMatchObject({ status: 'IN_PROGRESS' });
+    });
+  });
+
+  describe('échec du versement (MFC-06E §8)', () => {
+    it('le dû revient au propriétaire, relancé après mise à jour des coordonnées ou par le support', async () => {
+      await setPayoutAccount(ctx, owner).expect(200);
+      await completed();
+      ctx.clock.advanceHours(24);
+      await sweepPayments(ctx);
+      const first = (await overview()).openPayout!;
+      await simulatePayout(ctx, admin, first.id, 'failure').expect(200);
+      expect(subjectsOf(ctx, owner)).toContain('Versement échoué');
+      const failed = await overview();
+      expect(failed).toMatchObject({ availableAmount: 52_500, openPayout: null });
+      expect(await ledgerTotal(ctx)).toBe(0);
+
+      await sweepPayments(ctx);
+      expect((await overview()).openPayout).toBeNull();
+
+      const support = await staff(ctx, 'SUPPORT');
+      const { body } = await ctx
+        .http()
+        .post('/admin/payments/payouts/run')
+        .set(bearer(support.accessToken))
+        .send({ ownerId: owner.id })
+        .expect(200);
+      expect(body.payout).toMatchObject({ status: 'IN_PROGRESS', amount: 52_500 });
+      expect(body.payout.id).not.toBe(first.id);
+    });
+  });
+});

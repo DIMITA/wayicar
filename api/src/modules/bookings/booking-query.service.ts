@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, Repository, SelectQueryBuilder } from 'typeorm';
 import { AuthUser } from '../../common/auth/auth-user';
+import { CsvValue, toCsv } from '../../common/csv/csv';
 import { Clock } from '../../common/clock/clock';
 import { SettingsService } from '../../settings/settings.service';
 import { User } from '../users/entities/user.entity';
@@ -35,15 +36,6 @@ const CSV_COLUMNS = [
   'rembourse',
   'creee_le',
 ];
-
-type CsvValue = string | number | Date | null;
-
-/** Échappe les guillemets et neutralise les formules de tableur (injection CSV). */
-const csvCell = (value: CsvValue) => {
-  const raw = value instanceof Date ? value.toISOString() : String(value ?? '');
-  const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",;\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
 
 /** Historique, suivi et export (MFC-05G). Chaque utilisateur ne voit que ses réservations. */
 @Injectable()
@@ -172,7 +164,7 @@ export class BookingQueryService {
         booking.createdAt,
       ];
     });
-    return [CSV_COLUMNS, ...rows].map((row) => row.map(csvCell).join(';')).join('\n') + '\n';
+    return toCsv(CSV_COLUMNS, rows);
   }
 
   private filtered(query: BookingListQueryDto): SelectQueryBuilder<Booking> {

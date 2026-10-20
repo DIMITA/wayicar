@@ -41,6 +41,7 @@ import {
 import { ChangeRequestDto } from './bookings.dto';
 import { priceOf } from './bookings.view';
 import { BookingContracts } from './ports/booking-contracts.port';
+import { PayerInput } from './ports/booking-payments.port';
 import { BookingJob, BookingScheduler } from './ports/booking-scheduler';
 
 const otherParty = (party: BookingParty) =>
@@ -186,6 +187,7 @@ export class BookingChangesService {
     user: AuthUser,
     bookingId: string,
     changeId: string,
+    payer: PayerInput,
   ): Promise<BookingPayment> {
     const booking = await this.store.getById(bookingId);
     this.store.assertParty(booking, user, [BookingParty.Renter]);
@@ -198,6 +200,7 @@ export class BookingChangesService {
       purpose: 'CHANGE',
       changeId: change.id,
       expiresAt: change.paymentDeadline!,
+      payer,
     });
     await this.store.record(booking.id, {
       type: 'CHANGE_PAYMENT_REQUESTED',
