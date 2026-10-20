@@ -15,7 +15,13 @@ abstract interface class VehicleLocationService {
 }
 
 class GeolocatorLocationService implements VehicleLocationService {
-  const GeolocatorLocationService();
+  const GeolocatorLocationService({this.deniedMessage = _ownerDeniedMessage});
+
+  static const _ownerDeniedMessage = 'Autorisez l’accès à votre position dans les réglages de votre téléphone, '
+      'ou saisissez les coordonnées.';
+
+  /// What to do instead when the permission is refused.
+  final String deniedMessage;
 
   static const _timeLimit = Duration(seconds: 20);
 
@@ -27,10 +33,7 @@ class GeolocatorLocationService implements VehicleLocationService {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-      throw const LocationUnavailable(
-        'Autorisez l’accès à votre position dans les réglages de votre téléphone, '
-        'ou saisissez les coordonnées.',
-      );
+      throw LocationUnavailable(deniedMessage);
     }
     try {
       final position = await Geolocator.getCurrentPosition(

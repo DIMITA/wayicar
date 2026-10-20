@@ -40,4 +40,13 @@ abstract final class AppColors {
 
   /// White at 10 %: icon tile on the nuit-900 card (Figma 14).
   static const blanc10 = Color(0x1AFFFFFF);
+
+  /// White at 92 %: round buttons laid on a photo (favourite, back).
+  static const blanc92 = Color(0xEBFFFFFF);
+
+  /// Nuit-900 at 45 %: scrim behind the gallery counter.
+  static const nuit45 = Color(0x7306192B);
+
+  /// Nuit-900 at 12 %: approximate area drawn on a map.
+  static const nuit12 = Color(0x1F06192B);
 }

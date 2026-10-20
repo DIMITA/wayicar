@@ -9,7 +9,7 @@ void main() {
   Future<void> pump(WidgetTester tester) => pumpScreen(
         tester,
         const WelcomeScreen(),
-        stubs: [AppRoutes.registerPhone, AppRoutes.login],
+        stubs: [AppRoutes.registerPhone, AppRoutes.login, AppRoutes.explore],
       );
 
   testWidgets('shows the Figma pitch', (tester) async {
@@ -35,5 +35,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(stubFor(AppRoutes.login)), findsOneWidget);
+  });
+
+  testWidgets('a visitor can browse the vehicles without an account', (tester) async {
+    await pump(tester);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Découvrir les véhicules'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(stubFor(AppRoutes.explore)), findsOneWidget);
   });
 }

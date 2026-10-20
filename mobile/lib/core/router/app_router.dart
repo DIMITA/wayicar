@@ -31,6 +31,11 @@ import '../../features/kyc/presentation/screens/licence_details_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/email_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/search/presentation/screens/catalog_vehicle_screen.dart';
+import '../../features/search/presentation/screens/compare_screen.dart';
+import '../../features/search/presentation/screens/explore_screen.dart';
+import '../../features/search/presentation/screens/favorites_screen.dart';
+import '../../features/search/presentation/screens/search_results_screen.dart';
 import '../../features/settings/presentation/screens/change_password_screen.dart';
 import '../../features/settings/presentation/screens/deactivate_account_screen.dart';
 import '../../features/settings/presentation/screens/security_history_screen.dart';
@@ -50,7 +55,8 @@ import 'app_routes.dart';
 
 /// Where the session state sends [location], or null to stay.
 String? sessionRedirect(SessionStatus status, String location) => switch (status) {
-      SessionStatus.unauthenticated => AppRoutes.isPublic(location) ? null : AppRoutes.welcome,
+      SessionStatus.unauthenticated =>
+        AppRoutes.isPublic(location) || AppRoutes.isOpenToVisitors(location) ? null : AppRoutes.welcome,
       SessionStatus.authenticated => AppRoutes.redirectWhenSignedIn(location),
     };
 
@@ -65,7 +71,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(sessionControllerProvider, (_, next) => session.value = next);
 
   final router = GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.initialFor(signedIn: session.value == SessionStatus.authenticated),
     refreshListenable: session,
     redirect: (_, state) => sessionRedirect(session.value, state.matchedLocation),
     routes: [
@@ -86,12 +92,30 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(navigationShell: shell),
         branches: [
-          StatefulShellBranch(routes: [_route(AppRoutes.explore, const ExploreScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.explore,
+              builder: (_, _) => const ExploreScreen(),
+              routes: [
+                GoRoute(path: 'results', builder: (_, _) => const SearchResultsScreen()),
+                GoRoute(
+                  path: 'vehicle/:id',
+                  builder: (_, state) => CatalogVehicleScreen(vehicleId: state.pathParameters['id']!),
+                ),
+                GoRoute(path: 'compare', builder: (_, _) => const CompareScreen()),
+                GoRoute(path: 'favorites', builder: (_, _) => const FavoritesScreen()),
+              ],
+            ),
+          ]),
           StatefulShellBranch(routes: [_route(AppRoutes.bookings, const BookingsScreen())]),
           StatefulShellBranch(routes: [_route(AppRoutes.messages, const MessagesScreen())]),
           StatefulShellBranch(routes: [_route(AppRoutes.profile, const ProfileScreen())]),
           StatefulShellBranch(routes: [_route(AppRoutes.vehicles, const MyVehiclesScreen())]),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.bookingRequestPattern,
+        builder: (_, state) => BookingRequestPlaceholderScreen(vehicleId: state.pathParameters['vehicleId']!),
       ),
       _route(AppRoutes.vehicleNew, const VehicleWizardScreen()),
       _vehicleRoute(AppRoutes.vehiclePattern, (id, _) => VehicleDetailScreen(vehicleId: id)),

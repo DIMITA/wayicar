@@ -65,4 +65,35 @@ abstract final class AppSizes {
 
   /// Day cell of the owner calendar (touch target).
   static const calendarDay = 44.0;
+
+  // Search (MFC-04). The Figma screens 05 to 07 could not be read for this
+  // pass: sizes follow the 4-base grid and the « Carte véhicule » component.
+
+  /// Photo gallery of the public vehicle sheet.
+  static const galleryHeight = 280.0;
+
+  /// Round button laid on a photo (favourite, compare); the touch target
+  /// stays [minTouchTarget].
+  static const photoButton = 36.0;
+
+  /// Price marker of the map (the box the pill is centred in).
+  static const mapMarkerHeight = 32.0;
+  static const mapMarkerWidth = 128.0;
+
+  /// Photo of the card shown under the map.
+  static const mapCardPhoto = 88.0;
+
+  /// Static map of the approximate handover area.
+  static const miniMapHeight = 160.0;
+
+  /// Comparison table: criteria column and vehicle columns.
+  static const compareLabelColumn = 128.0;
+  static const compareColumn = 168.0;
+  static const compareThumbnail = 96.0;
+
+  /// Owner initial on the vehicle sheet.
+  static const ownerAvatar = 48.0;
+
+  /// Category tile of the Explorer screen.
+  static const categoryTile = 88.0;
 }

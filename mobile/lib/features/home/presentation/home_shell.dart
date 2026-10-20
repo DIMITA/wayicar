@@ -6,6 +6,7 @@ import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_icon.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../../profile/presentation/current_user_controller.dart';
 import 'home_tab.dart';
 
@@ -17,7 +18,9 @@ class HomeShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isOwner = ref.watch(currentUserProvider.select((user) => user.value?.isOwner ?? false));
+    // A visitor browsing the catalogue has no profile to load.
+    final signedIn = ref.watch(sessionControllerProvider) == SessionStatus.authenticated;
+    final isOwner = signedIn && ref.watch(currentUserProvider.select((user) => user.value?.isOwner ?? false));
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: AppTabBar(

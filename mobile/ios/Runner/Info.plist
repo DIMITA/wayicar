@@ -31,7 +31,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Wayicar utilise l’appareil photo pour votre photo de profil, vos documents, votre selfie et les photos de vos véhicules.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Wayicar utilise votre position pour placer le lieu de remise de votre véhicule. Elle n’est jamais montrée aux locataires.</string>
+	<string>Wayicar utilise votre position pour vous montrer les véhicules proches et, si vous louez votre véhicule, pour placer le lieu de remise. Votre position exacte n’est jamais montrée aux autres utilisateurs.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Wayicar accède à vos photos pour choisir votre photo de profil, la photo de vos documents ou celles de vos véhicules.</string>
 	<key>LSRequiresIPhoneOS</key>

@@ -18,6 +18,14 @@ abstract final class AppRoutes {
   static const resetPassword = '/forgot-password/reset';
 
   static const explore = '/explore';
+  static const searchResults = '/explore/results';
+  static const catalogVehiclePattern = '/explore/vehicle/:id';
+  static const compare = '/explore/compare';
+  static const favorites = '/explore/favorites';
+
+  /// Booking request (MFC-05): a placeholder until the module ships, then
+  /// swapped for the real screen behind the same path.
+  static const bookingRequestPattern = '/booking/request/:vehicleId';
   static const bookings = '/bookings';
   static const messages = '/messages';
   static const profile = '/profile';
@@ -56,6 +64,9 @@ abstract final class AppRoutes {
   static String vehicleMaintenance(String id) => '${vehicle(id)}/maintenance';
   static String vehicleHistory(String id) => '${vehicle(id)}/history';
 
+  static String catalogVehicle(String id) => '$explore/vehicle/$id';
+  static String bookingRequest(String vehicleId) => '/booking/request/$vehicleId';
+
   static const settings = '/settings';
   static const changePassword = '/settings/password';
   static const securityHistory = '/settings/security';
@@ -67,6 +78,12 @@ abstract final class AppRoutes {
 
   /// Reachable without a session.
   static bool isPublic(String path) => _publicPrefixes.any(path.startsWith);
+
+  /// The catalogue: visitors search and view without an account (MFC-04).
+  static bool isOpenToVisitors(String path) => path == explore || path.startsWith('$explore/');
+
+  /// First screen: the welcome screen for a visitor, Explorer otherwise.
+  static String initialFor({required bool signedIn}) => signedIn ? home : welcome;
 
   /// Where the router sends a signed-in user who lands on [path], or null.
   /// Sign-up ends with a confirmation screen, so `/register/*` leads there.

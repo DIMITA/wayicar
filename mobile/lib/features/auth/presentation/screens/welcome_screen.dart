@@ -55,7 +55,7 @@ class WelcomeScreen extends ConsumerWidget {
               ),
               AppSpacing.gap8,
               GhostButton(label: 'Se connecter', onPressed: () => context.push(AppRoutes.login)),
-              AppSpacing.gap8,
+              GhostButton(label: 'Découvrir les véhicules', onPressed: () => context.go(AppRoutes.explore)),
             ],
           ),
         ),

@@ -30,6 +30,9 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
     required this.bottomBarShadow,
     required this.price,
     required this.overline,
+    required this.photoButton,
+    required this.photoScrim,
+    required this.mapArea,
   });
 
   final Color brandSoft;
@@ -56,6 +59,15 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
   final TextStyle price;
   final TextStyle overline;
 
+  /// Background of a round button laid on a photo.
+  final Color photoButton;
+
+  /// Behind white text laid on a photo.
+  final Color photoScrim;
+
+  /// Approximate area drawn on a map.
+  final Color mapArea;
+
   static const light = WayicarTokens(
     brandSoft: AppColors.vert50,
     info: AppColors.bleu700,
@@ -76,6 +88,9 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
     bottomBarShadow: AppShadows.barreBasse,
     price: AppTypography.prix18,
     overline: AppTypography.surtitre11,
+    photoButton: AppColors.blanc92,
+    photoScrim: AppColors.nuit45,
+    mapArea: AppColors.nuit12,
   );
 
   @override

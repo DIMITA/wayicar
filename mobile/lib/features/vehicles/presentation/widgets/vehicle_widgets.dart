@@ -7,12 +7,12 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
 import '../../../../shared/widgets/app_icon.dart';
+import '../../../../shared/widgets/network_photo.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../domain/vehicle.dart';
 import '../../domain/vehicle_codes.dart';
 
-/// A listing photo from the network, with a neutral placeholder (3G: the
-/// placeholder shows until it arrives, and when it fails).
+/// A listing photo, cached on disk (see [NetworkPhoto]).
 class VehiclePhotoImage extends StatelessWidget {
   const VehiclePhotoImage({super.key, required this.url, this.height = AppSizes.vehiclePhotoHeight, this.width});
 
@@ -21,27 +21,7 @@ class VehiclePhotoImage extends StatelessWidget {
   final double? width;
 
   @override
-  Widget build(BuildContext context) {
-    final placeholder = Container(
-      height: height,
-      width: width,
-      color: context.tokens.surfaceMuted,
-      alignment: Alignment.center,
-      child: AppIcon(AppIcons.car, size: AppSizes.iconL, color: context.tokens.iconMuted),
-    );
-    final source = url;
-    if (source == null || source.isEmpty) return placeholder;
-    final pixels = (height * MediaQuery.devicePixelRatioOf(context)).round();
-    return Image.network(
-      source,
-      height: height,
-      width: width ?? double.infinity,
-      fit: BoxFit.cover,
-      cacheHeight: pixels,
-      loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
-      errorBuilder: (context, _, _) => placeholder,
-    );
-  }
+  Widget build(BuildContext context) => NetworkPhoto(url: url, height: height, width: width);
 }
 
 class VehicleStatusBadge extends StatelessWidget {

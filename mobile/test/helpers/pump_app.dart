@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:wayicar/core/network/connectivity.dart';
 import 'package:wayicar/core/theme/app_theme.dart';
 import 'package:wayicar/features/auth/presentation/session_controller.dart';
+import 'package:wayicar/shared/widgets/app_map.dart';
+import 'package:wayicar/shared/widgets/network_photo.dart';
 
 /// Reference phone of the Figma file (393 × 852).
 void usePhoneSurface(WidgetTester tester) {
@@ -20,6 +22,9 @@ List<Override> baseOverrides({bool signedIn = false, bool online = true}) => [
         signedIn ? SessionStatus.authenticated : SessionStatus.unauthenticated,
       ),
       connectivityProvider.overrideWith((ref) => Stream.value(online)),
+      // No disk cache nor tile server in widget tests.
+      networkImageFactoryProvider.overrideWithValue(NetworkImage.new),
+      mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
     ];
 
 /// Text shown by the stub destination of [path].

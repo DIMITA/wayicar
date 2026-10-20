@@ -72,11 +72,23 @@ void main() {
 
   testWidgets('an expired session returns to the welcome screen', (tester) async {
     final container = await pumpApp(tester, signedIn: true);
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
 
     container.read(sessionControllerProvider.notifier).ended();
     await tester.pumpAndSettle();
 
     expect(find.byType(WelcomeScreen), findsOneWidget);
+  });
+
+  testWidgets('a visitor browses Explorer without an account', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Découvrir les véhicules'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Où souhaitez-vous louer ?'), findsOneWidget);
+    verifyNever(() => profile.fetchMe());
   });
 
   testWidgets('a password login lands on Explorer', (tester) async {
@@ -92,7 +104,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Se connecter'));
     await tester.pumpAndSettle();
 
-    expect(find.text('La recherche de véhicules arrive bientôt.'), findsOneWidget);
+    expect(find.text('Où souhaitez-vous louer ?'), findsOneWidget);
   });
 
   testWidgets('a sign-up that signs in shows the confirmation', (tester) async {
