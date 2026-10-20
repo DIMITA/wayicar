@@ -5,7 +5,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
-import 'package:wayicar/features/home/presentation/placeholder_tabs.dart';
 import 'package:wayicar/features/search/domain/catalog_vehicle.dart';
 import 'package:wayicar/features/search/domain/comparison.dart';
 import 'package:wayicar/features/search/domain/favorites.dart';
@@ -230,11 +229,5 @@ void main() {
 
       expect(find.text('Aucun favori pour l’instant'), findsOneWidget);
     });
-  });
-
-  testWidgets('the booking request is a placeholder until MFC-05', (tester) async {
-    await pumpScreen(tester, const BookingRequestPlaceholderScreen(vehicleId: 'v1'));
-
-    expect(find.textContaining('Réservation bientôt disponible'), findsOneWidget);
   });
 }

@@ -23,10 +23,17 @@ abstract final class AppRoutes {
   static const compare = '/explore/compare';
   static const favorites = '/explore/favorites';
 
-  /// Booking request (MFC-05): a placeholder until the module ships, then
-  /// swapped for the real screen behind the same path.
+  /// Booking (MFC-05). The detail lives in the « Réservations » tab; the
+  /// steps that change it are full-screen.
   static const bookingRequestPattern = '/booking/request/:vehicleId';
   static const bookings = '/bookings';
+  static const bookingPattern = '/bookings/:id';
+  static const bookingPaymentPattern = '/booking/:id/payment';
+  static const bookingCancelPattern = '/booking/:id/cancel';
+  static const bookingChangePattern = '/booking/:id/change';
+  static const bookingHandoverPattern = '/booking/:id/handover/:step';
+  static const bookingDisputePattern = '/booking/:id/dispute';
+  static const bookingHistoryPattern = '/booking/:id/history';
   static const messages = '/messages';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
@@ -65,7 +72,24 @@ abstract final class AppRoutes {
   static String vehicleHistory(String id) => '${vehicle(id)}/history';
 
   static String catalogVehicle(String id) => '$explore/vehicle/$id';
-  static String bookingRequest(String vehicleId) => '/booking/request/$vehicleId';
+  /// [startAt] and [endAt]: the dates chosen on the vehicle sheet, if any.
+  static String bookingRequest(String vehicleId, {DateTime? startAt, DateTime? endAt}) => Uri(
+        path: '/booking/request/$vehicleId',
+        queryParameters: startAt == null || endAt == null
+            ? null
+            : {'startAt': startAt.toUtc().toIso8601String(), 'endAt': endAt.toUtc().toIso8601String()},
+      ).toString();
+
+  static String booking(String id) => '$bookings/$id';
+  static String bookingPayment(String id, {String? changeId}) =>
+      Uri(path: '/booking/$id/payment', queryParameters: changeId == null ? null : {'changeId': changeId}).toString();
+  static String bookingCancel(String id) => '/booking/$id/cancel';
+  static String bookingChange(String id) => '/booking/$id/change';
+
+  /// [step]: `check-in` or `check-out`.
+  static String bookingHandover(String id, String step) => '/booking/$id/handover/$step';
+  static String bookingDispute(String id) => '/booking/$id/dispute';
+  static String bookingHistory(String id) => '/booking/$id/history';
 
   static const settings = '/settings';
   static const changePassword = '/settings/password';

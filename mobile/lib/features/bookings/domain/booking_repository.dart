@@ -1,0 +1,99 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../core/network/result.dart';
+import 'booking.dart';
+import 'booking_codes.dart';
+
+/// `POST /bookings`. The terms are accepted by sending the request.
+@immutable
+class BookingDraft {
+  const BookingDraft({
+    required this.vehicleId,
+    required this.startAt,
+    required this.endAt,
+    required this.options,
+    required this.expectedTotalAmount,
+    this.message,
+  });
+
+  final String vehicleId;
+  final DateTime startAt;
+  final DateTime endAt;
+  final Set<String> options;
+  final int expectedTotalAmount;
+  final String? message;
+}
+
+/// `{ operator, phone? }`: without [phone], the account number pays.
+@immutable
+class PaymentRequest {
+  const PaymentRequest({required this.operator, this.phone});
+
+  final PaymentOperator operator;
+
+  /// E.164.
+  final String? phone;
+}
+
+@immutable
+class HandoverReadings {
+  const HandoverReadings({
+    required this.mileageKm,
+    required this.fuelLevelPercent,
+    this.notes,
+    this.damageReported,
+  });
+
+  final int mileageKm;
+  final int fuelLevelPercent;
+  final String? notes;
+
+  /// Check-out only.
+  final bool? damageReported;
+}
+
+/// Routes of MFC-05 (docs/api/MFC-05.md) and the payment start of MFC-06A.
+abstract interface class BookingRepository {
+  Future<Result<BookingQuote>> quote({
+    required String vehicleId,
+    required DateTime startAt,
+    required DateTime endAt,
+    Set<String> options = const {},
+  });
+
+  Future<Result<Booking>> create(BookingDraft draft);
+
+  Future<Result<Booking>> fetch(String id);
+
+  Future<Result<List<BookingEvent>>> events(String id);
+
+  Future<Result<BookingPage>> list({
+    BookingRole? role,
+    List<BookingStatus> statuses = const [],
+    required int page,
+    required int pageSize,
+  });
+
+  Future<Result<Booking>> accept(String id, {String? message});
+
+  Future<Result<Booking>> refuse(String id, {RefusalReason? reason, String? message});
+
+  /// Starts the Mobile Money payment of the booking, or of [changeId].
+  Future<Result<BookingPaymentItem>> pay(String id, PaymentRequest request, {String? changeId});
+
+  Future<Result<CancellationEstimate>> cancellationEstimate(String id);
+
+  Future<Result<Booking>> cancel(String id, {required CancellationReason reason, String? message});
+
+  Future<Result<BookingChange>> requestChange(String id, {DateTime? startAt, DateTime? endAt, String? message});
+
+  Future<Result<BookingChange>> acceptChange(String id, String changeId);
+
+  Future<Result<BookingChange>> refuseChange(String id, String changeId);
+
+  Future<Result<Booking>> checkIn(String id, HandoverReadings readings);
+
+  Future<Result<Booking>> checkOut(String id, HandoverReadings readings);
+
+  Future<Result<Booking>> openDispute(String id, {required DisputeReason reason, required String description});
+}

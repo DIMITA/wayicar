@@ -64,7 +64,8 @@ class _Sheet extends ConsumerWidget {
       promptSignIn(context, reason: 'Connectez-vous pour réserver ce véhicule.');
       return;
     }
-    context.push(AppRoutes.bookingRequest(vehicle.id));
+    final period = ref.read(rentalPeriodProvider(vehicle.id));
+    context.push(AppRoutes.bookingRequest(vehicle.id, startAt: period?.startAt, endAt: period?.endAt));
   }
 
   @override

@@ -39,4 +39,20 @@ void main() {
     expect(AppRoutes.initialFor(signedIn: false), AppRoutes.welcome);
     expect(AppRoutes.initialFor(signedIn: true), AppRoutes.explore);
   });
+
+  test('booking paths carry the dates and the change to pay', () {
+    expect(AppRoutes.bookingRequest('v1'), '/booking/request/v1');
+    final request = Uri.parse(AppRoutes.bookingRequest(
+      'v1',
+      startAt: DateTime.utc(2026, 11, 2, 9),
+      endAt: DateTime.utc(2026, 11, 4, 9),
+    ));
+    expect(request.path, '/booking/request/v1');
+    expect(request.queryParameters, {'startAt': '2026-11-02T09:00:00.000Z', 'endAt': '2026-11-04T09:00:00.000Z'});
+    expect(AppRoutes.booking('b1'), '/bookings/b1');
+    expect(AppRoutes.bookingPayment('b1'), '/booking/b1/payment');
+    expect(AppRoutes.bookingPayment('b1', changeId: 'c1'), '/booking/b1/payment?changeId=c1');
+    expect(AppRoutes.bookingHandover('b1', 'check-in'), '/booking/b1/handover/check-in');
+    expect(AppRoutes.isPublic(AppRoutes.booking('b1')), isFalse);
+  });
 }

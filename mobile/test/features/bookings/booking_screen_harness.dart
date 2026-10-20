@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:wayicar/core/network/result.dart';
+import 'package:wayicar/core/router/app_routes.dart';
+import 'package:wayicar/core/theme/app_theme.dart';
+import 'package:wayicar/features/bookings/domain/booking.dart';
+import 'package:wayicar/features/bookings/presentation/booking_detail_controller.dart';
+import 'package:wayicar/features/bookings/presentation/screens/booking_change_screen.dart';
+import 'package:wayicar/features/search/data/search_local_store.dart';
+import 'package:wayicar/features/search/data/search_providers.dart';
+import 'package:wayicar/features/search/domain/catalog_vehicle.dart';
+import 'package:wayicar/features/search/presentation/catalog_vehicle_controller.dart';
+import 'package:wayicar/features/search/presentation/widgets/period_picker.dart';
+import 'package:wayicar/shared/models/app_user.dart';
+
+import '../../helpers/pump_app.dart';
+import '../search/search_fakes.dart';
+import '../search/search_fixtures.dart';
+import 'booking_fakes.dart';
+
+/// Everything a booking screen needs: the booking API, the offline store, a
+/// verified user `u1`, the public sheet of `v1` and scripted pickers.
+class BookingHarness {
+  BookingHarness() {
+    when(() => search.vehicle(any())).thenAnswer((_) async => Success(CatalogVehicle.fromJson(publicVehicleJson())));
+  }
+
+  final repository = MockBookingRepository();
+  final store = InMemoryBookingLocalStore();
+  final search = MockSearchRepository();
+  AppUser user = verifiedUser();
+
+  /// What the pickers « choose ».
+  RentalPeriod? pickedPeriod;
+  DateTime? pickedReturn;
+
+  void showBooking(Map<String, dynamic> json) =>
+      when(() => repository.fetch(json['id'] as String)).thenAnswer((_) async => Success(Booking.fromJson(json)));
+
+  List<Override> get overrides => [
+        ...bookingOverrides(repository: repository, store: store, user: user),
+        searchRepositoryProvider.overrideWithValue(search),
+        searchLocalStoreProvider.overrideWithValue(MemorySearchLocalStore()),
+        periodPickerProvider.overrideWithValue((context, {initial}) async => pickedPeriod),
+        returnPickerProvider.overrideWithValue((context, {required current, required now}) async => pickedReturn),
+        bookingPollIntervalProvider.overrideWithValue(const Duration(seconds: 5)),
+      ];
+
+  Future<GoRouter> pump(
+    WidgetTester tester,
+    Widget screen, {
+    List<String> stubs = const [],
+    bool online = true,
+    bool settle = true,
+  }) async {
+    // Steps go back to the booking detail when nothing is under them.
+    stubs = {...stubs, AppRoutes.bookingPattern}.toList();
+    if (settle) return pumpScreen(tester, screen, signedIn: true, online: online, stubs: stubs, overrides: overrides);
+    // Screens with an indeterminate progress bar never settle.
+    usePhoneSurface(tester);
+    final router = GoRouter(initialLocation: '/', routes: [
+      GoRoute(path: '/', builder: (_, _) => screen),
+      for (final path in stubs) GoRoute(path: path, builder: (_, _) => Scaffold(body: Text(stubFor(path)))),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+      retry: (_, _) => null,
+      overrides: [...baseOverrides(signedIn: true, online: online), ...overrides],
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        locale: const Locale('fr', 'FR'),
+        supportedLocales: const [Locale('fr', 'FR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        routerConfig: router,
+      ),
+    ));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    return router;
+  }
+}
+
+/// Scrolls the first scrollable until [finder] is built, then taps it.
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+  }
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Builds [finder] by scrolling the first scrollable.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+  }
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+}

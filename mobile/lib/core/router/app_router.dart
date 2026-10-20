@@ -17,6 +17,15 @@ import '../../features/auth/presentation/screens/registration_terms_screen.dart'
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/auth/presentation/session_controller.dart';
+import '../../features/bookings/presentation/screens/booking_change_screen.dart';
+import '../../features/bookings/presentation/screens/booking_detail_screen.dart';
+import '../../features/bookings/presentation/screens/booking_history_screen.dart';
+import '../../features/bookings/presentation/screens/booking_payment_screen.dart';
+import '../../features/bookings/presentation/screens/booking_request_screen.dart';
+import '../../features/bookings/presentation/screens/bookings_screen.dart';
+import '../../features/bookings/presentation/screens/cancel_booking_screen.dart';
+import '../../features/bookings/presentation/screens/dispute_screen.dart';
+import '../../features/bookings/presentation/screens/handover_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
 import '../../features/home/presentation/placeholder_tabs.dart';
 import '../../features/kyc/domain/kyc_document.dart';
@@ -61,6 +70,13 @@ String? sessionRedirect(SessionStatus status, String location) => switch (status
     };
 
 GoRoute _route(String path, Widget screen) => GoRoute(path: path, builder: (_, _) => screen);
+
+/// A route of one booking (`:id`).
+GoRoute _bookingRoute(String path, Widget Function(String id, GoRouterState state) screen) =>
+    GoRoute(path: path, builder: (_, state) => screen(state.pathParameters['id']!, state));
+
+DateTime? _instantParameter(GoRouterState state, String name) =>
+    DateTime.tryParse(state.uri.queryParameters[name] ?? '');
 
 /// A route of one vehicle (`:id`).
 GoRoute _vehicleRoute(String path, Widget Function(String id, GoRouterState state) screen) =>
@@ -107,7 +123,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               ],
             ),
           ]),
-          StatefulShellBranch(routes: [_route(AppRoutes.bookings, const BookingsScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.bookings,
+              builder: (_, _) => const BookingsScreen(),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (_, state) => BookingDetailScreen(bookingId: state.pathParameters['id']!),
+                ),
+              ],
+            ),
+          ]),
           StatefulShellBranch(routes: [_route(AppRoutes.messages, const MessagesScreen())]),
           StatefulShellBranch(routes: [_route(AppRoutes.profile, const ProfileScreen())]),
           StatefulShellBranch(routes: [_route(AppRoutes.vehicles, const MyVehiclesScreen())]),
@@ -115,8 +142,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.bookingRequestPattern,
-        builder: (_, state) => BookingRequestPlaceholderScreen(vehicleId: state.pathParameters['vehicleId']!),
+        builder: (_, state) => BookingRequestScreen(
+          vehicleId: state.pathParameters['vehicleId']!,
+          startAt: _instantParameter(state, 'startAt'),
+          endAt: _instantParameter(state, 'endAt'),
+        ),
       ),
+      _bookingRoute(
+        AppRoutes.bookingPaymentPattern,
+        (id, state) => BookingPaymentScreen(bookingId: id, changeId: state.uri.queryParameters['changeId']),
+      ),
+      _bookingRoute(AppRoutes.bookingCancelPattern, (id, _) => CancelBookingScreen(bookingId: id)),
+      _bookingRoute(AppRoutes.bookingChangePattern, (id, _) => BookingChangeScreen(bookingId: id)),
+      _bookingRoute(
+        AppRoutes.bookingHandoverPattern,
+        (id, state) => HandoverScreen(bookingId: id, step: HandoverStep.fromPath(state.pathParameters['step'])),
+      ),
+      _bookingRoute(AppRoutes.bookingDisputePattern, (id, _) => DisputeScreen(bookingId: id)),
+      _bookingRoute(AppRoutes.bookingHistoryPattern, (id, _) => BookingHistoryScreen(bookingId: id)),
       _route(AppRoutes.vehicleNew, const VehicleWizardScreen()),
       _vehicleRoute(AppRoutes.vehiclePattern, (id, _) => VehicleDetailScreen(vehicleId: id)),
       _vehicleRoute(
