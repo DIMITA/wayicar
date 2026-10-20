@@ -55,7 +55,7 @@ export class CreateBookingDto extends BookingQuoteDto {
   @MaxLength(1000)
   message?: string;
 
-  /** Acceptation explicite et horodatée des conditions de location (MFC-05F, en attendant MFC-07). */
+  /** Acceptation explicite et horodatée des conditions affichées (MFC-05F) ; contrat signé : MFC-07. */
   @Equals(true, { message: 'Acceptez les conditions de location pour envoyer la demande.' })
   acceptRentalTerms: boolean;
 

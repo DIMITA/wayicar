@@ -79,6 +79,15 @@ export enum NotificationTemplate {
   PayoutBlocked = 'PAYOUT_BLOCKED',
   PayoutHeld = 'PAYOUT_HELD',
   PayoutAccountChanged = 'PAYOUT_ACCOUNT_CHANGED',
+  ContractToSign = 'CONTRACT_TO_SIGN',
+  ContractNewVersion = 'CONTRACT_NEW_VERSION',
+  ContractAmendmentToSign = 'CONTRACT_AMENDMENT_TO_SIGN',
+  ContractSignedByParty = 'CONTRACT_SIGNED_BY_PARTY',
+  ContractFullySigned = 'CONTRACT_FULLY_SIGNED',
+  ContractRefused = 'CONTRACT_REFUSED',
+  ContractExpired = 'CONTRACT_EXPIRED',
+  ContractSignatureReminder = 'CONTRACT_SIGNATURE_REMINDER',
+  ContractCancelled = 'CONTRACT_CANCELLED',
 }
 
 const REPORT_HINT = "Si vous n'êtes pas à l'origine de cette action, contactez le support Wayicar.";
@@ -403,6 +412,42 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   [NotificationTemplate.PayoutAccountChanged]: {
     subject: 'Coordonnées de versement modifiées',
     body: `Bonjour {firstName}, vos versements seront désormais envoyés sur le compte {operator} ({phone}). ${REPORT_HINT}`,
+  },
+  [NotificationTemplate.ContractToSign]: {
+    subject: 'Contrat à signer',
+    body: 'Bonjour {firstName}, le contrat {number} de la réservation {reference} ({vehicle}) est prêt. Relisez-le et signez-le dans l’application avant le {deadline}.',
+  },
+  [NotificationTemplate.ContractNewVersion]: {
+    subject: 'Nouvelle version du contrat',
+    body: 'Bonjour {firstName}, une nouvelle version du {document} {number} (réservation {reference}) remplace la précédente : {reason}. Relisez-la et signez-la avant le {deadline}.',
+  },
+  [NotificationTemplate.ContractAmendmentToSign]: {
+    subject: 'Avenant à signer',
+    body: 'Bonjour {firstName}, l’avenant {number} au contrat de la réservation {reference} reprend les modifications acceptées. Relisez-le et signez-le dans l’application avant le {deadline}.',
+  },
+  [NotificationTemplate.ContractSignedByParty]: {
+    subject: '{Document} signé par {signer}',
+    body: 'Bonjour {firstName}, {signer} a signé le {document} {number} (réservation {reference}). Signez-le à votre tour avant le {deadline}.',
+  },
+  [NotificationTemplate.ContractFullySigned]: {
+    subject: '{Document} signé',
+    body: 'Bonjour {firstName}, le {document} {number} de la réservation {reference} est signé par les deux parties. Votre copie est disponible dans l’application.',
+  },
+  [NotificationTemplate.ContractRefused]: {
+    subject: 'Signature refusée',
+    body: 'Bonjour {firstName}, {refuser} a refusé de signer le {document} {number} (réservation {reference}). Le départ ne peut pas avoir lieu sans contrat signé : le support Wayicar va vous contacter.',
+  },
+  [NotificationTemplate.ContractExpired]: {
+    subject: 'Délai de signature dépassé',
+    body: 'Bonjour {firstName}, le délai de signature du {document} {number} (réservation {reference}) est dépassé. Contactez le support Wayicar pour recevoir une nouvelle invitation.',
+  },
+  [NotificationTemplate.ContractSignatureReminder]: {
+    subject: 'Rappel : {document} à signer',
+    body: 'Bonjour {firstName}, le {document} {number} de la réservation {reference} attend votre signature avant le {deadline}.',
+  },
+  [NotificationTemplate.ContractCancelled]: {
+    subject: 'Signature annulée',
+    body: 'Bonjour {firstName}, la signature du {document} {number} (réservation {reference}) est annulée. {reason}',
   },
 };
 

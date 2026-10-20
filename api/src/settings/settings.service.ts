@@ -168,6 +168,22 @@ export const DEFAULT_SETTINGS = {
   /** Balayage de secours des échéances, si une tâche différée a été perdue. */
   'bookings.sweepIntervalMinutes': 5,
   'bookings.exportMaxRows': 5000,
+  /**
+   * Contrats (MFC-07). Signature électronique simple avec code SMS (MFC-07B §16 MVP, RM-06 :
+   * niveau configurable). Délais non chiffrés par le cahier (D-038).
+   */
+  'contracts.signatureOtpRequired': true,
+  /** Le contrat se signe au plus tard N heures après l'heure de départ prévue. */
+  'contracts.signatureGraceHoursAfterStart': 6,
+  /** Avenant généré pendant la location : délai de signature à compter de sa génération. */
+  'contracts.amendmentSignatureHours': 48,
+  /** Fenêtre minimale laissée aux signataires (génération tardive, invitation renvoyée). */
+  'contracts.minSignatureWindowHours': 2,
+  'contracts.signatureReminderHoursBefore': 12,
+  /** Durée de conservation après scellement (MFC-07D §6) ; à fixer selon la juridiction (D-040). */
+  'contracts.retentionYears': 10,
+  'contracts.defaultLanguage': 'fr',
+  'contracts.listMaxPageSize': 50,
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;

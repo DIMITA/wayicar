@@ -36,6 +36,18 @@ export enum SecurityEventType {
   PaymentWebhookRejected = 'PAYMENT_WEBHOOK_REJECTED',
   PaymentAdminAction = 'PAYMENT_ADMIN_ACTION',
   PayoutAccountChanged = 'PAYOUT_ACCOUNT_CHANGED',
+  /** Contrats (MFC-07G RM-07, RM-09, PRV-001, PRV-007). */
+  ContractSigned = 'CONTRACT_SIGNED',
+  ContractSignatureFailed = 'CONTRACT_SIGNATURE_FAILED',
+  ContractRefused = 'CONTRACT_REFUSED',
+  ContractAccessDenied = 'CONTRACT_ACCESS_DENIED',
+  ContractStaffAccess = 'CONTRACT_STAFF_ACCESS',
+  ContractAdminAction = 'CONTRACT_ADMIN_ACTION',
+  ContractIntegrityAnomaly = 'CONTRACT_INTEGRITY_ANOMALY',
+  ContractProofExported = 'CONTRACT_PROOF_EXPORTED',
+  ContractGenerationFailed = 'CONTRACT_GENERATION_FAILED',
+  ContractArchivingFailed = 'CONTRACT_ARCHIVING_FAILED',
+  ContractTemplateChanged = 'CONTRACT_TEMPLATE_CHANGED',
 }
 
 export type SecurityEventResult = 'SUCCESS' | 'FAILURE';

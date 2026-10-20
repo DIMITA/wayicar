@@ -14,7 +14,10 @@ import { staff } from './support/kyc';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
 import { verifiedOwner } from './support/vehicles';
 
-/** Contrat signé (MFC-07) et état des lieux complet (MFC-08) exigés avant le départ. */
+/**
+ * Contrat signé (MFC-07) et état des lieux complet (MFC-08) exigés avant le départ. Les ports sont
+ * remplacés ici pour tester la réservation seule ; la signature réelle est couverte par mfc-07b.
+ */
 class SwitchableContracts extends BookingContracts {
   signed = true;
   confirmed: string[] = [];
@@ -30,8 +33,16 @@ class SwitchableContracts extends BookingContracts {
     return Promise.resolve();
   }
 
+  onCancelled() {
+    return Promise.resolve();
+  }
+
   isSignedByBothParties() {
     return Promise.resolve(this.signed);
+  }
+
+  sweep() {
+    return Promise.resolve({ generated: 0, amended: 0, expired: 0, reminded: 0, archived: 0 });
   }
 }
 
@@ -84,6 +95,7 @@ describe('MFC-05F Contrat de location (côté réservation)', () => {
         startAt: inHours(ctx, 2),
         endAt: inHours(ctx, 50),
       },
+      { signContract: false },
     ) as Promise<{ id: string }>;
   const readings = { mileageKm: 85_000, fuelLevelPercent: 75 };
 
@@ -124,7 +136,7 @@ describe('MFC-05F Contrat de location (côté réservation)', () => {
     expect(body.code).toBe('INSPECTION_INCOMPLETE');
   });
 
-  it('par défaut, les conditions acceptées et horodatées par chaque partie tiennent lieu de signature', async () => {
+  it('l’acceptation horodatée des conditions à la demande et l’accord du propriétaire restent tracés', async () => {
     const { id } = await confirmed();
     const [row] = await ctx.dataSource.query(
       `SELECT "renterTermsAcceptedAt", "acceptedAt" FROM bookings WHERE id = $1`,

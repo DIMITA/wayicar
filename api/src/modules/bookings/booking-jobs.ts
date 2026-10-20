@@ -17,6 +17,7 @@ import {
   bullPrefix,
   SWEEP_JOB,
 } from './bull-booking-scheduler';
+import { BookingContracts, ContractSweep } from './ports/booking-contracts.port';
 import { BookingJob, BookingScheduler } from './ports/booking-scheduler';
 
 /** Exécution des tâches différées : chacune relit l'état et ne fait rien s'il a changé. */
@@ -29,6 +30,7 @@ export class BookingJobRunner {
     private readonly disputes: BookingDisputeService,
     private readonly notifier: BookingNotifier,
     private readonly timers: BookingTimers,
+    private readonly contracts: BookingContracts,
     private readonly clock: Clock,
   ) {}
 
@@ -52,11 +54,17 @@ export class BookingJobRunner {
   }
 
   /** Rattrapage : échéances dont la tâche a été perdue (panne Redis, redémarrage). */
-  async sweep(): Promise<{ expired: number; changes: number; deposits: number }> {
+  async sweep(): Promise<{
+    expired: number;
+    changes: number;
+    deposits: number;
+    contracts: ContractSweep;
+  }> {
     return {
       expired: await this.expiry.sweep(),
       changes: await this.changes.sweep(),
       deposits: await this.disputes.releaseDueDeposits(),
+      contracts: await this.contracts.sweep(),
     };
   }
 

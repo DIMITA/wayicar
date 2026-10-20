@@ -215,6 +215,58 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Implémenté en attendant** : autorisé, numéro masqué et journalisé.
 - **Décision** : _à renseigner_
 
+### D-037 · Contenu juridique des modèles de contrat
+
+- **Contexte** : aucun texte juridique n'est fourni. Le modèle par défaut, publié tant qu'aucun autre ne l'est, est marqué « à faire valider par un juriste ». Il ne reprend que les données et règles déjà appliquées par la plateforme.
+- **À faire** : validation par un juriste (droit OHADA, Bénin), puis publication d'un modèle via `/admin/contract-templates`.
+- **Décision** : _à renseigner_
+
+### D-038 · Délais de signature du contrat
+
+- **Implémenté en attendant** (`contracts.*`) : signature avant le départ + 6 h ; avenant signé pendant la location sous 48 h ; fenêtre minimale 2 h ; rappel 12 h avant l'échéance.
+- **Décision** : _à confirmer_
+
+### D-039 · Niveau de signature électronique
+
+- **Implémenté en attendant** : signature simple (session connectée, code SMS lié au document, consentement, empreinte SHA-256 de la version lue, heure serveur).
+- **Proposition** : prestataire de signature avancée et horodatage externe en phase 2.
+- **Décision** : _à renseigner_
+
+### D-040 · Durée de conservation des contrats
+
+- **Implémenté en attendant** : 10 ans, date de fin calculée à l'archivage ; ni suppression ni anonymisation en fin de durée.
+- **Décision** : _à renseigner_
+
+### D-041 · Refus ou expiration de la signature
+
+- **Implémenté en attendant** : la réservation reste confirmée, le départ est bloqué et le support reprend le dossier, y compris pour un avenant déjà payé.
+- **Décision** : _à renseigner_
+
+### D-042 · Format d'archivage PDF/A
+
+- **Implémenté en attendant** : PDF reproductible (pdf-lib), sans police incorporée ni métadonnées XMP : pas conforme PDF/A.
+- **Décision** : _à renseigner_
+
+### D-043 · Rôle « Juridique » et validation des modèles
+
+- **Implémenté en attendant** : l'admin fait passer un modèle de brouillon à revue puis publié, sans double validation.
+- **Décision** : _à renseigner_
+
+### D-044 · Clôture d'une anomalie d'intégrité
+
+- **Implémenté en attendant** : un fichier dont l'empreinte ne correspond plus est refusé (`CONTRACT_INTEGRITY_ANOMALY`) et bloque le départ ; aucune procédure de clôture.
+- **Décision** : _à renseigner_
+
+### D-045 · Données d'identité dans le contrat
+
+- **Implémenté en attendant** : nom vérifié et 4 derniers caractères des pièces, sans adresse ni date de naissance. À valider au regard de l'APDP.
+- **Décision** : _à renseigner_
+
+### D-046 · Contrat numérique au MVP (sous-question de D-008)
+
+- **Contexte** : le cahier le met au MVP, le README ne le prévoit pas. MFC-07 est implémenté.
+- **Décision** : _à confirmer_
+
 ## Tranchées
 
 ### D-009 · Mode de connexion

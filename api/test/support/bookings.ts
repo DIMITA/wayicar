@@ -2,6 +2,7 @@ import { Response } from 'supertest';
 import { BookingJobRunner } from '../../src/modules/bookings/booking-jobs';
 import { BookingJob } from '../../src/modules/bookings/ports/booking-scheduler';
 import { bearer, RegisteredAccount, registerAccount } from './accounts';
+import { signPendingDocuments } from './contracts';
 import { decide, uploadIdentity, uploadLicence, uploadSelfie } from './kyc';
 import { TestContext } from './test-app';
 import { publishedVehicle, setPricing } from './vehicles';
@@ -120,22 +121,30 @@ export const simulate = (
     .set(bearer(admin.accessToken))
     .send({});
 
-/** Demande, accord du propriétaire et paiement : réservation confirmée. */
+/**
+ * Demande, accord du propriétaire et paiement : réservation confirmée. Par défaut, les deux parties
+ * signent aussi le contrat (MFC-07), exigé au check-in.
+ */
 export async function confirmedBooking(
   ctx: TestContext,
   parties: { renter: RegisteredAccount; owner: RegisteredAccount; admin: RegisteredAccount },
   request: BookingRequest,
+  options: { signContract?: boolean } = {},
 ): Promise<Response['body']> {
   const { body } = await requestBooking(ctx, parties.renter, request).expect(201);
   if (body.status === 'PENDING_OWNER') {
     await act(ctx, parties.owner, body.id as string, 'accept').expect(200);
   }
   await payBooking(ctx, parties.renter, parties.admin, body.id as string);
+  if (options.signContract ?? true) await signPendingDocuments(ctx, parties, body.id as string);
   const { body: confirmed } = await getBooking(ctx, parties.renter, body.id as string).expect(200);
   return confirmed;
 }
 
-/** Relevés saisis par une partie puis repris à l'identique par l'autre. */
+/**
+ * Relevés saisis par une partie puis repris à l'identique par l'autre. Avant le check-in, les
+ * documents contractuels encore en attente (avenant d'une modification) sont signés.
+ */
 export async function handover(
   ctx: TestContext,
   step: 'check-in' | 'check-out',
@@ -143,6 +152,7 @@ export async function handover(
   id: string,
   readings: Record<string, unknown>,
 ): Promise<Response['body']> {
+  if (step === 'check-in') await signPendingDocuments(ctx, parties, id);
   await act(ctx, parties.owner, id, step, readings).expect(200);
   const { body } = await act(ctx, parties.renter, id, step, readings).expect(200);
   return body;

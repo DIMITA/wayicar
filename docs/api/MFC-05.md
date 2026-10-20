@@ -75,7 +75,7 @@ Corps : `{ vehicleId, startAt, endAt, options?: ["CHILD_SEAT"] }`.
 }
 ```
 
-- `acceptRentalTerms` doit valoir `true` (acceptation horodatée des conditions de location, en attendant le contrat électronique MFC-07).
+- `acceptRentalTerms` doit valoir `true` (acceptation horodatée des conditions de location affichées ; le contrat électronique MFC-07 est signé après le paiement).
 - `expectedTotalAmount` (conseillé) : total affiché au locataire. S'il ne correspond plus au tarif, `409 BOOKING_PRICE_CHANGED` avec `details.totalAmount` : réafficher le nouveau prix.
 - `message` : premier message au propriétaire (réservation par conversation), joint à sa notification. La messagerie complète viendra avec MFC-09.
 
@@ -198,7 +198,14 @@ Photos guidées, géolocalisation et comparaison automatique : MFC-08.
 
 ## MFC-05F · Contrat
 
-La génération et la signature électronique relèvent de MFC-07. Côté réservation : un contrat signé par les deux parties est exigé avant le check-in. En attendant MFC-07, l'acceptation horodatée des conditions par le locataire (`acceptRentalTerms`) et l'accord du propriétaire (ou l'activation de la réservation instantanée) tiennent lieu de signature. MFC-07 est prévenu à la confirmation (génération) et à chaque modification appliquée (avenant).
+Génération, signature électronique et avenants : MFC-07 (`docs/api/MFC-07.md`). Côté réservation :
+
+- la confirmation (paiement vérifié) génère le contrat, que les deux parties signent dans l'application (code SMS) ;
+- chaque modification appliquée produit une nouvelle version du contrat (s'il n'est pas encore signé) ou un avenant ;
+- le check-in exige le contrat **et** les avenants en vigueur signés par les deux parties (`409 CONTRACT_NOT_SIGNED`) ;
+- une annulation annule les signatures en attente.
+
+L'acceptation horodatée des conditions à la demande (`acceptRentalTerms`) reste exigée et tracée : elle prouve le consentement aux conditions affichées avant le paiement.
 
 ## MFC-05G · Historique et suivi
 
@@ -274,7 +281,7 @@ Rôles `ADMIN` et `SUPPORT` sauf mention. Chaque action est journalisée (`secur
 | POST | `/admin/bookings/:id/cancel` | admin | `{ reason, message?, forceMajeure?, refundPercent? }` : force majeure = remboursement intégral sans pénalité ; `refundPercent` = dérogation sur la location |
 | POST | `/admin/bookings/:id/changes/:changeId/accept`, `/refuse` | admin | Mise à jour forcée (MFC-05C §9) |
 | POST | `/admin/bookings/:id/dispute/resolve` | staff | `{ retainedDepositAmount, comment? }` (`422 DEPOSIT_RETENTION_INVALID` au-delà de la caution) |
-| POST | `/admin/bookings/maintenance/sweep` | admin | Applique les échéances dépassées (le balayage BullMQ le fait toutes les 5 min) |
+| POST | `/admin/bookings/maintenance/sweep` | admin | Applique les échéances dépassées (le balayage BullMQ le fait toutes les 5 min) ; `contracts` : rattrapage des contrats (MFC-07) |
 | POST | `/admin/bookings/payments/:paymentId/simulate-success` | admin | **Prestataire simulé uniquement** (`PAYMENTS_PROVIDER=fake`, hors production ; `404` sinon) : fixe le succès chez le prestataire simulé et émet un webhook signé, vérifié comme un vrai (MFC-06). `{ amount? }`. `{ outcome: "CONFIRMED" \| "ALREADY_PROCESSED" \| "REFUNDED_LATE_PAYMENT" \| "CHANGE_SETTLED" }` |
 | POST | `/admin/bookings/payments/:paymentId/simulate-failure` | admin | `{ reason? }` : paiement refusé par le prestataire |
 | POST | `/admin/bookings/payments/:paymentId/simulate-settlement` | admin | Remboursement ou mouvement de caution exécuté par le prestataire |
@@ -298,7 +305,7 @@ Rôles `ADMIN` et `SUPPORT` sauf mention. Chaque action est journalisée (`secur
 ## Pour les autres modules
 
 - **MFC-06 (paiement)** : fait. `PaymentsCoreModule` implémente `BookingPayments` (`resolvePayer`, `requestPayment`, `cancelPayment`, `requestRefund`, `settleDeposit`) et rappelle `BookingPaymentEvents` après vérification auprès du prestataire. Les routes `simulate-*` passent par le prestataire simulé (voir `docs/api/MFC-06.md`).
-- **MFC-07 (contrats)** : implémenter `BookingContracts` (`onConfirmed`, `onAmended`, `isSignedByBothParties`).
+- **MFC-07 (contrats)** : fait. `ContractsCoreModule` implémente `BookingContracts` (`onConfirmed`, `onAmended`, `onCancelled`, `isSignedByBothParties`, `sweep`).
 - **MFC-08 (états des lieux)** : implémenter `BookingInspections.isComplete(bookingId, 'CHECK_IN' | 'CHECK_OUT')`.
 - **MFC-11 (litiges)** : implémenter `BookingDisputes.opened(...)` et appeler `BookingDisputeService.resolve(actorId, bookingId, { retainedDepositAmount, comment })`.
 - **MFC-03, MFC-04, MFC-01** : `BookingsCoreModule` implémente `VehicleBookings`, `BookedVehicles` et `ActiveEngagementChecker`.

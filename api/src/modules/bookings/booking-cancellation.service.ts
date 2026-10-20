@@ -16,6 +16,7 @@ import { BookingTimers } from './booking-timers';
 import { BookingStore } from './booking.store';
 import { applyBookingRule } from './bookings.errors';
 import { AdminCancelDto, CancelDto } from './bookings.dto';
+import { BookingContracts } from './ports/booking-contracts.port';
 
 interface CancelOptions {
   forceMajeure?: boolean;
@@ -35,6 +36,7 @@ export class BookingCancellationService {
     private readonly changes: BookingChangesService,
     private readonly notifier: BookingNotifier,
     private readonly timers: BookingTimers,
+    private readonly contracts: BookingContracts,
     private readonly settings: SettingsService,
     private readonly clock: Clock,
   ) {}
@@ -121,6 +123,7 @@ export class BookingCancellationService {
     const sent = refund as BookingPayment | null;
     if (sent) await this.ledger.sendRefund(cancelled, sent, `CANCELLATION_${party}`);
     await this.notifier.cancelled(cancelled, party, outcome);
+    await this.contracts.onCancelled(cancelled);
     return cancelled;
   }
 

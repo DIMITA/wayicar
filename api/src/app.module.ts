@@ -10,6 +10,7 @@ import { MessagingModule } from './messaging/messaging.module';
 import { ClockModule } from './common/clock/clock.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
+import { ContractsModule } from './modules/contracts/contracts.module';
 import { KycModule } from './modules/kyc/kyc.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { SearchModule } from './modules/search/search.module';
@@ -48,6 +49,7 @@ import { StorageModule } from './storage/storage.module';
     SearchModule,
     BookingsModule,
     PaymentsModule,
+    ContractsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

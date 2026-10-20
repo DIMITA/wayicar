@@ -1,0 +1,132 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { bearer, registerAccount } from './support/accounts';
+import { act } from './support/bookings';
+import {
+  ContractParties,
+  contractParties,
+  downloadPdf,
+  getDocument,
+  signPendingDocuments,
+  unsignedBooking,
+} from './support/contracts';
+import { staff } from './support/kyc';
+import { createTestApp, resetDatabase, TestContext } from './support/test-app';
+
+describe('MFC-07E Consultation et téléchargement', () => {
+  let ctx: TestContext;
+  let parties: ContractParties;
+
+  beforeAll(async () => {
+    ctx = await createTestApp();
+  });
+  beforeEach(async () => {
+    await resetDatabase(ctx.dataSource);
+    ctx.messages.clear();
+    ctx.clock.reset();
+    parties = await contractParties(ctx);
+  });
+  afterAll(() => ctx.app.close());
+
+  const list = (account: { accessToken: string }, query = '') =>
+    ctx.http().get(`/me/contracts${query}`).set(bearer(account.accessToken)).expect(200);
+
+  it('chaque partie retrouve ses documents ; un tiers aucun (§6)', async () => {
+    const { contract } = await unsignedBooking(ctx, parties);
+    const { body: renter } = await list(parties.renter);
+    expect(renter.total).toBe(1);
+    expect(renter.items[0]).toMatchObject({
+      number: contract.number,
+      role: 'RENTER',
+      status: 'TO_SIGN',
+    });
+    const { body: owner } = await list(parties.owner);
+    expect(owner.items[0]).toMatchObject({ number: contract.number, role: 'OWNER' });
+    const stranger = await registerAccount(ctx);
+    expect((await list(stranger)).body.total).toBe(0);
+  });
+
+  it('recherche multicritère : type, statut, numéro, période (§3)', async () => {
+    const first = await unsignedBooking(ctx, parties, 30);
+    await unsignedBooking(ctx, parties, 200);
+    await signPendingDocuments(ctx, parties, first.id);
+    expect((await list(parties.renter)).body.total).toBe(2);
+    expect((await list(parties.renter, '?status=ARCHIVED')).body.items).toEqual([
+      expect.objectContaining({ number: first.contract.number }),
+    ]);
+    expect((await list(parties.renter, '?status=TO_SIGN,PARTIALLY_SIGNED')).body.total).toBe(1);
+    expect((await list(parties.renter, '?kind=AMENDMENT')).body.total).toBe(0);
+    const prefix = first.contract.number.slice(0, 6);
+    expect((await list(parties.renter, `?reference=${prefix}`)).body.total).toBeGreaterThanOrEqual(
+      1,
+    );
+    const future = new Date(ctx.clock.now().getTime() + 86_400_000).toISOString();
+    expect((await list(parties.renter, `?from=${future}`)).body.total).toBe(0);
+  });
+
+  it('les téléchargements produisent exactement la version archivée (§12)', async () => {
+    const { id, contract } = await unsignedBooking(ctx, parties);
+    await signPendingDocuments(ctx, parties, id);
+    const documentId = contract.documents[0].id;
+    const signed = await downloadPdf(ctx, parties.renter, documentId).expect(200);
+    expect(signed.headers['content-disposition']).toContain(`${contract.number}-signe.pdf`);
+    const original = await downloadPdf(ctx, parties.renter, documentId, 'ORIGINAL').expect(200);
+    expect(original.headers['content-disposition']).toContain(`${contract.number}-v1.pdf`);
+  });
+
+  it('le support et l’administration accèdent à tous les contrats, accès journalisé', async () => {
+    const { contract } = await unsignedBooking(ctx, parties);
+    const support = await staff(ctx, 'SUPPORT');
+    const { body: all } = await ctx
+      .http()
+      .get(`/admin/contracts?userId=${parties.renter.id}`)
+      .set(bearer(support.accessToken))
+      .expect(200);
+    expect(all.items[0]).toMatchObject({ number: contract.number, role: 'SUPPORT' });
+    await ctx
+      .http()
+      .get(`/admin/contracts/${contract.id}`)
+      .set(bearer(support.accessToken))
+      .expect(200);
+    const { body } = await getDocument(ctx, support, contract.documents[0].id).expect(200);
+    expect(body.actions).toContain('RESEND');
+    expect(body.actions).not.toContain('SIGN');
+    const [{ count }] = await ctx.dataSource.query(
+      `SELECT count(*)::int AS count FROM security_events WHERE type = 'CONTRACT_STAFF_ACCESS' AND "userId" = $1`,
+      [support.id],
+    );
+    expect(count).toBe(2);
+    await ctx.http().get('/admin/contracts').set(bearer(parties.renter.accessToken)).expect(403);
+  });
+
+  it('document altéré : téléchargement refusé, anomalie signalée, départ bloqué (MFC-07G PRV-001)', async () => {
+    const { id, contract } = await unsignedBooking(ctx, parties, 2);
+    await signPendingDocuments(ctx, parties, id);
+    const [row] = await ctx.dataSource.query(
+      `SELECT "signedStorageKey" FROM contract_documents WHERE id = $1`,
+      [contract.documents[0].id],
+    );
+    const path = join(process.env.PRIVATE_STORAGE_DIR!, row.signedStorageKey);
+    const encrypted = await readFile(path);
+    encrypted[encrypted.length - 1] ^= 0xff;
+    await writeFile(path, encrypted);
+
+    const { body } = await ctx
+      .http()
+      .get(`/contracts/documents/${contract.documents[0].id}/pdf`)
+      .set(bearer(parties.renter.accessToken))
+      .expect(409);
+    expect(body.code).toBe('CONTRACT_INTEGRITY_ANOMALY');
+    const { body: document } = await getDocument(ctx, parties.renter, contract.documents[0].id);
+    expect(document.integrityStatus).toBe('ANOMALY');
+    const [{ count }] = await ctx.dataSource.query(
+      `SELECT count(*)::int AS count FROM security_events WHERE type = 'CONTRACT_INTEGRITY_ANOMALY'`,
+    );
+    expect(count).toBe(1);
+    const { body: checkIn } = await act(ctx, parties.owner, id, 'check-in', {
+      mileageKm: 1,
+      fuelLevelPercent: 50,
+    }).expect(409);
+    expect(checkIn.code).toBe('CONTRACT_NOT_SIGNED');
+  });
+});

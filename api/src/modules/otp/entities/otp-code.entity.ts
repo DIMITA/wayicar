@@ -6,6 +6,7 @@ export enum OtpPurpose {
   Login = 'LOGIN',
   PasswordReset = 'PASSWORD_RESET',
   EmailVerification = 'EMAIL_VERIFICATION',
+  ContractSignature = 'CONTRACT_SIGNATURE',
 }
 
 export enum OtpChannel {
@@ -52,4 +53,7 @@ export class OtpCode {
 
   @Column({ type: 'varchar', length: 20 })
   status: OtpStatus;
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  subject: string | null;
 }

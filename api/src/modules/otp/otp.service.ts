@@ -12,12 +12,15 @@ export interface IssueOtp {
   purpose: OtpPurpose;
   channel: OtpChannel;
   userId?: string | null;
+  /** Objet auquel le code est lié (ex. document à signer) : il ne vaut que pour lui. */
+  subject?: string | null;
 }
 
 export interface VerifyOtp {
   destination: string;
   purpose: OtpPurpose;
   code: string;
+  subject?: string | null;
 }
 
 const VERIFICATION_ERRORS: Record<Exclude<OtpVerification, OtpVerification.Valid>, DomainError> = {
@@ -44,6 +47,7 @@ const PURPOSE_LABELS: Record<OtpPurpose, string> = {
   [OtpPurpose.Login]: 'de connexion',
   [OtpPurpose.PasswordReset]: 'de réinitialisation du mot de passe',
   [OtpPurpose.EmailVerification]: 'de vérification de votre e-mail',
+  [OtpPurpose.ContractSignature]: 'de signature électronique',
 };
 
 @Injectable()
@@ -71,7 +75,12 @@ export class OtpService {
         { destination: request.destination, purpose: request.purpose, status: 'PENDING' },
         { status: 'INVALIDATED' },
       );
-      await otps.insert({ ...request, userId: request.userId ?? null, ...challenge.snapshot() });
+      await otps.insert({
+        ...request,
+        userId: request.userId ?? null,
+        subject: request.subject ?? null,
+        ...challenge.snapshot(),
+      });
     });
     await this.deliver(request, code, ttlMinutes);
     return { expiresInSeconds: ttlMinutes * 60 };
@@ -86,7 +95,7 @@ export class OtpService {
         order: { issuedAt: 'DESC' },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!record) return OtpVerification.Invalid;
+      if (!record || record.subject !== (request.subject ?? null)) return OtpVerification.Invalid;
 
       const challenge = OtpChallenge.restore(record);
       const result = challenge.verify(request.code, now);

@@ -1,0 +1,110 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  StreamableFile,
+} from '@nestjs/common';
+import { AuthUser, Client, ClientContext, CurrentUser } from '../../common/auth/auth-user';
+import { ContractQueryService } from './contract-query.service';
+import { ContractSigningService } from './contract-signing.service';
+import {
+  ContractListQueryDto,
+  PdfQueryDto,
+  RefuseDocumentDto,
+  SignDocumentDto,
+} from './contracts.dto';
+
+const Id = () => Param('id', ParseUUIDPipe);
+
+/**
+ * Contrats côté parties (MFC-07A à E, G) : consultation, téléchargement, signature électronique,
+ * refus, dossier de preuve simplifié, vérification d'intégrité.
+ */
+@Controller()
+export class ContractsController {
+  constructor(
+    private readonly query: ContractQueryService,
+    private readonly signing: ContractSigningService,
+  ) {}
+
+  @Get('bookings/:bookingId/contract')
+  forBooking(
+    @CurrentUser() user: AuthUser,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @Client() client: ClientContext,
+  ) {
+    return this.query.forBooking(user, client, bookingId);
+  }
+
+  @Get('me/contracts')
+  mine(@CurrentUser() user: AuthUser, @Query() query: ContractListQueryDto) {
+    return this.query.listForUser(user, query);
+  }
+
+  @Get('contracts/documents/:id')
+  document(@CurrentUser() user: AuthUser, @Id() id: string, @Client() client: ClientContext) {
+    return this.query.document(user, client, id);
+  }
+
+  @Get('contracts/documents/:id/pdf')
+  @Header('Cache-Control', 'no-store')
+  async pdf(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @Query() query: PdfQueryDto,
+    @Client() client: ClientContext,
+  ) {
+    const file = await this.query.pdf(user, client, id, query.variant);
+    return new StreamableFile(file.content, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${file.filename}"`,
+    });
+  }
+
+  @Get('contracts/documents/:id/proof')
+  proof(@CurrentUser() user: AuthUser, @Id() id: string, @Client() client: ClientContext) {
+    return this.query.proof(user, client, id);
+  }
+
+  @Get('contracts/documents/:id/integrity')
+  integrity(@CurrentUser() user: AuthUser, @Id() id: string, @Client() client: ClientContext) {
+    return this.query.integrity(user, client, id);
+  }
+
+  @Post('contracts/documents/:id/signature-code')
+  @HttpCode(HttpStatus.OK)
+  requestCode(@CurrentUser() user: AuthUser, @Id() id: string, @Client() client: ClientContext) {
+    return this.signing.requestCode(user, client, id);
+  }
+
+  @Post('contracts/documents/:id/sign')
+  @HttpCode(HttpStatus.OK)
+  async sign(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @Body() dto: SignDocumentDto,
+    @Client() client: ClientContext,
+  ) {
+    await this.signing.sign(user, client, id, dto);
+    return this.query.document(user, client, id);
+  }
+
+  @Post('contracts/documents/:id/refuse')
+  @HttpCode(HttpStatus.OK)
+  async refuse(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @Body() dto: RefuseDocumentDto,
+    @Client() client: ClientContext,
+  ) {
+    await this.signing.refuse(user, client, id, dto);
+    return this.query.document(user, client, id);
+  }
+}

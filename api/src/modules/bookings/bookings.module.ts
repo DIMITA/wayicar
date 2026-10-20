@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ContractsCoreModule } from '../contracts/contracts-core.module';
 import { KycModule } from '../kyc/kyc.module';
 import { PaymentsCoreModule } from '../payments/payments-core.module';
 import { User } from '../users/entities/user.entity';
@@ -27,15 +28,15 @@ import { BookingEvent } from './entities/booking-event.entity';
 import { BookingPayment } from './entities/booking-payment.entity';
 import { Booking } from './entities/booking.entity';
 import { MeBookingsController } from './me-bookings.controller';
-import { BookingContracts, TermsAcceptanceContracts } from './ports/booking-contracts.port';
 import { BookingDisputes, SupportHandledDisputes } from './ports/booking-disputes.port';
 import { BookingInspections, ReadingsOnlyInspections } from './ports/booking-inspections.port';
 import { BookingScheduler } from './ports/booking-scheduler';
 
 /**
  * Réservation (MFC-05). Paiements : port BookingPayments implémenté par MFC-06 (PaymentsCoreModule).
- * Ports vers les modules suivants, avec une implémentation par défaut à remplacer : contrats
- * (MFC-07), états des lieux (MFC-08), litiges (MFC-11).
+ * Contrats : port BookingContracts implémenté par MFC-07 (ContractsCoreModule). Ports vers les
+ * modules suivants, avec une implémentation par défaut à remplacer : états des lieux (MFC-08),
+ * litiges (MFC-11).
  */
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { BookingScheduler } from './ports/booking-scheduler';
     VehiclesModule,
     KycModule,
     PaymentsCoreModule,
+    ContractsCoreModule,
   ],
   controllers: [BookingsController, MeBookingsController, AdminBookingsController],
   providers: [
@@ -62,7 +64,6 @@ import { BookingScheduler } from './ports/booking-scheduler';
     BookingJobRunner,
     BookingWorker,
     { provide: BookingScheduler, useClass: BullBookingScheduler },
-    { provide: BookingContracts, useClass: TermsAcceptanceContracts },
     { provide: BookingInspections, useClass: ReadingsOnlyInspections },
     { provide: BookingDisputes, useClass: SupportHandledDisputes },
   ],
