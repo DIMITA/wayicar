@@ -25,9 +25,27 @@ export const envValidationSchema = Joi.object({
     .default('console')
     .when('NODE_ENV', {
       is: 'production',
-      then: Joi.invalid('console').messages({
+      then: Joi.required().invalid('console').messages({
         'any.invalid':
           'MESSAGE_SENDER=console écrit les OTP dans les journaux : interdit en production.',
+      }),
+    }),
+  /** File de tâches BullMQ (échéances des réservations). docker compose expose Redis sur 6380. */
+  REDIS_URL: Joi.string()
+    .uri({ scheme: ['redis', 'rediss'] })
+    .default('redis://localhost:6380'),
+  /**
+   * fake : paiements simulés, confirmés à la main par l'administration (MFC-06 non livré, D-007).
+   * Interdit en production : aucun encaissement réel.
+   */
+  PAYMENTS_PROVIDER: Joi.string()
+    .valid('fake')
+    .default('fake')
+    .when('NODE_ENV', {
+      is: 'production',
+      then: Joi.required().invalid('fake').messages({
+        'any.invalid':
+          'PAYMENTS_PROVIDER=fake confirme des paiements sans encaissement : interdit en production.',
       }),
     }),
 });

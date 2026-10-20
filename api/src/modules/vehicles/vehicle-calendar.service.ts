@@ -90,6 +90,18 @@ export class VehicleCalendarService {
     );
   }
 
+  /**
+   * Conflits de calendrier (réservations, blocages, maintenances) lus dans la transaction qui
+   * verrouille le véhicule : point d'entrée de la réservation (MFC-05) sous verrou.
+   */
+  async conflicts(
+    manager: EntityManager,
+    vehicleId: string,
+    period: ClosedPeriod,
+  ): Promise<CalendarEntryView[]> {
+    return entriesWithin(period, await this.entries(vehicleId, period, manager));
+  }
+
   async createBlock(ownerId: string, vehicleId: string, dto: BlockDto) {
     const period = { startAt: new Date(dto.startAt), endAt: new Date(dto.endAt) };
     applyRule(() =>
@@ -139,7 +151,12 @@ export class VehicleCalendarService {
     period: { startAt: Date; endAt: Date | null },
     except?: string,
   ): Promise<void> {
-    const booked = await this.bookings.overlapping(vehicleId, period.startAt, period.endAt);
+    const booked = await this.bookings.overlapping(
+      vehicleId,
+      period.startAt,
+      period.endAt,
+      manager,
+    );
     if (booked.length) {
       throw new DomainError(
         'CALENDAR_BOOKING_CONFLICT',
@@ -196,7 +213,12 @@ export class VehicleCalendarService {
         ...(startsBeforeEnd && { startAt: startsBeforeEnd }),
       },
     });
-    const bookings = await this.bookings.overlapping(vehicleId, range.startAt, range.endAt);
+    const bookings = await this.bookings.overlapping(
+      vehicleId,
+      range.startAt,
+      range.endAt,
+      manager,
+    );
     return [
       ...bookings.map((b) => ({
         id: b.id,

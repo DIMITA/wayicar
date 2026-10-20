@@ -130,6 +130,9 @@ function pricing(vehicle: Vehicle) {
     maxRentalDays: vehicle.maxRentalDays,
     includedKmPerDay: vehicle.includedKmPerDay,
     extraKmPrice: vehicle.extraKmPrice,
+    depositAmount: vehicle.depositAmount,
+    /** null : politique par défaut de la plateforme. */
+    cancellationPolicy: vehicle.cancellationPolicy,
   };
 }
 

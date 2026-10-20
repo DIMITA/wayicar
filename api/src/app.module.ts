@@ -7,7 +7,9 @@ import { envValidationSchema } from './config/env.validation';
 import { buildDataSourceOptions } from './database/data-source-options';
 import { HealthController } from './health.controller';
 import { MessagingModule } from './messaging/messaging.module';
+import { ClockModule } from './common/clock/clock.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { BookingsModule } from './modules/bookings/bookings.module';
 import { KycModule } from './modules/kyc/kyc.module';
 import { SearchModule } from './modules/search/search.module';
 import { SecurityEventsModule } from './modules/security-events/security-events.module';
@@ -32,6 +34,7 @@ import { StorageModule } from './storage/storage.module';
       throttlers: [{ ttl: 60_000, limit: 120 }],
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
+    ClockModule,
     SettingsModule,
     MessagingModule,
     StorageModule,
@@ -42,6 +45,7 @@ import { StorageModule } from './storage/storage.module';
     KycModule,
     VehiclesModule,
     SearchModule,
+    BookingsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

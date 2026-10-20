@@ -9,6 +9,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { CancellationPolicy } from '../../bookings/domain/cancellation';
 import { User } from '../../users/entities/user.entity';
 import { Energy, Transmission } from '../domain/vehicle-details';
 import type { VehicleOption } from '../domain/vehicle-features';
@@ -165,6 +166,14 @@ export class Vehicle {
 
   @Column({ type: 'int', nullable: true })
   extraKmPrice: number | null;
+
+  /** Caution encaissée avec la location et restituée après le check-out (D-001). 0 : sans caution. */
+  @Column({ type: 'int', default: 0 })
+  depositAmount: number;
+
+  /** null : politique par défaut de la plateforme (bookings.defaultCancellationPolicy). */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  cancellationPolicy: CancellationPolicy | null;
 
   @Column({ type: 'boolean', default: false })
   instantBooking: boolean;

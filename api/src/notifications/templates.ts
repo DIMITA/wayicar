@@ -42,6 +42,36 @@ export enum NotificationTemplate {
   VehicleIncidentDeclared = 'VEHICLE_INCIDENT_DECLARED',
   VehicleAvailableAgain = 'VEHICLE_AVAILABLE_AGAIN',
   BookingImpactedByMaintenance = 'BOOKING_IMPACTED_BY_MAINTENANCE',
+  BookingRequested = 'BOOKING_REQUESTED',
+  BookingRequestSent = 'BOOKING_REQUEST_SENT',
+  BookingPaymentRequired = 'BOOKING_PAYMENT_REQUIRED',
+  BookingAccepted = 'BOOKING_ACCEPTED',
+  BookingRefused = 'BOOKING_REFUSED',
+  BookingRequestExpired = 'BOOKING_REQUEST_EXPIRED',
+  BookingRequestExpiredOwner = 'BOOKING_REQUEST_EXPIRED_OWNER',
+  BookingPaymentExpired = 'BOOKING_PAYMENT_EXPIRED',
+  BookingPaymentExpiredOwner = 'BOOKING_PAYMENT_EXPIRED_OWNER',
+  BookingPaymentFailed = 'BOOKING_PAYMENT_FAILED',
+  BookingConfirmed = 'BOOKING_CONFIRMED',
+  BookingConfirmedOwner = 'BOOKING_CONFIRMED_OWNER',
+  BookingCancelled = 'BOOKING_CANCELLED',
+  BookingCancellationConfirmed = 'BOOKING_CANCELLATION_CONFIRMED',
+  BookingRefundInitiated = 'BOOKING_REFUND_INITIATED',
+  BookingRefundCompleted = 'BOOKING_REFUND_COMPLETED',
+  BookingChangeRequested = 'BOOKING_CHANGE_REQUESTED',
+  BookingChangeAccepted = 'BOOKING_CHANGE_ACCEPTED',
+  BookingChangeRefused = 'BOOKING_CHANGE_REFUSED',
+  BookingChangeExpired = 'BOOKING_CHANGE_EXPIRED',
+  BookingChangePaymentRequired = 'BOOKING_CHANGE_PAYMENT_REQUIRED',
+  BookingChangeApplied = 'BOOKING_CHANGE_APPLIED',
+  BookingCheckInReminder = 'BOOKING_CHECK_IN_REMINDER',
+  BookingHandoverToConfirm = 'BOOKING_HANDOVER_TO_CONFIRM',
+  BookingStarted = 'BOOKING_STARTED',
+  BookingLateReturn = 'BOOKING_LATE_RETURN',
+  BookingCompleted = 'BOOKING_COMPLETED',
+  BookingDisputeOpened = 'BOOKING_DISPUTE_OPENED',
+  BookingDisputeResolved = 'BOOKING_DISPUTE_RESOLVED',
+  BookingDepositReleased = 'BOOKING_DEPOSIT_RELEASED',
 }
 
 const REPORT_HINT = "Si vous n'êtes pas à l'origine de cette action, contactez le support Wayicar.";
@@ -219,13 +249,134 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
     subject: 'Votre réservation est impactée',
     body: 'Bonjour {firstName}, le véhicule {vehicle} que vous avez réservé est indisponible ({period}). Le support Wayicar va vous contacter pour trouver une solution.',
   },
+  [NotificationTemplate.BookingRequested]: {
+    subject: 'Nouvelle demande de réservation',
+    body: 'Bonjour {firstName}, {renter} souhaite louer {vehicle} du {period}. Acceptez ou refusez la demande {reference} avant le {deadline}, sinon elle expirera. {message}',
+  },
+  [NotificationTemplate.BookingRequestSent]: {
+    subject: 'Demande de réservation envoyée',
+    body: 'Bonjour {firstName}, votre demande {reference} pour {vehicle} du {period} est transmise au propriétaire. Il a jusqu’au {deadline} pour répondre. Vous ne payez qu’après son accord.',
+  },
+  [NotificationTemplate.BookingPaymentRequired]: {
+    subject: 'Réservation instantanée : finalisez le paiement',
+    body: 'Bonjour {firstName}, {vehicle} vous est réservé du {period}. Payez {amount} avant le {deadline} pour confirmer la réservation {reference}.',
+  },
+  [NotificationTemplate.BookingAccepted]: {
+    subject: 'Demande acceptée',
+    body: 'Bonjour {firstName}, le propriétaire a accepté votre demande {reference} pour {vehicle}. Payez {amount} avant le {deadline} pour confirmer la réservation. {message}',
+  },
+  [NotificationTemplate.BookingRefused]: {
+    subject: 'Demande refusée',
+    body: 'Bonjour {firstName}, votre demande {reference} pour {vehicle} n’a pas été acceptée. Aucun montant n’a été prélevé. Recherchez un autre véhicule disponible sur ces dates. {message}',
+  },
+  [NotificationTemplate.BookingRequestExpired]: {
+    subject: 'Demande expirée',
+    body: 'Bonjour {firstName}, le propriétaire n’a pas répondu à temps à votre demande {reference} pour {vehicle}. Aucun montant n’a été prélevé. Recherchez un autre véhicule disponible sur ces dates.',
+  },
+  [NotificationTemplate.BookingRequestExpiredOwner]: {
+    subject: 'Demande expirée',
+    body: 'Bonjour {firstName}, la demande {reference} pour {vehicle} a expiré faute de réponse dans le délai. Les dates sont de nouveau disponibles.',
+  },
+  [NotificationTemplate.BookingPaymentExpired]: {
+    subject: 'Réservation expirée',
+    body: 'Bonjour {firstName}, le paiement de la réservation {reference} pour {vehicle} n’a pas été reçu à temps : elle est annulée et les dates sont libérées.',
+  },
+  [NotificationTemplate.BookingPaymentExpiredOwner]: {
+    subject: 'Réservation expirée',
+    body: 'Bonjour {firstName}, le locataire n’a pas payé la réservation {reference} pour {vehicle} dans le délai : les dates sont de nouveau disponibles.',
+  },
+  [NotificationTemplate.BookingPaymentFailed]: {
+    subject: 'Paiement refusé',
+    body: 'Bonjour {firstName}, le paiement de la réservation {reference} n’a pas abouti. Vous pouvez réessayer jusqu’au {deadline}.',
+  },
+  [NotificationTemplate.BookingConfirmed]: {
+    subject: 'Réservation confirmée',
+    body: 'Bonjour {firstName}, votre réservation {reference} est confirmée : {vehicle} du {period}. Lieu de remise : {address}. Pensez au check-in avec le propriétaire le jour du départ.',
+  },
+  [NotificationTemplate.BookingConfirmedOwner]: {
+    subject: 'Réservation confirmée',
+    body: 'Bonjour {firstName}, la réservation {reference} de {vehicle} du {period} est payée et confirmée. Votre revenu prévu : {amount}.',
+  },
+  [NotificationTemplate.BookingCancelled]: {
+    subject: 'Réservation annulée',
+    body: 'Bonjour {firstName}, la réservation {reference} de {vehicle} du {period} a été annulée par {cancelledBy}. {refund}',
+  },
+  [NotificationTemplate.BookingCancellationConfirmed]: {
+    subject: 'Annulation confirmée',
+    body: 'Bonjour {firstName}, votre annulation de la réservation {reference} est enregistrée. {refund}',
+  },
+  [NotificationTemplate.BookingRefundInitiated]: {
+    subject: 'Remboursement en cours',
+    body: 'Bonjour {firstName}, un remboursement de {amount} pour la réservation {reference} est en cours de traitement.',
+  },
+  [NotificationTemplate.BookingRefundCompleted]: {
+    subject: 'Remboursement effectué',
+    body: 'Bonjour {firstName}, le remboursement de {amount} pour la réservation {reference} est effectué.',
+  },
+  [NotificationTemplate.BookingChangeRequested]: {
+    subject: 'Demande de modification',
+    body: 'Bonjour {firstName}, une modification de la réservation {reference} est demandée : {period}. Répondez avant le {deadline}. {message}',
+  },
+  [NotificationTemplate.BookingChangeAccepted]: {
+    subject: 'Modification acceptée',
+    body: 'Bonjour {firstName}, la modification de la réservation {reference} est acceptée : {period}.',
+  },
+  [NotificationTemplate.BookingChangeRefused]: {
+    subject: 'Modification refusée',
+    body: 'Bonjour {firstName}, la modification de la réservation {reference} n’a pas été acceptée : la réservation reste inchangée.',
+  },
+  [NotificationTemplate.BookingChangeExpired]: {
+    subject: 'Modification expirée',
+    body: 'Bonjour {firstName}, la demande de modification de la réservation {reference} a expiré : la réservation reste inchangée.',
+  },
+  [NotificationTemplate.BookingChangePaymentRequired]: {
+    subject: 'Paiement complémentaire requis',
+    body: 'Bonjour {firstName}, la modification de la réservation {reference} est acceptée. Payez le complément de {amount} avant le {deadline} pour la valider.',
+  },
+  [NotificationTemplate.BookingChangeApplied]: {
+    subject: 'Réservation mise à jour',
+    body: 'Bonjour {firstName}, la réservation {reference} est mise à jour : {vehicle} du {period}.',
+  },
+  [NotificationTemplate.BookingCheckInReminder]: {
+    subject: 'Check-in à réaliser',
+    body: 'Bonjour {firstName}, la location {reference} de {vehicle} commence le {start}. Réalisez le check-in ensemble dans l’application au moment de la remise des clés.',
+  },
+  [NotificationTemplate.BookingHandoverToConfirm]: {
+    subject: '{step} à valider',
+    body: 'Bonjour {firstName}, l’autre partie a saisi le {stepLabel} de la réservation {reference} (kilométrage {mileage} km, carburant {fuel} %). Vérifiez et validez-le dans l’application.',
+  },
+  [NotificationTemplate.BookingStarted]: {
+    subject: 'Location démarrée',
+    body: 'Bonjour {firstName}, la location {reference} de {vehicle} a démarré. Restitution prévue le {end}.',
+  },
+  [NotificationTemplate.BookingLateReturn]: {
+    subject: 'Retard de restitution',
+    body: 'Bonjour {firstName}, la restitution de {vehicle} (réservation {reference}) était prévue le {end}. Réalisez le check-out dès que possible ou demandez une prolongation.',
+  },
+  [NotificationTemplate.BookingCompleted]: {
+    subject: 'Location terminée',
+    body: 'Bonjour {firstName}, la location {reference} de {vehicle} est terminée. Merci d’avoir utilisé Wayicar. {deposit}',
+  },
+  [NotificationTemplate.BookingDisputeOpened]: {
+    subject: 'Litige ouvert',
+    body: 'Bonjour {firstName}, un litige est ouvert sur la réservation {reference}. La caution reste en séquestre le temps de l’instruction ; le support Wayicar va vous contacter.',
+  },
+  [NotificationTemplate.BookingDisputeResolved]: {
+    subject: 'Litige résolu',
+    body: 'Bonjour {firstName}, le litige de la réservation {reference} est résolu. Retenue sur la caution : {amount}. {message}',
+  },
+  [NotificationTemplate.BookingDepositReleased]: {
+    subject: 'Caution restituée',
+    body: 'Bonjour {firstName}, la restitution de votre caution de {amount} pour la réservation {reference} est lancée.',
+  },
 };
 
 export function renderTemplate(template: NotificationTemplate, params: Record<string, string>) {
   const { subject, body } = TEMPLATES[template];
-  const text = body
-    .replace(/\{(\w+)\}/g, (_, key: string) => params[key] ?? '')
-    .replace(/ {2,}/g, ' ')
-    .trim();
-  return { subject, text };
+  const fill = (text: string) =>
+    text
+      .replace(/\{(\w+)\}/g, (_, key: string) => params[key] ?? '')
+      .replace(/ {2,}/g, ' ')
+      .trim();
+  return { subject: fill(subject), text: fill(body) };
 }

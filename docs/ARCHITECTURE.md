@@ -43,6 +43,9 @@ src/
 - **Dates** : `timestamptz` ; dates sans heure en `date` (chaîne `YYYY-MM-DD`).
 - **Base** : `synchronize: false`. Toute évolution passe par une migration générée (`pnpm migration:generate src/database/migrations/<Nom>`), relue, puis versionnée.
 - **Téléphone** : E.164, validé par `normalizePhone` avec la liste de pays `auth.allowedPhoneCountries` (D-010).
+- **Temps** : lire l'heure via `Clock` (`common/clock/`), jamais `new Date()` dans une règle à échéance. Les tests e2e avancent l'horloge.
+- **Échéances** : jobs différés BullMQ sur Redis (`REDIS_URL`), via un port (`BookingScheduler`). Un job peut manquer : chaque lecture et un balayage périodique réappliquent l'échéance. Le worker tourne aujourd'hui dans le processus API.
+- **Tests e2e** : la remise à zéro de la base utilise `session_replication_role=replica`, qui exige un rôle superutilisateur Postgres (cas du conteneur docker et du service CI).
 
 ### Commandes
 

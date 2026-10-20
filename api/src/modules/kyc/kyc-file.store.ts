@@ -107,6 +107,17 @@ export class KycFileStore {
     );
   }
 
+  /** Le profil verrouille la date de naissance dès le dépôt : la pièce validée la complète. */
+  async fillBirthDateFromIdentity(manager: EntityManager, userId: string): Promise<void> {
+    await manager.query(
+      `UPDATE users u SET "birthDate" = d."birthDate"
+         FROM kyc_documents d
+        WHERE u.id = $1 AND u."birthDate" IS NULL
+          AND d."userId" = u.id AND d.type = $2 AND d.status = $3 AND d."birthDate" IS NOT NULL`,
+      [userId, KycDocumentType.Identity, KycDocumentStatus.Accepted],
+    );
+  }
+
   /**
    * Garde de concurrence : la mise à jour n'aboutit que si le statut lu n'a pas changé entre-temps
    * (deux relecteurs sur le même dossier).

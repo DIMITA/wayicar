@@ -1,0 +1,37 @@
+import { envValidationSchema } from './env.validation';
+
+const base = {
+  DATABASE_URL: 'postgresql://wayicar:wayicar@localhost:5433/wayicar',
+  JWT_SECRET: 'x'.repeat(32),
+  PRIVATE_STORAGE_KEY: Buffer.alloc(32).toString('base64'),
+};
+
+const validate = (env: Record<string, string>) =>
+  envValidationSchema.validate(env, { abortEarly: false });
+
+describe('envValidationSchema', () => {
+  it('fournit Redis et les paiements simulés par défaut en développement', () => {
+    const { error, value } = validate(base);
+    expect(error).toBeUndefined();
+    expect(value).toMatchObject({
+      REDIS_URL: 'redis://localhost:6380',
+      PAYMENTS_PROVIDER: 'fake',
+    });
+  });
+
+  it('refuse les paiements simulés en production', () => {
+    const { error } = validate({ ...base, NODE_ENV: 'production' });
+    expect(error?.message).toContain('PAYMENTS_PROVIDER');
+  });
+
+  it('refuse une URL Redis invalide', () => {
+    expect(validate({ ...base, REDIS_URL: 'http://localhost' }).error).toBeDefined();
+  });
+});
+
+describe('envValidationSchema en production', () => {
+  it('n’applique pas en silence le transport console des OTP', () => {
+    const { error } = validate({ ...base, NODE_ENV: 'production' });
+    expect(error?.message).toContain('MESSAGE_SENDER');
+  });
+});

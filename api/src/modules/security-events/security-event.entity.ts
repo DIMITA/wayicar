@@ -29,6 +29,8 @@ export enum SecurityEventType {
   VehicleDocumentViewed = 'VEHICLE_DOCUMENT_VIEWED',
   VehicleModerated = 'VEHICLE_MODERATED',
   VehiclePurged = 'VEHICLE_PURGED',
+  BookingAdminAction = 'BOOKING_ADMIN_ACTION',
+  PaymentSimulated = 'PAYMENT_SIMULATED',
 }
 
 export type SecurityEventResult = 'SUCCESS' | 'FAILURE';

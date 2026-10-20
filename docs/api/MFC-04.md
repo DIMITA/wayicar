@@ -222,7 +222,7 @@ Pas de notification serveur dans ce module : « aucun résultat », « limite at
 
 ## Pour les autres modules
 
-- **MFC-05 (réservation)** : remplacer le port `BookedVehicles` (`src/modules/search/booked-vehicles.port.ts`) par une requête sur les réservations confirmées ou en cours qui chevauchent `[startAt, endAt[` ; il est appelé une fois par recherche. Fournir aussi le compteur de réservations pour le tri « Popularité ».
+- **MFC-05 (réservation)** : livré. `BookedVehicles` est implémenté par `BookingsCoreModule` : une requête par recherche sur les réservations qui occupent `[startAt, endAt[` (demande en attente, paiement attendu, confirmée, en cours, prolongation en attente ; une échéance dépassée ne bloque plus). Reste à faire : le compteur de réservations pour le tri « Popularité ».
 - **MFC-10 (avis)** : tenir à jour `vehicles.ratingAverage` (numeric 3,2, `null` sans avis) et `vehicles.ratingCount` à chaque avis validé (BR-06). Recherche, catalogue, fiche et comparateur les lisent déjà. Badge « Super Hôte » à ajouter dans `listingBadges`.
 
 ## Paramètres (MFC-16, valeurs par défaut à confirmer)

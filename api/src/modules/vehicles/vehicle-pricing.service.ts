@@ -8,10 +8,12 @@ import { changedFields, technicalIssues, timezoneOf } from './domain/vehicle-det
 import {
   assertNoRuleConflict,
   PricingPolicy,
+  Quote,
   quote,
   rentalDates,
   rentalDays,
   validateBasePricing,
+  validateDeposit,
   validatePriceRule,
 } from './domain/vehicle-pricing';
 import { isPubliclyVisible } from './domain/vehicle-status';
@@ -57,8 +59,17 @@ export class VehiclePricingService {
       maxRentalDays: dto.maxRentalDays ?? null,
       includedKmPerDay: dto.includedKmPerDay ?? null,
       extraKmPrice: dto.extraKmPrice ?? null,
+      depositAmount: dto.depositAmount ?? vehicle.depositAmount,
+      cancellationPolicy:
+        dto.cancellationPolicy === undefined ? vehicle.cancellationPolicy : dto.cancellationPolicy,
     };
     applyRule(() => validateBasePricing(pricing, this.policy()));
+    applyRule(() =>
+      validateDeposit(pricing.depositAmount, {
+        minDepositAmount: this.settings.get('vehicles.minDepositAmount'),
+        maxDepositAmount: this.settings.get('vehicles.maxDepositAmount'),
+      }),
+    );
     const issues = technicalIssues(toDetails({ ...vehicle, ...pricing }), new Date()).filter(
       (issue) => issue === 'RENTAL_DURATION_INVALID' || issue === 'EXTRA_KM_PRICE_REQUIRED',
     );
@@ -163,9 +174,11 @@ export class VehiclePricingService {
     return this.quote(vehicle, query);
   }
 
-  private async quote(vehicle: Vehicle, query: QuoteQueryDto) {
-    const startAt = new Date(query.startAt);
-    const endAt = new Date(query.endAt);
+  /**
+   * Prix d'une période au tarif en vigueur (moteur MFC-03E). Point d'entrée de la réservation
+   * (MFC-05), qui y ajoute frais et caution puis fige le résultat.
+   */
+  async priceFor(vehicle: Vehicle, startAt: Date, endAt: Date, options: string[]): Promise<Quote> {
     if (endAt <= startAt) {
       throw new DomainError(
         'PERIOD_INVALID',
@@ -175,16 +188,22 @@ export class VehiclePricingService {
     }
     const days = rentalDays(startAt, endAt);
     const rules = await this.rules.findBy({ vehicleId: vehicle.id });
-    const priced = applyRule(() =>
+    return applyRule(() =>
       quote({
         terms: toPricingTerms(vehicle),
         rules,
         dates: rentalDates(startAt, days, timezoneOf(vehicle.countryCode)),
         offeredOptions: vehicle.options,
-        selectedOptions: query.options ?? [],
+        selectedOptions: options,
         policy: this.policy(),
       }),
     );
+  }
+
+  private async quote(vehicle: Vehicle, query: QuoteQueryDto) {
+    const startAt = new Date(query.startAt);
+    const endAt = new Date(query.endAt);
+    const priced = await this.priceFor(vehicle, startAt, endAt, query.options ?? []);
     const { available, reasons } = await this.calendar.checkAvailability(
       vehicle.id,
       startAt,

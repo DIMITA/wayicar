@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BookingsCoreModule } from '../bookings/bookings-core.module';
 import { KycModule } from '../kyc/kyc.module';
 import { User } from '../users/entities/user.entity';
 import { AdminVehiclesController } from './admin-vehicles.controller';
@@ -14,7 +15,6 @@ import { MeVehicleCalendarController } from './me-vehicle-calendar.controller';
 import { MeVehicleMediaController } from './me-vehicle-media.controller';
 import { MeVehiclesController } from './me-vehicles.controller';
 import { PublicVehiclesController } from './public-vehicles.controller';
-import { NoVehicleBookings, VehicleBookings } from './vehicle-bookings.port';
 import { VehicleCalendarService } from './vehicle-calendar.service';
 import { VehicleCompliance } from './vehicle-compliance';
 import { VehicleDocumentsService } from './vehicle-documents.service';
@@ -42,6 +42,7 @@ import { VehiclesService } from './vehicles.service';
       User,
     ]),
     KycModule,
+    BookingsCoreModule,
   ],
   controllers: [
     PublicVehiclesController,
@@ -64,11 +65,10 @@ import { VehiclesService } from './vehicles.service';
     VehicleModerationService,
     VehicleLifecycleService,
     VehicleExpiryService,
-    { provide: VehicleBookings, useClass: NoVehicleBookings },
   ],
   exports: [
+    BookingsCoreModule,
     VehicleCalendarService,
-    VehicleBookings,
     VehiclePricingService,
     VehicleViews,
     VehicleStore,

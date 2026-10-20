@@ -3,7 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { VehiclePriceRule } from '../vehicles/entities/vehicle-price-rule.entity';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import { VehiclesModule } from '../vehicles/vehicles.module';
-import { BookedVehicles, NoBookedVehicles } from './booked-vehicles.port';
+import { BookingsCoreModule } from '../bookings/bookings-core.module';
 import { CompareService } from './compare.service';
 import { Favorite } from './entities/favorite.entity';
 import { SavedSearch } from './entities/saved-search.entity';
@@ -26,6 +26,7 @@ import { VehicleSearchQuery } from './vehicle-search.query';
       SearchHistoryEntry,
     ]),
     VehiclesModule,
+    BookingsCoreModule,
   ],
   controllers: [SearchController, MeSearchController],
   providers: [
@@ -35,8 +36,7 @@ import { VehicleSearchQuery } from './vehicle-search.query';
     FavoritesService,
     SavedSearchesService,
     CompareService,
-    { provide: BookedVehicles, useClass: NoBookedVehicles },
   ],
-  exports: [BookedVehicles],
+  exports: [BookingsCoreModule],
 })
 export class SearchModule {}

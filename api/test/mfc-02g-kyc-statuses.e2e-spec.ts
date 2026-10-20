@@ -179,6 +179,22 @@ describe('MFC-02G Gestion des statuts KYC et back-office de revue', () => {
       );
     });
 
+    it("reporte la date de naissance de la pièce validée sur un profil qui n'en a pas", async () => {
+      const me = () => ctx.http().get('/me').set(bearer(driver.accessToken)).expect(200);
+      expect((await me()).body.birthDate).toBeNull();
+      await decide(ctx, admin, driver.id, 'approve', { comment: 'Conforme' });
+      expect((await me()).body.birthDate).toBe('1990-04-12');
+    });
+
+    it('conserve la date de naissance déjà saisie sur le profil', async () => {
+      await ctx.dataSource.query(`UPDATE users SET "birthDate" = '1991-01-01' WHERE id = $1`, [
+        driver.id,
+      ]);
+      await decide(ctx, admin, driver.id, 'approve', { comment: 'Conforme' });
+      const { body } = await ctx.http().get('/me').set(bearer(driver.accessToken)).expect(200);
+      expect(body.birthDate).toBe('1991-01-01');
+    });
+
     it('Tout changement de statut est historisé avec date, heure et auteur', async () => {
       await decide(ctx, admin, driver.id, 'approve', { comment: 'Conforme' });
       const rows = await ctx.dataSource.query(

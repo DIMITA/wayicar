@@ -1,7 +1,7 @@
 import { OptionUnit, VehicleOption } from './vehicle-features';
 import { VehicleRuleError } from './vehicle-rule-error';
 
-/** Montants en XOF entiers. Caution (D-001), livraison et demi-journée (phase 2) hors périmètre. */
+/** Montants en XOF entiers. Livraison et demi-journée (phase 2) hors périmètre. */
 export interface PricingTerms {
   dailyPrice: number | null;
   weeklyDiscountPercent: number;
@@ -60,6 +60,21 @@ export function validateBasePricing(terms: PricingTerms, policy: PricingPolicy):
   if (terms.dailyPrice !== null) assertDailyPrice(terms.dailyPrice, policy);
   assertDiscount(terms.weeklyDiscountPercent, policy);
   assertDiscount(terms.monthlyDiscountPercent, policy);
+}
+
+export interface DepositBounds {
+  minDepositAmount: number;
+  maxDepositAmount: number;
+}
+
+/** Caution fixée par le propriétaire dans les bornes de la plateforme (D-001). */
+export function validateDeposit(amount: number, bounds: DepositBounds): void {
+  if (amount < bounds.minDepositAmount || amount > bounds.maxDepositAmount) {
+    throw new VehicleRuleError('DEPOSIT_OUT_OF_RANGE', {
+      min: bounds.minDepositAmount,
+      max: bounds.maxDepositAmount,
+    });
+  }
 }
 
 export function priceRuleStatus(rule: PriceRule, today: string): PriceRuleStatus {

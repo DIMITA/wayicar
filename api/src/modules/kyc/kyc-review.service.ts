@@ -159,13 +159,15 @@ export class KycReviewService {
       client,
       action: 'APPROVE',
       rule: (dossier, now, expiresOn) => dossier.approve(expiresOn, now),
-      documents: (manager, file) =>
-        this.store.setDocumentStatus(
+      documents: async (manager, file) => {
+        await this.store.setDocumentStatus(
           manager,
           file.userId,
           [KycDocumentStatus.InReview],
           KycDocumentStatus.Accepted,
-        ),
+        );
+        await this.store.fillBirthDateFromIdentity(manager, file.userId);
+      },
     });
   }
 

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { CancellationPolicy, RefundTier } from '../modules/bookings/domain/cancellation';
 import { KycDocumentType } from '../modules/kyc/domain/kyc-documents';
 import { VehicleDocumentType } from '../modules/vehicles/domain/vehicle-documents';
 import { MaintenanceType } from '../modules/vehicles/domain/vehicle-maintenance';
@@ -112,6 +113,49 @@ export const DEFAULT_SETTINGS = {
   'search.maxFavorites': 200,
   'search.maxSavedSearches': 20,
   'search.historySize': 10,
+  /**
+   * Caution par véhicule (D-001) : bornes du montant saisi par le propriétaire. 0 = sans caution.
+   * Non chiffrées par le cahier (D-022).
+   */
+  'vehicles.minDepositAmount': 0,
+  'vehicles.maxDepositAmount': 1_000_000,
+  /** Commission prélevée sur la part du propriétaire (README : 25 %), figée à la réservation (RG-PAY-03). */
+  'payments.commissionPercent': 25,
+  /** Frais de service payés par le locataire en plus de la location (D-021 : 0 en attendant). */
+  'payments.renterServiceFeePercent': 0,
+  /** Réservation (MFC-05). D-003 : 2 h. D-020 : délai de paiement après l'accord, proposé à 60 min. */
+  'bookings.ownerResponseHours': 2,
+  'bookings.paymentDeadlineMinutes': 60,
+  /** Délai minimum entre la demande et le départ ; la réponse du propriétaire doit pouvoir tenir. */
+  'bookings.minLeadMinutes': 60,
+  /** Modification des dates ou options interdite moins de N heures avant le départ (MFC-05C §6). */
+  'bookings.modificationMinHoursBeforeStart': 24,
+  /** Paliers de remboursement de la location par politique (MFC-05D §4, D-021). */
+  'bookings.cancellationPolicies': {
+    FLEXIBLE: [{ minHoursBeforeStart: 24, refundPercent: 100 }],
+    MODERATE: [
+      { minHoursBeforeStart: 120, refundPercent: 100 },
+      { minHoursBeforeStart: 24, refundPercent: 50 },
+    ],
+    STRICT: [
+      { minHoursBeforeStart: 336, refundPercent: 100 },
+      { minHoursBeforeStart: 168, refundPercent: 50 },
+    ],
+  } as Record<CancellationPolicy, RefundTier[]>,
+  /** Politique d'un véhicule dont le propriétaire n'en a pas choisi. */
+  'bookings.defaultCancellationPolicy': CancellationPolicy.Moderate as CancellationPolicy,
+  'bookings.refundServiceFeeOnRenterCancellation': false,
+  /** Pénalité du propriétaire qui annule, en % de la location (MFC-05D §6 « peut entraîner »). */
+  'bookings.ownerCancellationPenaltyPercent': 0,
+  /** Check-in ouvert N heures avant le départ (MFC-05E §5 « le jour du départ »). */
+  'bookings.checkInOpensHoursBefore': 12,
+  'bookings.checkInReminderHoursBefore': 2,
+  'bookings.lateReturnGraceMinutes': 30,
+  /** Délai de contestation après le check-out, avant restitution de la caution (RG-PAY-04). */
+  'bookings.disputeWindowHours': 48,
+  /** Balayage de secours des échéances, si une tâche différée a été perdue. */
+  'bookings.sweepIntervalMinutes': 5,
+  'bookings.exportMaxRows': 5000,
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import type { EntityManager } from 'typeorm';
 
 export interface VehicleBookingRef {
   id: string;
@@ -9,32 +9,19 @@ export interface VehicleBookingRef {
 
 /**
  * Réservations d'un véhicule, vues depuis MFC-03 : calendrier, conflits, archivage, conservation.
- * Implémentation par défaut sans réservation ; remplacée par le module Réservation (MFC-05), qui
- * doit verrouiller la ligne `vehicles` (SELECT … FOR UPDATE) comme le fait le calendrier.
+ * Implémenté par le module Réservation (BookingsCoreModule, MFC-05). Les écritures de réservation
+ * verrouillent la ligne `vehicles` (SELECT … FOR UPDATE) comme le fait le calendrier.
  */
 export abstract class VehicleBookings {
-  /** Réservations confirmées ou en cours qui chevauchent [startAt, endAt[. */
+  /** Réservations qui occupent le créneau (demande, paiement attendu, confirmée, en cours) et chevauchent [startAt, endAt[. */
+  /** `manager` : lecture dans la transaction qui tient le verrou du véhicule. */
   abstract overlapping(
     vehicleId: string,
     startAt: Date,
     endAt: Date | null,
+    manager?: EntityManager,
   ): Promise<VehicleBookingRef[]>;
   abstract hasActiveOrUpcoming(vehicleId: string, now: Date): Promise<boolean>;
   /** Au moins une location a eu lieu : les données doivent être conservées (MFC-03I §6). */
   abstract hasHistory(vehicleId: string): Promise<boolean>;
-}
-
-@Injectable()
-export class NoVehicleBookings extends VehicleBookings {
-  overlapping(): Promise<VehicleBookingRef[]> {
-    return Promise.resolve([]);
-  }
-
-  hasActiveOrUpcoming(): Promise<boolean> {
-    return Promise.resolve(false);
-  }
-
-  hasHistory(): Promise<boolean> {
-    return Promise.resolve(false);
-  }
 }

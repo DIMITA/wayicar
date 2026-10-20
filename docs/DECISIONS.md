@@ -118,6 +118,48 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Implémenté en attendant** : position arrondie sur une grille d'environ 1,1 km (`search.publicLocationGridDegrees` = 0,01°). Rayon, zone de carte, distance et tri utilisent cette position, pour qu'on ne puisse pas retrouver l'adresse en faisant varier le rayon.
 - **Décision** : _à confirmer_
 
+### D-020 · Délai de paiement après l'accord du propriétaire
+
+- **Contexte** : D-002 impose un délai configurable sans le chiffrer ; le cahier non plus.
+- **Implémenté en attendant** : 60 min après l'accord (`bookings.paymentDeadlineMinutes`), jamais au-delà du début de la location.
+- **Décision** : _à confirmer_
+
+### D-021 · Qui paie la commission, et barème d'annulation
+
+- **Contexte** : MFC-03E range des « frais de service » dans le prix payé par le locataire ; WF-24/33 et le README décrivent une commission prélevée sur le propriétaire. Le cahier ne chiffre pas les paliers d'annulation.
+- **Implémenté en attendant** : commission 25 % prélevée sur le versement au propriétaire, frais locataire 0 %, les deux en paramètres. Politique par défaut MODÉRÉE. FLEXIBLE : 100 % remboursé jusqu'à 24 h avant. MODÉRÉE : 100 % jusqu'à 5 jours, 50 % jusqu'à 24 h. STRICTE : 100 % jusqu'à 14 jours, 50 % jusqu'à 7 jours. Frais de service du locataire conservés s'il annule ; pénalité propriétaire 0.
+- **Décision** : _à renseigner_
+
+### D-022 · Bornes et obligation de la caution
+
+- **Contexte** : D-001 fixe une caution par véhicule sans bornes ni obligation.
+- **Implémenté en attendant** : 0 à 1 000 000 FCFA, caution facultative à la publication, restituée 48 h après le check-out.
+- **Question** : une caution est-elle obligatoire pour publier un véhicule ?
+- **Décision** : _à renseigner_
+
+### D-023 · Une demande en attente bloque-t-elle le créneau ?
+
+- **Contexte** : MFC-05 §11 et WF-11 : une réservation valide bloque le créneau immédiatement. RG-BOOK-01/03 : blocage définitif au paiement.
+- **Implémenté en attendant** : une demande en attente (propriétaire ou paiement) bloque le créneau, premier arrivé premier servi ; le blocage tombe à l'expiration.
+- **Décision** : _à confirmer_
+
+### D-024 · Litiges : MVP ou phase 2
+
+- **Contexte** : MFC-05H se classe en phase 2 ; §1.3 range « Support et litiges » dans le MVP.
+- **Implémenté en attendant** : ouverture d'un litige côté réservation (48 h après le check-out ou dommage déclaré), gel de la caution, résolution admin du montant retenu. Dossier complet renvoyé au MFC-11.
+- **Décision** : _à renseigner_
+
+### D-025 · Qui tranche un litige
+
+- **Contexte** : MFC-05H §9 et MFC-11 citent le support et l'admin.
+- **Implémenté en attendant** : support et admin peuvent trancher.
+- **Décision** : _à confirmer_
+
+### D-026 · Valeurs par défaut des réservations
+
+- **Contexte** : non chiffrées par le cahier. Posées dans `DEFAULT_SETTINGS` (`bookings.*`) : réservation au moins 1 h avant le début, modification jusqu'à 24 h avant, check-in ouvert 12 h avant, rappel 2 h avant, tolérance de retour 30 min.
+- **Décision** : _à confirmer_
+
 ## Tranchées
 
 ### D-009 · Mode de connexion

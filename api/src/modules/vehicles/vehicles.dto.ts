@@ -1,3 +1,4 @@
+import { CancellationPolicy } from '../bookings/domain/cancellation';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -296,6 +297,18 @@ export class VehiclePricingDto {
   @Min(0)
   @Max(100_000)
   extraKmPrice?: number | null;
+
+  /** Caution (D-001), bornes : vehicles.minDepositAmount / maxDepositAmount. 0 : sans caution. */
+  @IsOptional()
+  @IsInt(INTEGER('La caution'))
+  depositAmount?: number;
+
+  /** Politique d'annulation (MFC-05D §4) ; absente : politique par défaut de la plateforme. */
+  @IsOptional()
+  @IsEnum(CancellationPolicy, {
+    message: "Politique d'annulation inconnue : FLEXIBLE, MODERATE ou STRICT.",
+  })
+  cancellationPolicy?: CancellationPolicy | null;
 }
 
 export class PriceRuleDto {

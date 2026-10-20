@@ -7,5 +7,6 @@
     "^.+\\.(t|j)s$": "ts-jest"
   },
   "setupFiles": ["<rootDir>/support/env.ts"],
-  "globalSetup": "<rootDir>/support/global-setup.ts"
+  "globalSetup": "<rootDir>/support/global-setup.ts",
+  "testTimeout": 60000
 }

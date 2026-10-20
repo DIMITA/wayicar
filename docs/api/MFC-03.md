@@ -179,12 +179,14 @@ Un blocage ne peut chevaucher ni une réservation (`409 CALENDAR_BOOKING_CONFLIC
 
 | Méthode | Route | Corps / requête | Réponse |
 |---|---|---|---|
-| PUT | `/me/vehicles/:id/pricing` | `{ dailyPrice, weeklyDiscountPercent?, monthlyDiscountPercent?, minRentalDays?, maxRentalDays?, includedKmPerDay?, extraKmPrice? }` (remplace l'ensemble ; absents → 0, 1 ou null) | `200` vue propriétaire |
+| PUT | `/me/vehicles/:id/pricing` | `{ dailyPrice, weeklyDiscountPercent?, monthlyDiscountPercent?, minRentalDays?, maxRentalDays?, includedKmPerDay?, extraKmPrice?, depositAmount?, cancellationPolicy? }` (remplace l'ensemble ; absents → 0, 1 ou null ; `depositAmount` et `cancellationPolicy` absents → valeur actuelle conservée) | `200` vue propriétaire |
 | GET | `/me/vehicles/:id/price-rules` | — | `200` `[{ id, kind, label, startDate, endDate, dailyPrice, discountPercent, status, createdAt }]` |
 | POST | `/me/vehicles/:id/price-rules` | `{ kind: "SEASONAL", startDate, endDate, dailyPrice, label? }` ou `{ kind: "PROMOTION", startDate, endDate, discountPercent, label? }` | `201` règle |
 | DELETE | `/me/vehicles/:id/price-rules/:ruleId` | — | `204` |
 | GET | `/me/vehicles/:id/quote?startAt=…&endAt=…&options=CODE,CODE` | simulation du propriétaire, tout statut | `200` devis |
 | GET | `/vehicles/:id/quote?startAt=…&endAt=…&options=…` (Public) | annonce publiée uniquement | `200` devis |
+
+Caution (D-001) : `depositAmount` entier entre 0 (sans caution) et 1 000 000 FCFA (`422 DEPOSIT_OUT_OF_RANGE`), encaissée avec la location et restituée après le check-out ([MFC-05](MFC-05.md)). Politique d'annulation (MFC-05D) : `FLEXIBLE`, `MODERATE`, `STRICT`, ou `null` = politique par défaut de la plateforme. Les deux figurent dans `pricing` (vues propriétaire et publique).
 
 Prix journalier entre 5 000 et 500 000 FCFA ; réductions 0 à 50 % (hebdomadaire dès 7 jours, mensuelle dès 30 jours, la mensuelle prime). `includedKmPerDay` null = kilométrage illimité ; s'il est renseigné, `extraKmPrice` est obligatoire.
 Règle `status` : `PLANNED`, `ACTIVE`, `EXPIRED`, `SUSPENDED` (désactivée par l'administration). Dates locales incluses. Deux règles de même `kind` ne peuvent pas se chevaucher (une seule promotion à la fois).
@@ -203,7 +205,7 @@ Devis :
 }
 ```
 
-Calcul : jours entamés par tranche de 24 h ; prix du jour = tarif saisonnier sinon prix de base ; promotion sur les jours couverts ; réduction longue durée sur le montant après promotion ; arrondi au franc. Frais de service, caution et taxes ne sont **pas** inclus : ils viendront de MFC-05 / MFC-06. Le montant est figé à la confirmation de la réservation (MFC-05) ; modifier un tarif ne change pas les réservations confirmées.
+Calcul : jours entamés par tranche de 24 h ; prix du jour = tarif saisonnier sinon prix de base ; promotion sur les jours couverts ; réduction longue durée sur le montant après promotion ; arrondi au franc. Frais de service, caution et taxes ne sont **pas** inclus : le devis de réservation `POST /bookings/quote` ([MFC-05](MFC-05.md)) les ajoute. Le montant est figé à la confirmation de la réservation (MFC-05) ; modifier un tarif ne change pas les réservations confirmées.
 
 ## MFC-03F · Équipements et options
 
@@ -338,7 +340,7 @@ Motifs de décision (`reason`) : `DOCUMENTS_INVALID`, `DOCUMENTS_EXPIRED`, `PHOT
 ## Pour les autres modules
 
 - **MFC-04 (recherche)** : `vehicles.status = 'PUBLISHED'`, colonne `location geography(Point, 4326)` indexée GiST, photo principale = `vehicle_photos` `APPROVED` de plus petite `position`. Ne jamais exposer `address` ni les coordonnées exactes.
-- **MFC-05 (réservation)** : `VehicleCalendarService.checkAvailability(vehicleId, startAt, endAt)` (exporté) ; remplacer le port `VehicleBookings` ; verrouiller la ligne `vehicles` (`SELECT … FOR UPDATE`) avant d'insérer une réservation, comme le fait le calendrier ; figer le devis (`quote`) à la confirmation.
+- **MFC-05 (réservation)** : livré. Le port `VehicleBookings` est implémenté par `BookingsCoreModule` (demandes en attente, paiements attendus, réservations confirmées ou en cours et prolongations en attente occupent le calendrier : entrées `RESERVED`) ; la réservation verrouille la ligne `vehicles` et relit les conflits via `VehicleCalendarService.conflicts(manager, …)` dans sa transaction ; le devis est figé à la demande.
 
 ## Paramètres (MFC-16, valeurs par défaut à confirmer)
 
@@ -358,6 +360,7 @@ Motifs de décision (`reason`) : `DOCUMENTS_INVALID`, `DOCUMENTS_EXPIRED`, `PHOT
 | `vehicles.maxDiscountPercent` | 50 |
 | `vehicles.weeklyDiscountMinDays` / `vehicles.monthlyDiscountMinDays` | 7 / 30 |
 | `vehicles.calendarHorizonDays` | 365 |
+| `vehicles.minDepositAmount` / `vehicles.maxDepositAmount` | 0 / 1 000 000 FCFA (D-022) |
 | `vehicles.equipmentCatalog` / `vehicles.optionCatalog` | voir `/vehicles/catalog` |
 | `vehicles.criticalIncidentTypes` | `ACCIDENT`, `ADMINISTRATIVE_IMMOBILISATION`, `MANUFACTURER_RECALL` |
 | `vehicles.purgeRetentionDays` | 3 650 |

@@ -58,6 +58,11 @@ const RULE_ERRORS: Record<string, { status: HttpStatus; message: (d: Details) =>
     message: (d) =>
       `Le prix journalier doit être compris entre ${formatXof(Number(d.min))} et ${formatXof(Number(d.max))}.`,
   },
+  DEPOSIT_OUT_OF_RANGE: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: (d) =>
+      `La caution doit être comprise entre ${formatXof(Number(d.min))} et ${formatXof(Number(d.max))}.`,
+  },
   DISCOUNT_OUT_OF_RANGE: {
     status: HttpStatus.UNPROCESSABLE_ENTITY,
     message: (d) => `La réduction doit être comprise entre 0 et ${Number(d.max)} %.`,

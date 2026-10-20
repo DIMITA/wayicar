@@ -55,8 +55,42 @@ describe('MFC-03E Tarification et règles de prix', () => {
         maxRentalDays: null,
         includedKmPerDay: 200,
         extraKmPrice: 150,
+        depositAmount: 0,
+        cancellationPolicy: null,
       });
       expect(await historyActions(ctx, owner, id)).toContain('PRICING_UPDATED');
+    });
+
+    it('enregistre la caution et la politique d’annulation du véhicule (D-001, MFC-05D §4)', async () => {
+      const { id } = await createVehicle(ctx, owner);
+      const { body } = await setPricing(ctx, owner, id, {
+        dailyPrice: 35_000,
+        depositAmount: 100_000,
+        cancellationPolicy: 'STRICT',
+      }).expect(200);
+      expect(body.pricing).toMatchObject({ depositAmount: 100_000, cancellationPolicy: 'STRICT' });
+      const kept = await setPricing(ctx, owner, id, { dailyPrice: 40_000 }).expect(200);
+      expect(kept.body.pricing).toMatchObject({
+        depositAmount: 100_000,
+        cancellationPolicy: 'STRICT',
+      });
+    });
+
+    it('refuse une caution hors des bornes, avec un montant lisible', async () => {
+      const { id } = await createVehicle(ctx, owner);
+      const { body } = await setPricing(ctx, owner, id, {
+        dailyPrice: 35_000,
+        depositAmount: 2_000_000,
+      }).expect(422);
+      expect(body.code).toBe('DEPOSIT_OUT_OF_RANGE');
+      expect(body.message).toBe('La caution doit être comprise entre 0 FCFA et 1 000 000 FCFA.');
+    });
+
+    it('refuse une politique d’annulation inconnue', async () => {
+      const { id } = await createVehicle(ctx, owner);
+      await setPricing(ctx, owner, id, { dailyPrice: 35_000, cancellationPolicy: 'NONE' }).expect(
+        400,
+      );
     });
 
     it('refuse un prix hors des bornes, avec un montant lisible', async () => {

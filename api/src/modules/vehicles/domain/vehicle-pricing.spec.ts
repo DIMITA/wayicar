@@ -10,6 +10,7 @@ import {
   rentalDates,
   rentalDays,
   validateBasePricing,
+  validateDeposit,
   validatePriceRule,
 } from './vehicle-pricing';
 import { VehicleRuleError } from './vehicle-rule-error';
@@ -304,6 +305,21 @@ describe('quote (simulation tarifaire, MFC-03E §5-6)', () => {
   it('refuse un véhicule sans prix', () => {
     expect(ruleError(() => quote(input({ terms: { ...terms, dailyPrice: null } })))?.code).toBe(
       'PRICE_NOT_SET',
+    );
+  });
+});
+
+describe('validateDeposit (D-001 : caution fixée par véhicule)', () => {
+  const bounds = { minDepositAmount: 0, maxDepositAmount: 1_000_000 };
+
+  it('accepte une caution dans les bornes, ou aucune caution', () => {
+    expect(() => validateDeposit(100_000, bounds)).not.toThrow();
+    expect(() => validateDeposit(0, bounds)).not.toThrow();
+  });
+
+  it('refuse une caution hors des bornes', () => {
+    expect(() => validateDeposit(1_000_001, bounds)).toThrow(
+      new VehicleRuleError('DEPOSIT_OUT_OF_RANGE', { min: 0, max: 1_000_000 }),
     );
   });
 });
