@@ -206,7 +206,8 @@ export class VehiclePricingService {
     return rule;
   }
 
-  private policy(): PricingPolicy {
+  /** Bornes tarifaires configurées, partagées avec la recherche (MFC-04). */
+  policy(): PricingPolicy {
     return {
       minDailyPrice: this.settings.get('vehicles.minDailyPrice'),
       maxDailyPrice: this.settings.get('vehicles.maxDailyPrice'),

@@ -9,6 +9,7 @@ import { HealthController } from './health.controller';
 import { MessagingModule } from './messaging/messaging.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { KycModule } from './modules/kyc/kyc.module';
+import { SearchModule } from './modules/search/search.module';
 import { SecurityEventsModule } from './modules/security-events/security-events.module';
 import { UsersModule } from './modules/users/users.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
@@ -40,6 +41,7 @@ import { StorageModule } from './storage/storage.module';
     UsersModule,
     KycModule,
     VehiclesModule,
+    SearchModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

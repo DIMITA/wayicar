@@ -1,4 +1,9 @@
-import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
+import {
+  applyDecorators,
+  createParamDecorator,
+  ExecutionContext,
+  SetMetadata,
+} from '@nestjs/common';
 import { Request } from 'express';
 import { UserRole } from '../../modules/users/entities/user.entity';
 
@@ -18,6 +23,14 @@ export type AuthenticatedRequest = Request & { user?: AuthUser };
 export const IS_PUBLIC = 'isPublic';
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
+export const OPTIONAL_AUTH = 'optionalAuth';
+/**
+ * Route publique qui reconnaît l'utilisateur s'il envoie un jeton valide (historique de recherche,
+ * favoris affichés). Un jeton absent, expiré ou révoqué laisse la requête anonyme, sans erreur.
+ */
+export const OptionalAuth = () =>
+  applyDecorators(SetMetadata(IS_PUBLIC, true), SetMetadata(OPTIONAL_AUTH, true));
+
 export const ROLES = 'roles';
 export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES, roles);
 
@@ -26,6 +39,12 @@ export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionConte
   if (!user) throw new Error('CurrentUser utilisé sur une route publique');
   return user;
 });
+
+/** Utilisateur reconnu sur une route @OptionalAuth(), sinon null. */
+export const OptionalUser = createParamDecorator(
+  (_: unknown, ctx: ExecutionContext): AuthUser | null =>
+    ctx.switchToHttp().getRequest<AuthenticatedRequest>().user ?? null,
+);
 
 export const Client = createParamDecorator((_: unknown, ctx: ExecutionContext): ClientContext => {
   const request = ctx.switchToHttp().getRequest<Request>();

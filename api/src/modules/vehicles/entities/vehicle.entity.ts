@@ -29,6 +29,11 @@ import { VehicleStatus } from '../domain/vehicle-status';
 })
 @Index(['ownerId', 'status'])
 @Index(['status', 'submittedAt'])
+@Index(['status', 'dailyPrice'])
+@Index(['status', 'publishedAt'])
+/** Index d'expression et GIN, créés à la main par la migration Mfc04Search (recherche MFC-04). */
+@Index('idx_vehicles_city_published', { synchronize: false })
+@Index('idx_vehicles_equipment', { synchronize: false })
 export class Vehicle {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -166,6 +171,25 @@ export class Vehicle {
 
   @Column({ type: 'text', nullable: true })
   rentalRules: string | null;
+
+  /**
+   * Note moyenne des avis validés, recalculée par MFC-10 (BR-06) ; lue par la recherche (MFC-04).
+   * null : aucun avis.
+   */
+  @Column({
+    type: 'numeric',
+    precision: 3,
+    scale: 2,
+    nullable: true,
+    transformer: {
+      to: (value: number | null) => value,
+      from: (value: string | null) => (value === null ? null : Number(value)),
+    },
+  })
+  ratingAverage: number | null;
+
+  @Column({ type: 'int', default: 0 })
+  ratingCount: number;
 
   @Column({ type: 'timestamptz', nullable: true })
   submittedAt: Date | null;

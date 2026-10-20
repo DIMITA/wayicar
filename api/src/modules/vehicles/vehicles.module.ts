@@ -66,6 +66,12 @@ import { VehiclesService } from './vehicles.service';
     VehicleExpiryService,
     { provide: VehicleBookings, useClass: NoVehicleBookings },
   ],
-  exports: [VehicleCalendarService, VehicleBookings],
+  exports: [
+    VehicleCalendarService,
+    VehicleBookings,
+    VehiclePricingService,
+    VehicleViews,
+    VehicleStore,
+  ],
 })
 export class VehiclesModule {}

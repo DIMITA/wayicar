@@ -217,6 +217,8 @@ export function toPublicView(
     mainPhotoUrl: photos[0]?.url ?? null,
     photos: photos.map((photo) => ({ id: photo.id, url: photo.url, angle: photo.angle })),
     owner: { firstName: owner.firstName },
+    /** Avis validés (MFC-10) ; null tant qu'il n'y en a pas. */
+    rating: { average: vehicle.ratingAverage, count: vehicle.ratingCount },
     publishedAt: vehicle.publishedAt,
   };
 }

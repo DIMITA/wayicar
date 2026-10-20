@@ -112,6 +112,12 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Contexte** : non chiffrées par le cahier. Posées dans `DEFAULT_SETTINGS` (`vehicles.*`) : 5 à 20 photos de 8 Mo maximum, prix journalier entre 5 000 et 500 000 FCFA, remises plafonnées à 50 %, remise mensuelle dès 30 jours, documents obligatoires carte grise + assurance, rappel d'expiration à 30 jours, conservation 10 ans, calendrier sur 365 jours, description de 30 caractères minimum. Remise longue durée appliquée après la promotion ; un jour de location = chaque tranche de 24 h entamée.
 - **Décision** : _à confirmer_
 
+### D-019 · Précision de la position publique des véhicules
+
+- **Contexte** : MFC-04D §6 autorise une position « approximative » sans fixer de précision.
+- **Implémenté en attendant** : position arrondie sur une grille d'environ 1,1 km (`search.publicLocationGridDegrees` = 0,01°). Rayon, zone de carte, distance et tri utilisent cette position, pour qu'on ne puisse pas retrouver l'adresse en faisant varier le rayon.
+- **Décision** : _à confirmer_
+
 ## Tranchées
 
 ### D-009 · Mode de connexion

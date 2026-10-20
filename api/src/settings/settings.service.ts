@@ -92,6 +92,26 @@ export const DEFAULT_SETTINGS = {
   ] as MaintenanceType[],
   /** Conservation des données d'un véhicule ayant eu des locations, avant suppression définitive. */
   'vehicles.purgeRetentionDays': 3650,
+  /** Recherche et catalogue (MFC-04). Valeurs non chiffrées par le cahier, sauf maxCompared. */
+  'search.defaultRadiusKm': 15,
+  'search.maxRadiusKm': 100,
+  'search.defaultPageSize': 20,
+  'search.maxPageSize': 50,
+  'search.maxResultWindow': 1000,
+  /** Un début « maintenant » envoyé par l'app arrive légèrement dans le passé. */
+  'search.pastStartToleranceMinutes': 15,
+  /** Grille de la position publique (~1,1 km) : coordonnées exactes jamais exposées (MFC-04D §6). */
+  'search.publicLocationGridDegrees': 0.01,
+  'search.newListingDays': 30,
+  'search.relevanceWeights': { proximity: 0.5, rating: 0.3, instantBooking: 0.1, freshness: 0.1 },
+  'search.alternativesCount': 5,
+  'search.mapMaxPoints': 500,
+  'search.mapMaxSpanDegrees': 2,
+  /** MFC-04E §6 : 4 par défaut. */
+  'search.maxCompared': 4,
+  'search.maxFavorites': 200,
+  'search.maxSavedSearches': 20,
+  'search.historySize': 10,
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;
