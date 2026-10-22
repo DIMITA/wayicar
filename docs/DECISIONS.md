@@ -7,27 +7,6 @@ Format : une entrée par sujet, jamais supprimée. Pour changer d'avis, ajouter 
 
 Chacune de ces questions bloque une partie du code. Remplir « Décision » et la date pour la fermer.
 
-### D-001 · Caution
-
-- **Contexte** : le README v2.0 en fait le cœur de la phase 1 (escrow FedaPay, barème de dommages, arbitrage plateforme). Le Figma l'affiche partout (fiche véhicule 100 000 FCFA, paiement, confirmation). Le commentaire Figma #1 de Boris dit « Sauter les cautions ». Le cahier (MFC-06C) prévoit une caution préautorisée, « bloquée avant le début de la location » : Boris contredit donc aussi le cahier, pas seulement le README.
-- **Impact** : réservation, paiement, check-out, litiges, écrans 07, 09, 11.
-- **Options** : (a) caution escrow comme prévu ; (b) pas de caution en MVP, litiges traités hors flux de paiement ; (c) autre.
-- **Décision** : (a) caution en escrow : montant fixé par véhicule, encaissé avec la location (Mobile Money ne permet pas de préautorisation), restitué après le check-out, retenu en tout ou partie en cas de dommage constaté. Dépend de D-007 pour le PSP : coder derrière `PaymentProvider`.
-- **Date** : 2026-10-20
-
-### D-002 · Moment du paiement
-
-- **Contexte** : README : le locataire paie (tarif pré-autorisé) avant la réponse du propriétaire. Figma (écran 12) : « Vous ne payez qu'après son accord ». Cahier : non vérifié, à lire dans MFC-05A, MFC-05B et MFC-06A avant de trancher.
-- **Impact** : tunnel de réservation, états du paiement, remboursements automatiques.
-- **Décision** : paiement après l'accord du propriétaire. Demande → accord → paiement sous un délai configurable, sinon la réservation expire. Réservation instantanée : paiement immédiat. Aucun remboursement n'est nécessaire en cas de refus.
-- **Date** : 2026-10-20
-
-### D-003 · Délai de réponse du propriétaire
-
-- **Contexte** : README 4 h, Figma 2 h. Le cahier (MFC-05B) dit seulement que le délai de réponse est configurable, sans valeur fixe. Proposition : un paramètre admin, valeur par défaut à choisir (2 h ou 4 h).
-- **Décision** : paramètre admin, valeur par défaut 2 h (Figma).
-- **Date** : 2026-10-20
-
 ### D-004 · Ville de lancement
 
 - **Contexte** : README : Dakar ou Abidjan. Cahier : « Bénin puis l'UEMOA », principe directeur « adaptation au contexte béninois ». Le README est donc le seul à viser Dakar ou Abidjan. Figma : Cotonou (+229, numéro à 10 chiffres commençant par 01, exemples de quartiers béninois).
@@ -42,10 +21,10 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Décision** : _à confirmer_
 - **Date** : _à renseigner_
 
-### D-006 · Nom du produit : Wayicar ou Wayicar
+### D-006 · Nom du produit : Wazemi ou Wayicar
 
-- **Contexte** : les 115 fichiers du cahier parlent de « Wayicar » (97 fichiers le citent), aucun ne cite « Wayicar ». Le Figma, le README et le dossier du projet s'appellent Wayicar. Le périmètre (location P2P et B2P, Bénin, KYC, Mobile Money) est le même.
-- **Hypothèse non vérifiée** : Wayicar est le nouveau nom de Wayicar. Si c'est faux, le cahier décrit un autre produit et ne peut pas « faire foi » ici.
+- **Contexte** : les 115 fichiers du cahier parlent de « Wazemi » (97 fichiers le citent), aucun ne cite « Wayicar ». Le Figma, le README et le dossier du projet s'appellent Wayicar. Le périmètre (location P2P et B2P, Bénin, KYC, Mobile Money) est le même.
+- **Hypothèse non vérifiée** : Wayicar est le nouveau nom de Wazemi. Si c'est faux, le cahier décrit un autre produit et ne peut pas « faire foi » ici.
 - **Impact** : nom dans le code, les packages, les textes d'interface, le dépôt de marque (le Figma note « à déposer à l'OAPI »).
 - **Décision** : _à renseigner_
 - **Date** : _à renseigner_
@@ -296,6 +275,27 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Décision** : _à renseigner_
 
 ## Tranchées
+
+### D-001 · Caution
+
+- **Contexte** : le README v2.0 en fait le cœur de la phase 1 (escrow FedaPay, barème de dommages, arbitrage plateforme). Le Figma l'affiche partout (fiche véhicule 100 000 FCFA, paiement, confirmation). Le commentaire Figma #1 de Boris dit « Sauter les cautions ». Le cahier (MFC-06C) prévoit une caution préautorisée, « bloquée avant le début de la location » : Boris contredit donc aussi le cahier, pas seulement le README.
+- **Impact** : réservation, paiement, check-out, litiges, écrans 07, 09, 11.
+- **Options** : (a) caution escrow comme prévu ; (b) pas de caution en MVP, litiges traités hors flux de paiement ; (c) autre.
+- **Décision** : (a) caution en escrow : montant fixé par véhicule, encaissé avec la location (Mobile Money ne permet pas de préautorisation), restitué après le check-out, retenu en tout ou partie en cas de dommage constaté. Dépend de D-007 pour le PSP : coder derrière `PaymentProvider`.
+- **Date** : 2026-10-20
+
+### D-002 · Moment du paiement
+
+- **Contexte** : README : le locataire paie (tarif pré-autorisé) avant la réponse du propriétaire. Figma (écran 12) : « Vous ne payez qu'après son accord ». Cahier : non vérifié, à lire dans MFC-05A, MFC-05B et MFC-06A avant de trancher.
+- **Impact** : tunnel de réservation, états du paiement, remboursements automatiques.
+- **Décision** : paiement après l'accord du propriétaire. Demande → accord → paiement sous un délai configurable, sinon la réservation expire. Réservation instantanée : paiement immédiat. Aucun remboursement n'est nécessaire en cas de refus.
+- **Date** : 2026-10-20
+
+### D-003 · Délai de réponse du propriétaire
+
+- **Contexte** : README 4 h, Figma 2 h. Le cahier (MFC-05B) dit seulement que le délai de réponse est configurable, sans valeur fixe. Proposition : un paramètre admin, valeur par défaut à choisir (2 h ou 4 h).
+- **Décision** : paramètre admin, valeur par défaut 2 h (Figma).
+- **Date** : 2026-10-20
 
 ### D-009 · Mode de connexion
 

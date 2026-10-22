@@ -4,7 +4,7 @@ Marketplace P2P de location de véhicules en Afrique de l'Ouest. App mobile Flut
 
 ## Sources de vérité (ordre de priorité)
 
-1. `docs/cahier-des-charges/` : 115 fichiers markdown convertis des Word (modules MFC-01 à MFC-16, écrans, règles métier). **Fait foi** sur le fonctionnel. Point d'entrée : `docs/cahier-des-charges/INDEX.md`. Attention : le cahier nomme le produit « Wayicar », jamais « Wayicar » (voir D-006). Lire le module concerné avant de coder une fonctionnalité, pas tout le dossier.
+1. `docs/cahier-des-charges/` : 115 fichiers markdown convertis des Word (modules MFC-01 à MFC-16, écrans, règles métier). **Fait foi** sur le fonctionnel. Point d'entrée : `docs/cahier-des-charges/INDEX.md`. Attention : le cahier nomme le produit « Wazemi », jamais « Wayicar » (voir D-006). Lire le module concerné avant de coder une fonctionnalité, pas tout le dossier.
 2. Figma, page UI : https://www.figma.com/design/HIxDO1Gi22kKrrmcV8GYEp/Wayicar?node-id=31-2 — fait foi sur le visuel et les tokens. Détail dans `docs/FIGMA.md`.
 3. `docs/DECISIONS.md` : arbitrages tranchés. Prime sur 1 et 2 une fois une entrée datée.
 4. `docs/PRD.md` : cadrage produit. Contexte, jamais prioritaire sur 1, 2 et 3.
@@ -13,13 +13,13 @@ En cas de conflit entre deux sources : ne pas choisir. S'arrêter, signaler le c
 
 ## Décisions ouvertes : ne rien implémenter dessus
 
-Tant que `docs/DECISIONS.md` ne les tranche pas, ne pas coder ces sujets :
+Tant que `docs/DECISIONS.md` ne les tranche pas, ne pas coder ces sujets (au-delà de l'interface qui les isole) :
 
-- Caution (montant, blocage, restitution, litiges liés)
-- Moment du paiement (avant ou après l'accord du propriétaire) et délai de réponse du propriétaire (2 h ou 4 h)
-- Ville de lancement (Cotonou, Dakar ou Abidjan) et règles de format de numéro de téléphone
-- Agrégateur de paiement (FedaPay dans le README, non imposé par le cahier)
-- Périmètre du MVP (livraison, contrat électronique, demi-journée, wallet : phases différentes selon README et cahier)
+- Ville de lancement (D-004). Le format des numéros est tranché (D-010 : UEMOA, E.164)
+- Agrégateur de paiement (D-007) : tout passe par `PaymentProvider`
+- Périmètre du MVP (D-008 : livraison, demi-journée, wallet)
+
+Tranchées le 2026-10-20 : caution en escrow encaissée avec la location (D-001), paiement après l'accord du propriétaire (D-002), délai de réponse paramétrable, 2 h par défaut (D-003).
 
 ## Ordre d'implémentation : suivre les modules du cahier, MFC-01 à MFC-16
 
@@ -44,11 +44,11 @@ Les fonctionnalités se construisent dans l'ordre numérique des modules du cahi
 | 15 | IA et recommandations | `MFC-15_IA_Recommandations` |
 | 16 | Paramètres et configuration | `MFC-16_Parametres_Configuration` |
 
-Tous sous `docs/cahier-des-charges/04_Wayicar_Fonctionalités/`.
+Tous sous `docs/cahier-des-charges/04_Wazemi_Fonctionalités/`.
 
 Pour chaque module :
 1. Lire le fichier parent `MFC-XX_*.md` quand il existe (MFC-01 et MFC-12 n'en ont pas, seulement des sous-fichiers ; MFC-14, 15 et 16 n'ont que le fichier parent), puis les sous-fichiers dans l'ordre alphabétique : A, B, C, etc.
-2. Lire les règles métier concernées dans `06_Toutes les règles métier/` et les écrans dans `05_Les_Ecrans_Wayicar.md`.
+2. Lire les règles métier concernées dans `06_Toutes les règles métier/` et les écrans dans `05_Les_Ecrans_Wazemi.md`.
 3. Implémenter les sous-fichiers dans l'ordre, avec les tests de la logique métier.
 4. S'arrêter en fin de module et demander validation avant de passer au suivant.
 
