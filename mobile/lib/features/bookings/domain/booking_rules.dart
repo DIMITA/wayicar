@@ -125,14 +125,14 @@ String changeAmountLabel(BookingChange change) {
   return 'Sans changement de prix';
 }
 
-/// Check-in or check-out, seen by one party.
-enum HandoverProgress { toEnter, toConfirm, waitingOther, done }
-
-HandoverProgress handoverProgressFor(Handover? state, BookingRole role) {
-  if (state == null) return HandoverProgress.toEnter;
-  if (state.confirmedBy.containsAll(const {BookingRole.renter, BookingRole.owner})) return HandoverProgress.done;
-  return state.confirmedBy.contains(role) ? HandoverProgress.waitingOther : HandoverProgress.toConfirm;
-}
+/// « Plein », « ¾ »… from the percentage kept by the booking (MFC-08 by quarter).
+String fuelLabelOfPercent(int percent) => switch ((percent / 25).round()) {
+      0 => 'Vide',
+      1 => '¼',
+      2 => '½',
+      3 => '¾',
+      _ => 'Plein',
+    };
 
 const maxMileageKm = 2000000;
 

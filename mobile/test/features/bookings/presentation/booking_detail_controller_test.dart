@@ -144,18 +144,16 @@ void main() {
     });
 
     test('an API refusal is returned and the booking kept', () async {
-      answer(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN']));
-      final notOpen = bookingFailure('CHECK_IN_NOT_OPEN', 'Le check-in ouvre 12 h avant le départ.');
-      when(() => repository.checkIn(bookingId, any())).thenAnswer((_) async => Failure(notOpen));
+      answer(bookingJson(status: 'PENDING_OWNER', role: 'OWNER', actions: ['ACCEPT', 'REFUSE']));
+      final expired = bookingFailure('BOOKING_RESPONSE_EXPIRED', 'Le délai de réponse est dépassé.');
+      when(() => repository.accept(bookingId, message: any(named: 'message'))).thenAnswer((_) async => Failure(expired));
       final c = await container();
       await c.read(bookingDetailProvider(bookingId).future);
 
-      final failure = await c
-          .read(bookingDetailProvider(bookingId).notifier)
-          .checkIn(const HandoverReadings(mileageKm: 85000, fuelLevelPercent: 75));
+      final failure = await c.read(bookingDetailProvider(bookingId).notifier).accept();
 
-      expect(failure, notOpen);
-      expect(c.read(bookingDetailProvider(bookingId)).value!.booking.status, BookingStatus.confirmed);
+      expect(failure, expired);
+      expect(c.read(bookingDetailProvider(bookingId)).value!.booking.status, BookingStatus.pendingOwner);
     });
 
     test('answering a change reloads the booking', () async {

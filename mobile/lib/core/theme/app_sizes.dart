@@ -96,4 +96,18 @@ abstract final class AppSizes {
 
   /// Category tile of the Explorer screen.
   static const categoryTile = 88.0;
+
+  /// Pastille of « Code validé » (screen 17) and of « Location terminée » (screen 18).
+  static const statusPastilleSmall = 36.0;
+  static const statusPastilleLarge = 56.0;
+
+  /// Check drawn over a photo taken for a zone.
+  static const inspectionPhotoBadge = 20.0;
+
+  /// Departure / return photos side by side (screen 27).
+  static const damagePhotoHeight = 120.0;
+
+  /// Dash and gap of the empty zone tiles (screen 17).
+  static const dashLength = 6.0;
+  static const dashGap = 4.0;
 }

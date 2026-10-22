@@ -6,12 +6,10 @@ import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
-import 'package:wayicar/features/bookings/domain/booking_repository.dart';
 import 'package:wayicar/features/bookings/presentation/screens/booking_change_screen.dart';
 import 'package:wayicar/features/bookings/presentation/screens/booking_history_screen.dart';
 import 'package:wayicar/features/bookings/presentation/screens/cancel_booking_screen.dart';
 import 'package:wayicar/features/bookings/presentation/screens/dispute_screen.dart';
-import 'package:wayicar/features/bookings/presentation/screens/handover_screen.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../booking_fakes.dart';
@@ -66,88 +64,6 @@ void main() {
 
       await scrollTo(tester, find.text('Locataire injoignable'));
       expect(find.text('Changement de programme'), findsNothing);
-    });
-  });
-
-  group('handover', () {
-    testWidgets('the renter validates the owner readings as they are', (tester) async {
-      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN'], checkIn: handoverJson()));
-      when(() => harness.repository.checkIn(bookingId, any()))
-          .thenAnswer((_) async => Success(Booking.fromJson(bookingJson(status: 'IN_PROGRESS', actions: []))));
-      await harness.pump(tester, const HandoverScreen(bookingId: bookingId, step: HandoverStep.checkIn));
-
-      expect(find.textContaining('Koffi a saisi les relevés de départ'), findsOneWidget);
-      expect(find.text('Carburant ou batterie : 75 %'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Valider les relevés'));
-      await tester.pumpAndSettle();
-
-      final readings = verify(() => harness.repository.checkIn(bookingId, captureAny())).captured.single as HandoverReadings;
-      expect([readings.mileageKm, readings.fuelLevelPercent], [85000, 75]);
-    });
-
-    testWidgets('a missing prerequisite is explained', (tester) async {
-      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN']));
-      when(() => harness.repository.checkIn(bookingId, any())).thenAnswer((_) async => Failure(
-            bookingFailure('CONTRACT_NOT_SIGNED', 'Le contrat doit être signé par les deux parties.'),
-          ));
-      await harness.pump(tester, const HandoverScreen(bookingId: bookingId, step: HandoverStep.checkIn));
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Envoyer les relevés'));
-      await tester.pumpAndSettle();
-      expect(find.text('Saisissez le kilométrage.'), findsOneWidget);
-
-      await tester.enterText(find.byType(TextField).first, '85000');
-      await tester.tap(find.widgetWithText(FilledButton, 'Envoyer les relevés'));
-      await tester.pumpAndSettle();
-      await scrollTo(tester, find.text('Le contrat doit être signé par les deux parties.'));
-
-      expect(find.text('Ce pré-requis doit être rempli avant le check-in.'), findsOneWidget);
-    });
-
-    testWidgets('shows the requirements before any attempt and waits for them', (tester) async {
-      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN'], checkInRequirements: [
-        requirementJson('CHECK_IN_WINDOW_OPEN', met: false, availableAt: '2026-11-01T21:00:00.000Z',
-            message: 'Le check-in ouvre 12 h avant le départ.'),
-        requirementJson('CONTRACT_SIGNED', met: false,
-            message: 'Le contrat et ses avenants doivent être signés par les deux parties.'),
-        requirementJson('INSPECTION_COMPLETE', message: 'L’état des lieux de départ doit être complet.'),
-      ]));
-      await harness.pump(tester, const HandoverScreen(bookingId: bookingId, step: HandoverStep.checkIn));
-
-      expect(find.text('Le check-in ouvre 12 h avant le départ.'), findsOneWidget);
-      expect(find.textContaining('Possible à partir du 1 nov. 2026 à 22h00'), findsOneWidget);
-      expect(find.text('Le contrat et ses avenants doivent être signés par les deux parties.'), findsOneWidget);
-      expect(find.text('L’état des lieux de départ doit être complet.'), findsOneWidget);
-      expect(find.text('Ouvrir le contrat à signer'), findsOneWidget);
-      final send = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Envoyer les relevés'));
-      expect(send.onPressed, isNull);
-    });
-
-    testWidgets('all requirements met: the readings can be sent', (tester) async {
-      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN'], checkInRequirements: [
-        requirementJson('CHECK_IN_WINDOW_OPEN'),
-        requirementJson('CONTRACT_SIGNED'),
-      ]));
-      await harness.pump(tester, const HandoverScreen(bookingId: bookingId, step: HandoverStep.checkIn));
-
-      expect(find.text('Ouvrir le contrat à signer'), findsNothing);
-      final send = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Envoyer les relevés'));
-      expect(send.onPressed, isNotNull);
-    });
-
-    testWidgets('the check-out may report a damage', (tester) async {
-      harness.showBooking(bookingJson(status: 'IN_PROGRESS', actions: ['CHECK_OUT']));
-      when(() => harness.repository.checkOut(bookingId, any()))
-          .thenAnswer((_) async => Success(Booking.fromJson(bookingJson(status: 'IN_PROGRESS', actions: []))));
-      await harness.pump(tester, const HandoverScreen(bookingId: bookingId, step: HandoverStep.checkOut));
-
-      await tester.enterText(find.byType(TextField).first, '85400');
-      await tapVisible(tester, find.text('Je signale un dommage'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Envoyer les relevés'));
-      await tester.pumpAndSettle();
-
-      final readings = verify(() => harness.repository.checkOut(bookingId, captureAny())).captured.single as HandoverReadings;
-      expect(readings.damageReported, isTrue);
     });
   });
 

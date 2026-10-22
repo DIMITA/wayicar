@@ -61,23 +61,6 @@ class PaymentRequest {
   final String? phone;
 }
 
-@immutable
-class HandoverReadings {
-  const HandoverReadings({
-    required this.mileageKm,
-    required this.fuelLevelPercent,
-    this.notes,
-    this.damageReported,
-  });
-
-  final int mileageKm;
-  final int fuelLevelPercent;
-  final String? notes;
-
-  /// Check-out only.
-  final bool? damageReported;
-}
-
 /// Routes of MFC-05 (docs/api/MFC-05.md) and the payment start of MFC-06A.
 abstract interface class BookingRepository {
   Future<Result<BookingQuote>> quote({
@@ -119,10 +102,6 @@ abstract interface class BookingRepository {
 
   /// By its author, while pending: the period it held is released.
   Future<Result<BookingChange>> withdrawChange(String id, String changeId);
-
-  Future<Result<Booking>> checkIn(String id, HandoverReadings readings);
-
-  Future<Result<Booking>> checkOut(String id, HandoverReadings readings);
 
   Future<Result<Booking>> openDispute(String id, {required DisputeReason reason, required String description});
 }

@@ -58,8 +58,8 @@ void main() {
       expect(change.previousEndAt, DateTime.utc(2026, 11, 4, 9));
       expect(change.chargeAmount, 35000);
       expect(booking.checkIn!.mileageKm, 85000);
-      expect(booking.checkIn!.proposedBy, BookingRole.owner);
-      expect(booking.checkIn!.confirmedBy, {BookingRole.owner});
+      expect(booking.checkIn!.fuelLevelPercent, 75);
+      expect(booking.checkIn!.recordedAt, DateTime.utc(2026, 11, 2, 8, 50));
       expect(booking.checkIn!.notes[BookingRole.owner], 'Rayure aile avant');
       expect(booking.checkOut, isNull);
     });

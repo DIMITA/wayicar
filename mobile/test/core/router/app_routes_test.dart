@@ -52,7 +52,8 @@ void main() {
     expect(AppRoutes.booking('b1'), '/bookings/b1');
     expect(AppRoutes.bookingPayment('b1'), '/booking/b1/payment');
     expect(AppRoutes.bookingPayment('b1', changeId: 'c1'), '/booking/b1/payment?changeId=c1');
-    expect(AppRoutes.bookingHandover('b1', 'check-in'), '/booking/b1/handover/check-in');
+    expect(AppRoutes.bookingInspection('b1', 'check-in'), '/booking/b1/inspection/check-in');
+    expect(AppRoutes.bookingReturn('b1'), '/booking/b1/return');
     expect(AppRoutes.isPublic(AppRoutes.booking('b1')), isFalse);
   });
 

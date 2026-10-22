@@ -122,20 +122,13 @@ Map<String, dynamic> changeJson({
       'createdAt': '2026-10-20T10:00:00.000Z',
     };
 
-Map<String, dynamic> handoverJson({
-  int mileageKm = 85000,
-  int fuel = 75,
-  String proposedBy = 'OWNER',
-  List<String> confirmedBy = const ['OWNER'],
-}) =>
-    {
+/// Readings kept by the booking once the inspection is validated (MFC-08).
+Map<String, dynamic> handoverJson({int mileageKm = 85000, int fuel = 75}) => {
       'mileageKm': mileageKm,
       'fuelLevelPercent': fuel,
-      'proposedBy': proposedBy,
-      'confirmedBy': confirmedBy,
-      'notes': {proposedBy: 'Rayure aile avant'},
-      'damageReportedBy': <String>[],
-      'updatedAt': '2026-11-02T08:50:00.000Z',
+      'notes': {'OWNER': 'Rayure aile avant'},
+      'inspectionId': 'i-CHECK_IN',
+      'recordedAt': '2026-11-02T08:50:00.000Z',
     };
 
 Map<String, dynamic> bookingJson({
@@ -157,6 +150,7 @@ Map<String, dynamic> bookingJson({
   String? timezone = 'Africa/Porto-Novo',
   List<Map<String, dynamic>>? checkInRequirements,
   List<Map<String, dynamic>>? checkOutRequirements,
+  String? checkedOutAt,
 }) =>
     {
       'id': id,
@@ -217,7 +211,7 @@ Map<String, dynamic> bookingJson({
       'confirmedAt': null,
       'expiredAt': null,
       'checkedInAt': null,
-      'checkedOutAt': null,
+      'checkedOutAt': checkedOutAt,
       'updatedAt': '2026-10-20T10:00:00.000Z',
     };
 

@@ -25,12 +25,14 @@ import '../../features/bookings/presentation/screens/booking_request_screen.dart
 import '../../features/bookings/presentation/screens/bookings_screen.dart';
 import '../../features/bookings/presentation/screens/cancel_booking_screen.dart';
 import '../../features/bookings/presentation/screens/dispute_screen.dart';
-import '../../features/bookings/presentation/screens/handover_screen.dart';
 import '../../features/contracts/presentation/screens/contract_document_screen.dart';
 import '../../features/contracts/presentation/screens/contract_proof_screen.dart';
 import '../../features/contracts/presentation/screens/my_contracts_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
 import '../../features/home/presentation/placeholder_tabs.dart';
+import '../../features/inspections/domain/inspection.dart';
+import '../../features/inspections/presentation/screens/inspection_screen.dart';
+import '../../features/inspections/presentation/screens/return_summary_screen.dart';
 import '../../features/kyc/domain/kyc_document.dart';
 import '../../features/kyc/presentation/screens/identity_details_screen.dart';
 import '../../features/kyc/presentation/screens/identity_type_screen.dart';
@@ -167,9 +169,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       _bookingRoute(AppRoutes.bookingCancelPattern, (id, _) => CancelBookingScreen(bookingId: id)),
       _bookingRoute(AppRoutes.bookingChangePattern, (id, _) => BookingChangeScreen(bookingId: id)),
       _bookingRoute(
-        AppRoutes.bookingHandoverPattern,
-        (id, state) => HandoverScreen(bookingId: id, step: HandoverStep.fromPath(state.pathParameters['step'])),
+        AppRoutes.bookingInspectionPattern,
+        (id, state) => InspectionScreen(bookingId: id, phase: InspectionPhase.fromPath(state.pathParameters['phase'])),
       ),
+      _bookingRoute(AppRoutes.bookingReturnPattern, (id, _) => ReturnSummaryScreen(bookingId: id)),
       _bookingRoute(AppRoutes.bookingDisputePattern, (id, _) => DisputeScreen(bookingId: id)),
       _bookingRoute(AppRoutes.bookingHistoryPattern, (id, _) => BookingHistoryScreen(bookingId: id)),
       _bookingRoute(AppRoutes.bookingFinancesPattern, (id, _) => BookingFinancialsScreen(bookingId: id)),

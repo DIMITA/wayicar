@@ -58,7 +58,6 @@ void registerBookingFallbacks() {
     expectedTotalAmount: 0,
   ));
   registerFallbackValue(const PaymentRequest(operator: PaymentOperator.mtn));
-  registerFallbackValue(const HandoverReadings(mileageKm: 0, fuelLevelPercent: 0));
   registerFallbackValue(CancellationReason.other);
   registerFallbackValue(DisputeReason.other);
   registerFallbackValue(RefusalReason.other);

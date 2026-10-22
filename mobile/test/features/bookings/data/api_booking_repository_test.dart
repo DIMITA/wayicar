@@ -183,25 +183,6 @@ void main() {
     expect(last().path, '/bookings/b1/changes/c1/refuse');
   });
 
-  test('sends handover readings', () async {
-    adapter
-      ..enqueueJson(200, bookingJson(status: 'CONFIRMED'))
-      ..enqueueJson(200, bookingJson(status: 'IN_PROGRESS'));
-    await repository.checkIn('b1', const HandoverReadings(mileageKm: 85000, fuelLevelPercent: 75, notes: 'RAS'));
-    expect([last().path, last().data], [
-      '/bookings/b1/check-in',
-      {'mileageKm': 85000, 'fuelLevelPercent': 75, 'notes': 'RAS'},
-    ]);
-    await repository.checkOut(
-      'b1',
-      const HandoverReadings(mileageKm: 85400, fuelLevelPercent: 50, damageReported: true),
-    );
-    expect([last().path, last().data], [
-      '/bookings/b1/check-out',
-      {'mileageKm': 85400, 'fuelLevelPercent': 50, 'damageReported': true},
-    ]);
-  });
-
   test('opens a dispute', () async {
     adapter.enqueueJson(200, bookingJson(status: 'DISPUTED'));
     final booking = valueOf(await repository.openDispute('b1', reason: DisputeReason.damage, description: 'Rétroviseur cassé'));

@@ -31,7 +31,8 @@ abstract final class AppRoutes {
   static const bookingPaymentPattern = '/booking/:id/payment';
   static const bookingCancelPattern = '/booking/:id/cancel';
   static const bookingChangePattern = '/booking/:id/change';
-  static const bookingHandoverPattern = '/booking/:id/handover/:step';
+  static const bookingInspectionPattern = '/booking/:id/inspection/:phase';
+  static const bookingReturnPattern = '/booking/:id/return';
   static const bookingDisputePattern = '/booking/:id/dispute';
   static const bookingHistoryPattern = '/booking/:id/history';
   static const bookingFinancesPattern = '/booking/:id/finances';
@@ -88,7 +89,8 @@ abstract final class AppRoutes {
   static String bookingChange(String id) => '/booking/$id/change';
 
   /// [step]: `check-in` or `check-out`.
-  static String bookingHandover(String id, String step) => '/booking/$id/handover/$step';
+  static String bookingInspection(String id, String phase) => '/booking/$id/inspection/$phase';
+  static String bookingReturn(String id) => '/booking/$id/return';
   static String bookingDispute(String id) => '/booking/$id/dispute';
   static String bookingHistory(String id) => '/booking/$id/history';
   static String bookingFinances(String id) => '/booking/$id/finances';

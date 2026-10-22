@@ -181,30 +181,18 @@ void main() {
   });
 
   group('handover', () {
-    Handover state({String proposedBy = 'OWNER', List<String> confirmedBy = const ['OWNER']}) =>
-        Handover.fromJson(handoverJson(proposedBy: proposedBy, confirmedBy: confirmedBy));
-
-    test('nothing entered yet', () {
-      expect(handoverProgressFor(null, BookingRole.renter), HandoverProgress.toEnter);
-    });
-
-    test('the other party proposed: confirm or correct', () {
-      expect(handoverProgressFor(state(), BookingRole.renter), HandoverProgress.toConfirm);
-    });
-
-    test('I proposed: wait for the other party', () {
-      expect(handoverProgressFor(state(), BookingRole.owner), HandoverProgress.waitingOther);
-    });
-
-    test('both confirmed', () {
-      expect(handoverProgressFor(state(confirmedBy: ['OWNER', 'RENTER']), BookingRole.owner), HandoverProgress.done);
-    });
-
     test('readings are checked like the API', () {
       expect(validateMileage(''), 'Saisissez le kilométrage.');
       expect(validateMileage('12a'), 'Le kilométrage doit être un nombre entier.');
       expect(validateMileage('2000001'), 'Le kilométrage ne peut pas dépasser 2 000 000 km.');
       expect(validateMileage('85000'), isNull);
+    });
+
+    test('fuel level of a validated inspection, by quarter', () {
+      expect(fuelLabelOfPercent(100), 'Plein');
+      expect(fuelLabelOfPercent(75), '¾');
+      expect(fuelLabelOfPercent(50), '½');
+      expect(fuelLabelOfPercent(0), 'Vide');
     });
   });
 

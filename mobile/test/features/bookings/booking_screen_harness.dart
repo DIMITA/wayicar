@@ -51,6 +51,9 @@ class BookingHarness {
   /// UTC offset of the phone; the vehicle zone of the fixtures is UTC+1.
   Duration phoneOffset = const Duration(hours: 1);
 
+  /// Screens of other modules shown from a booking (states of the vehicle…).
+  List<Override> extraOverrides = const [];
+
   /// What the pickers « choose ».
   RentalPeriod? pickedPeriod;
   DateTime? pickedReturn;
@@ -73,6 +76,7 @@ class BookingHarness {
           (context, {required current, required now, required timezone}) async => pickedReturn,
         ),
         bookingPollIntervalProvider.overrideWithValue(const Duration(seconds: 5)),
+        ...extraOverrides,
       ];
 
   Future<GoRouter> pump(

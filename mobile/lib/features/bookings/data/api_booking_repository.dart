@@ -138,21 +138,6 @@ class ApiBookingRepository implements BookingRepository {
   Future<Result<BookingChange>> withdrawChange(String id, String changeId) =>
       _changeCall(() => _dio.post('${_booking(id)}/changes/$changeId/withdraw'));
 
-  Map<String, Object> _readings(HandoverReadings readings) => {
-        'mileageKm': readings.mileageKm,
-        'fuelLevelPercent': readings.fuelLevelPercent,
-        ..._text('notes', readings.notes),
-        'damageReported': ?readings.damageReported,
-      };
-
-  @override
-  Future<Result<Booking>> checkIn(String id, HandoverReadings readings) =>
-      _bookingCall(() => _dio.post('${_booking(id)}/check-in', data: _readings(readings)));
-
-  @override
-  Future<Result<Booking>> checkOut(String id, HandoverReadings readings) =>
-      _bookingCall(() => _dio.post('${_booking(id)}/check-out', data: _readings(readings)));
-
   @override
   Future<Result<Booking>> openDispute(String id, {required DisputeReason reason, required String description}) =>
       _bookingCall(() => _dio.post('${_booking(id)}/disputes', data: {

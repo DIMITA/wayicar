@@ -291,44 +291,28 @@ class BookingDeposit {
   final int? retainedAmount;
 }
 
-/// Readings of the check-in or the check-out: one party proposes, the other
-/// confirms by sending the same values (MFC-05E).
+/// Readings of the departure or return, taken from the inspection validated
+/// by both parties (MFC-08).
 @immutable
 class Handover {
-  const Handover({
-    required this.mileageKm,
-    required this.fuelLevelPercent,
-    required this.proposedBy,
-    required this.confirmedBy,
-    required this.notes,
-    required this.damageReportedBy,
-    this.updatedAt,
-  });
+  const Handover({required this.mileageKm, required this.fuelLevelPercent, required this.notes, this.recordedAt});
 
   factory Handover.fromJson(Map<String, dynamic> json) => Handover(
         mileageKm: _int(json['mileageKm']),
         fuelLevelPercent: _int(json['fuelLevelPercent']),
-        proposedBy: BookingRole.fromApi(json['proposedBy']),
-        confirmedBy: _roles(json['confirmedBy']),
         notes: {
           for (final MapEntry(:key, :value) in _map(json['notes']).entries)
             if (BookingRole.fromApi(key) case final role? when value is String) role: value,
         },
-        damageReportedBy: _roles(json['damageReportedBy']),
-        updatedAt: _instant(json['updatedAt']),
+        recordedAt: _instant(json['recordedAt']),
       );
-
-  static Set<BookingRole> _roles(Object? value) => _strings(value).map(BookingRole.fromApi).whereType<BookingRole>().toSet();
 
   static Handover? maybe(Object? value) => value is Map<String, dynamic> ? Handover.fromJson(value) : null;
 
   final int mileageKm;
   final int fuelLevelPercent;
-  final BookingRole? proposedBy;
-  final Set<BookingRole> confirmedBy;
   final Map<BookingRole, String> notes;
-  final Set<BookingRole> damageReportedBy;
-  final DateTime? updatedAt;
+  final DateTime? recordedAt;
 }
 
 /// A modification or extension request (MFC-05C).
@@ -404,13 +388,20 @@ class BookingChange {
 /// (`checkInRequirements`, `checkOutRequirements`).
 @immutable
 class HandoverRequirement {
-  const HandoverRequirement({required this.code, required this.met, required this.message, this.availableAt});
+  const HandoverRequirement({
+    required this.code,
+    required this.met,
+    required this.message,
+    this.availableAt,
+    this.missing = const [],
+  });
 
   factory HandoverRequirement.fromJson(Map<String, dynamic> json) => HandoverRequirement(
         code: json['code']?.toString() ?? '',
         met: json['met'] == true,
         message: json['message']?.toString() ?? '',
         availableAt: _instant(json['availableAt']),
+        missing: _strings(json['missing']),
       );
 
   static const windowOpen = 'CHECK_IN_WINDOW_OPEN';
@@ -427,6 +418,9 @@ class HandoverRequirement {
 
   /// When the check-in window opens (`CHECK_IN_WINDOW_OPEN`).
   final DateTime? availableAt;
+
+  /// Items of the inspection still missing (`INSPECTION_COMPLETE`).
+  final List<String> missing;
 }
 
 /// `GET /bookings/:id`. [raw] is kept for the offline copy.

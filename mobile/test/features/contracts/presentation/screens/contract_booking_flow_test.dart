@@ -1,15 +1,17 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/features/bookings/presentation/screens/booking_detail_screen.dart';
-import 'package:wayicar/features/bookings/presentation/screens/handover_screen.dart';
+import 'package:wayicar/features/inspections/domain/inspection.dart';
+import 'package:wayicar/features/inspections/presentation/screens/inspection_screen.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../../bookings/booking_fakes.dart';
 import '../../../bookings/booking_fixtures.dart';
 import '../../../bookings/booking_screen_harness.dart';
+import '../../../inspections/inspection_fakes.dart';
+import '../../../inspections/inspection_fixtures.dart';
 import '../../contract_fixtures.dart';
 
 /// MFC-07 seen from the booking (MFC-05): the contract section and the
@@ -48,7 +50,18 @@ void main() {
     verifyNever(() => harness.contracts.bookingContract(any()));
   });
 
-  testWidgets('a check-in refused for want of signatures opens the document to sign', (tester) async {
+  testWidgets('a departure inspection refused for want of signatures opens the document to sign', (tester) async {
+    registerInspectionFallbacks();
+    final inspections = MockInspectionsRepository();
+    when(() => inspections.overview(bookingId)).thenAnswer((_) async => Success(InspectionOverview.fromJson(overviewJson())));
+    when(() => inspections.open(bookingId, InspectionPhase.checkIn)).thenAnswer(
+      (_) async => Failure(bookingFailure('CONTRACT_NOT_SIGNED', 'Le contrat doit être signé par les deux parties.')),
+    );
+    harness.extraOverrides = inspectionOverrides(
+      repository: inspections,
+      store: InMemoryInspectionLocalStore(),
+      capture: FakePhotoCapture(),
+    );
     harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN']));
     harness.showContract(
       contractOf([
@@ -56,18 +69,13 @@ void main() {
         documentJson(id: 'd2', kind: 'AMENDMENT', sequence: 1, number: 'CT-7K3M9QXA-A1'),
       ]),
     );
-    when(() => harness.repository.checkIn(bookingId, any())).thenAnswer(
-      (_) async => Failure(bookingFailure('CONTRACT_NOT_SIGNED', 'Le contrat doit être signé par les deux parties.')),
-    );
     final router = await harness.pump(
       tester,
-      const HandoverScreen(bookingId: bookingId, step: HandoverStep.checkIn),
+      const InspectionScreen(bookingId: bookingId, phase: InspectionPhase.checkIn),
       stubs: [AppRoutes.contractDocumentPattern],
     );
 
-    await tester.enterText(find.byType(TextField).first, '85000');
-    await tester.tap(find.widgetWithText(FilledButton, 'Envoyer les relevés'));
-    await tester.pumpAndSettle();
+    expect(find.text('Le contrat doit être signé par les deux parties.'), findsOneWidget);
     await tapVisible(tester, find.text('Ouvrir le contrat à signer'));
 
     expect(router.state.uri.path, AppRoutes.contractDocument('d2'));

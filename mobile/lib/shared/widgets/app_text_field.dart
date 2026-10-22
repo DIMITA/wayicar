@@ -28,6 +28,7 @@ class AppTextField extends StatefulWidget {
     this.maxLines = 1,
     this.minLines,
     this.maxLength,
+    this.focusNode,
   });
 
   final String label;
@@ -54,6 +55,7 @@ class AppTextField extends StatefulWidget {
 
   /// Shows a character counter.
   final int? maxLength;
+  final FocusNode? focusNode;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -71,6 +73,7 @@ class _AppTextFieldState extends State<AppTextField> {
         AppSpacing.gap8,
         TextField(
           controller: widget.controller,
+          focusNode: widget.focusNode,
           obscureText: _obscured,
           enableSuggestions: !widget.isPassword,
           autocorrect: !widget.isPassword,

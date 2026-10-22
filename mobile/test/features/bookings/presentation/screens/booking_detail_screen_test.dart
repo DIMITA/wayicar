@@ -120,14 +120,25 @@ void main() {
     expect(find.text('Modification acceptée.'), findsOneWidget);
   });
 
-  testWidgets('the renter confirms the readings entered by the owner', (tester) async {
-    harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CANCEL', 'CHECK_IN'], checkIn: handoverJson()));
-    await harness.pump(tester, screen, stubs: [AppRoutes.bookingHandoverPattern]);
+  testWidgets('the check-in opens the departure inspection (MFC-08A)', (tester) async {
+    harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CANCEL', 'CHECK_IN']));
+    await harness.pump(tester, screen, stubs: [AppRoutes.bookingInspectionPattern]);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Valider le check-in'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Faire l’état des lieux de départ'));
     await tester.pumpAndSettle();
 
-    expect(find.text(stubFor(AppRoutes.bookingHandoverPattern)), findsOneWidget);
+    expect(find.text(stubFor(AppRoutes.bookingInspectionPattern)), findsOneWidget);
+  });
+
+  testWidgets('after the return, the summary is one tap away (MFC-08D)', (tester) async {
+    harness.showBooking(bookingJson(status: 'COMPLETED', actions: const ['OPEN_DISPUTE'], checkIn: handoverJson(), checkedOutAt: '2026-11-04T09:10:00.000Z'));
+    await harness.pump(tester, screen, stubs: [AppRoutes.bookingReturnPattern]);
+
+    await tester.scrollUntilVisible(find.text('Voir le bilan du retour'), 200);
+    await tester.tap(find.text('Voir le bilan du retour'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(stubFor(AppRoutes.bookingReturnPattern)), findsOneWidget);
   });
 
   testWidgets('once paid, the financial summary is one tap away (MFC-06F)', (tester) async {

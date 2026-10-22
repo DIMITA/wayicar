@@ -274,24 +274,18 @@ class _HandoverSummary extends StatelessWidget {
   final Handover state;
 
   @override
-  Widget build(BuildContext context) {
-    final done = state.confirmedBy.containsAll(const {BookingRole.renter, BookingRole.owner});
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: context.textStyles.labelLarge),
-          AmountRow('Kilométrage', '${state.mileageKm} km'),
-          AmountRow('Carburant ou batterie', '${state.fuelLevelPercent} %'),
-          Text(
-            done ? 'Validé par les deux parties' : 'En attente de validation par l’autre partie',
-            style: context.textStyles.bodySmall,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: context.textStyles.labelLarge),
+            AmountRow('Kilométrage', '${state.mileageKm} km'),
+            AmountRow('Carburant ou batterie', fuelLabelOfPercent(state.fuelLevelPercent)),
+            Text('État des lieux validé par les deux parties', style: context.textStyles.bodySmall),
+          ],
+        ),
+      );
 }
 
 class _ChangeTile extends ConsumerWidget {
@@ -414,13 +408,6 @@ class _Actions extends ConsumerWidget {
     showMessage(context, failure?.message ?? (accept ? 'Demande acceptée.' : 'Demande refusée.'));
   }
 
-  String _handoverLabel(Handover? state, {required bool checkIn}) =>
-      switch (handoverProgressFor(state, booking.role)) {
-        HandoverProgress.toConfirm => checkIn ? 'Valider le check-in' : 'Valider le check-out',
-        HandoverProgress.waitingOther => checkIn ? 'Corriger les relevés de départ' : 'Corriger les relevés de retour',
-        _ => checkIn ? 'Faire le check-in' : 'Faire le check-out',
-      };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offline = ref.watch(isOfflineProvider);
@@ -436,13 +423,18 @@ class _Actions extends ConsumerWidget {
         ),
       if (booking.can(BookingAction.checkIn))
         PrimaryButton(
-          label: _handoverLabel(booking.checkIn, checkIn: true),
-          onPressed: online(() => context.push(AppRoutes.bookingHandover(id, 'check-in'))),
+          label: 'Faire l’état des lieux de départ',
+          onPressed: online(() => context.push(AppRoutes.bookingInspection(id, 'check-in'))),
         ),
       if (booking.can(BookingAction.checkOut))
         PrimaryButton(
-          label: _handoverLabel(booking.checkOut, checkIn: false),
-          onPressed: online(() => context.push(AppRoutes.bookingHandover(id, 'check-out'))),
+          label: 'Faire l’état des lieux de retour',
+          onPressed: online(() => context.push(AppRoutes.bookingInspection(id, 'check-out'))),
+        ),
+      if (booking.checkedOutAt != null)
+        SecondaryButton(
+          label: 'Voir le bilan du retour',
+          onPressed: () => context.push(AppRoutes.bookingReturn(id)),
         ),
       if (booking.can(BookingAction.requestChange))
         SecondaryButton(
