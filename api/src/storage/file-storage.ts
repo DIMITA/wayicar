@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 export interface StoredFile {
@@ -12,6 +12,7 @@ export interface StoredFile {
 /** Stockage de fichiers publics. Le stockage local sera remplacé par un stockage objet en production. */
 export abstract class FileStorage {
   abstract save(folder: string, extension: string, content: Buffer): Promise<StoredFile>;
+  abstract read(key: string): Promise<Buffer>;
   abstract remove(key: string): Promise<void>;
 }
 
@@ -36,9 +37,17 @@ export class LocalFileStorage extends FileStorage {
     };
   }
 
+  read(key: string): Promise<Buffer> {
+    return readFile(this.pathOf(key));
+  }
+
   async remove(key: string): Promise<void> {
+    await rm(this.pathOf(key), { force: true });
+  }
+
+  private pathOf(key: string): string {
     if (!KEY_PATTERN.test(key)) throw new Error(`Clé de fichier public invalide : ${key}`);
-    await rm(join(this.rootDir(), key), { force: true });
+    return join(this.rootDir(), key);
   }
 
   rootDir(): string {

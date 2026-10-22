@@ -67,3 +67,11 @@ export function signatureAction(signedParties: ContractParty[]): ContractAction 
     ? ContractAction.SignFully
     : ContractAction.SignPartially;
 }
+
+/**
+ * Texte exact du consentement, conservé avec chaque signature (MFC-07G §4) et affiché par l'app
+ * avant la signature : il désigne la version et l'empreinte du document lu.
+ */
+export function consentText(document: { number: string; version: number; sha256: string }): string {
+  return `J’ai lu le document ${document.number} (version ${document.version}, empreinte SHA-256 ${document.sha256}) et j’accepte de le signer électroniquement.`;
+}

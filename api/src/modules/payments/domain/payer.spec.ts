@@ -1,4 +1,4 @@
-import { resolvePayer } from './payer';
+import { operatorChoices, payerFingerprint, resolvePayer } from './payer';
 import { ruleCode } from './rule-code.spec-helper';
 
 const allowed = { operators: ['MTN', 'MOOV'], countries: ['BJ', 'SN'] };
@@ -39,5 +39,33 @@ describe('resolvePayer : numéro Mobile Money du payeur (WF-13 « saisir ou conf
     expect(ruleCode(() => resolvePayer({ operator: 'MTN' }, null, allowed))).toBe(
       'PAYER_PHONE_INVALID',
     );
+  });
+});
+
+describe('payerFingerprint : objet du code SMS de changement des coordonnées de versement', () => {
+  const payer = { operator: 'MTN', phone: '+2290197000002' };
+
+  it('stable pour les mêmes coordonnées, sans laisser lire le numéro', () => {
+    expect(payerFingerprint(payer)).toBe(payerFingerprint({ ...payer }));
+    expect(payerFingerprint(payer)).toMatch(/^[0-9a-f]{32}$/);
+    expect(payerFingerprint(payer)).not.toContain('0197000002');
+  });
+
+  it('différente pour un autre numéro ou un autre opérateur', () => {
+    expect(payerFingerprint({ ...payer, phone: '+2290197000099' })).not.toBe(
+      payerFingerprint(payer),
+    );
+    expect(payerFingerprint({ ...payer, operator: 'MOOV' })).not.toBe(payerFingerprint(payer));
+  });
+});
+
+describe('operatorChoices : opérateurs proposés à l’app, avec leur libellé', () => {
+  it('libellé connu, ou le code à défaut', () => {
+    expect(operatorChoices(['MTN', 'MOOV', 'WAVE', 'NOUVEAU'])).toEqual([
+      { code: 'MTN', label: 'MTN Mobile Money' },
+      { code: 'MOOV', label: 'Moov Money' },
+      { code: 'WAVE', label: 'Wave' },
+      { code: 'NOUVEAU', label: 'NOUVEAU' },
+    ]);
   });
 });

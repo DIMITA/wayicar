@@ -16,6 +16,9 @@ export const DEFAULT_SETTINGS = {
   'otp.maxAttempts': 5,
   'otp.resendCooldownSeconds': 60,
   'otp.maxPerHourPerDestination': 5,
+  /** En-tête Idempotency-Key : réponse rejouée pendant N heures ; requête « en cours » libérée après N s. */
+  'idempotency.ttlHours': 24,
+  'idempotency.inProgressTimeoutSeconds': 120,
   'profile.photoMaxBytes': 5 * 1024 * 1024,
   'terms.currentVersion': '2026-10',
   'kyc.requiredDocuments.driver': [
@@ -169,6 +172,11 @@ export const DEFAULT_SETTINGS = {
   'bookings.sweepIntervalMinutes': 5,
   'bookings.exportMaxRows': 5000,
   /**
+   * Fuseau d'affichage d'une réservation dont le pays du véhicule est inconnu (le pays est exigé à
+   * la publication : cas théorique). Ville de lancement non tranchée (D-004).
+   */
+  'bookings.defaultTimezone': 'Africa/Porto-Novo',
+  /**
    * Contrats (MFC-07). Signature électronique simple avec code SMS (MFC-07B §16 MVP, RM-06 :
    * niveau configurable). Délais non chiffrés par le cahier (D-038).
    */
@@ -184,6 +192,8 @@ export const DEFAULT_SETTINGS = {
   'contracts.retentionYears': 10,
   'contracts.defaultLanguage': 'fr',
   'contracts.listMaxPageSize': 50,
+  /** Journal VIEWED : une ligne par utilisateur et document par fenêtre de N minutes (0 = chaque lecture). */
+  'contracts.viewLogWindowMinutes': 15,
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;

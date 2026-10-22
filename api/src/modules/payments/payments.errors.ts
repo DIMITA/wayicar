@@ -85,6 +85,20 @@ export const payoutAccountNotFound = () =>
     HttpStatus.NOT_FOUND,
   );
 
+export const payoutAccountCodeRequired = () =>
+  new DomainError(
+    'PAYOUT_ACCOUNT_CODE_REQUIRED',
+    'Saisissez le code reçu par SMS pour modifier vos coordonnées de versement.',
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  );
+
+export const payoutAccountPhoneUnverified = () =>
+  new DomainError(
+    'PAYOUT_ACCOUNT_PHONE_UNVERIFIED',
+    'Aucun numéro vérifié ne permet de vous envoyer le code de confirmation.',
+    HttpStatus.CONFLICT,
+  );
+
 export const bookingNotVisible = () =>
   new DomainError('BOOKING_NOT_FOUND', 'Réservation introuvable.', HttpStatus.NOT_FOUND);
 

@@ -6,7 +6,7 @@ import {
   isStaffAccess,
   ProofLevel,
 } from './domain/contract-access';
-import { ContractParty, missingSigners } from './domain/contract-signing';
+import { consentText, ContractParty, missingSigners } from './domain/contract-signing';
 import { ContractStatus, isPendingSignature, isSigned } from './domain/contract-status';
 import { ContractDocument } from './entities/contract-document.entity';
 import { ContractEvent } from './entities/contract-event.entity';
@@ -111,6 +111,7 @@ export function documentDetail(
   access: ContractAccess,
   signatures: ContractSignature[],
   versions: ContractDocument[],
+  signature: { otpRequired: boolean },
 ) {
   const changes: AmendmentChange[] | null = document.amendment
     ? amendmentChanges(document.amendment.previous, document.data)
@@ -119,6 +120,8 @@ export function documentDetail(
     ...documentSummary(document, status, access, signatures),
     sections: document.sections,
     templateVersion: document.templateVersion,
+    /** Ce que la signature exige : le texte à afficher tel quel avant la case de consentement. */
+    signature: { otpRequired: signature.otpRequired, consentText: consentText(document) },
     amendment: document.amendment
       ? {
           kind: document.amendment.kind,

@@ -8,6 +8,7 @@ import { buildDataSourceOptions } from './database/data-source-options';
 import { HealthController } from './health.controller';
 import { MessagingModule } from './messaging/messaging.module';
 import { ClockModule } from './common/clock/clock.module';
+import { IdempotencyModule } from './common/idempotency/idempotency.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
@@ -38,6 +39,7 @@ import { StorageModule } from './storage/storage.module';
     }),
     ClockModule,
     SettingsModule,
+    IdempotencyModule,
     MessagingModule,
     StorageModule,
     SecurityEventsModule,

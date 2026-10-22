@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Repository } from 'typeorm';
+import { Brackets, MoreThan, Repository } from 'typeorm';
 import { AuthUser, ClientContext } from '../../common/auth/auth-user';
 import { Clock } from '../../common/clock/clock';
 import { SettingsService } from '../../settings/settings.service';
@@ -66,7 +66,9 @@ export class ContractQueryService {
     const { document: found, access } = await this.access.document(user, client, documentId);
     const document = await this.lifecycle.expireIfDue(found);
     const actor = this.actor(user, access, client);
-    await this.trace(document, 'VIEWED', actor);
+    if (!(await this.viewedRecently(document.id, user.id))) {
+      await this.trace(document, 'VIEWED', actor);
+    }
     const [signatures, versions] = await Promise.all([
       this.store.signaturesOf(document.id),
       this.documents.find({
@@ -74,7 +76,26 @@ export class ContractQueryService {
         order: { version: 'DESC' },
       }),
     ]);
-    return documentDetail(document, this.store.effective(document), access, signatures, versions);
+    return documentDetail(document, this.store.effective(document), access, signatures, versions, {
+      otpRequired: this.settings.get('contracts.signatureOtpRequired'),
+    });
+  }
+
+  /**
+   * Une ligne VIEWED par utilisateur et document par fenêtre (contracts.viewLogWindowMinutes) : le
+   * journal garde la preuve de consultation sans une ligne par rafraîchissement de l'écran.
+   */
+  private async viewedRecently(documentId: string, actorId: string): Promise<boolean> {
+    const minutes = this.settings.get('contracts.viewLogWindowMinutes');
+    if (minutes <= 0) return false;
+    return this.events.exists({
+      where: {
+        documentId,
+        actorId,
+        type: 'VIEWED',
+        occurredAt: MoreThan(new Date(this.clock.now().getTime() - minutes * 60_000)),
+      },
+    });
   }
 
   /** Téléchargement de la version archivée exacte, après contrôle d'empreinte (MFC-07E §12). */

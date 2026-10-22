@@ -90,6 +90,7 @@ describe('MFC-03G Publication, validation et modération', () => {
         city: 'Cotonou',
         locationLabel: 'Fidjrossè',
         timezone: 'Africa/Porto-Novo',
+        approximate: { latitude: 6.35, longitude: 2.38 },
       });
     });
 

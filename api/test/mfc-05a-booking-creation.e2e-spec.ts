@@ -143,6 +143,22 @@ describe('MFC-05A Création d’une réservation', () => {
     });
   });
 
+  describe('double envoi de la demande (Idempotency-Key)', () => {
+    it('même clé : même réservation, une seule demande', async () => {
+      const vehicleId = await bookableVehicle(ctx, owner, admin);
+      const dates = period(ctx);
+      const send = () =>
+        requestBooking(ctx, renter, { vehicleId, ...dates })
+          .set('Idempotency-Key', 'demande-1')
+          .expect(201);
+      const first = await send();
+      const again = await send();
+      expect(again.body.id).toBe(first.body.id);
+      const [{ n }] = await ctx.dataSource.query(`SELECT count(*)::int AS n FROM bookings`);
+      expect(n).toBe(1);
+    });
+  });
+
   describe('critère : le prix affiché correspond au prix enregistré', () => {
     it('refuse la demande si le total affiché n’est plus le bon', async () => {
       const vehicleId = await bookableVehicle(ctx, owner, admin);
@@ -195,6 +211,18 @@ describe('MFC-05A Création d’une réservation', () => {
       const { body } = await requestBooking(ctx, unverified, { vehicleId, ...period(ctx) }).expect(
         403,
       );
+      expect(body.code).toBe('KYC_REQUIRED');
+    });
+
+    it('permis expiré à la date de l’horloge du service (Clock, pas l’horloge système)', async () => {
+      await ctx.dataSource.query(
+        `UPDATE kyc_documents SET "expiryDate" = (now() + interval '2 days')::date
+          WHERE "userId" = $1 AND type = 'DRIVING_LICENCE'`,
+        [renter.id],
+      );
+      const vehicleId = await bookableVehicle(ctx, owner, admin);
+      ctx.clock.advanceHours(24 * 3);
+      const { body } = await requestBooking(ctx, renter, { vehicleId, ...period(ctx) }).expect(403);
       expect(body.code).toBe('KYC_REQUIRED');
     });
 

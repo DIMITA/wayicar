@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { AuthUser, Client, ClientContext, CurrentUser } from '../../common/auth/auth-user';
+import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.interceptor';
 import { DEFAULT_SETTINGS } from '../../settings/settings.service';
 import { AppealDto, DrivingLicenceDto, IdentityDocumentDto } from './kyc.dto';
 import { KycDocumentsService, UploadedSides } from './kyc-documents.service';
@@ -46,7 +47,7 @@ export class MeKycController {
   }
 
   @Post('documents/identity')
-  @UseInterceptors(SIDES)
+  @UseInterceptors(SIDES, IdempotencyInterceptor)
   identity(
     @CurrentUser() user: AuthUser,
     @Body() dto: IdentityDocumentDto,
@@ -57,7 +58,7 @@ export class MeKycController {
   }
 
   @Post('documents/driving-licence')
-  @UseInterceptors(SIDES)
+  @UseInterceptors(SIDES, IdempotencyInterceptor)
   drivingLicence(
     @CurrentUser() user: AuthUser,
     @Body() dto: DrivingLicenceDto,
@@ -68,7 +69,7 @@ export class MeKycController {
   }
 
   @Post('documents/selfie')
-  @UseInterceptors(FileInterceptor('file', { limits: UPLOAD_HARD_LIMIT }))
+  @UseInterceptors(FileInterceptor('file', { limits: UPLOAD_HARD_LIMIT }), IdempotencyInterceptor)
   selfie(
     @CurrentUser() user: AuthUser,
     @UploadedFile() file: Express.Multer.File | undefined,

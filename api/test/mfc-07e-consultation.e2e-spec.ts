@@ -46,6 +46,29 @@ describe('MFC-07E Consultation et téléchargement', () => {
     expect((await list(stranger)).body.total).toBe(0);
   });
 
+  it('consultation journalisée une fois par utilisateur et document par fenêtre de 15 min', async () => {
+    const { contract } = await unsignedBooking(ctx, parties);
+    const documentId = contract.documents[0].id;
+    const views = async (): Promise<string[]> =>
+      (
+        await ctx.dataSource.query<{ actorId: string }[]>(
+          `SELECT "actorId" FROM contract_events WHERE "documentId" = $1 AND type = 'VIEWED'`,
+          [documentId],
+        )
+      ).map((row) => row.actorId);
+    const before = (await views()).length;
+    for (let i = 0; i < 3; i += 1) await getDocument(ctx, parties.renter, documentId).expect(200);
+    await getDocument(ctx, parties.owner, documentId).expect(200);
+    const after = await views();
+    expect(after.length - before).toBeLessThanOrEqual(2);
+    expect(after.filter((id) => id === parties.renter.id)).toHaveLength(1);
+    expect(after.filter((id) => id === parties.owner.id)).toHaveLength(1);
+
+    ctx.clock.advance(16 * 60_000);
+    await getDocument(ctx, parties.renter, documentId).expect(200);
+    expect((await views()).filter((id) => id === parties.renter.id)).toHaveLength(2);
+  });
+
   it('recherche multicritère : type, statut, numéro, période (§3)', async () => {
     const first = await unsignedBooking(ctx, parties, 30);
     await unsignedBooking(ctx, parties, 200);

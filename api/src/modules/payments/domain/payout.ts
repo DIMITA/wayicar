@@ -59,17 +59,23 @@ export function payoutBlockers(owner: { hasAccount: boolean; kycVerified: boolea
 
 export interface PayoutItem {
   bookingId: string;
+  /** Absent des versements créés avant son ajout. */
+  bookingReference?: string;
   amount: number;
 }
 
 /** Net à verser : soldes versables, dettes comprises ; rien sous le minimum. */
 export function payoutItems(
-  balances: { bookingId: string; balance: number }[],
+  balances: { bookingId: string; reference: string; balance: number }[],
   minAmount: number,
 ): { total: number; items: PayoutItem[] } {
   const items = balances
     .filter((entry) => entry.balance !== 0)
-    .map((entry) => ({ bookingId: entry.bookingId, amount: entry.balance }));
+    .map((entry) => ({
+      bookingId: entry.bookingId,
+      bookingReference: entry.reference,
+      amount: entry.balance,
+    }));
   const total = items.reduce((sum, item) => sum + item.amount, 0);
   if (total <= 0 || total < minAmount) return { total: 0, items: [] };
   return { total, items };

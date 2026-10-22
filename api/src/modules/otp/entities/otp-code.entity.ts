@@ -7,6 +7,7 @@ export enum OtpPurpose {
   PasswordReset = 'PASSWORD_RESET',
   EmailVerification = 'EMAIL_VERIFICATION',
   ContractSignature = 'CONTRACT_SIGNATURE',
+  PayoutAccountChange = 'PAYOUT_ACCOUNT_CHANGE',
 }
 
 export enum OtpChannel {

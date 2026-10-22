@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, MoreThan, Repository } from 'typeorm';
-import { DomainError, tooManyRequests } from '../../common/errors/domain-error';
+import { Clock } from '../../common/clock/clock';
+import { DomainError } from '../../common/errors/domain-error';
 import { MessageSender } from '../../messaging/message-sender';
 import { SettingsService } from '../../settings/settings.service';
 import { OtpChallenge, OtpVerification } from './domain/otp-challenge';
+import { otpQuotaVerdict } from './domain/otp-quota';
 import { OtpChannel, OtpCode, OtpPurpose } from './entities/otp-code.entity';
 
 export interface IssueOtp {
@@ -48,6 +50,7 @@ const PURPOSE_LABELS: Record<OtpPurpose, string> = {
   [OtpPurpose.PasswordReset]: 'de réinitialisation du mot de passe',
   [OtpPurpose.EmailVerification]: 'de vérification de votre e-mail',
   [OtpPurpose.ContractSignature]: 'de signature électronique',
+  [OtpPurpose.PayoutAccountChange]: 'de modification de vos coordonnées de versement',
 };
 
 @Injectable()
@@ -56,9 +59,11 @@ export class OtpService {
     @InjectRepository(OtpCode) private readonly otps: Repository<OtpCode>,
     private readonly settings: SettingsService,
     private readonly sender: MessageSender,
+    private readonly clock: Clock,
   ) {}
 
-  async issue(request: IssueOtp, now = new Date()): Promise<{ expiresInSeconds: number }> {
+  async issue(request: IssueOtp): Promise<{ expiresInSeconds: number }> {
+    const now = this.clock.now();
     const ttlMinutes = this.settings.get('otp.ttlMinutes');
     const code = OtpChallenge.generateCode();
     const challenge = OtpChallenge.issue({
@@ -87,7 +92,8 @@ export class OtpService {
   }
 
   /** Lève une DomainError si le code n'est pas accepté ; le code est consommé en cas de succès. */
-  async verify(request: VerifyOtp, now = new Date()): Promise<void> {
+  async verify(request: VerifyOtp): Promise<void> {
+    const now = this.clock.now();
     const outcome = await this.otps.manager.transaction(async (manager) => {
       const otps = manager.getRepository(OtpCode);
       const record = await otps.findOne({
@@ -113,28 +119,27 @@ export class OtpService {
     purpose: OtpPurpose,
     now: Date,
   ): Promise<void> {
-    const cooldownStart = new Date(
-      now.getTime() - this.settings.get('otp.resendCooldownSeconds') * 1000,
+    const lastHour = await otps.find({
+      select: { issuedAt: true },
+      where: { destination, purpose, issuedAt: MoreThan(new Date(now.getTime() - 3_600_000)) },
+    });
+    const refusal = otpQuotaVerdict(
+      lastHour.map((otp) => otp.issuedAt),
+      now,
+      {
+        cooldownSeconds: this.settings.get('otp.resendCooldownSeconds'),
+        maxPerHour: this.settings.get('otp.maxPerHourPerDestination'),
+      },
     );
-    const recent = await otps.count({
-      where: { destination, purpose, issuedAt: MoreThan(cooldownStart) },
-    });
-    if (recent > 0) {
-      throw tooManyRequests(
-        'OTP_RATE_LIMITED',
-        'Un code vient de vous être envoyé. Patientez avant d’en demander un nouveau.',
-      );
-    }
-    const hourStart = new Date(now.getTime() - 3_600_000);
-    const lastHour = await otps.count({
-      where: { destination, purpose, issuedAt: MoreThan(hourStart) },
-    });
-    if (lastHour >= this.settings.get('otp.maxPerHourPerDestination')) {
-      throw tooManyRequests(
-        'OTP_RATE_LIMITED',
-        'Trop de codes demandés. Veuillez réessayer dans une heure.',
-      );
-    }
+    if (!refusal) return;
+    throw new DomainError(
+      'OTP_RATE_LIMITED',
+      refusal.reason === 'COOLDOWN'
+        ? 'Un code vient de vous être envoyé. Patientez avant d’en demander un nouveau.'
+        : 'Trop de codes demandés. Veuillez réessayer plus tard.',
+      HttpStatus.TOO_MANY_REQUESTS,
+      { retryAfterSeconds: refusal.retryAfterSeconds },
+    );
   }
 
   private async deliver(request: IssueOtp, code: string, ttlMinutes: number): Promise<void> {

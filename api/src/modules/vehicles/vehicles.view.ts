@@ -20,7 +20,8 @@ import { DECISION_REASON_MESSAGES, VehicleDecisionReason } from './vehicle-notif
 
 export interface PhotoView {
   id: string;
-  url: string;
+  /** null : photo refusée, retirée du dossier public. */
+  url: string | null;
   position: number;
   angle: PhotoAngle | null;
   status: VehiclePhotoStatus;
@@ -30,7 +31,7 @@ export interface PhotoView {
 
 export const toPhotoView = (photo: VehiclePhoto): PhotoView => ({
   id: photo.id,
-  url: photo.url,
+  url: photo.withdrawnKey ? null : photo.url,
   position: photo.position,
   angle: photo.angle,
   status: photo.status,
@@ -202,6 +203,7 @@ export function toPublicView(
   vehicle: Vehicle,
   photos: VehiclePhoto[],
   owner: { firstName: string },
+  approximate: { latitude: number; longitude: number } | null,
 ) {
   return {
     id: vehicle.id,
@@ -211,6 +213,8 @@ export function toPublicView(
       city: vehicle.city,
       locationLabel: vehicle.locationLabel,
       timezone: timezoneOf(vehicle.countryCode),
+      /** Position publique arrondie (D-019), jamais la position exacte. */
+      approximate,
     },
     handoverStartTime: vehicle.handoverStartTime,
     handoverEndTime: vehicle.handoverEndTime,

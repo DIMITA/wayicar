@@ -3,6 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { BookingsModule } from '../bookings/bookings.module';
 import { Booking } from '../bookings/entities/booking.entity';
 import { KycModule } from '../kyc/kyc.module';
+import { OtpModule } from '../otp/otp.module';
+import { User } from '../users/entities/user.entity';
 import { AdminPaymentSimulationController } from './admin-payment-simulation.controller';
 import { AdminPaymentsController } from './admin-payments.controller';
 import { ChargeReconciler } from './charge-reconciler';
@@ -50,10 +52,12 @@ import { RefundProcessor } from './refund-processor';
       Receipt,
       ReceiptCounter,
       Booking,
+      User,
     ]),
     PaymentsCoreModule,
     BookingsModule,
     KycModule,
+    OtpModule,
   ],
   controllers: [
     MePaymentsController,

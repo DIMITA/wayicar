@@ -8,6 +8,7 @@ import { currentDocumentOf, documentValidity } from './domain/vehicle-documents'
 import { COUNTED_PHOTO_STATUSES, VehiclePhotoStatus } from './domain/vehicle-photos';
 import { VehiclePhoto } from './entities/vehicle-photo.entity';
 import { Vehicle } from './entities/vehicle.entity';
+import { publicCoordinate } from './public-location';
 import { VehicleCompliance } from './vehicle-compliance';
 import { OwnerVehicleView, toOwnerSummary, toOwnerView, toPublicView } from './vehicles.view';
 
@@ -16,6 +17,7 @@ export class VehicleViews {
   constructor(
     @InjectRepository(VehiclePhoto) private readonly photos: Repository<VehiclePhoto>,
     @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(Vehicle) private readonly vehicles: Repository<Vehicle>,
     private readonly compliance: VehicleCompliance,
     private readonly settings: SettingsService,
   ) {}
@@ -69,6 +71,21 @@ export class VehicleViews {
       order: { position: 'ASC', createdAt: 'ASC' },
     });
     const owner = await this.users.findOneByOrFail({ id: vehicle.ownerId });
-    return toPublicView(vehicle, photos, owner);
+    return toPublicView(vehicle, photos, owner, await this.approximateLocation(vehicle.id));
+  }
+
+  /** Même arrondi que la recherche (D-019) ; null sans position renseignée. */
+  private async approximateLocation(
+    vehicleId: string,
+  ): Promise<{ latitude: number; longitude: number } | null> {
+    const row = await this.vehicles
+      .createQueryBuilder('v')
+      .select(publicCoordinate('v', 'Y'), 'latitude')
+      .addSelect(publicCoordinate('v', 'X'), 'longitude')
+      .where('v.id = :vehicleId', { vehicleId })
+      .andWhere('v.location IS NOT NULL')
+      .setParameter('grid', this.settings.get('search.publicLocationGridDegrees'))
+      .getRawOne<{ latitude: string; longitude: string }>();
+    return row ? { latitude: Number(row.latitude), longitude: Number(row.longitude) } : null;
   }
 }

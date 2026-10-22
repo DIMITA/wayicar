@@ -7,7 +7,9 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  UseInterceptors,
 } from '@nestjs/common';
+import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.interceptor';
 import { AuthUser, CurrentUser, Public, Roles } from '../../common/auth/auth-user';
 import { UserRole } from '../users/entities/user.entity';
 import { BookingParty } from './domain/booking-status';
@@ -61,6 +63,7 @@ export class BookingsController {
 
   @Post()
   @Roles(UserRole.Driver)
+  @UseInterceptors(IdempotencyInterceptor)
   async create(@CurrentUser() user: AuthUser, @Body() dto: CreateBookingDto) {
     return this.query.view(await this.creation.create(user.id, dto), BookingParty.Renter);
   }
@@ -134,6 +137,17 @@ export class BookingsController {
     @ChangeId() changeId: string,
   ) {
     const change = await this.changes.refuse(user, id, changeId);
+    return toChangeView(change, await this.partyOf(user, id));
+  }
+
+  @Post(':id/changes/:changeId/withdraw')
+  @HttpCode(HttpStatus.OK)
+  async withdrawChange(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @ChangeId() changeId: string,
+  ) {
+    const change = await this.changes.withdraw(user, id, changeId);
     return toChangeView(change, await this.partyOf(user, id));
   }
 

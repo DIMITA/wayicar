@@ -154,6 +154,12 @@ describe('timezoneOf', () => {
   it('retombe sur UTC pour un pays inconnu', () => {
     expect(timezoneOf(null)).toBe('UTC');
   });
+
+  it('ou sur le fuseau par défaut fourni', () => {
+    expect(timezoneOf(null, 'Africa/Porto-Novo')).toBe('Africa/Porto-Novo');
+    expect(timezoneOf('XX', 'Africa/Porto-Novo')).toBe('Africa/Porto-Novo');
+    expect(timezoneOf('SN', 'Africa/Porto-Novo')).toBe('Africa/Dakar');
+  });
 });
 
 describe('containsContactDetails (contenu interdit signalé au modérateur, MFC-03G §4)', () => {

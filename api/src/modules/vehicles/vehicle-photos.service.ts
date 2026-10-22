@@ -5,7 +5,6 @@ import { EntityManager, In, Not, Repository } from 'typeorm';
 import { conflict, DomainError, notFound } from '../../common/errors/domain-error';
 import { NotificationTemplate } from '../../notifications/templates';
 import { SettingsService } from '../../settings/settings.service';
-import { FileStorage } from '../../storage/file-storage';
 import { detectImageType } from '../../storage/image-type';
 import {
   assertCanAddPhoto,
@@ -18,6 +17,7 @@ import {
 import { VehicleStatus } from './domain/vehicle-status';
 import { VehiclePhoto } from './entities/vehicle-photo.entity';
 import { VehicleNotifier } from './vehicle-notifier';
+import { VehiclePhotoFiles } from './vehicle-photo-files';
 import { VehicleStore } from './vehicle.store';
 import { VehiclesService } from './vehicles.service';
 import { applyRule } from './vehicles.errors';
@@ -28,6 +28,7 @@ const LISTED = [VehicleStatus.Published, VehicleStatus.Suspended];
 /**
  * Photos de l'annonce (MFC-03C). Stockage public ; une photo ajoutée reste « en analyse » et
  * n'apparaît au public qu'après validation de l'annonce ou de la photo par l'administration.
+ * Une photo refusée ou retirée quitte le dossier public (VehiclePhotoFiles).
  */
 @Injectable()
 export class VehiclePhotosService {
@@ -35,7 +36,7 @@ export class VehiclePhotosService {
     @InjectRepository(VehiclePhoto) private readonly photos: Repository<VehiclePhoto>,
     private readonly vehicles: VehiclesService,
     private readonly store: VehicleStore,
-    private readonly storage: FileStorage,
+    private readonly files: VehiclePhotoFiles,
     private readonly notifier: VehicleNotifier,
     private readonly settings: SettingsService,
   ) {}
@@ -57,7 +58,7 @@ export class VehiclePhotosService {
       if (counted.some((existing) => existing.contentHash === contentHash)) {
         throw conflict('PHOTO_DUPLICATE', 'Cette photo figure déjà dans l’annonce.');
       }
-      const stored = await this.storage.save('vehicle-photos', image.extension, content);
+      const stored = await this.files.publish(image.extension, content);
       return manager.save(
         manager.create(VehiclePhoto, {
           vehicleId,
@@ -119,10 +120,13 @@ export class VehiclePhotosService {
     return this.reorder(ownerId, vehicleId, [photoId, ...ids.filter((id) => id !== photoId)]);
   }
 
-  /** Une photo retirée est archivée : l'historique des médias est conservé (MFC-03C §7). */
+  /**
+   * Une photo retirée est archivée : l'historique des médias est conservé (MFC-03C §7), hors du
+   * dossier public.
+   */
   async remove(ownerId: string, vehicleId: string, photoId: string): Promise<PhotoView[]> {
     const vehicle = await this.vehicles.editable(ownerId, vehicleId);
-    await this.photos.manager.transaction(async (manager) => {
+    const publicKey = await this.photos.manager.transaction(async (manager) => {
       await this.store.lock(manager, vehicleId);
       const photo = await manager.findOneBy(VehiclePhoto, {
         id: photoId,
@@ -140,16 +144,19 @@ export class VehiclePhotosService {
           ),
         );
       }
+      const withdrawnKey = await this.files.archive(photo);
       await manager.update(
         VehiclePhoto,
         { id: photoId },
-        { status: VehiclePhotoStatus.Archived, archivedAt: new Date() },
+        { status: VehiclePhotoStatus.Archived, archivedAt: new Date(), withdrawnKey },
       );
       await this.applyOrder(
         manager,
         counted.filter((other) => other.id !== photoId).map((other) => other.id),
       );
+      return photo.storageKey;
     });
+    await this.files.removePublic(publicKey);
     await this.store.record(vehicle, {
       action: 'PHOTO_REMOVED',
       actorId: ownerId,
@@ -158,12 +165,23 @@ export class VehiclePhotosService {
     return this.list(ownerId, vehicleId);
   }
 
+  /** Une photo validée après un refus est republiée à une nouvelle URL. */
   async approve(actorId: string, photoId: string): Promise<PhotoView> {
     const photo = await this.moderated(photoId);
+    const republished = photo.withdrawnKey ? await this.files.republish(photo) : null;
     await this.photos.update(
       { id: photoId },
-      { status: VehiclePhotoStatus.Approved, rejectionReason: null },
+      {
+        status: VehiclePhotoStatus.Approved,
+        rejectionReason: null,
+        ...(republished && {
+          storageKey: republished.key,
+          url: republished.url,
+          withdrawnKey: null,
+        }),
+      },
     );
+    if (republished) await this.files.removePrivate(photo.withdrawnKey!);
     const vehicle = await this.store.getById(photo.vehicleId);
     await this.store.record(vehicle, { action: 'PHOTO_APPROVED', actorId, details: { photoId } });
     return toPhotoView(await this.photos.findOneByOrFail({ id: photoId }));
@@ -172,10 +190,12 @@ export class VehiclePhotosService {
   async reject(actorId: string, photoId: string, reason: string): Promise<PhotoView> {
     const photo = await this.moderated(photoId);
     const vehicle = await this.store.getById(photo.vehicleId);
+    const withdrawnKey = await this.files.archive(photo);
     await this.photos.update(
       { id: photoId },
-      { status: VehiclePhotoStatus.Rejected, rejectionReason: reason },
+      { status: VehiclePhotoStatus.Rejected, rejectionReason: reason, withdrawnKey },
     );
+    await this.files.removePublic(photo.storageKey);
     await this.store.record(vehicle, {
       action: 'PHOTO_REJECTED',
       actorId,

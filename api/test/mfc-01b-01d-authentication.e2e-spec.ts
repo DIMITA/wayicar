@@ -12,6 +12,7 @@ describe('MFC-01B Authentification et MFC-01D Sécurité du compte', () => {
   beforeEach(async () => {
     await resetDatabase(ctx.dataSource);
     ctx.messages.clear();
+    ctx.clock.reset();
     account = await registerAccount(ctx);
   });
   afterAll(() => ctx.app.close());
@@ -87,6 +88,19 @@ describe('MFC-01B Authentification et MFC-01D Sécurité du compte', () => {
         .send({ phone: account.phone, code })
         .expect(200);
       expect(body.user.id).toBe(account.id);
+    });
+
+    it('expire le code selon l’horloge du service (Clock), pas l’horloge système', async () => {
+      ctx.messages.clear();
+      await ctx.http().post('/auth/login/otp/request').send({ phone: account.phone }).expect(202);
+      const code = ctx.messages.lastCodeFor(account.phone);
+      ctx.clock.advance(11 * 60_000);
+      const { body } = await ctx
+        .http()
+        .post('/auth/login/otp/verify')
+        .send({ phone: account.phone, code })
+        .expect(400);
+      expect(body.code).toBe('OTP_EXPIRED');
     });
 
     it('répond de façon neutre pour un numéro sans compte', async () => {
@@ -305,6 +319,22 @@ describe('MFC-01B Authentification et MFC-01D Sécurité du compte', () => {
   });
 
   describe("plafond d'envoi des codes", () => {
+    it('indique le temps à attendre avant un nouveau code (details.retryAfterSeconds)', async () => {
+      const phone = uniquePhone();
+      await ctx.http().post('/auth/registration/start').send({ phone }).expect(202);
+      const { body } = await ctx
+        .http()
+        .post('/auth/registration/start')
+        .send({ phone })
+        .expect(429);
+      expect(body.code).toBe('OTP_RATE_LIMITED');
+      expect(body.details.retryAfterSeconds).toBeGreaterThan(0);
+      expect(body.details.retryAfterSeconds).toBeLessThanOrEqual(60);
+
+      ctx.clock.advance(61_000);
+      await ctx.http().post('/auth/registration/start').send({ phone }).expect(202);
+    });
+
     it('ne laisse pas les codes de connexion épuiser le quota de réinitialisation', async () => {
       await ctx.dataSource.query(
         `INSERT INTO otp_codes (destination, purpose, channel, "codeHash", salt, "issuedAt", "expiresAt", attempts, "maxAttempts", status)

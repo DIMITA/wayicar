@@ -97,6 +97,14 @@ describe('MFC-05H Litiges (côté réservation ; dossier complet : MFC-11)', () 
 
     it('une partie ouvre un litige dans le délai de contestation', async () => {
       const booking = await completed();
+      const { body: listed } = await ctx.http().get('/me/bookings').set(asUser(renter)).expect(200);
+      const { body: detail } = await getBooking(ctx, renter, booking.id).expect(200);
+      expect(listed.items[0]).toMatchObject({
+        id: booking.id,
+        disputeWindowEndsAt: new Date(
+          new Date(detail.checkedOutAt as string).getTime() + 48 * 3_600_000,
+        ).toISOString(),
+      });
       const { body } = await act(ctx, renter, booking.id, 'disputes', {
         reason: 'PAYMENT',
         description: 'Kilomètres facturés en trop.',

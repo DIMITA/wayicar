@@ -267,6 +267,34 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Contexte** : le cahier le met au MVP, le README ne le prévoit pas. MFC-07 est implémenté.
 - **Décision** : _à confirmer_
 
+### D-047 · Code d'erreur d'une anomalie d'intégrité au départ
+
+- **Implémenté en attendant** : le check-in répond `409 CONTRACT_NOT_SIGNED`, comme pour un contrat non signé.
+- **Proposition** : un code distinct `CONTRACT_INTEGRITY_ANOMALY`, pour que le support soit alerté et que l'app affiche le bon message.
+- **Décision** : _à renseigner_
+
+### D-048 · Libellés des opérateurs Mobile Money
+
+- **Implémenté en attendant** : codes configurables (`payments.mobileMoneyOperators`), libellés fixés dans le code. À reprendre avec D-030 et MFC-16.
+- **Décision** : _à renseigner_
+
+### D-049 · Durées et portée de l'idempotence
+
+- **Implémenté en attendant** : en-tête `Idempotency-Key` mémorisé 24 h, verrou de 120 s, sur la création de véhicule, les uploads de photos et de pièces KYC, et la création de réservation.
+- **Question** : l'étendre aux autres créations (documents de véhicule, demandes de modification) ?
+- **Décision** : _à confirmer_
+
+### D-050 · Consulter une photo refusée
+
+- **Contexte** : une photo refusée ou retirée quitte le dossier public pour le stockage privé chiffré ; l'admin ne peut plus la voir.
+- **Proposition** : une route admin authentifiée de consultation.
+- **Décision** : _à renseigner_
+
+### D-051 · Alerter à chaque demande de code de versement
+
+- **Contexte** : changer les coordonnées de versement exige maintenant un code SMS envoyé au numéro vérifié. Un SMS ou e-mail d'alerte à chaque demande de code, même sans changement, avertirait le titulaire d'une session détournée.
+- **Décision** : _à renseigner_
+
 ## Tranchées
 
 ### D-009 · Mode de connexion

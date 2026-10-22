@@ -1,6 +1,9 @@
+import { timezoneOf } from '../vehicles/domain/vehicle-details';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import { MoneySummary, summarize } from './booking-ledger';
-import { UserAction } from './domain/booking-actions';
+import { changeActions, currentDeadline, UserAction } from './domain/booking-actions';
+import { disputeWindowEnd } from './domain/booking-deadlines';
+import { HandoverRequirement } from './domain/handover-requirements';
 import { bookingPrice, BookingPrice, paymentLines } from './domain/booking-price';
 import { BookingParty, BookingStatus } from './domain/booking-status';
 import { BookingChange } from './entities/booking-change.entity';
@@ -30,6 +33,10 @@ export interface BookingContext {
   payments: BookingPayment[];
   changes: BookingChange[];
   actions: UserAction[];
+  /** Fuseau d'affichage si le pays du véhicule est inconnu (bookings.defaultTimezone). */
+  defaultTimezone: string;
+  checkInRequirements: HandoverRequirement[] | null;
+  checkOutRequirements: HandoverRequirement[] | null;
 }
 
 export function priceOf(booking: Booking): BookingPrice {
@@ -62,13 +69,20 @@ function priceView(price: BookingPrice, party: BookingParty) {
   };
 }
 
-function vehicleView(vehicle: Vehicle, mainPhotoUrl: string | null, revealed: boolean) {
+function vehicleView(
+  vehicle: Vehicle,
+  mainPhotoUrl: string | null,
+  revealed: boolean,
+  defaultTimezone: string,
+) {
   return {
     id: vehicle.id,
     brand: vehicle.brand,
     model: vehicle.model,
     year: vehicle.year,
     city: vehicle.city,
+    /** Fuseau IANA du véhicule : instants à afficher en heure locale du lieu de remise. */
+    timezone: timezoneOf(vehicle.countryCode, defaultTimezone),
     locationLabel: vehicle.locationLabel,
     mainPhotoUrl,
     plateNumber: revealed ? vehicle.plateNumber : null,
@@ -112,6 +126,7 @@ export function toChangeView(change: BookingChange, party: BookingParty) {
     chargeAmount: change.chargeAmount,
     refundAmount: change.refundAmount,
     message: change.message,
+    actions: changeActions({ status: change.status, requestedBy: change.requestedBy, party }),
     responseDeadline: change.responseDeadline,
     paymentDeadline: change.paymentDeadline,
     decidedAt: change.decidedAt,
@@ -129,7 +144,7 @@ export function toBookingView(booking: Booking, context: BookingContext) {
     reference: booking.reference,
     status: booking.status,
     role: party,
-    vehicle: vehicleView(context.vehicle, context.mainPhotoUrl, revealed),
+    vehicle: vehicleView(context.vehicle, context.mainPhotoUrl, revealed, context.defaultTimezone),
     renter: context.renter,
     owner: context.owner,
     startAt: booking.startAt,
@@ -161,6 +176,8 @@ export function toBookingView(booking: Booking, context: BookingContext) {
     },
     checkIn: booking.checkIn,
     checkOut: booking.checkOut,
+    checkInRequirements: context.checkInRequirements,
+    checkOutRequirements: context.checkOutRequirements,
     dispute: {
       openedAt: booking.disputeOpenedAt,
       reason: booking.disputeReason,
@@ -190,8 +207,10 @@ export function toBookingSummary(
     mainPhotoUrl: string | null;
     counterpart: Person;
     money: MoneySummary;
+    disputeWindowHours: number;
   },
 ) {
+  const deadline = currentDeadline(booking);
   return {
     id: booking.id,
     reference: booking.reference,
@@ -211,6 +230,12 @@ export function toBookingSummary(
     ownerPayoutAmount: context.party === BookingParty.Renter ? null : booking.ownerPayoutAmount,
     paidAmount: context.money.paidAmount,
     refundedAmount: context.money.refundedAmount,
+    deadlineKind: deadline?.kind ?? null,
+    deadlineAt: deadline?.at ?? null,
+    disputeWindowEndsAt:
+      booking.status === BookingStatus.Completed && booking.checkedOutAt
+        ? disputeWindowEnd(booking.checkedOutAt, context.disputeWindowHours)
+        : null,
     createdAt: booking.createdAt,
   };
 }

@@ -100,6 +100,23 @@ describe('MFC-05G Historique et suivi des réservations', () => {
       await list(owner, { status: 'UNKNOWN' }).expect(400);
     });
 
+    it('chaque élément porte l’échéance en cours et la fin de la fenêtre de litige', async () => {
+      const { body } = await list(owner, { role: 'OWNER' }).expect(200);
+      const { body: pending } = await getBooking(ctx, owner, pendingId).expect(200);
+      expect(body.items[0]).toMatchObject({
+        id: pendingId,
+        deadlineKind: 'OWNER_RESPONSE',
+        deadlineAt: pending.deadlines.response,
+        disputeWindowEndsAt: null,
+      });
+      expect(body.items[1]).toMatchObject({
+        id: confirmedId,
+        deadlineKind: null,
+        deadlineAt: null,
+        disputeWindowEndsAt: null,
+      });
+    });
+
     it('une réservation d’un tiers répond 404', async () => {
       await getBooking(ctx, other, confirmedId).expect(404);
       await ctx.http().get(`/bookings/${confirmedId}/events`).set(asUser(other)).expect(404);
@@ -142,6 +159,11 @@ describe('MFC-05G Historique et suivi des réservations', () => {
         actions: ['CANCEL', 'CHECK_IN', 'REQUEST_CHANGE'],
         cancellation: { policy: 'MODERATE' },
       });
+    });
+
+    it('donne le fuseau horaire du véhicule pour afficher les heures locales', async () => {
+      const { body } = await getBooking(ctx, renter, confirmedId).expect(200);
+      expect(body.vehicle.timezone).toBe('Africa/Porto-Novo');
     });
   });
 

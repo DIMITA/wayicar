@@ -11,7 +11,9 @@ import {
   Post,
   Put,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
+import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.interceptor';
 import { AuthUser, CurrentUser, Roles } from '../../common/auth/auth-user';
 import { UserRole } from '../users/entities/user.entity';
 import { VehicleLifecycleService } from './vehicle-lifecycle.service';
@@ -39,6 +41,7 @@ export class MeVehiclesController {
   ) {}
 
   @Post()
+  @UseInterceptors(IdempotencyInterceptor)
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateVehicleDto) {
     return this.vehicles.create(user.id, dto);
   }

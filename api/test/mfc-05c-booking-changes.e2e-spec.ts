@@ -243,6 +243,86 @@ describe('MFC-05C Modification et prolongation', () => {
     });
   });
 
+  describe('retrait d’une demande par son auteur (« une demande se retire et se refait »)', () => {
+    const withdraw = (account: RegisteredAccount, id: string, changeId: string) =>
+      act(ctx, account, id, `changes/${changeId}/withdraw`);
+
+    it('expose les actions de chaque partie sur la demande', async () => {
+      const booking = await confirmed();
+      const { body: requested } = await change(renter, booking.id, {
+        endAt: inHours(ctx, 144),
+      }).expect(201);
+      expect(requested.actions).toEqual(['WITHDRAW']);
+      const { body: ownerView } = await getBooking(ctx, owner, booking.id).expect(200);
+      expect(ownerView.changes[0].actions).toEqual(['ACCEPT', 'REFUSE']);
+      const { body: accepted } = await act(
+        ctx,
+        owner,
+        booking.id,
+        `changes/${requested.id}/accept`,
+      ).expect(200);
+      expect(accepted.actions).toEqual([]);
+      const { body: renterView } = await getBooking(ctx, renter, booking.id).expect(200);
+      expect(renterView.changes[0].actions).toEqual(['PAY', 'WITHDRAW']);
+    });
+
+    it('retirée, elle libère la période qu’elle tenait et prévient l’autre partie', async () => {
+      const booking = await confirmed();
+      const { body: requested } = await change(renter, booking.id, {
+        endAt: inHours(ctx, 144),
+      }).expect(201);
+      await withdraw(owner, booking.id, requested.id).expect(403);
+      const { body: withdrawn } = await withdraw(renter, booking.id, requested.id).expect(200);
+      expect(withdrawn).toMatchObject({ id: requested.id, status: 'CANCELLED', actions: [] });
+      expect(subjectsOf(ctx, owner)).toContain('Demande de modification retirée');
+      expect(await eventTypes(ctx, renter, booking.id)).toContain('CHANGE_CANCELLED');
+
+      const other = await readyRenter(ctx, admin);
+      await requestBooking(ctx, other, {
+        vehicleId,
+        startAt: inHours(ctx, 125),
+        endAt: inHours(ctx, 150),
+      }).expect(201);
+      const { body } = await withdraw(renter, booking.id, requested.id).expect(404);
+      expect(body.code).toBe('CHANGE_NOT_FOUND');
+    });
+
+    it('une nouvelle demande peut être faite après le retrait', async () => {
+      const booking = await confirmed();
+      const { body: first } = await change(renter, booking.id, {
+        endAt: inHours(ctx, 144),
+      }).expect(201);
+      await withdraw(renter, booking.id, first.id).expect(200);
+      await change(renter, booking.id, { endAt: inHours(ctx, 150) }).expect(201);
+    });
+
+    it('en attente de paiement : le paiement en cours est annulé, un complément payé ensuite est remboursé', async () => {
+      const booking = await confirmed();
+      const { body: requested } = await change(renter, booking.id, {
+        endAt: inHours(ctx, 144),
+      }).expect(201);
+      await act(ctx, owner, booking.id, `changes/${requested.id}/accept`).expect(200);
+      const { body: payment } = await act(
+        ctx,
+        renter,
+        booking.id,
+        `changes/${requested.id}/payment`,
+        MOBILE_MONEY,
+      ).expect(200);
+      await withdraw(renter, booking.id, requested.id).expect(200);
+      const { body: afterWithdraw } = await getBooking(ctx, renter, booking.id).expect(200);
+      expect(
+        afterWithdraw.payments.items.find((item: { id: string }) => item.id === payment.id),
+      ).toMatchObject({ status: 'CANCELLED' });
+
+      await simulate(ctx, admin, payment.id, 'success').expect(200);
+      const { body } = await getBooking(ctx, renter, booking.id).expect(200);
+      expect(body.endAt).toBe(booking.endAt);
+      const refund = body.payments.items.find((item: { kind: string }) => item.kind === 'REFUND');
+      expect(refund).toMatchObject({ amount: 35_000, purpose: 'CHANGE_NOT_APPLIED' });
+    });
+  });
+
   describe('modifications autorisées selon le statut (MFC-05C §4)', () => {
     it('une demande pas encore confirmée ne se modifie pas', async () => {
       const { body: pending } = await requestBooking(ctx, renter, {

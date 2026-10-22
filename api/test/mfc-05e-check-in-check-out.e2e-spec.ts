@@ -101,6 +101,38 @@ describe('MFC-05E Check-in / Check-out', () => {
       expect(started.status).toBe('IN_PROGRESS');
     });
 
+    it('expose les pré-requis du check-in, puis ceux du check-out', async () => {
+      const { id: early } = await confirmed(72);
+      const { body: before } = await getBooking(ctx, renter, early).expect(200);
+      expect(before.checkInRequirements).toEqual([
+        {
+          code: 'CHECK_IN_WINDOW_OPEN',
+          met: false,
+          availableAt: new Date(new Date(before.startAt).getTime() - 12 * 3_600_000).toISOString(),
+          message: 'Le check-in ouvre 12 h avant le départ.',
+        },
+        expect.objectContaining({ code: 'CONTRACT_SIGNED', met: true }),
+        expect.objectContaining({ code: 'INSPECTION_COMPLETE', met: true }),
+      ]);
+      expect(before.checkOutRequirements).toBeNull();
+
+      const unsigned = (await confirmedBooking(
+        ctx,
+        { renter, owner, admin },
+        { vehicleId, startAt: inHours(ctx, 2), endAt: inHours(ctx, 50) },
+        { signContract: false },
+      )) as { id: string; checkInRequirements: { code: string; met: boolean }[] };
+      expect(unsigned.checkInRequirements.filter((r) => !r.met).map((r) => r.code)).toEqual([
+        'CONTRACT_SIGNED',
+      ]);
+
+      const started = await handover(ctx, 'check-in', parties(), unsigned.id, readings);
+      expect(started.checkInRequirements).toBeNull();
+      expect(started.checkOutRequirements).toEqual([
+        expect.objectContaining({ code: 'INSPECTION_COMPLETE', met: true }),
+      ]);
+    });
+
     it('refuse un check-in trop tôt, avant le jour du départ', async () => {
       const { id } = await confirmed(72);
       const { body } = await act(ctx, owner, id, 'check-in', readings).expect(409);

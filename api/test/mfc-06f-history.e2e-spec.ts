@@ -86,6 +86,49 @@ describe('MFC-06F Historique des transactions', () => {
     });
   });
 
+  describe('détail d’une transaction (GET /me/payments/transactions/:id)', () => {
+    const detail = (account: RegisteredAccount, id: string) =>
+      ctx.http().get(`/me/payments/transactions/${id}`).set(bearer(account.accessToken));
+
+    it('reprend l’élément de l’historique et le détail de l’opération', async () => {
+      const { body } = await list(renter).expect(200);
+      const [refund, charge] = body.items as { id: string }[];
+      const { body: chargeDetail } = await detail(renter, charge.id).expect(200);
+      expect(chargeDetail).toMatchObject({ ...charge, type: 'CHARGE' });
+      expect(chargeDetail.details).toMatchObject({
+        lines: [
+          { kind: 'RENTAL', amount: 70_000 },
+          { kind: 'DEPOSIT', amount: 50_000 },
+        ],
+        method: 'MOBILE_MONEY',
+      });
+      const { body: refundDetail } = await detail(renter, refund.id).expect(200);
+      expect(refundDetail).toMatchObject({ ...refund, type: 'REFUND', operator: null });
+      expect(refundDetail.details).toMatchObject({
+        reason: expect.any(String),
+        parts: expect.any(Array),
+      });
+    });
+
+    it('404 pour la transaction d’un autre utilisateur ou inconnue', async () => {
+      const { body } = await list(renter).expect(200);
+      const { body: error } = await detail(owner, body.items[1].id).expect(404);
+      expect(error.code).toBe('PAYMENT_NOT_FOUND');
+      await detail(renter, '00000000-0000-4000-8000-000000000000').expect(404);
+      await detail(renter, 'pas-un-uuid').expect(400);
+    });
+  });
+
+  describe('opérateurs Mobile Money proposés (GET /payments/operators)', () => {
+    it('code et libellé, depuis le paramètre payments.mobileMoneyOperators, sans compte', async () => {
+      const { body } = await ctx.http().get('/payments/operators').expect(200);
+      expect(body).toEqual([
+        { code: 'MTN', label: 'MTN Mobile Money' },
+        { code: 'MOOV', label: 'Moov Money' },
+      ]);
+    });
+  });
+
   describe('critère : les filtres retournent des résultats cohérents', () => {
     it('par type, statut, réservation et période ; pagination', async () => {
       expect((await list(renter, '?type=CHARGE').expect(200)).body.total).toBe(2);

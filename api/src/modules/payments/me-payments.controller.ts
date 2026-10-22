@@ -1,9 +1,35 @@
-import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
-import { AuthUser, Client, ClientContext, CurrentUser, Roles } from '../../common/auth/auth-user';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
+import {
+  AuthUser,
+  Client,
+  ClientContext,
+  CurrentUser,
+  Public,
+  Roles,
+} from '../../common/auth/auth-user';
+import { SettingsService } from '../../settings/settings.service';
 import { UserRole } from '../users/entities/user.entity';
+import { operatorChoices } from './domain/payer';
 import { PaymentAdminService } from './payment-admin.service';
 import { PaymentHistoryService } from './payment-history.service';
-import { PageQueryDto, PayoutAccountDto, TransactionQueryDto } from './payments.dto';
+import {
+  PageQueryDto,
+  PayoutAccountCodeDto,
+  PayoutAccountDto,
+  TransactionQueryDto,
+} from './payments.dto';
 import { toPayoutView, toReceiptView } from './payments.view';
 import { PayoutAccountsService, toPayoutAccountView } from './payout-accounts.service';
 import { PayoutsService } from './payouts.service';
@@ -20,6 +46,7 @@ export class MePaymentsController {
     private readonly receipts: ReceiptsService,
     private readonly accounts: PayoutAccountsService,
     private readonly payouts: PayoutsService,
+    private readonly settings: SettingsService,
   ) {}
 
   @Get('me/payments/transactions')
@@ -33,6 +60,18 @@ export class MePaymentsController {
   @Header('Cache-Control', 'no-store')
   export(@CurrentUser() user: AuthUser, @Query() query: TransactionQueryDto) {
     return this.history.exportCsv(user.id, query);
+  }
+
+  @Get('me/payments/transactions/:id')
+  transaction(@CurrentUser() user: AuthUser, @Id('id') id: string) {
+    return this.history.get(user.id, id);
+  }
+
+  /** Opérateurs Mobile Money proposés au paiement et au versement (D-030). */
+  @Get('payments/operators')
+  @Public()
+  operators() {
+    return operatorChoices(this.settings.get('payments.mobileMoneyOperators'));
   }
 
   /** Bilan financier d'une réservation, selon le rôle de l'utilisateur. */
@@ -56,6 +95,14 @@ export class MePaymentsController {
   @Roles(UserRole.Owner)
   async payoutAccount(@CurrentUser() user: AuthUser) {
     return toPayoutAccountView(await this.accounts.get(user.id));
+  }
+
+  /** Code SMS lié aux coordonnées demandées, exigé par PUT /me/payout-account. */
+  @Post('me/payout-account/code')
+  @Roles(UserRole.Owner)
+  @HttpCode(HttpStatus.OK)
+  payoutAccountCode(@CurrentUser() user: AuthUser, @Body() dto: PayoutAccountCodeDto) {
+    return this.accounts.requestCode(user.id, dto);
   }
 
   @Put('me/payout-account')
@@ -87,5 +134,11 @@ export class MePaymentsController {
       ...overview,
       openPayout: overview.openPayout ? toPayoutView(overview.openPayout) : null,
     };
+  }
+
+  @Get('me/payouts/:id')
+  @Roles(UserRole.Owner)
+  async payout(@CurrentUser() user: AuthUser, @Id('id') id: string) {
+    return toPayoutView(await this.payouts.getOwned(user.id, id));
   }
 }

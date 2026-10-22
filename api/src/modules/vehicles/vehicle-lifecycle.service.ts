@@ -5,7 +5,6 @@ import { AuthUser, ClientContext } from '../../common/auth/auth-user';
 import { DomainError } from '../../common/errors/domain-error';
 import { NotificationTemplate } from '../../notifications/templates';
 import { SettingsService } from '../../settings/settings.service';
-import { FileStorage } from '../../storage/file-storage';
 import { PrivateFileStorage } from '../../storage/private-file-storage';
 import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
@@ -17,6 +16,7 @@ import { VehiclePhoto } from './entities/vehicle-photo.entity';
 import { Vehicle } from './entities/vehicle.entity';
 import { VehicleBookings } from './vehicle-bookings.port';
 import { VehicleNotifier } from './vehicle-notifier';
+import { VehiclePhotoFiles } from './vehicle-photo-files';
 import { VehicleStore } from './vehicle.store';
 import { VehicleViews } from './vehicle-views';
 import {
@@ -37,7 +37,7 @@ export class VehicleLifecycleService {
     private readonly views: VehicleViews,
     private readonly bookings: VehicleBookings,
     private readonly notifier: VehicleNotifier,
-    private readonly publicFiles: FileStorage,
+    private readonly photoFiles: VehiclePhotoFiles,
     private readonly privateFiles: PrivateFileStorage,
     private readonly settings: SettingsService,
     private readonly securityEvents: SecurityEventsService,
@@ -123,7 +123,7 @@ export class VehicleLifecycleService {
       );
       await manager.delete(Vehicle, { id });
     });
-    for (const photo of photos) await this.publicFiles.remove(photo.storageKey);
+    for (const photo of photos) await this.photoFiles.purge(photo);
     for (const document of documents) {
       for (const key of [document.frontKey, document.backKey]) {
         if (key) await this.privateFiles.remove(key);

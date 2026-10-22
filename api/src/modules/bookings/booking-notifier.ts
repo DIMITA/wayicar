@@ -178,6 +178,10 @@ export class BookingNotifier {
     }
   }
 
+  async changeWithdrawn(booking: Booking, recipientId: string): Promise<void> {
+    await this.notify(recipientId, T.BookingChangeWithdrawn, await this.params(booking));
+  }
+
   async changePaymentRequired(booking: Booking, change: BookingChange): Promise<void> {
     const params = await this.params(booking);
     await this.notify(booking.renterId, T.BookingChangePaymentRequired, {

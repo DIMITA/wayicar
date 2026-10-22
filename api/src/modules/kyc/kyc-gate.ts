@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { Clock } from '../../common/clock/clock';
 import { DomainError } from '../../common/errors/domain-error';
 import { KycDocumentStatus, KycDocumentType } from './domain/kyc-documents';
 import { grantsVerifiedAccess, KycStatus } from './domain/kyc-status';
@@ -25,17 +26,19 @@ export class KycGate {
   constructor(
     private readonly store: KycFileStore,
     private readonly expiry: KycExpiryService,
+    private readonly clock: Clock,
   ) {}
 
   async assertVerified(userId: string, purpose: KycPurpose): Promise<void> {
+    const now = this.clock.now();
     const found = await this.store.findByUser(userId);
-    const file = found ? await this.expiry.refresh(found) : null;
+    const file = found ? await this.expiry.refresh(found, now) : null;
     const status = file?.status ?? KycStatus.NotStarted;
     if (!grantsVerifiedAccess(status)) throw this.required(purpose, status, []);
 
     const policy = this.store.requiredDocumentsPolicy();
     const required = purpose === KycPurpose.Booking ? policy.driver : policy.owner;
-    const today = isoDate(new Date());
+    const today = isoDate(now);
     const valid = (await this.store.currentDocuments(userId)).filter(
       (doc) =>
         doc.status === KycDocumentStatus.Accepted && (!doc.expiryDate || doc.expiryDate >= today),

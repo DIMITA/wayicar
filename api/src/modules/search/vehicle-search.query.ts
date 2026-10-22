@@ -11,6 +11,7 @@ import { VehicleStatus } from '../vehicles/domain/vehicle-status';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import { SearchCriteria, SearchFilters, SearchSort } from './domain/search-criteria';
 import { MAX_RATING } from './domain/search-ranking';
+import { publicCoordinate, snappedLocation } from '../vehicles/public-location';
 
 /** Mètres par degré de latitude : marge du pré-filtre indexé autour de la position publique. */
 const METERS_PER_DEGREE = 111_320;
@@ -438,12 +439,11 @@ export class VehicleSearchQuery {
   }
 
   private snapped(): string {
-    return 'ST_SnapToGrid(v.location::geometry, :grid)';
+    return snappedLocation('v');
   }
 
-  /** Coordonnée publique arrondie : le calage sur la grille laisse des décimales parasites. */
   private publicCoordinate(axis: 'X' | 'Y'): string {
-    return `ROUND(ST_${axis}(${this.snapped()})::numeric, 6)`;
+    return publicCoordinate('v', axis);
   }
 
   private origin(): string {

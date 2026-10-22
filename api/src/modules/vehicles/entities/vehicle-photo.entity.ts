@@ -40,6 +40,13 @@ export class VehiclePhoto {
   @Column({ type: 'varchar', length: 500 })
   url: string;
 
+  /**
+   * Photo refusée ou retirée : fichier déplacé hors du dossier public, dans le stockage privé
+   * chiffré (historique conservé). null tant que la photo est servie publiquement.
+   */
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  withdrawnKey: string | null;
+
   @Column({ type: 'varchar', length: 30 })
   mime: string;
 

@@ -62,6 +62,7 @@ export enum NotificationTemplate {
   BookingChangeAccepted = 'BOOKING_CHANGE_ACCEPTED',
   BookingChangeRefused = 'BOOKING_CHANGE_REFUSED',
   BookingChangeExpired = 'BOOKING_CHANGE_EXPIRED',
+  BookingChangeWithdrawn = 'BOOKING_CHANGE_WITHDRAWN',
   BookingChangePaymentRequired = 'BOOKING_CHANGE_PAYMENT_REQUIRED',
   BookingChangeApplied = 'BOOKING_CHANGE_APPLIED',
   BookingCheckInReminder = 'BOOKING_CHECK_IN_REMINDER',
@@ -344,6 +345,10 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   [NotificationTemplate.BookingChangeExpired]: {
     subject: 'Modification expirée',
     body: 'Bonjour {firstName}, la demande de modification de la réservation {reference} a expiré : la réservation reste inchangée.',
+  },
+  [NotificationTemplate.BookingChangeWithdrawn]: {
+    subject: 'Demande de modification retirée',
+    body: 'Bonjour {firstName}, la demande de modification de la réservation {reference} a été retirée par son auteur : la réservation reste inchangée.',
   },
   [NotificationTemplate.BookingChangePaymentRequired]: {
     subject: 'Paiement complémentaire requis',

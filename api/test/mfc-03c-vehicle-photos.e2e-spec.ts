@@ -50,6 +50,22 @@ describe('MFC-03C Gestion des photos et médias', () => {
       expect(file.headers['content-type']).toBe('image/jpeg');
     });
 
+    it('Idempotency-Key : un téléversement renvoyé ne crée pas de doublon', async () => {
+      const { id } = await createVehicle(ctx, owner);
+      const content = photo();
+      const send = () =>
+        uploadPhoto(ctx, owner, id, content).set('Idempotency-Key', `photo-${id}`).expect(201);
+      const first = await send();
+      const again = await send();
+      expect(again.body).toEqual(first.body);
+      expect(again.headers['idempotent-replayed']).toBe('true');
+      const [{ n }] = await ctx.dataSource.query(
+        `SELECT count(*)::int AS n FROM vehicle_photos WHERE "vehicleId" = $1`,
+        [id],
+      );
+      expect(n).toBe(1);
+    });
+
     it('accepte une prise de vue indiquée', async () => {
       const { id } = await createVehicle(ctx, owner);
       const { body } = await ctx
@@ -131,6 +147,8 @@ describe('MFC-03C Gestion des photos et médias', () => {
         a.id,
       ]);
       expect(row.status).toBe('ARCHIVED');
+      await ctx.http().get(new URL(a.url).pathname).expect(404);
+      await ctx.http().get(new URL(b.url).pathname).expect(200);
     });
 
     it('refuse de descendre sous le minimum sur une annonce en ligne', async () => {
@@ -173,6 +191,38 @@ describe('MFC-03C Gestion des photos et médias', () => {
       expect(subjects(ctx, owner)).toContain('Photo refusée');
       const publicView = await ctx.http().get(`/vehicles/${id}`).expect(200);
       expect(publicView.body.photos).toHaveLength(5);
+    });
+
+    it('une photo refusée n’est plus servie à son URL publique, et le redevient si validée', async () => {
+      const id = await publishedVehicle(ctx, owner, admin);
+      const extra = (await uploadPhoto(ctx, owner, id).expect(201)).body.at(-1);
+      const path = new URL(extra.url).pathname;
+      await ctx.http().get(path).expect(200);
+      await ctx
+        .http()
+        .post(`/admin/vehicles/photos/${extra.id}/reject`)
+        .set(asUser(admin))
+        .send({ message: 'La plaque est masquée par un filigrane publicitaire.' })
+        .expect(200);
+      await ctx.http().get(path).expect(404);
+      const { body: listed } = await ctx
+        .http()
+        .get(`/me/vehicles/${id}/photos`)
+        .set(asUser(owner))
+        .expect(200);
+      expect(listed.find((p: { id: string }) => p.id === extra.id)).toMatchObject({
+        status: 'REJECTED',
+        url: null,
+      });
+
+      const { body: approved } = await ctx
+        .http()
+        .post(`/admin/vehicles/photos/${extra.id}/approve`)
+        .set(asUser(admin))
+        .expect(200);
+      expect(approved.status).toBe('APPROVED');
+      const file = await ctx.http().get(new URL(approved.url).pathname).expect(200);
+      expect(file.headers['content-type']).toBe('image/jpeg');
     });
 
     it('la photo principale est celle affichée sur l’annonce publique', async () => {

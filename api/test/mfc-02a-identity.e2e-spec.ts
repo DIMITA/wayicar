@@ -37,6 +37,45 @@ describe('MFC-02A Vérification de l’identité', () => {
     });
   });
 
+  it('expose les exigences du dossier lues dans les paramètres (délai, permis, fichiers)', async () => {
+    await ctx.http().get('/kyc/requirements').expect(401);
+    const { body } = await ctx
+      .http()
+      .get('/kyc/requirements')
+      .set(bearer(account.accessToken))
+      .expect(200);
+    expect(body).toEqual({
+      reviewSlaHours: 24,
+      acceptedLicenceCategories: ['B'],
+      requiredDocuments: {
+        driver: ['IDENTITY', 'DRIVING_LICENCE', 'SELFIE'],
+        owner: ['IDENTITY', 'SELFIE'],
+      },
+      files: {
+        maxBytes: 8 * 1024 * 1024,
+        documentMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+        selfieMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+      },
+      appeal: { maxAppeals: 1, windowDays: 30 },
+    });
+  });
+
+  it('Idempotency-Key : une pièce renvoyée n’est enregistrée qu’une fois', async () => {
+    const first = await uploadIdentity(ctx, account).set('Idempotency-Key', 'cni-1').expect(201);
+    const again = await uploadIdentity(ctx, account).set('Idempotency-Key', 'cni-1').expect(201);
+    expect(again.body).toEqual(first.body);
+    const selfie = await uploadSelfie(ctx, account).set('Idempotency-Key', 'selfie-1').expect(201);
+    expect(
+      (await uploadSelfie(ctx, account).set('Idempotency-Key', 'selfie-1').expect(201)).body,
+    ).toEqual(selfie.body);
+    await uploadSelfie(ctx, account, PDF).set('Idempotency-Key', 'selfie-1').expect(422);
+    const [{ n }] = await ctx.dataSource.query(
+      `SELECT count(*)::int AS n FROM kyc_documents WHERE "userId" = $1`,
+      [account.id],
+    );
+    expect(n).toBe(2);
+  });
+
   it('enregistre une CNI recto verso sans exposer son numéro complet', async () => {
     const { body } = await uploadIdentity(ctx, account).expect(201);
     expect(body).toMatchObject({

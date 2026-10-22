@@ -9,6 +9,7 @@ import { User } from '../users/entities/user.entity';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import { VehicleViews } from '../vehicles/vehicle-views';
 import { availableActions } from './domain/booking-actions';
+import { checkInRequirements, checkOutRequirements } from './domain/handover-requirements';
 import { OPEN_CHANGE_STATUSES } from './domain/booking-change';
 import { disputeWindowEnd } from './domain/booking-deadlines';
 import { BookingParty, BookingStatus } from './domain/booking-status';
@@ -19,6 +20,8 @@ import { BookingLedger } from './booking-ledger';
 import { BookingStore } from './booking.store';
 import { AdminBookingListQueryDto, BookingListQueryDto, BookingRoleFilter } from './bookings.dto';
 import { toBookingSummary, toBookingView, toEventView, BookingView } from './bookings.view';
+import { BookingContracts } from './ports/booking-contracts.port';
+import { BookingInspections } from './ports/booking-inspections.port';
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -49,6 +52,8 @@ export class BookingQueryService {
     private readonly ledger: BookingLedger,
     private readonly changes: BookingChangesService,
     private readonly vehicleViews: VehicleViews,
+    private readonly contracts: BookingContracts,
+    private readonly inspections: BookingInspections,
     private readonly settings: SettingsService,
     private readonly clock: Clock,
   ) {}
@@ -78,6 +83,8 @@ export class BookingQueryService {
       owner: { id: owner.id, firstName: owner.firstName },
       payments,
       changes,
+      defaultTimezone: this.settings.get('bookings.defaultTimezone'),
+      ...(await this.handoverRequirements(booking)),
       actions:
         party === BookingParty.Admin
           ? []
@@ -232,6 +239,7 @@ export class BookingQueryService {
         mainPhotoUrl: photos.get(booking.vehicleId) ?? null,
         counterpart: { id: counterpartId, firstName: people.get(counterpartId) ?? '' },
         money: money.get(booking.id)!,
+        disputeWindowHours: this.settings.get('bookings.disputeWindowHours'),
       });
     });
     return { items, total, page, pageSize };
@@ -247,6 +255,29 @@ export class BookingQueryService {
     const ids = [...new Set(bookings.flatMap((booking) => [booking.renterId, booking.ownerId]))];
     const users = ids.length ? await this.users.findBy({ id: In(ids) }) : [];
     return new Map(users.map((user) => [user.id, user.firstName]));
+  }
+
+  /** Mêmes contrôles que le check-in et le check-out, lus seulement quand ils s'appliquent. */
+  private async handoverRequirements(booking: Booking) {
+    const checkIn =
+      booking.status === BookingStatus.Confirmed
+        ? checkInRequirements({
+            status: booking.status,
+            startAt: booking.startAt,
+            now: this.clock.now(),
+            opensHoursBefore: this.settings.get('bookings.checkInOpensHoursBefore'),
+            contractSigned: await this.contracts.isSignedByBothParties(booking),
+            inspectionComplete: await this.inspections.isComplete(booking.id, 'CHECK_IN'),
+          })
+        : null;
+    const checkOut =
+      booking.status === BookingStatus.InProgress
+        ? checkOutRequirements({
+            status: booking.status,
+            inspectionComplete: await this.inspections.isComplete(booking.id, 'CHECK_OUT'),
+          })
+        : null;
+    return { checkInRequirements: checkIn, checkOutRequirements: checkOut };
   }
 
   private disputeWindowOpen(booking: Booking): boolean {

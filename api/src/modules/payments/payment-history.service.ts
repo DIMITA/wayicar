@@ -4,7 +4,13 @@ import { DataSource } from 'typeorm';
 import { CsvValue, toCsv } from '../../common/csv/csv';
 import { SettingsService } from '../../settings/settings.service';
 import { transactionState } from './domain/transaction-state';
+import { PaymentRefund } from './entities/payment-refund.entity';
+import { PaymentTransaction } from './entities/payment-transaction.entity';
+import { Payout } from './entities/payout.entity';
+import { RefundPart } from './entities/refund-part.entity';
 import { AdminTransactionQueryDto, TransactionQueryDto } from './payments.dto';
+import { transactionNotFound } from './payments.errors';
+import { toChargeView, toPayoutView, toRefundView } from './payments.view';
 
 interface HistoryRow {
   id: string;
@@ -38,6 +44,9 @@ const UNION = `
          p."ownerId"
     FROM payouts p`;
 
+const COLUMNS = `x.id, x.type, x.status, x.amount, x.currency, x."bookingId", x."bookingReference",
+  x.operator, x."phoneMasked", x."providerReference", x."failureReason", x."occurredAt"`;
+
 const FILTERS = `
    WHERE ($1::uuid IS NULL OR x."userId" = $1)
      AND ($2::text IS NULL OR x.type = $2)
@@ -69,6 +78,20 @@ export class PaymentHistoryService {
 
   list(userId: string, query: TransactionQueryDto) {
     return this.search(userId, query);
+  }
+
+  /** Élément de l'historique et détail de l'opération ; 404 si elle n'appartient pas à l'utilisateur. */
+  async get(userId: string, id: string) {
+    const [row] = await this.dataSource.query<HistoryRow[]>(
+      `SELECT ${COLUMNS} FROM (${UNION}) x WHERE x.id = $1 AND x."userId" = $2`,
+      [id, userId],
+    );
+    if (!row) throw transactionNotFound();
+    return {
+      ...row,
+      state: transactionState(row.type, row.status),
+      details: await this.details(row),
+    };
   }
 
   adminList(query: AdminTransactionQueryDto) {
@@ -122,13 +145,28 @@ export class PaymentHistoryService {
     offset: number,
   ): Promise<HistoryRow[]> {
     return this.dataSource.query<HistoryRow[]>(
-      `SELECT x.id, x.type, x.status, x.amount, x.currency, x."bookingId", x."bookingReference",
-              x.operator, x."phoneMasked", x."providerReference", x."failureReason", x."occurredAt"
+      `SELECT ${COLUMNS}
          FROM (${UNION}) x ${FILTERS}
         ORDER BY x."occurredAt" DESC, x.id
         LIMIT $7 OFFSET $8`,
       [...this.params(userId, query), limit, offset],
     );
+  }
+
+  private async details(row: HistoryRow) {
+    const manager = this.dataSource.manager;
+    if (row.type === 'CHARGE') {
+      return toChargeView(await manager.findOneByOrFail(PaymentTransaction, { id: row.id }));
+    }
+    if (row.type === 'PAYOUT') {
+      return toPayoutView(await manager.findOneByOrFail(Payout, { id: row.id }));
+    }
+    const refund = await manager.findOneByOrFail(PaymentRefund, { id: row.id });
+    const parts = await manager.find(RefundPart, {
+      where: { refundId: row.id },
+      order: { createdAt: 'ASC' },
+    });
+    return toRefundView(refund, parts);
   }
 
   private params(userId: string | null, query: TransactionQueryDto) {

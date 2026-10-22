@@ -13,11 +13,12 @@ import { KycNotifier } from './kyc-notifier';
 import { KycReviewService } from './kyc-review.service';
 import { KycService } from './kyc.service';
 import { KycVerifier, ManualKycVerifier } from './kyc-verifier';
+import { KycRequirementsController } from './kyc-requirements.controller';
 import { MeKycController } from './me-kyc.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([KycFile, KycDocument, KycStatusHistory]), UsersCoreModule],
-  controllers: [MeKycController, AdminKycController],
+  controllers: [MeKycController, AdminKycController, KycRequirementsController],
   providers: [
     KycFileStore,
     KycDocumentsService,

@@ -7,6 +7,17 @@ Montants : entiers en XOF (`currency: "XOF"`), à afficher « 35 000 FCFA ». Da
 Routes propriétaire sous `/me/vehicles` : rôle `OWNER` requis (`403 FORBIDDEN` sinon). Le véhicule d'un autre propriétaire répond `404 VEHICLE_NOT_FOUND`.
 Créer, soumettre et publier exigent un KYC validé : sinon `403 KYC_REQUIRED` (voir [MFC-02](MFC-02.md#erreur-renvoyée-par-les-autres-modules--kyc_required), `purpose: "LISTING"`).
 
+## Double envoi : en-tête `Idempotency-Key`
+
+Sur `POST /me/vehicles` et `POST /me/vehicles/:id/photos` (et sur les dépôts KYC de MFC-02 et `POST /bookings` de MFC-05), l'app peut envoyer `Idempotency-Key: <clé>` : une clé unique par action de l'utilisateur (UUID v4 conseillé), **réutilisée telle quelle** quand l'app renvoie la même requête après une coupure réseau.
+
+- Même clé, même utilisateur, même route (chemin concret, identifiant du véhicule compris) et même requête (corps et contenu des fichiers) dans les 24 h (`idempotency.ttlHours`) : la réponse de la première requête est renvoyée telle quelle (même statut, même corps), avec l'en-tête `Idempotent-Replayed: true`, sans seconde création.
+- Une requête en échec (erreur 4xx ou 5xx) n'est pas mémorisée : la même clé peut être réessayée.
+- `400 IDEMPOTENCY_KEY_INVALID` : clé vide, de plus de 100 caractères, ou hors `A-Z a-z 0-9 - _ : .`.
+- `422 IDEMPOTENCY_KEY_REUSED` : la clé a déjà servi pour une requête différente : en générer une nouvelle.
+- `409 IDEMPOTENCY_REQUEST_IN_PROGRESS` : la première requête est encore en cours ; réessayer quelques secondes plus tard (une requête interrompue libère la clé après `idempotency.inProgressTimeoutSeconds`, 120 s).
+- Sans en-tête : comportement inchangé.
+
 ## Statuts de l'annonce (`status`)
 
 | Statut | Signification | Ce que l'app doit proposer |
@@ -154,6 +165,8 @@ Document :
 5 photos minimum pour soumettre (`vehicles.minPhotos`), 20 maximum, 8 Mo, JPEG/PNG/WebP. La première (`position: 0`) est la photo principale.
 `status` : `PENDING` (en analyse, non visible du public), `APPROVED` (visible), `REJECTED` (refusée, ne compte plus ; `rejectionReason`), `ARCHIVED` (retirée, absente des listes). Les photos `PENDING` passent `APPROVED` à la publication de l'annonce ; une photo ajoutée à une annonce en ligne attend la validation de l'équipe.
 
+Une photo refusée ou retirée **n'est plus servie** à son URL publique (`404`) : le fichier quitte le dossier public pour le stockage privé chiffré (historique conservé). Dans la liste du propriétaire, une photo `REJECTED` a `url: null` (afficher une vignette générique avec `rejectionReason`). Si l'équipe la valide ensuite (`/admin/vehicles/photos/:photoId/approve`), elle est republiée à une **nouvelle** URL. Les photos `PENDING` restent servies à leur URL (non devinable) pour l'aperçu du propriétaire.
+
 | Méthode | Route | Corps | Réponse |
 |---|---|---|---|
 | POST | `/me/vehicles/:id/photos` | `multipart/form-data` : fichier `file`, champ `angle?` | `201` liste des photos |
@@ -221,12 +234,13 @@ Remplace l'ensemble. Codes pris dans `/vehicles/catalog`. `price` obligatoire (0
 
 ### `GET /vehicles/:id` (Public)
 
-`404 VEHICLE_NOT_FOUND` si l'annonce n'est pas `PUBLISHED`. Ni immatriculation, ni VIN, ni adresse, ni coordonnées, ni documents.
+`404 VEHICLE_NOT_FOUND` si l'annonce n'est pas `PUBLISHED`. Ni immatriculation, ni VIN, ni adresse, ni coordonnées exactes, ni documents. `location.approximate` : position publique, calée sur la même grille que la recherche (`search.publicLocationGridDegrees`, ~1,1 km, D-019), identique à `location.approximate` des résultats de MFC-04 ; `null` si la position n'est pas renseignée.
 
 ```json
 {
   "id": "uuid", "brand": "Toyota", "model": "Corolla", "…": "caractéristiques, equipment, options",
-  "location": { "countryCode": "BJ", "city": "Cotonou", "locationLabel": "Fidjrossè", "timezone": "Africa/Porto-Novo" },
+  "location": { "countryCode": "BJ", "city": "Cotonou", "locationLabel": "Fidjrossè", "timezone": "Africa/Porto-Novo",
+                "approximate": { "latitude": 6.35, "longitude": 2.38 } },
   "handoverStartTime": "08:00", "handoverEndTime": "19:00", "instantBooking": false, "rentalRules": null,
   "pricing": { "currency": "XOF", "dailyPrice": 35000, "…": "…" },
   "mainPhotoUrl": "…", "photos": [{ "id": "uuid", "url": "…", "angle": "FRONT" }],

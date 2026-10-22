@@ -3,6 +3,8 @@
 Contrat pour l'application mobile et le back-office. Toutes les routes exigent `Authorization: Bearer <accessToken>`.
 Format d'erreur commun : `{ statusCode, code, message, details? }`. `message` est en français, prêt à afficher.
 
+Dépôts de pièces (`POST /me/kyc/documents/identity`, `/driving-licence`, `/selfie`) : en-tête `Idempotency-Key` accepté, pour qu'un envoi répété après une coupure réseau ne crée pas de seconde pièce (règles : [MFC-03](MFC-03.md#double-envoi--en-tête-idempotency-key)).
+
 Phase 1 : vérification **manuelle**. Tout dossier complet transmis passe en `MANUAL_REVIEW` et attend un opérateur (SLA cible 24 h, paramètre `kyc.reviewSlaHours`).
 
 ## Statuts du dossier (`status`, et `kycStatus` de `GET /me`)
@@ -92,6 +94,28 @@ Réponse `200` :
 - `appeal` : `allowed` et `deadline` (date limite du recours, 30 jours après le refus par défaut ; un seul recours par défaut).
 - `lockedUntil` : non nul quand le parcours est suspendu après trop d'échecs de selfie (3 par défaut, 24 h). Désactiver les dépôts jusqu'à cette date.
 - `expiresOn` : date (AAAA-MM-JJ) d'expiration du premier document du dossier validé. Une relance est envoyée 30 jours avant.
+
+### `GET /kyc/requirements`
+
+Exigences lues dans les paramètres (MFC-16) : l'app les affiche au lieu de les coder en dur. Authentifié.
+
+```json
+{
+  "reviewSlaHours": 24,
+  "acceptedLicenceCategories": ["B"],
+  "requiredDocuments": { "driver": ["IDENTITY", "DRIVING_LICENCE", "SELFIE"], "owner": ["IDENTITY", "SELFIE"] },
+  "files": {
+    "maxBytes": 8388608,
+    "documentMimeTypes": ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+    "selfieMimeTypes": ["image/jpeg", "image/png", "image/webp"]
+  },
+  "appeal": { "maxAppeals": 1, "windowDays": 30 }
+}
+```
+
+- `reviewSlaHours` : délai de revue annoncé (`kyc.reviewSlaHours`, D-014), à afficher après la transmission (« réponse sous 24 h »).
+- `acceptedLicenceCategories` : le permis doit comporter **au moins une** de ces catégories (`422 LICENCE_CATEGORY_INSUFFICIENT` sinon).
+- `files` : taille maximale par fichier (`kyc.documentMaxBytes`, `413 FILE_TOO_LARGE` au-delà) ; types reconnus par leur contenu, pas leur extension (`415 FILE_TYPE_UNSUPPORTED`). Le selfie n'accepte pas le PDF.
 
 ### `POST /me/kyc/documents/identity`
 

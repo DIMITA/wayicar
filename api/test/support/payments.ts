@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Response } from 'supertest';
 import { PaymentJobRunner } from '../../src/modules/payments/payment-jobs';
 import { PaymentJob } from '../../src/modules/payments/ports/payment-scheduler';
 import { FakePaymentProvider } from '../../src/modules/payments/providers/fake-payment-provider';
@@ -134,12 +135,63 @@ export const simulatePayout = (
     .set(bearer(admin.accessToken))
     .send({});
 
-export const setPayoutAccount = (
+export const PAYOUT_ACCOUNT = {
+  operator: 'MTN',
+  phone: '+2290197000002',
+  holderName: 'Koffi Mensah',
+};
+
+/** Les codes déjà émis sont vieillis : le délai entre deux envois ne bloque pas le test suivant. */
+async function agePayoutCodes(ctx: TestContext, account: RegisteredAccount): Promise<void> {
+  await ctx.dataSource.query(
+    `UPDATE otp_codes SET "issuedAt" = "issuedAt" - interval '61 minutes'
+     WHERE destination = $1 AND purpose = 'PAYOUT_ACCOUNT_CHANGE'`,
+    [account.phone],
+  );
+}
+
+export async function requestPayoutCode(
   ctx: TestContext,
   owner: RegisteredAccount,
   body: Record<string, unknown> = {
-    operator: 'MTN',
-    phone: '+2290197000002',
-    holderName: 'Koffi Mensah',
+    operator: PAYOUT_ACCOUNT.operator,
+    phone: PAYOUT_ACCOUNT.phone,
   },
+  expectedStatus?: number,
+): Promise<Response> {
+  await agePayoutCodes(ctx, owner);
+  const response = await ctx
+    .http()
+    .post('/me/payout-account/code')
+    .set(bearer(owner.accessToken))
+    .send(body);
+  if (expectedStatus !== undefined) expect(response.status).toBe(expectedStatus);
+  return response;
+}
+
+export const putPayoutAccount = (
+  ctx: TestContext,
+  owner: RegisteredAccount,
+  body: Record<string, unknown>,
 ) => ctx.http().put('/me/payout-account').set(bearer(owner.accessToken)).send(body);
+
+/**
+ * Parcours complet (MFC-06E §9) : code SMS envoyé au numéro vérifié du compte pour ces coordonnées,
+ * puis enregistrement. Un refus dès l'envoi du code est renvoyé tel quel.
+ */
+export async function setPayoutAccount(
+  ctx: TestContext,
+  owner: RegisteredAccount,
+  body: { operator: string; phone: string; holderName: string } = PAYOUT_ACCOUNT,
+  expectedStatus = 200,
+): Promise<Response> {
+  const sent = await requestPayoutCode(ctx, owner, { operator: body.operator, phone: body.phone });
+  if (sent.status !== 200) {
+    expect(sent.status).toBe(expectedStatus);
+    return sent;
+  }
+  return putPayoutAccount(ctx, owner, {
+    ...body,
+    code: ctx.messages.lastCodeFor(owner.phone),
+  }).expect(expectedStatus);
+}

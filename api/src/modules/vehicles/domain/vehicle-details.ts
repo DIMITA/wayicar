@@ -149,8 +149,8 @@ const TIMEZONES: Record<string, string> = {
   TG: 'Africa/Lome',
 };
 
-export function timezoneOf(countryCode: string | null): string {
-  return (countryCode && TIMEZONES[countryCode]) || 'UTC';
+export function timezoneOf(countryCode: string | null, fallback = 'UTC'): string {
+  return (countryCode && TIMEZONES[countryCode]) || fallback;
 }
 
 const PHONE = /(?:\+?\d[\s.-]?){8,}/;

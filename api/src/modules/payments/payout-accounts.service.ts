@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { hkdfSync } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { ClientContext } from '../../common/auth/auth-user';
+import { DomainError } from '../../common/errors/domain-error';
 import { maskPhone } from '../../common/masking/mask';
 import { SettingsService } from '../../settings/settings.service';
 import {
@@ -11,17 +12,30 @@ import {
   encryptFile,
   parseEncryptionKey,
 } from '../../storage/private-file-encryption';
+import { OtpChannel, OtpPurpose } from '../otp/entities/otp-code.entity';
+import { OtpService } from '../otp/otp.service';
 import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
-import { Payer, resolvePayer } from './domain/payer';
+import { User } from '../users/entities/user.entity';
+import { Payer, payerFingerprint, resolvePayer } from './domain/payer';
 import { PayoutAccount } from './entities/payout-account.entity';
 import { PaymentNotifier } from './payment-notifier';
-import { applyPaymentRule, payoutAccountNotFound } from './payments.errors';
+import {
+  applyPaymentRule,
+  payoutAccountCodeRequired,
+  payoutAccountNotFound,
+  payoutAccountPhoneUnverified,
+} from './payments.errors';
 
-export interface PayoutAccountInput {
+export interface PayoutAccountTarget {
   operator: string;
   phone: string;
+}
+
+export interface PayoutAccountInput extends PayoutAccountTarget {
   holderName: string;
+  /** Code SMS reçu pour ces coordonnées (ré-authentification). */
+  code?: string;
 }
 
 export const toPayoutAccountView = (account: PayoutAccount) => ({
@@ -35,6 +49,8 @@ export const toPayoutAccountView = (account: PayoutAccount) => ({
 /**
  * Coordonnées de versement Mobile Money (WF-05, MFC-06E §9). Le numéro est chiffré au repos avec
  * une clé dérivée de PRIVATE_STORAGE_KEY, comme les pièces KYC, et n'est jamais renvoyé en clair.
+ * Changer les coordonnées exige un code SMS envoyé au numéro vérifié du compte et lié aux
+ * coordonnées demandées : une session volée ne suffit pas à détourner les versements.
  */
 @Injectable()
 export class PayoutAccountsService {
@@ -45,6 +61,8 @@ export class PayoutAccountsService {
     private readonly settings: SettingsService,
     private readonly securityEvents: SecurityEventsService,
     private readonly notifier: PaymentNotifier,
+    private readonly otp: OtpService,
+    @InjectRepository(User) private readonly users: Repository<User>,
     config: ConfigService,
   ) {
     const masterKey = parseEncryptionKey(config.getOrThrow<string>('PRIVATE_STORAGE_KEY'));
@@ -61,18 +79,27 @@ export class PayoutAccountsService {
     return this.accounts.findOneBy({ ownerId });
   }
 
+  /** Envoie le code au numéro vérifié du compte, jamais au numéro de versement saisi. */
+  async requestCode(ownerId: string, target: PayoutAccountTarget) {
+    const payer = this.resolve(target);
+    const phone = await this.verifiedPhoneOf(ownerId);
+    const { expiresInSeconds } = await this.otp.issue({
+      destination: phone,
+      purpose: OtpPurpose.PayoutAccountChange,
+      channel: OtpChannel.Sms,
+      userId: ownerId,
+      subject: payerFingerprint(payer),
+    });
+    return { expiresInSeconds, phoneMasked: maskPhone(phone) };
+  }
+
   async save(
     ownerId: string,
     input: PayoutAccountInput,
     client: ClientContext,
-    actorId?: string,
   ): Promise<PayoutAccount> {
-    const payer = applyPaymentRule(() =>
-      resolvePayer({ operator: input.operator, phone: input.phone }, null, {
-        operators: this.settings.get('payments.mobileMoneyOperators'),
-        countries: this.settings.get('auth.allowedPhoneCountries'),
-      }),
-    );
+    const payer = this.resolve(input);
+    await this.verifyCode(ownerId, payer, input.code, client);
     const phoneMasked = maskPhone(payer.phone);
     await this.accounts.save(
       this.accounts.create({
@@ -87,7 +114,6 @@ export class PayoutAccountsService {
     await this.securityEvents.record({
       type: SecurityEventType.PayoutAccountChanged,
       userId: ownerId,
-      actorId,
       client,
       metadata: { operator: payer.operator, phoneMasked },
     });
@@ -99,5 +125,51 @@ export class PayoutAccountsService {
   recipient(account: PayoutAccount): Payer {
     const phone = decryptFile(Buffer.from(account.phoneEncrypted, 'base64'), this.key);
     return { operator: account.operator, phone: phone.toString('utf8') };
+  }
+
+  private resolve(target: PayoutAccountTarget): Payer {
+    return applyPaymentRule(() =>
+      resolvePayer({ operator: target.operator, phone: target.phone }, null, {
+        operators: this.settings.get('payments.mobileMoneyOperators'),
+        countries: this.settings.get('auth.allowedPhoneCountries'),
+      }),
+    );
+  }
+
+  /** Échec journalisé : un code absent ou faux peut signaler une session détournée. */
+  private async verifyCode(
+    ownerId: string,
+    payer: Payer,
+    code: string | undefined,
+    client: ClientContext,
+  ): Promise<void> {
+    try {
+      if (!code) throw payoutAccountCodeRequired();
+      await this.otp.verify({
+        destination: await this.verifiedPhoneOf(ownerId),
+        purpose: OtpPurpose.PayoutAccountChange,
+        code,
+        subject: payerFingerprint(payer),
+      });
+    } catch (error) {
+      await this.securityEvents.record({
+        type: SecurityEventType.PayoutAccountChangeFailed,
+        userId: ownerId,
+        client,
+        result: 'FAILURE',
+        metadata: {
+          reason: error instanceof DomainError ? error.code : 'OTP_ERROR',
+          operator: payer.operator,
+          phoneMasked: maskPhone(payer.phone),
+        },
+      });
+      throw error;
+    }
+  }
+
+  private async verifiedPhoneOf(userId: string): Promise<string> {
+    const user = await this.users.findOneBy({ id: userId });
+    if (!user?.phone || !user.phoneVerifiedAt) throw payoutAccountPhoneUnverified();
+    return user.phone;
   }
 }

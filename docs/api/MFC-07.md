@@ -12,7 +12,7 @@ Montants : entiers en XOF, affichés « 35 000 FCFA » dans le document. Instant
 - **Signature électronique simple** (MFC-07B §16, MVP) : session authentifiée + code SMS à usage unique + case de consentement + empreinte de la version lue, horodatage serveur. Aucun prestataire de signature externe (proposition D-039).
 - **Immuable** : le contenu d'un document, son empreinte, son PDF scellé et son statut signé ne peuvent plus changer (triggers PostgreSQL). Journal d'audit et signatures en ajout seul. Fichiers chiffrés (AES-256-GCM) dans le stockage privé, en écriture unique.
 - **Modèle par défaut** : tant que l'administration n'a rien publié, un modèle par défaut **« à faire valider par un juriste »** est publié automatiquement. Il ne fait que reprendre les données et les règles déjà appliquées par la plateforme (D-037).
-- **Départ** : le check-in (MFC-05E) exige que le contrat **et** chaque avenant en vigueur soient signés par les deux parties (`409 CONTRACT_NOT_SIGNED`), et qu'aucune anomalie d'intégrité ne soit détectée.
+- **Départ** : le check-in (MFC-05E) exige que le contrat **et** chaque avenant en vigueur soient signés par les deux parties, et qu'aucune anomalie d'intégrité ne soit détectée. Les deux cas répondent `409 CONTRACT_NOT_SIGNED` (pré-requis `CONTRACT_SIGNED` non rempli dans `checkInRequirements` de MFC-05) ; l'app distingue l'anomalie par `integrityStatus: "ANOMALY"` du document (ou `fullySigned: false` alors que tous les documents sont `ARCHIVED`) et oriente vers le support.
 
 ## Statuts d'un document
 
@@ -66,22 +66,30 @@ Parties de la réservation, support, administration (un tiers : `404 CONTRACT_NO
 - `status` : statut du contrat initial ; `fullySigned` : contrat **et** avenants signés (condition du départ).
 - `actions` (à afficher en boutons) : `DOWNLOAD`, `SIGN`, `REFUSE` (partie dont la signature est attendue), `RESEND`, `REGENERATE`, `CANCEL` (staff, selon le rôle).
 - `generationReason` : `BOOKING_CONFIRMED`, `BOOKING_CHANGED`, `ADMIN_REGENERATED`, `ADMIN_AMENDMENT`, `REISSUED`.
+- `signatures[]` (résumé) : une entrée par signature valable de cette version, dans l'ordre de signature : `{ party: "RENTER" | "OWNER", signerName, signedAt }` (`signerName` : nom figé dans le document au moment de la génération, `signedAt` : horodatage serveur ISO 8601). Le détail de preuve (méthode, empreinte, IP masquée…) est dans `GET /contracts/documents/:id/proof`.
+- `retentionUntil` : **date** `AAAA-MM-JJ` (sans heure), fin de conservation, `null` tant que le document n'est pas scellé. Même format dans le résumé, le détail et le dossier de preuve. Les autres champs `…At` sont des instants ISO 8601.
 - Erreurs : `404 CONTRACT_NOT_AVAILABLE` (réservation pas encore payée), `503 CONTRACT_GENERATION_FAILED` (`details.reason` : `CONTRACT_TEMPLATE_UNAVAILABLE`, `CONTRACT_DATA_INCOMPLETE`… ; la réservation reste confirmée, le balayage réessaie).
 
 ### `GET /contracts/documents/:id` → `200`
 
-Détail d'une version (y compris obsolète, pour l'historique). Chaque consultation est journalisée (`VIEWED`). Ajoute au résumé :
+Détail d'une version (y compris obsolète, pour l'historique). Les consultations sont journalisées (`VIEWED`) : une ligne par utilisateur et par document par fenêtre de 15 min (`contracts.viewLogWindowMinutes`), pour ne pas créer une ligne à chaque rafraîchissement de l'écran. Ajoute au résumé :
 
 ```json
 {
   "sections": [{ "title": "Les parties", "body": "Le propriétaire : Koffi Mensah, Passeport (BJ) n° se terminant par 9876…" }],
   "templateVersion": 1,
+  "signature": {
+    "otpRequired": true,
+    "consentText": "J’ai lu le document CT-7K3M9QXA (version 1, empreinte SHA-256 …) et j’accepte de le signer électroniquement."
+  },
   "amendment": null,
   "versions": [{ "id": "uuid", "version": 1, "status": "TO_SIGN", "generatedAt": "…", "generationReason": "BOOKING_CONFIRMED", "sha256": "…" }]
 }
 ```
 
 `sections` : texte exact du PDF, pour la prévisualisation avant signature (`body` contient des `\n`). Afficher `sha256` en pied de page de la relecture : il est renvoyé à la signature.
+
+`signature` : ce que la signature exige. `consentText` est le texte **exact** à afficher à côté de la case de consentement (ne pas le recopier en dur dans l'app : il dépend du numéro, de la version et de l'empreinte du document) ; c'est ce texte qui est conservé dans la preuve de signature. `otpRequired` reflète `contracts.signatureOtpRequired` : `false`, l'app ne demande pas de code et `POST …/sign` n'exige pas `code`.
 
 ### `GET /contracts/documents/:id/pdf?variant=ORIGINAL|SIGNED` → `200 application/pdf`
 
@@ -95,9 +103,9 @@ Non implémenté : PDF/A (polices standard non incorporées, D-042), multilingue
 |---|---|---|---|
 | POST | `/contracts/documents/:id/signature-code` | — | `200 { expiresInSeconds, phoneMasked }` : code à 6 chiffres envoyé par SMS au numéro vérifié du signataire |
 | POST | `/contracts/documents/:id/sign` | `{ documentSha256, consent: true, code }` | `200` : détail du document après signature |
-| POST | `/contracts/documents/:id/refuse` | `{ reason? }` (500 car. max) | `200` : `REFUSED` |
+| POST | `/contracts/documents/:id/refuse` | `{ reason? }` (500 car. max) | `200` : détail complet du document (même forme que `GET /contracts/documents/:id` : `status: "REFUSED"`, `refusedAt`, `refusalReason`, `sections`, `versions`, `signature`…), `actions: ["DOWNLOAD"]` |
 
-Parcours conseillé : afficher `sections`, case « J'ai lu le document … et j'accepte de le signer électroniquement », bouton « Recevoir le code », saisie du code, bouton « Signer le contrat ».
+Parcours conseillé : afficher `sections`, case de consentement avec `signature.consentText`, bouton « Recevoir le code » (si `signature.otpRequired`), saisie du code, bouton « Signer le contrat ».
 
 - Seules les parties signent (staff : `403 CONTRACT_ACTION_FORBIDDEN`). Ordre libre (signature parallèle).
 - La première signature → `PARTIALLY_SIGNED`, l'autre partie est prévenue ; la seconde → `SIGNED` puis aussitôt `ARCHIVED` (PDF scellé, `signedSha256`, `sealedAt`, `retentionUntil`).
@@ -107,7 +115,7 @@ Parcours conseillé : afficher `sections`, case « J'ai lu le document … et j'
 |---|---|
 | `400 OTP_INVALID` | SIG-001 code incorrect (tentatives comptées ; au-delà : `OTP_TOO_MANY_ATTEMPTS`) |
 | `400 OTP_EXPIRED` | SIG-002 code expiré (10 min) : redemander un code |
-| `429 OTP_RATE_LIMITED` | Un code par minute, 5 par heure |
+| `429 OTP_RATE_LIMITED` | Un code par minute, 5 par heure ; `details.retryAfterSeconds` : secondes à attendre avant de redemander (compte à rebours du bouton « Recevoir le code ») |
 | `422 CONTRACT_SIGNATURE_CODE_REQUIRED` | Code absent |
 | `422 CONTRACT_CONSENT_REQUIRED` | `consent` différent de `true` |
 | `409 CONTRACT_DOCUMENT_MISMATCH` | `documentSha256` ≠ version à signer : recharger le document |
@@ -262,4 +270,5 @@ Notifications aux administrateurs (erreur de génération, modèle en attente de
 | `contracts.retentionYears` | 10 (D-040) |
 | `contracts.defaultLanguage` | `fr` |
 | `contracts.listMaxPageSize` | 50 |
+| `contracts.viewLogWindowMinutes` | 15 (journal `VIEWED` : une ligne par utilisateur et document par fenêtre ; 0 = chaque lecture) |
 | `otp.ttlMinutes`, `otp.maxAttempts`, `otp.resendCooldownSeconds`, `otp.maxPerHourPerDestination` | partagés avec MFC-01 (10 min, 5, 60 s, 5) |

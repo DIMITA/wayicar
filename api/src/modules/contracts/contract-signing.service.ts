@@ -24,17 +24,13 @@ import { ContractRuleError } from './domain/contract-rule-error';
 import {
   assertAwaitingSignature,
   assertCanSign,
+  consentText,
   ContractParty,
   signatureAction,
 } from './domain/contract-signing';
 import { ContractAction, ContractStatus, nextContractStatus } from './domain/contract-status';
 import { ContractDocument } from './entities/contract-document.entity';
 import { ContractSignature } from './entities/contract-signature.entity';
-
-/** Texte exact du consentement conservé avec chaque signature (MFC-07G §4). */
-export function consentText(document: ContractDocument): string {
-  return `J’ai lu le document ${document.number} (version ${document.version}, empreinte SHA-256 ${document.sha256}) et j’accepte de le signer électroniquement.`;
-}
 
 const PARTY_OF: Partial<Record<ContractAccess, ContractParty>> = {
   [ContractAccess.Renter]: ContractParty.Renter,
@@ -70,16 +66,13 @@ export class ContractSigningService {
     applyContractRule(() => assertAwaitingSignature(this.store.effective(document), party, signed));
     await this.assertKyc(user.id, party);
     const phone = await this.phoneOf(user.id);
-    const { expiresInSeconds } = await this.otp.issue(
-      {
-        destination: phone,
-        purpose: OtpPurpose.ContractSignature,
-        channel: OtpChannel.Sms,
-        userId: user.id,
-        subject: document.id,
-      },
-      this.clock.now(),
-    );
+    const { expiresInSeconds } = await this.otp.issue({
+      destination: phone,
+      purpose: OtpPurpose.ContractSignature,
+      channel: OtpChannel.Sms,
+      userId: user.id,
+      subject: document.id,
+    });
     await this.journal.record({
       contractId: document.contractId,
       documentId: document.id,
@@ -273,10 +266,12 @@ export class ContractSigningService {
           422,
         );
       }
-      await this.otp.verify(
-        { destination: phone, purpose: OtpPurpose.ContractSignature, code, subject: document.id },
-        this.clock.now(),
-      );
+      await this.otp.verify({
+        destination: phone,
+        purpose: OtpPurpose.ContractSignature,
+        code,
+        subject: document.id,
+      });
       return this.clock.now();
     } catch (error) {
       const reason = error instanceof DomainError ? error.code : 'OTP_ERROR';

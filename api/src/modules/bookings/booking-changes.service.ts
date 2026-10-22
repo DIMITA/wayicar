@@ -176,6 +176,27 @@ export class BookingChangesService {
     return this.doRefuse(change, user.id);
   }
 
+  /**
+   * Retrait par son auteur (MFC-05C : « une demande se retire et se refait ») : la période tenue
+   * est libérée, le paiement du complément en cours est annulé. Un complément confirmé ensuite
+   * par le prestataire est remboursé (apply : demande devenue sans objet).
+   */
+  async withdraw(user: AuthUser, bookingId: string, changeId: string): Promise<BookingChange> {
+    const booking = await this.store.getById(bookingId);
+    const party = this.store.assertParty(booking, user, [BookingParty.Renter, BookingParty.Owner]);
+    const change = await this.open(bookingId, changeId);
+    if (change.requestedBy !== party) throw actionForbidden();
+    const closed = await this.store.manager.transaction((manager) =>
+      this.close(manager, change, ChangeStatus.Cancelled, { reason: 'WITHDRAWN' }, user.id),
+    );
+    if (!closed) throw changeNotFound();
+    await this.scheduler.cancel(BookingJob.ChangeDeadline, change.id);
+    await this.ledger.cancelPending(bookingId, change.id);
+    const recipient = party === BookingParty.Renter ? booking.ownerId : booking.renterId;
+    await this.notifier.changeWithdrawn(booking, recipient);
+    return this.changes.findOneByOrFail({ id: change.id });
+  }
+
   /** « Forcer une mise à jour » (MFC-05C §9) : administration. */
   async forceDecision(actorId: string, bookingId: string, changeId: string, accept: boolean) {
     const booking = await this.store.getById(bookingId);
@@ -400,6 +421,7 @@ export class BookingChangesService {
     change: BookingChange,
     status: ChangeStatus,
     details: Record<string, unknown>,
+    actorId: string | null = null,
   ): Promise<boolean> {
     const result = await manager.update(
       BookingChange,
@@ -409,7 +431,7 @@ export class BookingChangesService {
     if (result.affected !== 1) return false;
     await this.store.record(
       change.bookingId,
-      { type: `CHANGE_${status}`, actorId: null, details: { changeId: change.id, ...details } },
+      { type: `CHANGE_${status}`, actorId, details: { changeId: change.id, ...details } },
       manager,
     );
     return true;

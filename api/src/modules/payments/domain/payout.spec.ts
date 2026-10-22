@@ -75,28 +75,29 @@ describe('payoutBlockers : conditions du propriétaire (WF-05, WF-24)', () => {
 });
 
 describe('payoutItems : montant net à verser, dettes déduites (MFC-06E §6)', () => {
-  it('somme les soldes et ignore les réservations soldées', () => {
+  it('somme les soldes, ignore les réservations soldées, garde la référence de chacune', () => {
     expect(
       payoutItems(
         [
-          { bookingId: 'b1', balance: 56_250 },
-          { bookingId: 'b2', balance: 0 },
-          { bookingId: 'b3', balance: -6_000 },
+          { bookingId: 'b1', reference: 'WC-1', balance: 56_250 },
+          { bookingId: 'b2', reference: 'WC-2', balance: 0 },
+          { bookingId: 'b3', reference: 'WC-3', balance: -6_000 },
         ],
         1,
       ),
     ).toEqual({
       total: 50_250,
       items: [
-        { bookingId: 'b1', amount: 56_250 },
-        { bookingId: 'b3', amount: -6_000 },
+        { bookingId: 'b1', bookingReference: 'WC-1', amount: 56_250 },
+        { bookingId: 'b3', bookingReference: 'WC-3', amount: -6_000 },
       ],
     });
   });
 
   it('rien à verser si le net est sous le minimum ou négatif', () => {
-    expect(payoutItems([{ bookingId: 'b1', balance: -10 }], 1)).toEqual({ total: 0, items: [] });
-    expect(payoutItems([{ bookingId: 'b1', balance: 499 }], 500)).toEqual({ total: 0, items: [] });
+    const one = (balance: number) => [{ bookingId: 'b1', reference: 'WC-1', balance }];
+    expect(payoutItems(one(-10), 1)).toEqual({ total: 0, items: [] });
+    expect(payoutItems(one(499), 500)).toEqual({ total: 0, items: [] });
   });
 });
 

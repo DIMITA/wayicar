@@ -61,6 +61,23 @@ describe('MFC-07B Signature électronique', () => {
     expect(view.fullySigned).toBe(true);
   });
 
+  it('le détail donne le texte exact du consentement et l’exigence du code SMS', async () => {
+    const { contract } = await unsignedBooking(ctx, parties);
+    const { body: document } = await getDocument(
+      ctx,
+      parties.renter,
+      contract.documents[0].id,
+    ).expect(200);
+    const consentText = `J’ai lu le document ${document.number} (version ${document.version}, empreinte SHA-256 ${document.sha256}) et j’accepte de le signer électroniquement.`;
+    expect(document.signature).toEqual({ otpRequired: true, consentText });
+    await signDocument(ctx, parties.renter, document.id);
+    const [stored] = await ctx.dataSource.query(
+      `SELECT "consentText" FROM contract_signatures WHERE "documentId" = $1`,
+      [document.id],
+    );
+    expect(stored.consentText).toBe(consentText);
+  });
+
   it('le départ exige le contrat signé par les deux parties (MFC-05F)', async () => {
     const { id, contract } = await unsignedBooking(ctx, parties, 2);
     const { body } = await act(ctx, parties.owner, id, 'check-in', readings).expect(409);
@@ -203,9 +220,13 @@ describe('MFC-07B Signature électronique', () => {
         reason: 'Dates à revoir',
       }).expect(200);
       expect(body).toMatchObject({
+        id: document.id,
         status: 'REFUSED',
         refusalReason: 'Dates à revoir',
+        refusedAt: expect.any(String),
         actions: ['DOWNLOAD'],
+        sections: expect.any(Array),
+        versions: [expect.objectContaining({ id: document.id, status: 'REFUSED' })],
       });
       expect(subjectsOf(ctx, parties.renter)).toContain('Signature refusée');
       expect((await signDocument(ctx, parties.renter, document.id, 409)).body.code).toBe(

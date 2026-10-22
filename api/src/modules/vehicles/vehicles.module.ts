@@ -23,6 +23,7 @@ import { VehicleLifecycleService } from './vehicle-lifecycle.service';
 import { VehicleMaintenanceService } from './vehicle-maintenance.service';
 import { VehicleModerationService } from './vehicle-moderation.service';
 import { VehicleNotifier } from './vehicle-notifier';
+import { VehiclePhotoFiles } from './vehicle-photo-files';
 import { VehiclePhotosService } from './vehicle-photos.service';
 import { VehiclePricingService } from './vehicle-pricing.service';
 import { VehicleStore } from './vehicle.store';
@@ -59,6 +60,7 @@ import { VehiclesService } from './vehicles.service';
     VehiclesService,
     VehicleDocumentsService,
     VehiclePhotosService,
+    VehiclePhotoFiles,
     VehicleCalendarService,
     VehiclePricingService,
     VehicleMaintenanceService,

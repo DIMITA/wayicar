@@ -36,6 +36,8 @@ export enum SecurityEventType {
   PaymentWebhookRejected = 'PAYMENT_WEBHOOK_REJECTED',
   PaymentAdminAction = 'PAYMENT_ADMIN_ACTION',
   PayoutAccountChanged = 'PAYOUT_ACCOUNT_CHANGED',
+  /** Code SMS absent, faux ou lié à d'autres coordonnées : tentative de détournement possible. */
+  PayoutAccountChangeFailed = 'PAYOUT_ACCOUNT_CHANGE_FAILED',
   /** Contrats (MFC-07G RM-07, RM-09, PRV-001, PRV-007). */
   ContractSigned = 'CONTRACT_SIGNED',
   ContractSignatureFailed = 'CONTRACT_SIGNATURE_FAILED',

@@ -85,8 +85,12 @@ describe('MFC-04D Carte et géolocalisation', () => {
       });
       const { text } = await search(ctx, COTONOU).expect(200);
       expect(text).not.toMatch(/6\.3549|2\.3849/);
-      const { text: fiche } = await ctx.http().get(`/vehicles/${id}`).expect(200);
+      const { text: fiche, body: publicView } = await ctx.http().get(`/vehicles/${id}`).expect(200);
       expect(fiche).not.toMatch(/6\.3549|2\.3849/);
+      expect(publicView.location.approximate).toEqual({
+        latitude: point.latitude,
+        longitude: point.longitude,
+      });
     });
 
     it('distance et rayon portent sur la position approximative (pas de triangulation)', async () => {

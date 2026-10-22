@@ -199,6 +199,13 @@ export class PayoutsService {
     return payout;
   }
 
+  /** Versement d'un propriétaire ; celui d'un autre répond 404. */
+  async getOwned(ownerId: string, id: string): Promise<Payout> {
+    const payout = await this.payouts.findOneBy({ id, ownerId });
+    if (!payout) throw payoutNotFound();
+    return payout;
+  }
+
   async list(where: FindOptionsWhere<Payout>, page: number, pageSize: number) {
     const [items, total] = await this.payouts.findAndCount({
       where,

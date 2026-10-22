@@ -31,6 +31,55 @@ describe('MFC-03A Création et modification d’un véhicule', () => {
   });
   afterAll(() => ctx.app.close());
 
+  describe('double envoi : en-tête Idempotency-Key', () => {
+    const create = (account: RegisteredAccount, key: string, body: Record<string, unknown>) =>
+      ctx.http().post('/me/vehicles').set(asUser(account)).set('Idempotency-Key', key).send(body);
+    const vehicleCount = async () =>
+      (await ctx.dataSource.query(`SELECT count(*)::int AS n FROM vehicles`))[0].n as number;
+    const body = { ...VEHICLE, plateNumber: 'AB 7777 RB' };
+
+    it('même clé, même requête : même réponse, un seul véhicule créé', async () => {
+      const first = await create(owner, 'creation-1', body).expect(201);
+      const again = await create(owner, 'creation-1', body).expect(201);
+      expect(again.body).toEqual(first.body);
+      expect(again.headers['idempotent-replayed']).toBe('true');
+      expect(first.headers['idempotent-replayed']).toBeUndefined();
+      expect(await vehicleCount()).toBe(1);
+    });
+
+    it('même clé pour une autre requête : refusée', async () => {
+      await create(owner, 'creation-2', body).expect(201);
+      const { body: error } = await create(owner, 'creation-2', {
+        ...body,
+        plateNumber: 'AB 8888 RB',
+      }).expect(422);
+      expect(error.code).toBe('IDEMPOTENCY_KEY_REUSED');
+      expect(await vehicleCount()).toBe(1);
+    });
+
+    it('une clé vaut par utilisateur ; une erreur n’est pas mémorisée', async () => {
+      const other = await verifiedOwner(ctx, admin);
+      await create(owner, 'partagee', body).expect(201);
+      await create(other, 'partagee', { ...body, plateNumber: 'AB 9999 RB' }).expect(201);
+      expect(await vehicleCount()).toBe(2);
+      await create(owner, 'echec', { ...body, plateNumber: 'AB 7777 RB' }).expect(409);
+      await create(owner, 'echec', { ...body, plateNumber: 'AB 6666 RB' }).expect(201);
+    });
+
+    it('expire après la fenêtre de 24 h', async () => {
+      await create(owner, 'ancienne', body).expect(201);
+      await ctx.dataSource.query(
+        `UPDATE idempotency_keys SET "expiresAt" = now() - interval '1 minute'`,
+      );
+      await create(owner, 'ancienne', body).expect(409);
+    });
+
+    it('refuse une clé mal formée', async () => {
+      const { body: error } = await create(owner, 'clé invalide', body).expect(400);
+      expect(error.code).toBe('IDEMPOTENCY_KEY_INVALID');
+    });
+  });
+
   describe('création', () => {
     it('enregistre un brouillon avec l’immatriculation normalisée', async () => {
       const { body } = await ctx

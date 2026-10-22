@@ -66,7 +66,8 @@ export class AdminTransactionQueryDto extends TransactionQueryDto {
   userId?: string;
 }
 
-export class PayoutAccountDto {
+/** Coordonnées pour lesquelles un code SMS est demandé (MFC-06E §9). */
+export class PayoutAccountCodeDto {
   @Transform(trimmed)
   @IsString()
   @MaxLength(20)
@@ -76,6 +77,15 @@ export class PayoutAccountDto {
   @IsString()
   @MaxLength(30)
   phone: string;
+}
+
+export class PayoutAccountDto extends PayoutAccountCodeDto {
+  /** Code SMS reçu pour ces coordonnées ; absent : 422 PAYOUT_ACCOUNT_CODE_REQUIRED. */
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(10)
+  code?: string;
 
   @Transform(trimmed)
   @IsString()

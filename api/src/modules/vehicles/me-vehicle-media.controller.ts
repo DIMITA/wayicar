@@ -16,6 +16,7 @@ import {
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
+import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.interceptor';
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { AuthUser, CurrentUser, Roles } from '../../common/auth/auth-user';
 import { DEFAULT_SETTINGS } from '../../settings/settings.service';
@@ -96,7 +97,7 @@ export class MeVehicleMediaController {
   }
 
   @Post('photos')
-  @UseInterceptors(FileInterceptor('file', { limits: PHOTO_LIMIT }))
+  @UseInterceptors(FileInterceptor('file', { limits: PHOTO_LIMIT }), IdempotencyInterceptor)
   uploadPhoto(
     @CurrentUser() user: AuthUser,
     @Id() id: string,

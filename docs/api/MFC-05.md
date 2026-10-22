@@ -2,7 +2,7 @@
 
 Contrat pour l'application mobile et le back-office. Sauf mention `Public`, toutes les routes exigent `Authorization: Bearer <accessToken>`.
 Format d'erreur commun : `{ statusCode, code, message, details? }`. `message` est en français, prêt à afficher.
-Montants : entiers en XOF (`currency: "XOF"`), à afficher « 35 000 FCFA ». Instants : ISO 8601 UTC, à convertir dans le fuseau du véhicule.
+Montants : entiers en XOF (`currency: "XOF"`), à afficher « 35 000 FCFA ». Instants : ISO 8601 UTC, à convertir dans le fuseau du véhicule (`vehicle.timezone` de la vue d'une réservation, IANA : `Africa/Porto-Novo`, `Africa/Dakar`…, déduit du pays du véhicule ; `bookings.defaultTimezone` = `Africa/Porto-Novo` si le pays manquait, cas théorique puisque le pays est exigé à la publication).
 
 Une réservation est visible par son locataire, son propriétaire, le support et l'administration. Pour tout autre compte, elle répond `404 BOOKING_NOT_FOUND`. Une action réservée à l'autre partie répond `403 BOOKING_ACTION_FORBIDDEN`.
 
@@ -75,6 +75,7 @@ Corps : `{ vehicleId, startAt, endAt, options?: ["CHILD_SEAT"] }`.
 }
 ```
 
+- En-tête `Idempotency-Key` accepté : une demande renvoyée après une coupure réseau renvoie la même réservation, sans seconde demande (règles : [MFC-03](MFC-03.md#double-envoi--en-tête-idempotency-key)). Sans en-tête, un second envoi sur le même créneau répond `409 VEHICLE_UNAVAILABLE` (créneau déjà tenu par la première demande).
 - `acceptRentalTerms` doit valoir `true` (acceptation horodatée des conditions de location affichées ; le contrat électronique MFC-07 est signé après le paiement).
 - `expectedTotalAmount` (conseillé) : total affiché au locataire. S'il ne correspond plus au tarif, `409 BOOKING_PRICE_CHANGED` avec `details.totalAmount` : réafficher le nouveau prix.
 - `message` : premier message au propriétaire (réservation par conversation), joint à sa notification. La messagerie complète viendra avec MFC-09.
@@ -117,9 +118,11 @@ Le locataire valide sur son téléphone (« Paiement en attente »). MFC-06 conf
 | POST | `/bookings/:id/changes/:changeId/accept` | l'autre partie | — |
 | POST | `/bookings/:id/changes/:changeId/refuse` | l'autre partie | — |
 | POST | `/bookings/:id/changes/:changeId/payment` | locataire | `{ operator, phone? }` → `200` paiement du complément |
+| POST | `/bookings/:id/changes/:changeId/withdraw` | l'auteur de la demande | — → `200` demande `CANCELLED` |
 
 Règles :
-- Seulement sur une réservation `CONFIRMED` ou `IN_PROGRESS` (`409 CHANGE_NOT_ALLOWED`). Une demande non payée se retire et se refait.
+- Seulement sur une réservation `CONFIRMED` ou `IN_PROGRESS` (`409 CHANGE_NOT_ALLOWED`). Une demande non payée se retire (`withdraw`) et se refait.
+- Retrait : par l'auteur seulement (`403 BOOKING_ACTION_FORBIDDEN` pour l'autre partie), tant que la demande est `PENDING_APPROVAL` ou `PENDING_PAYMENT` (`404 CHANGE_NOT_FOUND` sinon). La demande passe en `CANCELLED` (événement `CHANGE_CANCELLED`, `details.reason: "WITHDRAWN"`), la période qu'elle tenait est libérée, le paiement du complément en cours est annulé ; un complément confirmé malgré tout par le prestataire est remboursé (`purpose: "CHANGE_NOT_APPLIED"`). L'autre partie reçoit « Demande de modification retirée ».
 - Avant le départ : dates et options, jusqu'à 24 h avant le départ (`409 CHANGE_TOO_LATE`). Prolonger (seule la fin, repoussée) reste possible ensuite.
 - Pendant la location : prolongation seulement (`409 CHANGE_NOT_ALLOWED_DURING_RENTAL`).
 - Une seule demande ouverte à la fois (`409 CHANGE_ALREADY_PENDING`). La nouvelle période est réservée le temps de la décision et du paiement ; elle doit être libre (`409 VEHICLE_UNAVAILABLE`).
@@ -135,12 +138,14 @@ Demande :
   "previous": { "startAt": "…", "endAt": "…", "options": [] },
   "price": { "subtotal": 105000, "depositAmount": 50000, "totalAmount": 155000, "lines": [] },
   "difference": 35000, "chargeAmount": 35000, "refundAmount": 0,
-  "message": "Mon vol est décalé.", "responseDeadline": "…", "paymentDeadline": null,
+  "message": "Mon vol est décalé.", "actions": ["WITHDRAW"], "responseDeadline": "…", "paymentDeadline": null,
   "decidedAt": null, "appliedAt": null, "createdAt": "…"
 }
 ```
 
 `kind` : `MODIFICATION` ou `EXTENSION`. `status` : `PENDING_APPROVAL`, `PENDING_PAYMENT`, `APPLIED`, `REFUSED`, `EXPIRED`, `CANCELLED`. Un complément payé pour une demande devenue sans objet est remboursé.
+
+`actions` (utilisateur courant) : `PENDING_APPROVAL` → auteur `["WITHDRAW"]`, autre partie `["ACCEPT", "REFUSE"]` ; `PENDING_PAYMENT` → locataire `["PAY"]` (plus `"WITHDRAW"` s'il est l'auteur), propriétaire auteur `["WITHDRAW"]` ; sinon `[]`. Toujours `[]` pour le staff.
 
 ## MFC-05D · Annulation et remboursement
 
@@ -189,6 +194,15 @@ Chaque partie saisit les relevés ; l'autre les valide en envoyant les **mêmes*
 ```
 
 - Check-in : réservation `CONFIRMED`, ouvert 12 h avant le départ (`409 CHECK_IN_NOT_OPEN`), contrat signé (`409 CONTRACT_NOT_SIGNED`), état des lieux complet (`409 INSPECTION_INCOMPLETE`). Les deux validations font passer en `IN_PROGRESS`.
+- Pré-requis exposés dans la vue, pour les afficher avant la tentative : `checkInRequirements` (réservation `CONFIRMED`, sinon `null`) et `checkOutRequirements` (`IN_PROGRESS`, sinon `null`), liste de `{ code, met, message, availableAt? }`. Codes : `CHECK_IN_WINDOW_OPEN` (avec `availableAt`, heure d'ouverture ; erreur `CHECK_IN_NOT_OPEN`), `CONTRACT_SIGNED` (contrat et avenants en vigueur ; erreur `CONTRACT_NOT_SIGNED`), `INSPECTION_COMPLETE` (erreur `INSPECTION_INCOMPLETE` ; toujours rempli tant que MFC-08 n'existe pas). Le kilométrage de retour (`MILEAGE_INCONSISTENT`) dépend de la saisie et n'y figure pas.
+
+```json
+"checkInRequirements": [
+  { "code": "CHECK_IN_WINDOW_OPEN", "met": false, "availableAt": "…", "message": "Le check-in ouvre 12 h avant le départ." },
+  { "code": "CONTRACT_SIGNED", "met": true, "message": "Le contrat et ses avenants doivent être signés par les deux parties." },
+  { "code": "INSPECTION_COMPLETE", "met": true, "message": "L’état des lieux de départ doit être complet." }
+]
+```
 - Check-out : réservation `IN_PROGRESS`, kilométrage de retour supérieur ou égal au départ (`422 MILEAGE_INCONSISTENT`). Les deux validations font passer en `COMPLETED`. Les kilomètres au-delà du forfait sont calculés dans l'événement `COMPLETE` (`drivenKm`, `extraKm`, `amount`), à titre indicatif : leur encaissement relève de MFC-06 / MFC-08.
 - `damageReported: true` d'une partie ouvre un litige à la clôture (`DISPUTED`).
 - Sans litige, la caution est restituée 48 h après le check-out (`deposit.status` : `HELD` → `RELEASE_REQUESTED`).
@@ -226,16 +240,20 @@ Sans `role`, la liste mélange réservations comme locataire et comme propriéta
   "vehicle": { "id": "uuid", "brand": "Toyota", "model": "Corolla", "mainPhotoUrl": "…" },
   "counterpart": { "id": "uuid", "firstName": "Awa" },
   "startAt": "…", "endAt": "…", "currency": "XOF", "totalAmount": 70000,
-  "ownerPayoutAmount": null, "paidAmount": 70000, "refundedAmount": 0, "createdAt": "…"
+  "ownerPayoutAmount": null, "paidAmount": 70000, "refundedAmount": 0,
+  "deadlineKind": "OWNER_RESPONSE", "deadlineAt": "…", "disputeWindowEndsAt": null, "createdAt": "…"
 }
 ```
+
+- `deadlineKind` / `deadlineAt` : échéance en cours, celle qui fera expirer la réservation si personne n'agit : `OWNER_RESPONSE` (`PENDING_OWNER`, = `deadlines.response`) ou `PAYMENT` (`PENDING_PAYMENT`, = `deadlines.payment`) ; `null` sinon. Une demande de modification en attente n'y figure pas (voir `changes[]` du détail).
+- `disputeWindowEndsAt` : réservation `COMPLETED` seulement, check-out + `bookings.disputeWindowHours` (48 h) ; un litige peut être ouvert avant cet instant. `null` sinon.
 
 ### Vue d'une réservation
 
 ```json
 {
   "id": "uuid", "reference": "WC-7K3M9QXA", "status": "CONFIRMED", "role": "RENTER",
-  "vehicle": { "id": "uuid", "brand": "Toyota", "model": "Corolla", "year": 2019, "city": "Cotonou",
+  "vehicle": { "id": "uuid", "brand": "Toyota", "model": "Corolla", "year": 2019, "city": "Cotonou", "timezone": "Africa/Porto-Novo",
                "locationLabel": "Fidjrossè", "mainPhotoUrl": "…", "plateNumber": "AB 1001 RB",
                "address": "Rue 12.345, maison bleue", "handoverStartTime": null, "handoverEndTime": null },
   "renter": { "id": "uuid", "firstName": "Awa" }, "owner": { "id": "uuid", "firstName": "Koffi" },
@@ -248,7 +266,7 @@ Sans `role`, la liste mélange réservations comme locataire et comme propriéta
   "deadlines": { "response": "…", "payment": "…" },
   "payments": { "paidAmount": 120000, "refundedAmount": 0, "refundPendingAmount": 0, "items": [] },
   "deposit": { "amount": 50000, "status": "HELD", "retainedAmount": null },
-  "checkIn": null, "checkOut": null,
+  "checkIn": null, "checkOut": null, "checkInRequirements": [], "checkOutRequirements": null,
   "dispute": { "openedAt": null, "reason": null, "resolvedAt": null },
   "changes": [],
   "actions": ["CANCEL", "CHECK_IN", "REQUEST_CHANGE"],
@@ -265,7 +283,7 @@ Types d'événements : `CREATED`, `ACCEPT`, `REFUSE`, `EXPIRE`, `PAYMENT_REQUEST
 
 ## MFC-05H · Litige (côté réservation)
 
-`POST /bookings/:id/disputes` (locataire, propriétaire) : `{ reason, description }`, `reason` parmi `DAMAGE`, `LATE_RETURN`, `NOT_AS_DESCRIBED`, `NO_SHOW`, `PAYMENT`, `CLEANLINESS`, `LOST_ITEM`, `FRAUD`, `OTHER` (MFC-05H §4).
+`POST /bookings/:id/disputes` (locataire, propriétaire) : `{ reason, description }` → **`200`** avec la vue de la réservation (`status: "DISPUTED"`). Comme les autres actions sur une réservation (`accept`, `cancel`, `check-in`…), la route renvoie `200` et la réservation : le dossier de litige, ressource à part, viendra avec MFC-11 (`201` réservé aux créations qui renvoient la ressource créée : `POST /bookings`, `POST /bookings/:id/changes`). Corps : `reason` parmi `DAMAGE`, `LATE_RETURN`, `NOT_AS_DESCRIBED`, `NO_SHOW`, `PAYMENT`, `CLEANLINESS`, `LOST_ITEM`, `FRAUD`, `OTHER` (MFC-05H §4).
 
 Possible sur une réservation `COMPLETED`, dans les 48 h suivant le check-out (`409 DISPUTE_WINDOW_CLOSED`) et tant que la caution n'est pas restituée (`409 DEPOSIT_ALREADY_SETTLED`). La réservation passe en `DISPUTED`, la caution est gelée. Dossier, preuves, médiation : MFC-11 (cahier : phase 2 pour MFC-05H). La décision (support ou administration) fixe la retenue sur la caution et ramène la réservation en `COMPLETED`.
 
@@ -297,7 +315,7 @@ Rôles `ADMIN` et `SUPPORT` sauf mention. Chaque action est journalisée (`secur
 | Paiement | « Paiement refusé » / « Réservation confirmée » (adresse) | « Réservation confirmée » (revenu prévu) |
 | Annulation | « Annulation confirmée » ou « Réservation annulée » | idem |
 | Remboursement | « Remboursement en cours » / « Remboursement effectué » | — |
-| Modification | « Demande de modification », « Modification acceptée / refusée / expirée », « Paiement complémentaire requis », « Réservation mise à jour » | idem |
+| Modification | « Demande de modification », « Modification acceptée / refusée / expirée », « Demande de modification retirée » (à l'autre partie), « Paiement complémentaire requis », « Réservation mise à jour » | idem |
 | Remise | « Check-in à réaliser », « Check-in à valider », « Location démarrée », « Retard de restitution » | idem |
 | Restitution | « Check-out à valider », « Location terminée », « Caution restituée » | « Location terminée » |
 | Litige | « Litige ouvert », « Litige résolu » | idem |
@@ -335,3 +353,4 @@ Les échéances (réponse du propriétaire, paiement, modification, rappel de ch
 | `bookings.disputeWindowHours` | 48 (délai de contestation avant restitution de la caution) |
 | `bookings.sweepIntervalMinutes` | 5 |
 | `bookings.exportMaxRows` | 5 000 |
+| `bookings.defaultTimezone` | `Africa/Porto-Novo` (pays du véhicule inconnu ; D-004) |

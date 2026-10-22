@@ -14,6 +14,9 @@ import { staff } from './support/kyc';
 import {
   count,
   ledgerTotal,
+  PAYOUT_ACCOUNT,
+  putPayoutAccount,
+  requestPayoutCode,
   refundsOfBooking,
   securityEventTypes,
   setPayoutAccount,
@@ -74,7 +77,7 @@ describe('MFC-06E Versements aux propriétaires', () => {
 
   describe('coordonnées de versement Mobile Money (WF-05, MFC-06E §9)', () => {
     it('enregistrées chiffrées, affichées masquées, changement journalisé et notifié', async () => {
-      const { body } = await setPayoutAccount(ctx, owner).expect(200);
+      const { body } = await setPayoutAccount(ctx, owner);
       expect(body).toMatchObject({
         method: 'MOBILE_MONEY',
         operator: 'MTN',
@@ -94,18 +97,20 @@ describe('MFC-06E Versements aux propriétaires', () => {
     });
 
     it('refuse un numéro invalide, un opérateur inconnu, un compte non propriétaire', async () => {
-      const invalid = await setPayoutAccount(ctx, owner, {
-        operator: 'MTN',
-        phone: '12345',
-        holderName: 'Koffi',
-      }).expect(422);
+      const invalid = await setPayoutAccount(
+        ctx,
+        owner,
+        { operator: 'MTN', phone: '12345', holderName: 'Koffi' },
+        422,
+      );
       expect(invalid.body.code).toBe('PAYER_PHONE_INVALID');
-      await setPayoutAccount(ctx, owner, {
-        operator: 'ORANGE',
-        phone: '+2290197000002',
-        holderName: 'Koffi',
-      }).expect(422);
-      await setPayoutAccount(ctx, renter).expect(403);
+      await setPayoutAccount(
+        ctx,
+        owner,
+        { operator: 'ORANGE', phone: '+2290197000002', holderName: 'Koffi' },
+        422,
+      );
+      await setPayoutAccount(ctx, renter, PAYOUT_ACCOUNT, 403);
       const { body } = await ctx
         .http()
         .get('/me/payout-account')
@@ -115,9 +120,77 @@ describe('MFC-06E Versements aux propriétaires', () => {
     });
   });
 
+  describe('ré-authentification par code SMS avant de changer les coordonnées (session volée)', () => {
+    const failures = async () =>
+      ctx.dataSource.query<{ result: string; metadata: { reason: string } }[]>(
+        `SELECT result, metadata FROM security_events WHERE type = 'PAYOUT_ACCOUNT_CHANGE_FAILED'
+          ORDER BY "occurredAt"`,
+      );
+
+    it('envoie le code au numéro vérifié du compte, jamais au numéro de versement saisi', async () => {
+      ctx.messages.clear();
+      const { body } = await requestPayoutCode(ctx, owner, undefined, 200);
+      expect(body).toEqual({ expiresInSeconds: 600, phoneMasked: expect.stringContaining('**') });
+      expect(ctx.messages.messagesTo(owner.phone)).toHaveLength(1);
+      expect(ctx.messages.messagesTo(PAYOUT_ACCOUNT.phone)).toHaveLength(0);
+    });
+
+    it('refuse l’enregistrement sans code, et le journalise', async () => {
+      const { body } = await putPayoutAccount(ctx, owner, PAYOUT_ACCOUNT).expect(422);
+      expect(body.code).toBe('PAYOUT_ACCOUNT_CODE_REQUIRED');
+      await ctx.http().get('/me/payout-account').set(bearer(owner.accessToken)).expect(404);
+      expect(await failures()).toEqual([
+        {
+          result: 'FAILURE',
+          metadata: expect.objectContaining({ reason: 'PAYOUT_ACCOUNT_CODE_REQUIRED' }),
+        },
+      ]);
+    });
+
+    it('un code obtenu pour un numéro ne valide pas un autre numéro', async () => {
+      await requestPayoutCode(ctx, owner, undefined, 200);
+      const code = ctx.messages.lastCodeFor(owner.phone);
+      const { body } = await putPayoutAccount(ctx, owner, {
+        ...PAYOUT_ACCOUNT,
+        phone: '+2290197000099',
+        code,
+      }).expect(400);
+      expect(body.code).toBe('OTP_INVALID');
+      await ctx.http().get('/me/payout-account').set(bearer(owner.accessToken)).expect(404);
+      expect(await failures()).toEqual([
+        { result: 'FAILURE', metadata: expect.objectContaining({ reason: 'OTP_INVALID' }) },
+      ]);
+
+      await putPayoutAccount(ctx, owner, { ...PAYOUT_ACCOUNT, code }).expect(200);
+    });
+
+    it('refuse un code faux, puis un code déjà utilisé', async () => {
+      await requestPayoutCode(ctx, owner, undefined, 200);
+      const code = ctx.messages.lastCodeFor(owner.phone);
+      const wrong = code === '000000' ? '111111' : '000000';
+      await putPayoutAccount(ctx, owner, { ...PAYOUT_ACCOUNT, code: wrong }).expect(400);
+      await putPayoutAccount(ctx, owner, { ...PAYOUT_ACCOUNT, code }).expect(200);
+      const { body } = await putPayoutAccount(ctx, owner, { ...PAYOUT_ACCOUNT, code }).expect(400);
+      expect(body.code).toBe('OTP_INVALID');
+      expect(await failures()).toHaveLength(2);
+    });
+
+    it('n’envoie pas de code pour des coordonnées invalides', async () => {
+      ctx.messages.clear();
+      const { body } = await requestPayoutCode(
+        ctx,
+        owner,
+        { operator: 'ORANGE', phone: PAYOUT_ACCOUNT.phone },
+        422,
+      );
+      expect(body.code).toBe('PAYMENT_OPERATOR_UNSUPPORTED');
+      expect(ctx.messages.messagesTo(owner.phone)).toHaveLength(0);
+    });
+  });
+
   describe('critère : le montant net est correctement calculé et versé', () => {
     it('versé après le délai suivant le check-out, justificatif et notification', async () => {
-      await setPayoutAccount(ctx, owner).expect(200);
+      await setPayoutAccount(ctx, owner);
       const id = await completed();
       ctx.clock.advanceHours(23);
       await sweepPayments(ctx);
@@ -141,10 +214,24 @@ describe('MFC-06E Versements aux propriétaires', () => {
         .get('/me/payouts')
         .set(bearer(owner.accessToken))
         .expect(200);
+      const { body: booking } = await getBooking(ctx, owner, id).expect(200);
       expect(listed.items[0]).toMatchObject({
-        items: [{ bookingId: id, amount: 52_500 }],
+        items: [{ bookingId: id, bookingReference: booking.reference, amount: 52_500 }],
         phoneMasked: '+229 01 ** ** 00 02',
       });
+      const { body: detail } = await ctx
+        .http()
+        .get(`/me/payouts/${openPayout!.id}`)
+        .set(bearer(owner.accessToken))
+        .expect(200);
+      expect(detail).toEqual(listed.items[0]);
+      const other = await verifiedOwner(ctx, admin);
+      const { body: hidden } = await ctx
+        .http()
+        .get(`/me/payouts/${openPayout!.id}`)
+        .set(bearer(other.accessToken))
+        .expect(404);
+      expect(hidden.code).toBe('PAYOUT_NOT_FOUND');
 
       await simulatePayout(ctx, admin, openPayout!.id, 'success').expect(200);
       const after = await overview();
@@ -153,6 +240,19 @@ describe('MFC-06E Versements aux propriétaires', () => {
       expect(summary.owner).toMatchObject({ earned: 52_500, paidOut: 52_500, balance: 0 });
       expect(subjectsOf(ctx, owner)).toContain('Versement effectué');
       expect(await count(ctx, 'receipts', `type = 'PAYOUT_STATEMENT'`)).toBe(1);
+      const { body: receipts } = await ctx
+        .http()
+        .get('/me/receipts')
+        .set(bearer(owner.accessToken))
+        .expect(200);
+      expect(receipts.items[0]).toMatchObject({
+        type: 'PAYOUT_STATEMENT',
+        bookingId: null,
+        details: {
+          bookingReference: null,
+          items: [{ bookingId: id, bookingReference: booking.reference, amount: 52_500 }],
+        },
+      });
       expect(await ledgerTotal(ctx)).toBe(0);
     });
 
@@ -167,7 +267,7 @@ describe('MFC-06E Versements aux propriétaires', () => {
       await sweepPayments(ctx);
       expect(subjectsOf(ctx, owner).filter((s) => s === 'Versement en attente')).toHaveLength(1);
 
-      await setPayoutAccount(ctx, owner).expect(200);
+      await setPayoutAccount(ctx, owner);
       await sweepPayments(ctx);
       const released = await overview();
       expect(released.openPayout).toMatchObject({
@@ -177,7 +277,7 @@ describe('MFC-06E Versements aux propriétaires', () => {
     });
 
     it('dette MFC-05 : le versement tient compte d’un remboursement partiel', async () => {
-      await setPayoutAccount(ctx, owner).expect(200);
+      await setPayoutAccount(ctx, owner);
       const { id } = (await confirmedBooking(
         ctx,
         { renter, owner, admin },
@@ -198,7 +298,7 @@ describe('MFC-06E Versements aux propriétaires', () => {
 
   describe('critère : aucun versement tant que la réservation est bloquée (MFC-06E §6)', () => {
     it('litige : gelé, puis versé avec la retenue de caution après décision', async () => {
-      await setPayoutAccount(ctx, owner).expect(200);
+      await setPayoutAccount(ctx, owner);
       const id = await completed(true);
       ctx.clock.advanceHours(24);
       await sweepPayments(ctx);
@@ -216,7 +316,7 @@ describe('MFC-06E Versements aux propriétaires', () => {
     });
 
     it('retenue imposée par l’administration, levée ensuite', async () => {
-      await setPayoutAccount(ctx, owner).expect(200);
+      await setPayoutAccount(ctx, owner);
       const id = await completed();
       ctx.clock.advanceHours(24);
       const support = await staff(ctx, 'SUPPORT');
@@ -244,7 +344,7 @@ describe('MFC-06E Versements aux propriétaires', () => {
 
   describe('échec du versement (MFC-06E §8)', () => {
     it('le dû revient au propriétaire, relancé après mise à jour des coordonnées ou par le support', async () => {
-      await setPayoutAccount(ctx, owner).expect(200);
+      await setPayoutAccount(ctx, owner);
       await completed();
       ctx.clock.advanceHours(24);
       await sweepPayments(ctx);
