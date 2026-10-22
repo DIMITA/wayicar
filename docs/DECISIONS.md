@@ -274,6 +274,42 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Contexte** : changer les coordonnées de versement exige maintenant un code SMS envoyé au numéro vérifié. Un SMS ou e-mail d'alerte à chaque demande de code, même sans changement, avertirait le titulaire d'une session détournée.
 - **Décision** : _à renseigner_
 
+### D-052 · Photos obligatoires d'un état des lieux
+
+- **Contexte** : MFC-08A/B parlent de « photos obligatoires » sans les lister. Le Figma (écran 17) en montre 8.
+- **Implémenté en attendant** : 8 zones obligatoires au départ comme au retour (avant, arrière, côté gauche, côté droit, avant droit, arrière gauche, intérieur, compteur), paramètre `inspections.requiredZones`. Vidéos et photos libres en complément, facultatives.
+- **Décision** : _à confirmer_
+
+### D-053 · Frais de carburant manquant
+
+- **Contexte** : MFC-08E cite « carburant ou batterie » parmi les dommages, sans barème. Le Figma (écran 26) facture 12 000 FCFA pour un demi-réservoir manquant.
+- **Implémenté en attendant** : niveau saisi par quart (vide, ¼, ½, ¾, plein). Chaque quart manquant au retour coûte `inspections.fuelFeePerQuarter`, soit 6 000 FCFA par défaut. Un niveau plus haut au retour ne donne rien au locataire.
+- **Décision** : _à renseigner_
+
+### D-054 · Frais de retard de restitution
+
+- **Contexte** : le cahier cite le retard parmi les motifs de litige (MFC-05H, catégories de support) sans barème. Le Figma ne montre pas de frais de retard.
+- **Implémenté en attendant** : tolérance de `bookings.lateReturnGraceMinutes` (30 min). Au-delà, chaque heure entamée coûte `inspections.lateReturnHourlyPercent` (10 %) du prix journalier moyen de la location, plafonné à un prix journalier par tranche de 24 h. Le retour est l'heure de la première signature de l'état des lieux de retour.
+- **Décision** : _à renseigner_
+
+### D-055 · Frais supérieurs à la caution
+
+- **Contexte** : le cahier prévoit la retenue sur caution (MFC-08E, RG-PAY-05), pas le cas où les frais la dépassent.
+- **Implémenté en attendant** : la retenue est plafonnée à la caution. Le reste dû est enregistré (`outstandingAmount`) et signalé au support, sans encaissement automatique (Mobile Money ne permet pas de prélever sans action du payeur). Sans caution, tout le montant est « reste dû ».
+- **Décision** : _à renseigner_
+
+### D-056 · Réponse du locataire aux frais et dommages du retour
+
+- **Contexte** : le Figma (écrans 26 et 27) fait valider les frais par le locataire, avec un délai : « Sans réponse, la retenue sera appliquée ». Médiation Wayicar sous 72 h en cas de contestation.
+- **Implémenté en attendant** : délai de réponse `inspections.claimResponseHours` (48 h, comme le délai de contestation). Accepter applique la retenue. Contester ouvre un litige (MFC-05H, caution gelée). Sans réponse, la retenue s'applique à l'échéance. La caution n'est pas restituée tant qu'une demande attend une réponse.
+- **Décision** : _à confirmer_
+
+### D-057 · Mode hors ligne des états des lieux
+
+- **Conflit** : MFC-08A, 08B et 08C classent le mode hors ligne en phase 2. `02_Modules_Fonctionnels` §8, WF-17 et WF-23 le mettent au MVP (« stockage local puis synchronisation différée »).
+- **Implémenté en attendant** : brouillon gardé sur le téléphone et photos mises en file d'attente, envoyées dès le retour du réseau (règle « Réseau » du `CLAUDE.md`). La signature exige le réseau, car elle doit être horodatée par le serveur.
+- **Décision** : _à confirmer_
+
 ## Tranchées
 
 ### D-001 · Caution
