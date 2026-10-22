@@ -60,8 +60,9 @@ describe('MFC-06E Versements aux propriétaires', () => {
       { vehicleId, startAt: inHours(ctx, 2), endAt: inHours(ctx, 50) },
     )) as { id: string };
     await handover(ctx, 'check-in', { renter, owner }, id, readings);
-    await act(ctx, owner, id, 'check-out', { ...readings, damageReported: damage }).expect(200);
-    await act(ctx, renter, id, 'check-out', readings).expect(200);
+    await handover(ctx, 'check-out', { renter, owner }, id, readings, {
+      damage: damage ? 'Dommage constaté au retour' : undefined,
+    });
     return id;
   };
 

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CancellationPolicy, RefundTier } from '../modules/bookings/domain/cancellation';
 import { KycDocumentType } from '../modules/kyc/domain/kyc-documents';
 import { VehicleDocumentType } from '../modules/vehicles/domain/vehicle-documents';
+import { InspectionZone } from '../modules/inspections/domain/inspection-checklist';
 import { MaintenanceType } from '../modules/vehicles/domain/vehicle-maintenance';
 
 export const DEFAULT_SETTINGS = {
@@ -194,6 +195,50 @@ export const DEFAULT_SETTINGS = {
   'contracts.listMaxPageSize': 50,
   /** Journal VIEWED : une ligne par utilisateur et document par fenêtre de N minutes (0 = chaque lecture). */
   'contracts.viewLogWindowMinutes': 15,
+  /** États des lieux (MFC-08). D-052 : les 8 zones de l'écran 17. */
+  'inspections.requiredZones': [
+    InspectionZone.Front,
+    InspectionZone.Rear,
+    InspectionZone.Left,
+    InspectionZone.Right,
+    InspectionZone.FrontRight,
+    InspectionZone.RearLeft,
+    InspectionZone.Interior,
+    InspectionZone.Dashboard,
+  ] as InspectionZone[],
+  /** Inventaire des clés, documents et accessoires (MFC-08A §3). */
+  'inspections.accessoryCatalog': [
+    'KEYS',
+    'SPARE_KEY',
+    'REGISTRATION',
+    'INSURANCE',
+    'SPARE_WHEEL',
+    'JACK',
+    'WARNING_TRIANGLE',
+    'FIRST_AID_KIT',
+    'CHILD_SEAT',
+    'CHARGING_CABLE',
+  ] as string[],
+  'inspections.photoMaxBytes': 15 * 1024 * 1024,
+  'inspections.videoMaxBytes': 60 * 1024 * 1024,
+  /** Plus petit côté d'une photo recevable comme preuve. */
+  'inspections.minPhotoSide': 720,
+  /** Photo prise hors ligne puis envoyée plus tard (D-057) : recevable pendant N minutes. */
+  'inspections.maxCaptureAgeMinutes': 1440,
+  'inspections.maxMediaPerInspection': 40,
+  /** Seuils de tolérance de la comparaison (MFC-08D §6), 0 : tout écart compte. */
+  'inspections.mileageToleranceKm': 0,
+  'inspections.fuelToleranceQuarters': 0,
+  /** D-053 : 12 000 FCFA le demi-réservoir sur l'écran 26. */
+  'inspections.fuelFeePerQuarter': 6_000,
+  /** D-054 : par heure entamée, en % du prix journalier moyen. */
+  'inspections.lateReturnHourlyPercent': 10,
+  /** D-056 : réponse du locataire aux frais du retour. */
+  'inspections.claimResponseHours': 48,
+  'inspections.maxDamageAmount': 5_000_000,
+  /** MFC-08F §6 : durée configurable, à fixer selon la réglementation (comme D-040). */
+  'inspections.retentionYears': 10,
+  'inspections.viewLogWindowMinutes': 15,
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;

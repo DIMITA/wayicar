@@ -66,7 +66,6 @@ export enum NotificationTemplate {
   BookingChangePaymentRequired = 'BOOKING_CHANGE_PAYMENT_REQUIRED',
   BookingChangeApplied = 'BOOKING_CHANGE_APPLIED',
   BookingCheckInReminder = 'BOOKING_CHECK_IN_REMINDER',
-  BookingHandoverToConfirm = 'BOOKING_HANDOVER_TO_CONFIRM',
   BookingStarted = 'BOOKING_STARTED',
   BookingLateReturn = 'BOOKING_LATE_RETURN',
   BookingCompleted = 'BOOKING_COMPLETED',
@@ -89,6 +88,15 @@ export enum NotificationTemplate {
   ContractExpired = 'CONTRACT_EXPIRED',
   ContractSignatureReminder = 'CONTRACT_SIGNATURE_REMINDER',
   ContractCancelled = 'CONTRACT_CANCELLED',
+  InspectionOpened = 'INSPECTION_OPENED',
+  InspectionToValidate = 'INSPECTION_TO_VALIDATE',
+  InspectionValidated = 'INSPECTION_VALIDATED',
+  InspectionRefused = 'INSPECTION_REFUSED',
+  InspectionDamageDeclared = 'INSPECTION_DAMAGE_DECLARED',
+  ReturnFeesToReview = 'RETURN_FEES_TO_REVIEW',
+  ReturnFeesAccepted = 'RETURN_FEES_ACCEPTED',
+  ReturnFeesContested = 'RETURN_FEES_CONTESTED',
+  ReturnFeesApplied = 'RETURN_FEES_APPLIED',
 }
 
 const REPORT_HINT = "Si vous n'êtes pas à l'origine de cette action, contactez le support Wayicar.";
@@ -362,10 +370,6 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
     subject: 'Check-in à réaliser',
     body: 'Bonjour {firstName}, la location {reference} de {vehicle} commence le {start}. Réalisez le check-in ensemble dans l’application au moment de la remise des clés.',
   },
-  [NotificationTemplate.BookingHandoverToConfirm]: {
-    subject: '{step} à valider',
-    body: 'Bonjour {firstName}, l’autre partie a saisi le {stepLabel} de la réservation {reference} (kilométrage {mileage} km, carburant {fuel} %). Vérifiez et validez-le dans l’application.',
-  },
   [NotificationTemplate.BookingStarted]: {
     subject: 'Location démarrée',
     body: 'Bonjour {firstName}, la location {reference} de {vehicle} a démarré. Restitution prévue le {end}.',
@@ -388,7 +392,43 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   },
   [NotificationTemplate.BookingDepositReleased]: {
     subject: 'Caution restituée',
-    body: 'Bonjour {firstName}, la restitution de votre caution de {amount} pour la réservation {reference} est lancée.',
+    body: 'Bonjour {firstName}, la restitution de votre caution ({amount}) pour la réservation {reference} est lancée.{retained}',
+  },
+  [NotificationTemplate.InspectionOpened]: {
+    subject: 'État des lieux à compléter',
+    body: 'Bonjour {firstName}, l’état des lieux {step} de {vehicle} (réservation {reference}) est ouvert. Faites le tour du véhicule avec l’autre partie et ajoutez vos photos.',
+  },
+  [NotificationTemplate.InspectionToValidate]: {
+    subject: 'État des lieux à valider',
+    body: 'Bonjour {firstName}, {author} a validé l’état des lieux {step} de la réservation {reference} : {mileage} km, carburant {fuel}. Vérifiez-le puis validez-le à votre tour.',
+  },
+  [NotificationTemplate.InspectionValidated]: {
+    subject: 'État des lieux validé',
+    body: 'Bonjour {firstName}, l’état des lieux {step} de la réservation {reference} est validé par les deux parties et archivé.',
+  },
+  [NotificationTemplate.InspectionRefused]: {
+    subject: 'État des lieux refusé',
+    body: 'Bonjour {firstName}, {author} n’a pas validé l’état des lieux {step} de la réservation {reference} : « {reason} ». Corrigez-le ensemble avant de le valider.',
+  },
+  [NotificationTemplate.InspectionDamageDeclared]: {
+    subject: 'Dommage signalé',
+    body: 'Bonjour {firstName}, {author} a signalé un dommage ({zone}) sur l’état des lieux {step} de la réservation {reference}.',
+  },
+  [NotificationTemplate.ReturnFeesToReview]: {
+    subject: 'Frais du retour à vérifier',
+    body: 'Bonjour {firstName}, le retour de {vehicle} (réservation {reference}) comporte {total} de frais. Acceptez-les ou contestez-les avant le {deadline} ; sans réponse, la retenue sera appliquée sur votre caution.{outstanding}',
+  },
+  [NotificationTemplate.ReturnFeesAccepted]: {
+    subject: 'Frais du retour acceptés',
+    body: 'Bonjour {firstName}, les frais du retour de la réservation {reference} ({total}) sont acceptés. Retenue sur la caution : {retained}.',
+  },
+  [NotificationTemplate.ReturnFeesContested]: {
+    subject: 'Frais du retour contestés',
+    body: 'Bonjour {firstName}, les frais du retour de la réservation {reference} sont contestés. La caution reste bloquée pendant la médiation Wayicar.',
+  },
+  [NotificationTemplate.ReturnFeesApplied]: {
+    subject: 'Frais du retour appliqués',
+    body: 'Bonjour {firstName}, sans réponse dans le délai, les frais du retour de la réservation {reference} sont appliqués. Retenue sur la caution : {retained}.{outstanding}',
   },
   [NotificationTemplate.PaymentPending]: {
     subject: 'Paiement en attente',

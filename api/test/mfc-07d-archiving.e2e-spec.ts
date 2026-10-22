@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { PDFDocument } from 'pdf-lib';
 import { PrivateFileStorage } from '../src/storage/private-file-storage';
-import { act } from './support/bookings';
 import {
   adminAction,
   ContractParties,
@@ -12,6 +11,7 @@ import {
   signPendingDocuments,
   unsignedBooking,
 } from './support/contracts';
+import { openInspection } from './support/inspections';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
 
 const sha256 = (content: Buffer) => createHash('sha256').update(content).digest('hex');
@@ -95,9 +95,7 @@ describe('MFC-07D Archivage et conservation des contrats', () => {
       `SELECT result FROM security_events WHERE type = 'CONTRACT_ARCHIVING_FAILED'`,
     );
     expect(alert.result).toBe('FAILURE');
-    await act(ctx, parties.owner, id, 'check-in', { mileageKm: 1, fuelLevelPercent: 50 }).expect(
-      200,
-    );
+    await openInspection(ctx, parties.owner, id, 'check-in').expect(200);
 
     const { body: sweep } = await adminAction(ctx, parties.admin, 'maintenance/sweep').expect(200);
     expect(sweep.archived).toBe(1);

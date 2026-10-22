@@ -13,9 +13,8 @@ import {
   unsignedBooking,
 } from './support/contracts';
 import { staff } from './support/kyc';
+import { openInspection } from './support/inspections';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
-
-const readings = { mileageKm: 85_000, fuelLevelPercent: 75 };
 
 describe('MFC-07B Signature électronique', () => {
   let ctx: TestContext;
@@ -80,12 +79,12 @@ describe('MFC-07B Signature électronique', () => {
 
   it('le départ exige le contrat signé par les deux parties (MFC-05F)', async () => {
     const { id, contract } = await unsignedBooking(ctx, parties, 2);
-    const { body } = await act(ctx, parties.owner, id, 'check-in', readings).expect(409);
+    const { body } = await openInspection(ctx, parties.owner, id, 'check-in').expect(409);
     expect(body.code).toBe('CONTRACT_NOT_SIGNED');
     await signDocument(ctx, parties.renter, contract.documents[0].id);
-    await act(ctx, parties.owner, id, 'check-in', readings).expect(409);
+    await openInspection(ctx, parties.owner, id, 'check-in').expect(409);
     await signDocument(ctx, parties.owner, contract.documents[0].id);
-    await act(ctx, parties.owner, id, 'check-in', readings).expect(200);
+    await openInspection(ctx, parties.owner, id, 'check-in').expect(200);
   });
 
   it('preuve de signature : méthode, empreinte, IP et téléphone masqués (§5)', async () => {

@@ -1,5 +1,4 @@
 import { BookingContracts } from '../src/modules/bookings/ports/booking-contracts.port';
-import { BookingInspections } from '../src/modules/bookings/ports/booking-inspections.port';
 import { RegisteredAccount } from './support/accounts';
 import {
   act,
@@ -11,6 +10,7 @@ import {
   MOBILE_MONEY,
 } from './support/bookings';
 import { staff } from './support/kyc';
+import { openInspection, signInspection } from './support/inspections';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
 import { verifiedOwner } from './support/vehicles';
 
@@ -46,14 +46,6 @@ class SwitchableContracts extends BookingContracts {
   }
 }
 
-class SwitchableInspections extends BookingInspections {
-  complete = true;
-
-  isComplete() {
-    return Promise.resolve(this.complete);
-  }
-}
-
 describe('MFC-05F Contrat de location (côté réservation)', () => {
   let ctx: TestContext;
   let admin: RegisteredAccount;
@@ -61,15 +53,10 @@ describe('MFC-05F Contrat de location (côté réservation)', () => {
   let renter: RegisteredAccount;
   let vehicleId: string;
   const contracts = new SwitchableContracts();
-  const inspections = new SwitchableInspections();
 
   beforeAll(async () => {
     ctx = await createTestApp((builder) =>
-      builder
-        .overrideProvider(BookingContracts)
-        .useValue(contracts)
-        .overrideProvider(BookingInspections)
-        .useValue(inspections),
+      builder.overrideProvider(BookingContracts).useValue(contracts),
     );
   });
   beforeEach(async () => {
@@ -78,7 +65,6 @@ describe('MFC-05F Contrat de location (côté réservation)', () => {
     contracts.signed = true;
     contracts.confirmed = [];
     contracts.amended = [];
-    inspections.complete = true;
     admin = await staff(ctx, 'ADMIN');
     owner = await verifiedOwner(ctx, admin);
     renter = await readyRenter(ctx, admin);
@@ -97,7 +83,6 @@ describe('MFC-05F Contrat de location (côté réservation)', () => {
       },
       { signContract: false },
     ) as Promise<{ id: string }>;
-  const readings = { mileageKm: 85_000, fuelLevelPercent: 75 };
 
   it('la confirmation demande la génération du contrat (MFC-07 §6)', async () => {
     const { id } = await confirmed();
@@ -125,15 +110,17 @@ describe('MFC-05F Contrat de location (côté réservation)', () => {
   it('pas de départ sans contrat signé par les deux parties', async () => {
     const { id } = await confirmed();
     contracts.signed = false;
-    const { body } = await act(ctx, owner, id, 'check-in', readings).expect(409);
+    const { body } = await openInspection(ctx, owner, id, 'check-in').expect(409);
     expect(body.code).toBe('CONTRACT_NOT_SIGNED');
   });
 
   it('pas de départ sans état des lieux complet (MFC-05E §12)', async () => {
     const { id } = await confirmed();
-    inspections.complete = false;
-    const { body } = await act(ctx, owner, id, 'check-in', readings).expect(409);
+    await openInspection(ctx, owner, id, 'check-in').expect(200);
+    const { status, body } = await signInspection(ctx, owner, id, 'check-in');
+    expect(status).toBe(409);
     expect(body.code).toBe('INSPECTION_INCOMPLETE');
+    expect(body.details.missing).toContain('PHOTO_FRONT');
   });
 
   it('l’acceptation horodatée des conditions à la demande et l’accord du propriétaire restent tracés', async () => {

@@ -267,14 +267,14 @@ export class BookingQueryService {
             now: this.clock.now(),
             opensHoursBefore: this.settings.get('bookings.checkInOpensHoursBefore'),
             contractSigned: await this.contracts.isSignedByBothParties(booking),
-            inspectionComplete: await this.inspections.isComplete(booking.id, 'CHECK_IN'),
+            missingInspectionItems: await this.inspections.missingItems(booking.id, 'CHECK_IN'),
           })
         : null;
     const checkOut =
       booking.status === BookingStatus.InProgress
         ? checkOutRequirements({
             status: booking.status,
-            inspectionComplete: await this.inspections.isComplete(booking.id, 'CHECK_OUT'),
+            missingInspectionItems: await this.inspections.missingItems(booking.id, 'CHECK_OUT'),
           })
         : null;
     return { checkInRequirements: checkIn, checkOutRequirements: checkOut };

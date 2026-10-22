@@ -9,7 +9,6 @@ import { timezoneOf } from '../vehicles/domain/vehicle-details';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import { BookingParty } from './domain/booking-status';
 import type { CancellationOutcome } from './domain/cancellation';
-import type { HandoverState } from './domain/handover';
 import { BookingChange } from './entities/booking-change.entity';
 import { Booking } from './entities/booking.entity';
 
@@ -202,23 +201,6 @@ export class BookingNotifier {
     await this.both(booking, T.BookingCheckInReminder);
   }
 
-  async handoverToConfirm(
-    booking: Booking,
-    step: 'CHECK_IN' | 'CHECK_OUT',
-    state: HandoverState,
-    recipientId: string,
-  ): Promise<void> {
-    const params = await this.params(booking);
-    const label = step === 'CHECK_IN' ? 'check-in' : 'check-out';
-    await this.notify(recipientId, T.BookingHandoverToConfirm, {
-      ...params,
-      step: step === 'CHECK_IN' ? 'Check-in' : 'Check-out',
-      stepLabel: label,
-      mileage: String(state.mileageKm),
-      fuel: String(state.fuelLevelPercent),
-    });
-  }
-
   async started(booking: Booking): Promise<void> {
     await this.both(booking, T.BookingStarted);
   }
@@ -255,11 +237,12 @@ export class BookingNotifier {
     }
   }
 
-  async depositReleased(booking: Booking): Promise<void> {
+  async depositReleased(booking: Booking, retained = 0): Promise<void> {
     const params = await this.params(booking);
     await this.notify(booking.renterId, T.BookingDepositReleased, {
       ...params,
-      amount: formatXof(booking.depositAmount),
+      amount: formatXof(booking.depositAmount - retained),
+      retained: retained > 0 ? ` Retenue pour les frais du retour : ${formatXof(retained)}.` : '',
     });
   }
 

@@ -1,20 +1,21 @@
-import { Injectable } from '@nestjs/common';
-
 export type InspectionPhase = 'CHECK_IN' | 'CHECK_OUT';
 
+/** Sort de la caution au regard des frais du retour (MFC-08E, D-056). */
+export type DepositDecision =
+  /** Une demande de frais attend la réponse du locataire, ou est contestée. */
+  { hold: true } | { hold: false; retainedAmount: number };
+
 /**
- * Port vers les états des lieux détaillés (MFC-08) : photos guidées, horodatage, géolocalisation,
- * comparaison automatique. MFC-05E ne relève ici que kilométrage, carburant et réserves.
+ * Port vers les états des lieux (MFC-08) : photos guidées, relevés, signatures, comparaison et
+ * frais du retour. Les états des lieux pilotent la remise et la restitution par
+ * BookingHandoverService ; la réservation les interroge par ce port.
  */
 export abstract class BookingInspections {
-  /** Les éléments obligatoires de l'état des lieux sont réunis (MFC-05E §12). */
-  abstract isComplete(bookingId: string, phase: InspectionPhase): Promise<boolean>;
-}
-
-/** En attendant MFC-08 : aucun état des lieux photo n'est exigé, les relevés suffisent. */
-@Injectable()
-export class ReadingsOnlyInspections extends BookingInspections {
-  isComplete(): Promise<boolean> {
-    return Promise.resolve(true);
-  }
+  /** Éléments obligatoires manquants ; vide quand l'état des lieux est complet (MFC-08A §6). */
+  abstract missingItems(bookingId: string, phase: InspectionPhase): Promise<string[]>;
+  /**
+   * Lu au moment de restituer la caution. Une demande sans réponse à l'échéance est close ici
+   * (« sans réponse, la retenue sera appliquée »).
+   */
+  abstract depositDecision(bookingId: string): Promise<DepositDecision>;
 }

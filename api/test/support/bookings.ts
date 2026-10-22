@@ -3,6 +3,7 @@ import { BookingJobRunner } from '../../src/modules/bookings/booking-jobs';
 import { BookingJob } from '../../src/modules/bookings/ports/booking-scheduler';
 import { bearer, RegisteredAccount, registerAccount } from './accounts';
 import { signPendingDocuments } from './contracts';
+import { completeInspection, damagedReturn, fuelLevelOf } from './inspections';
 import { decide, uploadIdentity, uploadLicence, uploadSelfie } from './kyc';
 import { TestContext } from './test-app';
 import { publishedVehicle, setPricing } from './vehicles';
@@ -142,19 +143,26 @@ export async function confirmedBooking(
 }
 
 /**
- * Relevés saisis par une partie puis repris à l'identique par l'autre. Avant le check-in, les
- * documents contractuels encore en attente (avenant d'une modification) sont signés.
+ * Remise ou restitution par l'état des lieux validé des deux parties (MFC-08). Avant le départ, les
+ * documents contractuels encore en attente (avenant d'une modification) sont signés. `damage` :
+ * dommage chiffré au retour puis contesté par le locataire, ce qui ouvre un litige.
  */
 export async function handover(
   ctx: TestContext,
   step: 'check-in' | 'check-out',
   parties: { renter: RegisteredAccount; owner: RegisteredAccount },
   id: string,
-  readings: Record<string, unknown>,
+  readings: { mileageKm: number; fuelLevelPercent: number },
+  options: { damage?: string } = {},
 ): Promise<Response['body']> {
   if (step === 'check-in') await signPendingDocuments(ctx, parties, id);
-  await act(ctx, parties.owner, id, step, readings).expect(200);
-  const { body } = await act(ctx, parties.renter, id, step, readings).expect(200);
+  const levels = {
+    mileageKm: readings.mileageKm,
+    fuelLevel: fuelLevelOf(readings.fuelLevelPercent),
+  };
+  if (options.damage) await damagedReturn(ctx, parties, id, levels, options.damage);
+  else await completeInspection(ctx, parties, id, step, levels);
+  const { body } = await getBooking(ctx, parties.renter, id).expect(200);
   return body;
 }
 

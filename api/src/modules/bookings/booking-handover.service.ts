@@ -1,49 +1,37 @@
 import { Injectable } from '@nestjs/common';
-import { AuthUser } from '../../common/auth/auth-user';
+import { EntityManager } from 'typeorm';
 import { Clock } from '../../common/clock/clock';
+import { conflict } from '../../common/errors/domain-error';
 import { SettingsService } from '../../settings/settings.service';
 import { assertCheckInOpen } from './domain/booking-deadlines';
-import { BookingAction, BookingParty, BookingStatus } from './domain/booking-status';
-import {
-  assertMileageConsistent,
-  extraKmCharge,
-  HandoverParty,
-  HandoverState,
-  submitReadings,
-} from './domain/handover';
+import { BookingAction, BookingStatus } from './domain/booking-status';
+import { assertMileageConsistent, extraKmCharge, HandoverReadings } from './domain/handover';
 import { Booking } from './entities/booking.entity';
-import { BookingDisputeService } from './booking-dispute.service';
 import { BookingNotifier } from './booking-notifier';
 import { BookingTimers } from './booking-timers';
 import { BookingStore } from './booking.store';
-import { applyBookingRule, contractNotSigned, inspectionIncomplete } from './bookings.errors';
-import { CheckOutDto, ReadingsDto } from './bookings.dto';
+import { applyBookingRule, contractNotSigned } from './bookings.errors';
 import { BookingContracts } from './ports/booking-contracts.port';
-import { BookingInspections, InspectionPhase } from './ports/booking-inspections.port';
 import { BookingJob } from './ports/booking-scheduler';
-import { conflict } from '../../common/errors/domain-error';
 
 /**
- * Check-in et check-out (MFC-05E, WF-17, WF-18, WF-23) : relevés validés par les deux parties.
- * Photos guidées et comparaison automatique : MFC-08, derrière BookingInspections.
+ * Remise et restitution (MFC-05E, WF-18, WF-23). Déclenchées par la validation de l'état des lieux
+ * par les deux parties (MFC-08), qui fait office de confirmation de chacune.
  */
 @Injectable()
 export class BookingHandoverService {
   constructor(
     private readonly store: BookingStore,
     private readonly contracts: BookingContracts,
-    private readonly inspections: BookingInspections,
-    private readonly disputes: BookingDisputeService,
     private readonly notifier: BookingNotifier,
     private readonly timers: BookingTimers,
     private readonly settings: SettingsService,
     private readonly clock: Clock,
   ) {}
 
-  async checkIn(user: AuthUser, id: string, dto: ReadingsDto): Promise<Booking> {
-    const booking = await this.store.getById(id);
-    const party = this.handoverParty(booking, user);
-    if (booking.status !== BookingStatus.Confirmed) throw this.wrongStatus();
+  /** Contrôles préalables à l'état des lieux de départ, puis à sa signature. */
+  async assertCanStart(booking: Booking): Promise<void> {
+    if (booking.status !== BookingStatus.Confirmed) throw wrongStatus();
     applyBookingRule(() =>
       assertCheckInOpen(
         booking.startAt,
@@ -52,125 +40,79 @@ export class BookingHandoverService {
       ),
     );
     if (!(await this.contracts.isSignedByBothParties(booking))) throw contractNotSigned();
-    await this.assertInspection(booking.id, 'CHECK_IN');
-    const { booking: updated, complete, state } = await this.submit(booking, 'checkIn', party, dto);
-    if (!complete) {
-      await this.notifier.handoverToConfirm(
-        updated,
-        'CHECK_IN',
-        state,
-        this.otherUser(updated, party),
-      );
-      return updated;
+  }
+
+  assertCanReturn(booking: Booking, mileageKm?: number | null): void {
+    if (booking.status !== BookingStatus.InProgress) throw wrongStatus();
+    if (mileageKm !== undefined && mileageKm !== null && booking.checkIn) {
+      applyBookingRule(() => assertMileageConsistent(booking.checkIn!.mileageKm, mileageKm));
     }
+  }
+
+  /** `manager` : transaction de la validation de l'état des lieux, qui réussit ou échoue avec. */
+  async start(
+    bookingId: string,
+    readings: HandoverReadings,
+    actorId: string,
+    manager?: EntityManager,
+  ): Promise<Booking> {
+    const booking = manager
+      ? await this.store.lock(manager, bookingId)
+      : await this.store.getById(bookingId);
+    await this.assertCanStart(booking);
     const started = await this.store.transition({
-      booking: updated,
+      booking,
       action: BookingAction.Start,
-      actorId: user.id,
-      changes: { checkedInAt: this.clock.now() },
-      details: { mileageKm: state.mileageKm, fuelLevelPercent: state.fuelLevelPercent },
+      actorId,
+      changes: { checkedInAt: this.clock.now(), checkIn: readings },
+      details: {
+        mileageKm: readings.mileageKm,
+        fuelLevelPercent: readings.fuelLevelPercent,
+        inspectionId: readings.inspectionId,
+      },
+      manager,
     });
     await this.timers.cancel(started.id, BookingJob.CheckInReminder);
     await this.notifier.started(started);
     return started;
   }
 
-  async checkOut(user: AuthUser, id: string, dto: CheckOutDto): Promise<Booking> {
-    const booking = await this.store.getById(id);
-    const party = this.handoverParty(booking, user);
-    if (booking.status !== BookingStatus.InProgress) throw this.wrongStatus();
-    applyBookingRule(() => assertMileageConsistent(booking.checkIn!.mileageKm, dto.mileageKm));
-    await this.assertInspection(booking.id, 'CHECK_OUT');
-    const {
-      booking: updated,
-      complete,
-      state,
-    } = await this.submit(booking, 'checkOut', party, dto);
-    if (!complete) {
-      await this.notifier.handoverToConfirm(
-        updated,
-        'CHECK_OUT',
-        state,
-        this.otherUser(updated, party),
-      );
-      return updated;
-    }
-    const mileage = extraKmCharge({
-      checkInKm: booking.checkIn!.mileageKm,
-      checkOutKm: state.mileageKm,
-      includedKm: booking.quote.includedKm,
-      extraKmPrice: booking.quote.extraKmPrice,
-    });
+  async complete(
+    bookingId: string,
+    readings: HandoverReadings,
+    actorId: string,
+    manager?: EntityManager,
+  ): Promise<Booking> {
+    const booking = manager
+      ? await this.store.lock(manager, bookingId)
+      : await this.store.getById(bookingId);
+    this.assertCanReturn(booking, readings.mileageKm);
     const completed = await this.store.transition({
-      booking: updated,
+      booking,
       action: BookingAction.Complete,
-      actorId: user.id,
-      changes: { checkedOutAt: this.clock.now() },
+      actorId,
+      changes: { checkedOutAt: this.clock.now(), checkOut: readings },
       details: {
-        ...mileage,
-        fuelLevelPercent: state.fuelLevelPercent,
-        damageReportedBy: state.damageReportedBy,
+        ...extraKmCharge({
+          checkInKm: booking.checkIn!.mileageKm,
+          checkOutKm: readings.mileageKm,
+          includedKm: booking.quote.includedKm,
+          extraKmPrice: booking.quote.extraKmPrice,
+        }),
+        fuelLevelPercent: readings.fuelLevelPercent,
+        inspectionId: readings.inspectionId,
       },
+      manager,
     });
     await this.timers.cancel(completed.id, BookingJob.LateReturn);
     await this.notifier.completed(completed, this.settings.get('bookings.disputeWindowHours'));
-    if (state.damageReportedBy.length) {
-      return this.disputes.openFromCheckOut(completed, user.id, state.notes);
-    }
     if (completed.depositAmount > 0) await this.timers.scheduleDepositRelease(completed);
     return completed;
   }
-
-  private async submit(
-    booking: Booking,
-    field: 'checkIn' | 'checkOut',
-    party: HandoverParty,
-    dto: CheckOutDto,
-  ): Promise<{ booking: Booking; complete: boolean; state: HandoverState }> {
-    return this.store.manager.transaction(async (manager) => {
-      const locked = await this.store.lock(manager, booking.id);
-      if (locked.status !== booking.status) throw this.wrongStatus();
-      const { state, complete } = applyBookingRule(() =>
-        submitReadings(locked[field], party, dto, this.clock.now()),
-      );
-      await manager.update(Booking, { id: booking.id }, { [field]: state });
-      await this.store.record(
-        booking.id,
-        {
-          type: field === 'checkIn' ? 'CHECK_IN_SUBMITTED' : 'CHECK_OUT_SUBMITTED',
-          actorId: party === BookingParty.Renter ? booking.renterId : booking.ownerId,
-          details: {
-            by: party,
-            mileageKm: dto.mileageKm,
-            fuelLevelPercent: dto.fuelLevelPercent,
-            damageReported: dto.damageReported ?? false,
-          },
-        },
-        manager,
-      );
-      return { booking: await this.store.getById(booking.id, manager), complete, state };
-    });
-  }
-
-  private handoverParty(booking: Booking, user: AuthUser): HandoverParty {
-    return this.store.assertParty(booking, user, [
-      BookingParty.Renter,
-      BookingParty.Owner,
-    ]) as HandoverParty;
-  }
-
-  private otherUser(booking: Booking, party: HandoverParty): string {
-    return party === BookingParty.Renter ? booking.ownerId : booking.renterId;
-  }
-
-  private async assertInspection(bookingId: string, phase: InspectionPhase): Promise<void> {
-    if (!(await this.inspections.isComplete(bookingId, phase))) throw inspectionIncomplete();
-  }
-
-  private wrongStatus() {
-    return conflict(
-      'BOOKING_TRANSITION_FORBIDDEN',
-      "Cette action n'est pas possible au statut actuel de la réservation.",
-    );
-  }
 }
+
+const wrongStatus = () =>
+  conflict(
+    'BOOKING_TRANSITION_FORBIDDEN',
+    "Cette action n'est pas possible au statut actuel de la réservation.",
+  );

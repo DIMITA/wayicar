@@ -19,19 +19,16 @@ import { BookingChangesService } from './booking-changes.service';
 import { BookingCreationService } from './booking-creation.service';
 import { BookingDecisionService } from './booking-decision.service';
 import { BookingDisputeService } from './booking-dispute.service';
-import { BookingHandoverService } from './booking-handover.service';
 import { BookingQueryService } from './booking-query.service';
 import { BookingStore } from './booking.store';
 import {
   BookingQuoteDto,
   CancelDto,
   ChangeRequestDto,
-  CheckOutDto,
   CreateBookingDto,
   DecisionDto,
   OpenDisputeDto,
   PayDto,
-  ReadingsDto,
   RefuseDto,
 } from './bookings.dto';
 import { toChangeView, toPaymentView } from './bookings.view';
@@ -47,7 +44,6 @@ export class BookingsController {
     private readonly decisions: BookingDecisionService,
     private readonly cancellations: BookingCancellationService,
     private readonly changes: BookingChangesService,
-    private readonly handover: BookingHandoverService,
     private readonly disputes: BookingDisputeService,
     private readonly query: BookingQueryService,
     private readonly store: BookingStore,
@@ -160,18 +156,6 @@ export class BookingsController {
     @Body() dto: PayDto,
   ) {
     return toPaymentView(await this.changes.requestPayment(user, id, changeId, dto));
-  }
-
-  @Post(':id/check-in')
-  @HttpCode(HttpStatus.OK)
-  async checkIn(@CurrentUser() user: AuthUser, @Id() id: string, @Body() dto: ReadingsDto) {
-    return this.forViewer(user, await this.handover.checkIn(user, id, dto));
-  }
-
-  @Post(':id/check-out')
-  @HttpCode(HttpStatus.OK)
-  async checkOut(@CurrentUser() user: AuthUser, @Id() id: string, @Body() dto: CheckOutDto) {
-    return this.forViewer(user, await this.handover.checkOut(user, id, dto));
   }
 
   @Post(':id/disputes')

@@ -16,7 +16,7 @@ import type { QuoteDayLine, QuoteOptionLine } from '../../vehicles/domain/vehicl
 import { BookingParty, BookingStatus } from '../domain/booking-status';
 import type { CancellationOutcome, RefundTier } from '../domain/cancellation';
 import { CancellationPolicy } from '../domain/cancellation';
-import type { HandoverState } from '../domain/handover';
+import type { HandoverReadings } from '../domain/handover';
 
 /** Détail du devis figé à la réservation (MFC-05 §7 « le prix est figé »). */
 export interface FrozenQuote {
@@ -193,10 +193,10 @@ export class Booking {
   cancellationOutcome: CancellationOutcome | null;
 
   @Column({ type: 'jsonb', nullable: true })
-  checkIn: HandoverState | null;
+  checkIn: HandoverReadings | null;
 
   @Column({ type: 'jsonb', nullable: true })
-  checkOut: HandoverState | null;
+  checkOut: HandoverReadings | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   checkedInAt: Date | null;

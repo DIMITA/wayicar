@@ -9,7 +9,7 @@ const ready = {
   now: new Date(startAt.getTime() - 2 * HOUR),
   opensHoursBefore: 12,
   contractSigned: true,
-  inspectionComplete: true,
+  missingInspectionItems: [] as string[],
 };
 
 describe('checkInRequirements : pré-requis affichés avant la tentative de check-in (MFC-05E)', () => {
@@ -38,13 +38,14 @@ describe('checkInRequirements : pré-requis affichés avant la tentative de chec
     const requirements = checkInRequirements({
       ...ready,
       contractSigned: false,
-      inspectionComplete: false,
+      missingInspectionItems: ['PHOTO_INTERIOR', 'MILEAGE'],
     })!;
     expect(requirements.filter((r) => !r.met).map((r) => r.code)).toEqual([
       'CONTRACT_SIGNED',
       'INSPECTION_COMPLETE',
     ]);
     expect(requirements.every((r) => r.message.length > 0)).toBe(true);
+    expect(requirements[2].missing).toEqual(['PHOTO_INTERIOR', 'MILEAGE']);
   });
 
   it('sans objet hors d’une réservation confirmée', () => {
@@ -56,10 +57,15 @@ describe('checkInRequirements : pré-requis affichés avant la tentative de chec
 describe('checkOutRequirements', () => {
   it('état des lieux de retour, pendant la location seulement', () => {
     expect(
-      checkOutRequirements({ status: BookingStatus.InProgress, inspectionComplete: false }),
-    ).toEqual([expect.objectContaining({ code: 'INSPECTION_COMPLETE', met: false })]);
+      checkOutRequirements({
+        status: BookingStatus.InProgress,
+        missingInspectionItems: ['FUEL_LEVEL'],
+      }),
+    ).toEqual([
+      expect.objectContaining({ code: 'INSPECTION_COMPLETE', met: false, missing: ['FUEL_LEVEL'] }),
+    ]);
     expect(
-      checkOutRequirements({ status: BookingStatus.Confirmed, inspectionComplete: true }),
+      checkOutRequirements({ status: BookingStatus.Confirmed, missingInspectionItems: [] }),
     ).toBeNull();
   });
 });

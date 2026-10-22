@@ -144,31 +144,6 @@ export class ChangeRequestDto {
   message?: string;
 }
 
-export class ReadingsDto {
-  @IsInt({ message: 'Le kilométrage doit être un nombre entier.' })
-  @Min(0)
-  @Max(2_000_000)
-  mileageKm: number;
-
-  @IsInt({ message: 'Le niveau de carburant ou de batterie doit être un entier entre 0 et 100.' })
-  @Min(0)
-  @Max(100)
-  fuelLevelPercent: number;
-
-  @IsOptional()
-  @Transform(trimmed)
-  @IsString()
-  @MaxLength(1000)
-  notes?: string;
-}
-
-export class CheckOutDto extends ReadingsDto {
-  /** Dommage constaté à la restitution : ouvre un litige et gèle la caution. */
-  @IsOptional()
-  @IsBoolean()
-  damageReported?: boolean;
-}
-
 export const DISPUTE_REASONS = [
   'DAMAGE',
   'LATE_RETURN',

@@ -9,6 +9,8 @@ export interface HandoverRequirement {
   message: string;
   /** Moment où le pré-requis sera rempli, quand il ne dépend que du temps. */
   availableAt?: Date;
+  /** Éléments de l'état des lieux encore manquants (MFC-08A §6). */
+  missing?: string[];
 }
 
 /**
@@ -21,7 +23,7 @@ export function checkInRequirements(input: {
   now: Date;
   opensHoursBefore: number;
   contractSigned: boolean;
-  inspectionComplete: boolean;
+  missingInspectionItems: string[];
 }): HandoverRequirement[] | null {
   if (input.status !== BookingStatus.Confirmed) return null;
   const opensAt = new Date(input.startAt.getTime() - input.opensHoursBefore * HOUR_MS);
@@ -37,20 +39,23 @@ export function checkInRequirements(input: {
       met: input.contractSigned,
       message: 'Le contrat et ses avenants doivent être signés par les deux parties.',
     },
-    inspection(input.inspectionComplete, 'L’état des lieux de départ doit être complet.'),
+    inspection(input.missingInspectionItems, 'L’état des lieux de départ doit être complet.'),
   ];
 }
 
 export function checkOutRequirements(input: {
   status: BookingStatus;
-  inspectionComplete: boolean;
+  missingInspectionItems: string[];
 }): HandoverRequirement[] | null {
   if (input.status !== BookingStatus.InProgress) return null;
-  return [inspection(input.inspectionComplete, 'L’état des lieux de retour doit être complet.')];
+  return [
+    inspection(input.missingInspectionItems, 'L’état des lieux de retour doit être complet.'),
+  ];
 }
 
-const inspection = (met: boolean, message: string): HandoverRequirement => ({
+const inspection = (missing: string[], message: string): HandoverRequirement => ({
   code: 'INSPECTION_COMPLETE',
-  met,
+  met: missing.length === 0,
   message,
+  missing,
 });

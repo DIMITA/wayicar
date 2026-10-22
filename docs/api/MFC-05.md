@@ -181,34 +181,27 @@ Le remboursement est une demande `REFUND` (`status: "PENDING"`) exécutée par M
 
 ## MFC-05E · Check-in et check-out
 
-| Méthode | Route | Corps |
-|---|---|---|
-| POST | `/bookings/:id/check-in` | `{ mileageKm, fuelLevelPercent, notes? }` |
-| POST | `/bookings/:id/check-out` | `{ mileageKm, fuelLevelPercent, notes?, damageReported? }` |
+La remise et la restitution passent par l'état des lieux de MFC-08 ([MFC-08](MFC-08.md)) : relevés, photos, dommages, puis validation par les deux parties, qui démarre la location (`IN_PROGRESS`) ou la clôt (`COMPLETED`). Les routes `POST /bookings/:id/check-in` et `/check-out` n'existent plus.
 
-Chaque partie saisit les relevés ; l'autre les valide en envoyant les **mêmes** valeurs (kilométrage et carburant). Des valeurs différentes deviennent la nouvelle proposition, à valider par l'autre partie. L'état est dans `checkIn` / `checkOut` :
+La réservation garde un instantané des relevés validés dans `checkIn` / `checkOut` :
 
 ```json
-{ "mileageKm": 85000, "fuelLevelPercent": 75, "proposedBy": "OWNER", "confirmedBy": ["OWNER"],
-  "notes": { "OWNER": "Rayure aile avant" }, "damageReportedBy": [], "updatedAt": "…" }
+{ "mileageKm": 85000, "fuelLevelPercent": 75, "notes": { "OWNER": "Rayure aile avant" }, "inspectionId": "…", "recordedAt": "…" }
 ```
 
-- Check-in : réservation `CONFIRMED`, ouvert 12 h avant le départ (`409 CHECK_IN_NOT_OPEN`), contrat signé (`409 CONTRACT_NOT_SIGNED`), état des lieux complet (`409 INSPECTION_INCOMPLETE`). Les deux validations font passer en `IN_PROGRESS`.
-- Pré-requis exposés dans la vue, pour les afficher avant la tentative : `checkInRequirements` (réservation `CONFIRMED`, sinon `null`) et `checkOutRequirements` (`IN_PROGRESS`, sinon `null`), liste de `{ code, met, message, availableAt? }`. Codes : `CHECK_IN_WINDOW_OPEN` (avec `availableAt`, heure d'ouverture ; erreur `CHECK_IN_NOT_OPEN`), `CONTRACT_SIGNED` (contrat et avenants en vigueur ; erreur `CONTRACT_NOT_SIGNED`), `INSPECTION_COMPLETE` (erreur `INSPECTION_INCOMPLETE` ; toujours rempli tant que MFC-08 n'existe pas). Le kilométrage de retour (`MILEAGE_INCONSISTENT`) dépend de la saisie et n'y figure pas.
+- Check-in : réservation `CONFIRMED`, ouvert 12 h avant le départ (`409 CHECK_IN_NOT_OPEN`), contrat signé (`409 CONTRACT_NOT_SIGNED`), état des lieux complet (`409 INSPECTION_INCOMPLETE`).
+- Pré-requis exposés dans la vue, pour les afficher avant la tentative : `checkInRequirements` (réservation `CONFIRMED`, sinon `null`) et `checkOutRequirements` (`IN_PROGRESS`, sinon `null`), liste de `{ code, met, message, availableAt?, missing? }`. Codes : `CHECK_IN_WINDOW_OPEN` (avec `availableAt`), `CONTRACT_SIGNED`, `INSPECTION_COMPLETE` (avec `missing` : `PHOTO_<ZONE>`, `MILEAGE`, `FUEL_LEVEL`).
 
 ```json
 "checkInRequirements": [
   { "code": "CHECK_IN_WINDOW_OPEN", "met": false, "availableAt": "…", "message": "Le check-in ouvre 12 h avant le départ." },
   { "code": "CONTRACT_SIGNED", "met": true, "message": "Le contrat et ses avenants doivent être signés par les deux parties." },
-  { "code": "INSPECTION_COMPLETE", "met": true, "message": "L’état des lieux de départ doit être complet." }
+  { "code": "INSPECTION_COMPLETE", "met": false, "missing": ["PHOTO_INTERIOR", "MILEAGE"], "message": "L’état des lieux de départ doit être complet." }
 ]
 ```
-- Check-out : réservation `IN_PROGRESS`, kilométrage de retour supérieur ou égal au départ (`422 MILEAGE_INCONSISTENT`). Les deux validations font passer en `COMPLETED`. Les kilomètres au-delà du forfait sont calculés dans l'événement `COMPLETE` (`drivenKm`, `extraKm`, `amount`), à titre indicatif : leur encaissement relève de MFC-06 / MFC-08.
-- `damageReported: true` d'une partie ouvre un litige à la clôture (`DISPUTED`).
-- Sans litige, la caution est restituée 48 h après le check-out (`deposit.status` : `HELD` → `RELEASE_REQUESTED`).
+- Check-out : réservation `IN_PROGRESS`, kilométrage de retour supérieur ou égal au départ (`422 MILEAGE_INCONSISTENT`). Les kilomètres au-delà du forfait figurent dans l'événement `COMPLETE` (`drivenKm`, `extraKm`, `amount`) ; les frais du retour (kilomètres, carburant, retard, dommages) sont établis par MFC-08D/08E et présentés au locataire.
+- Sans frais ni litige, la caution est restituée 48 h après le check-out (`deposit.status` : `HELD` → `RELEASE_REQUESTED`). Avec des frais acceptés ou restés sans réponse : `SETTLEMENT_REQUESTED` et `retainedAmount`. Frais contestés : litige, caution gelée.
 - Rappel « Check-in à réaliser » 2 h avant le départ ; alerte « Retard de restitution » 30 min après l'heure de retour.
-
-Photos guidées, géolocalisation et comparaison automatique : MFC-08.
 
 ## MFC-05F · Contrat
 
@@ -282,6 +275,9 @@ Sans `role`, la liste mélange réservations comme locataire et comme propriéta
 Types d'événements : `CREATED`, `ACCEPT`, `REFUSE`, `EXPIRE`, `PAYMENT_REQUESTED`, `PAYMENT_SUCCEEDED`, `PAYMENT_FAILED`, `CONFIRM_PAYMENT`, `CANCEL`, `CHANGE_REQUESTED`, `CHANGE_ACCEPTED`, `CHANGE_REFUSED`, `CHANGE_PAYMENT_REQUESTED`, `CHANGE_APPLIED`, `CHANGE_EXPIRED`, `CHANGE_CANCELLED`, `CHECK_IN_SUBMITTED`, `START`, `CHECK_OUT_SUBMITTED`, `COMPLETE`, `LATE_RETURN`, `OPEN_DISPUTE`, `RESOLVE_DISPUTE`, `DEPOSIT_RELEASE_REQUESTED`, `REFUND_COMPLETED`, `DEPOSIT_SETTLED`. Le journal est en ajout seul (trigger PostgreSQL).
 
 ## MFC-05H · Litige (côté réservation)
+
+Un dommage constaté au retour passe d'abord par les frais du retour (MFC-08E) : le litige s'ouvre quand le locataire les conteste (`POST /bookings/:id/return-claim/contest`).
+
 
 `POST /bookings/:id/disputes` (locataire, propriétaire) : `{ reason, description }` → **`200`** avec la vue de la réservation (`status: "DISPUTED"`). Comme les autres actions sur une réservation (`accept`, `cancel`, `check-in`…), la route renvoie `200` et la réservation : le dossier de litige, ressource à part, viendra avec MFC-11 (`201` réservé aux créations qui renvoient la ressource créée : `POST /bookings`, `POST /bookings/:id/changes`). Corps : `reason` parmi `DAMAGE`, `LATE_RETURN`, `NOT_AS_DESCRIBED`, `NO_SHOW`, `PAYMENT`, `CLEANLINESS`, `LOST_ITEM`, `FRAUD`, `OTHER` (MFC-05H §4).
 

@@ -13,9 +13,8 @@ import {
   unsignedBooking,
 } from './support/contracts';
 import { staff } from './support/kyc';
+import { openInspection } from './support/inspections';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
-
-const readings = { mileageKm: 85_000, fuelLevelPercent: 75 };
 
 describe('MFC-07C Gestion des avenants', () => {
   let ctx: TestContext;
@@ -90,13 +89,13 @@ describe('MFC-07C Gestion des avenants', () => {
     const { id } = await signedBooking(4);
     await extend(id, 100);
     const [, amendment] = await documentsOf(id);
-    const { body } = await act(ctx, parties.owner, id, 'check-in', readings).expect(409);
+    const { body } = await openInspection(ctx, parties.owner, id, 'check-in').expect(409);
     expect(body.code).toBe('CONTRACT_NOT_SIGNED');
     await signDocument(ctx, parties.renter, amendment.id);
     const { body: signed } = await signDocument(ctx, parties.owner, amendment.id);
     expect(signed.status).toBe('ARCHIVED');
     expect(subjectsOf(ctx, parties.renter)).toContain('Avenant signé');
-    await act(ctx, parties.owner, id, 'check-in', readings).expect(200);
+    await openInspection(ctx, parties.owner, id, 'check-in').expect(200);
   });
 
   it('nouvelle modification avant signature de l’avenant : nouvelle version du même avenant', async () => {

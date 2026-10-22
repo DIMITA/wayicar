@@ -1,7 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { bearer, registerAccount } from './support/accounts';
-import { act } from './support/bookings';
 import {
   ContractParties,
   contractParties,
@@ -11,6 +10,7 @@ import {
   unsignedBooking,
 } from './support/contracts';
 import { staff } from './support/kyc';
+import { openInspection } from './support/inspections';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
 
 describe('MFC-07E Consultation et téléchargement', () => {
@@ -146,10 +146,7 @@ describe('MFC-07E Consultation et téléchargement', () => {
       `SELECT count(*)::int AS count FROM security_events WHERE type = 'CONTRACT_INTEGRITY_ANOMALY'`,
     );
     expect(count).toBe(1);
-    const { body: checkIn } = await act(ctx, parties.owner, id, 'check-in', {
-      mileageKm: 1,
-      fuelLevelPercent: 50,
-    }).expect(409);
+    const { body: checkIn } = await openInspection(ctx, parties.owner, id, 'check-in').expect(409);
     expect(checkIn.code).toBe('CONTRACT_NOT_SIGNED');
   });
 });

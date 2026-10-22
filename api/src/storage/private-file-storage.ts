@@ -15,7 +15,7 @@ export abstract class PrivateFileStorage {
   abstract remove(key: string): Promise<void>;
 }
 
-const KEY_PATTERN = /^[a-z0-9-]+\/[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/;
+const KEY_PATTERN = /^[a-z0-9-]+\/[0-9a-f-]{36}\.(jpg|png|webp|pdf|mp4)$/;
 
 /**
  * Disque local chiffré en AES-256-GCM, en écriture unique : un fichier existant n'est jamais

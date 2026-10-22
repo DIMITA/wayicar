@@ -15,6 +15,7 @@ import { BookingStore } from './booking.store';
 import { applyBookingRule, depositAlreadySettled, retainedAmountInvalid } from './bookings.errors';
 import { OpenDisputeDto, ResolveDisputeDto } from './bookings.dto';
 import { BookingDisputes } from './ports/booking-disputes.port';
+import { BookingInspections } from './ports/booking-inspections.port';
 import { BookingJob } from './ports/booking-scheduler';
 
 const HOUR_MS = 3_600_000;
@@ -30,6 +31,7 @@ export class BookingDisputeService {
     private readonly store: BookingStore,
     private readonly ledger: BookingLedger,
     private readonly port: BookingDisputes,
+    private readonly inspections: BookingInspections,
     private readonly notifier: BookingNotifier,
     private readonly timers: BookingTimers,
     private readonly settings: SettingsService,
@@ -54,14 +56,9 @@ export class BookingDisputeService {
     return this.doOpen(booking, user.id, dto.reason, dto.description);
   }
 
-  /** Dommage déclaré au check-out (MFC-05E §12 « les incidents déclenchent les litiges »). */
-  openFromCheckOut(
-    booking: Booking,
-    actorId: string,
-    notes: Partial<Record<string, string>>,
-  ): Promise<Booking> {
-    const description = Object.values(notes).filter(Boolean).join(' / ') || null;
-    return this.doOpen(booking, actorId, 'DAMAGE', description);
+  /** Frais du retour contestés par le locataire (écran 27, D-056) : médiation. */
+  async openFromClaim(id: string, actorId: string, description: string): Promise<Booking> {
+    return this.doOpen(await this.store.getById(id), actorId, 'DAMAGE', description);
   }
 
   /** Décision rendue (administration aujourd'hui, MFC-11 demain) : retenue sur la caution. */
@@ -107,44 +104,53 @@ export class BookingDisputeService {
     return resolved;
   }
 
-  /** Restitution après le délai de contestation, sans litige (RG-PAY-04, MFC-06C §6). */
-  async releaseDepositIfDue(id: string): Promise<boolean> {
+  /**
+   * Restitution après le délai de contestation, sans litige (RG-PAY-04, MFC-06C §6), diminuée des
+   * frais du retour acceptés ou restés sans réponse (MFC-08E, D-056). `immediate` : le locataire a
+   * accepté les frais, inutile d'attendre la fin du délai.
+   */
+  async releaseDepositIfDue(id: string, immediate = false): Promise<boolean> {
     const booking = await this.store.getById(id);
-    const due =
-      booking.status === BookingStatus.Completed &&
-      booking.depositStatus === DepositStatus.Held &&
+    const windowOver =
       booking.checkedOutAt !== null &&
       disputeWindowEnd(booking.checkedOutAt, this.settings.get('bookings.disputeWindowHours')) <=
         this.clock.now();
+    const due =
+      booking.status === BookingStatus.Completed &&
+      booking.depositStatus === DepositStatus.Held &&
+      (immediate || windowOver);
     if (!due) return false;
+    const decision = await this.inspections.depositDecision(id);
+    if (decision.hold) return false;
+    const retained = Math.min(decision.retainedAmount, booking.depositAmount);
+    const purpose = retained > 0 ? 'RETURN_CLAIM' : 'DEPOSIT_RELEASE';
     let settlement: BookingPayment | null = null;
     await this.store.manager.transaction(async (manager) => {
       const claimed = await manager.update(
         Booking,
         { id, status: BookingStatus.Completed, depositStatus: DepositStatus.Held },
-        { depositStatus: DepositStatus.ReleaseRequested, depositRetainedAmount: 0 },
+        {
+          depositStatus:
+            retained > 0 ? DepositStatus.SettlementRequested : DepositStatus.ReleaseRequested,
+          depositRetainedAmount: retained,
+        },
       );
       if (claimed.affected !== 1) return;
-      settlement = await this.ledger.recordDepositSettlement(
-        manager,
-        booking,
-        0,
-        'DEPOSIT_RELEASE',
-      );
+      settlement = await this.ledger.recordDepositSettlement(manager, booking, retained, purpose);
       await this.store.record(
         id,
         {
-          type: 'DEPOSIT_RELEASE_REQUESTED',
+          type: retained > 0 ? 'DEPOSIT_SETTLEMENT_REQUESTED' : 'DEPOSIT_RELEASE_REQUESTED',
           actorId: null,
-          details: { amount: booking.depositAmount },
+          details: { amount: booking.depositAmount - retained, retainedAmount: retained },
         },
         manager,
       );
     });
     const sent = settlement as BookingPayment | null;
     if (!sent) return false;
-    await this.ledger.sendDepositSettlement(booking, sent, 0, 'DEPOSIT_RELEASE');
-    await this.notifier.depositReleased(booking);
+    await this.ledger.sendDepositSettlement(booking, sent, retained, purpose);
+    await this.notifier.depositReleased(booking, retained);
     return true;
   }
 

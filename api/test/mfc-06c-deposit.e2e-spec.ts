@@ -2,7 +2,6 @@ import { BookingJob } from '../src/modules/bookings/ports/booking-scheduler';
 import { PaymentJob } from '../src/modules/payments/ports/payment-scheduler';
 import { bearer, RegisteredAccount } from './support/accounts';
 import {
-  act,
   bookableVehicle,
   confirmedBooking,
   eventTypes,
@@ -58,12 +57,9 @@ describe('MFC-06C Caution (séquestre, D-001)', () => {
       { vehicleId, startAt: inHours(ctx, 2), endAt: inHours(ctx, 50) },
     )) as { id: string };
     await handover(ctx, 'check-in', { renter, owner }, id, readings);
-    await act(ctx, owner, id, 'check-out', {
-      ...readings,
-      damageReported: damage,
-      notes: damage ? 'Rétroviseur cassé' : undefined,
-    }).expect(200);
-    await act(ctx, renter, id, 'check-out', readings).expect(200);
+    await handover(ctx, 'check-out', { renter, owner }, id, readings, {
+      damage: damage ? 'Rétroviseur cassé' : undefined,
+    });
     return id;
   };
 

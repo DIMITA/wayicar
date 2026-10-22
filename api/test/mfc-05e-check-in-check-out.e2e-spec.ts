@@ -1,7 +1,6 @@
 import { BookingJob } from '../src/modules/bookings/ports/booking-scheduler';
 import { RegisteredAccount } from './support/accounts';
 import {
-  act,
   bookableVehicle,
   confirmedBooking,
   eventTypes,
@@ -14,6 +13,7 @@ import {
   subjectsOf,
 } from './support/bookings';
 import { staff } from './support/kyc';
+import { openInspection, photographAll, putReadings, signInspection } from './support/inspections';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
 import { asUser, verifiedOwner } from './support/vehicles';
 
@@ -58,47 +58,30 @@ describe('MFC-05E Check-in / Check-out', () => {
   const readings = { mileageKm: 85_000, fuelLevelPercent: 75 };
 
   describe('check-in (WF-17, WF-18)', () => {
-    it('une partie saisit, l’autre valide : la location démarre', async () => {
+    it('l’état des lieux validé par les deux parties démarre la location', async () => {
       const { id } = await confirmed();
-      const { body: proposed } = await act(ctx, owner, id, 'check-in', {
-        ...readings,
+      await openInspection(ctx, owner, id, 'check-in').expect(200);
+      await photographAll(ctx, owner, id, 'check-in');
+      await putReadings(ctx, owner, id, 'check-in', {
+        mileageKm: 85_000,
+        fuelLevel: 'THREE_QUARTERS',
         notes: 'Rayure sur l’aile avant droite',
       }).expect(200);
-      expect(proposed.status).toBe('CONFIRMED');
-      expect(proposed.checkIn).toMatchObject({
-        ...readings,
-        proposedBy: 'OWNER',
-        confirmedBy: ['OWNER'],
-      });
-      expect(subjectsOf(ctx, renter)).toContain('Check-in à valider');
+      expect((await signInspection(ctx, owner, id, 'check-in')).status).toBe(200);
+      expect((await getBooking(ctx, renter, id)).body.status).toBe('CONFIRMED');
+      expect(subjectsOf(ctx, renter)).toContain('État des lieux à valider');
 
-      const { body } = await act(ctx, renter, id, 'check-in', readings).expect(200);
+      expect((await signInspection(ctx, renter, id, 'check-in')).status).toBe(200);
+      const { body } = await getBooking(ctx, renter, id).expect(200);
       expect(body.status).toBe('IN_PROGRESS');
       expect(body.checkedInAt).not.toBeNull();
-      expect(body.checkIn.notes).toEqual({ OWNER: 'Rayure sur l’aile avant droite' });
+      expect(body.checkIn).toMatchObject({
+        ...readings,
+        notes: { OWNER: 'Rayure sur l’aile avant droite' },
+      });
       expect(body.actions).toEqual(['CHECK_OUT', 'REQUEST_CHANGE']);
       expect(subjectsOf(ctx, owner)).toContain('Location démarrée');
       expect(ctx.scheduler.find(BookingJob.CheckInReminder, id)).toBeUndefined();
-    });
-
-    it('des relevés différents deviennent la nouvelle proposition', async () => {
-      const { id } = await confirmed();
-      await act(ctx, owner, id, 'check-in', readings).expect(200);
-      const { body } = await act(ctx, renter, id, 'check-in', {
-        ...readings,
-        fuelLevelPercent: 50,
-      }).expect(200);
-      expect(body.status).toBe('CONFIRMED');
-      expect(body.checkIn).toMatchObject({
-        fuelLevelPercent: 50,
-        proposedBy: 'RENTER',
-        confirmedBy: ['RENTER'],
-      });
-      const { body: started } = await act(ctx, owner, id, 'check-in', {
-        ...readings,
-        fuelLevelPercent: 50,
-      }).expect(200);
-      expect(started.status).toBe('IN_PROGRESS');
     });
 
     it('expose les pré-requis du check-in, puis ceux du check-out', async () => {
@@ -112,7 +95,11 @@ describe('MFC-05E Check-in / Check-out', () => {
           message: 'Le check-in ouvre 12 h avant le départ.',
         },
         expect.objectContaining({ code: 'CONTRACT_SIGNED', met: true }),
-        expect.objectContaining({ code: 'INSPECTION_COMPLETE', met: true }),
+        expect.objectContaining({
+          code: 'INSPECTION_COMPLETE',
+          met: false,
+          missing: expect.arrayContaining(['PHOTO_FRONT', 'MILEAGE', 'FUEL_LEVEL']),
+        }),
       ]);
       expect(before.checkOutRequirements).toBeNull();
 
@@ -124,37 +111,39 @@ describe('MFC-05E Check-in / Check-out', () => {
       )) as { id: string; checkInRequirements: { code: string; met: boolean }[] };
       expect(unsigned.checkInRequirements.filter((r) => !r.met).map((r) => r.code)).toEqual([
         'CONTRACT_SIGNED',
+        'INSPECTION_COMPLETE',
       ]);
 
       const started = await handover(ctx, 'check-in', parties(), unsigned.id, readings);
       expect(started.checkInRequirements).toBeNull();
       expect(started.checkOutRequirements).toEqual([
-        expect.objectContaining({ code: 'INSPECTION_COMPLETE', met: true }),
+        expect.objectContaining({ code: 'INSPECTION_COMPLETE', met: false }),
       ]);
     });
 
-    it('refuse un check-in trop tôt, avant le jour du départ', async () => {
+    it('refuse d’ouvrir l’état des lieux trop tôt, avant le jour du départ', async () => {
       const { id } = await confirmed(72);
-      const { body } = await act(ctx, owner, id, 'check-in', readings).expect(409);
+      const { body } = await openInspection(ctx, owner, id, 'check-in').expect(409);
       expect(body.code).toBe('CHECK_IN_NOT_OPEN');
     });
 
-    it('refuse un check-in avant paiement', async () => {
+    it('refuse l’état des lieux avant paiement', async () => {
       const { body: created } = await requestBooking(ctx, renter, {
         vehicleId,
         startAt: inHours(ctx, 2),
         endAt: inHours(ctx, 50),
       }).expect(201);
-      const { body } = await act(ctx, owner, created.id, 'check-in', readings).expect(409);
+      const { body } = await openInspection(ctx, owner, created.id, 'check-in').expect(409);
       expect(body.code).toBe('BOOKING_TRANSITION_FORBIDDEN');
     });
 
     it('refuse des relevés invalides et un tiers', async () => {
       const { id } = await confirmed();
-      await act(ctx, owner, id, 'check-in', { mileageKm: -3, fuelLevelPercent: 50 }).expect(400);
-      await act(ctx, owner, id, 'check-in', { mileageKm: 1000, fuelLevelPercent: 120 }).expect(400);
+      await openInspection(ctx, owner, id, 'check-in').expect(200);
+      await putReadings(ctx, owner, id, 'check-in', { mileageKm: -3 }).expect(400);
+      await putReadings(ctx, owner, id, 'check-in', { fuelLevel: '120' }).expect(400);
       const stranger = await readyRenter(ctx, admin);
-      await act(ctx, stranger, id, 'check-in', readings).expect(404);
+      await openInspection(ctx, stranger, id, 'check-in').expect(404);
     });
 
     it('rappel de check-in avant le départ', async () => {
@@ -215,9 +204,9 @@ describe('MFC-05E Check-in / Check-out', () => {
 
     it('refuse un kilométrage de retour incohérent', async () => {
       const id = await started();
-      const { body } = await act(ctx, owner, id, 'check-out', {
+      await openInspection(ctx, owner, id, 'check-out').expect(200);
+      const { body } = await putReadings(ctx, owner, id, 'check-out', {
         mileageKm: 84_000,
-        fuelLevelPercent: 60,
       }).expect(422);
       expect(body.code).toBe('MILEAGE_INCONSISTENT');
     });

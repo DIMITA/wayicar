@@ -68,16 +68,14 @@ describe('MFC-05H Litiges (côté réservation ; dossier complet : MFC-11)', () 
       },
     )) as { id: string };
     await handover(ctx, 'check-in', parties(), id, readings);
-    await act(ctx, owner, id, 'check-out', {
-      mileageKm: 85_400,
-      fuelLevelPercent: 50,
-      damageReported: damage,
-      notes: damage ? 'Pare-choc arrière enfoncé' : undefined,
-    }).expect(200);
-    const { body } = await act(ctx, renter, id, 'check-out', {
-      mileageKm: 85_400,
-      fuelLevelPercent: 50,
-    }).expect(200);
+    const body = await handover(
+      ctx,
+      'check-out',
+      parties(),
+      id,
+      { mileageKm: 85_400, fuelLevelPercent: 50 },
+      { damage: damage ? 'Pare-choc arrière enfoncé' : undefined },
+    );
     return body as { id: string; status: string };
   };
 
