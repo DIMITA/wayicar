@@ -451,6 +451,11 @@ class _Actions extends ConsumerWidget {
           label: 'Signaler un problème',
           onPressed: online(() => context.push(AppRoutes.bookingDispute(id))),
         ),
+      if (booking.disputeOpenedAt != null)
+        SecondaryButton(
+          label: booking.status == BookingStatus.disputed ? 'Suivre le litige' : 'Voir le litige',
+          onPressed: () => context.push(AppRoutes.disputesOfBooking(id)),
+        ),
       if (booking.can(BookingAction.refuse))
         DangerButton(label: 'Refuser la demande', onPressed: online(() => _decide(context, ref, accept: false))),
       if (booking.can(BookingAction.cancel))

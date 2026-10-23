@@ -237,16 +237,15 @@ enum CancellationReason {
       values.where((reason) => role == BookingRole.owner ? reason.owner : reason.renter).toList();
 }
 
-/// Kinds of dispute of MFC-05H §4.
+/// Kinds of dispute of MFC-11A §4 (`disputes.categories`).
 enum DisputeReason {
   damage('DAMAGE', 'Dommages sur le véhicule'),
   lateReturn('LATE_RETURN', 'Retard de restitution'),
   notAsDescribed('NOT_AS_DESCRIBED', 'Véhicule non conforme à l’annonce'),
-  noShow('NO_SHOW', 'Absence au rendez-vous'),
-  payment('PAYMENT', 'Problème de paiement'),
-  cleanliness('CLEANLINESS', 'Propreté'),
-  lostItem('LOST_ITEM', 'Objet oublié ou perdu'),
-  fraud('FRAUD', 'Fraude'),
+  noShow('NO_SHOW', 'Annulation ou absence au rendez-vous'),
+  payment('PAYMENT', 'Paiement ou caution'),
+  behaviour('BEHAVIOUR', 'Comportement inapproprié'),
+  fraud('FRAUD', 'Fraude ou usurpation'),
   other('OTHER', 'Autre problème');
 
   const DisputeReason(this.apiName, this.label);

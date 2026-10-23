@@ -103,5 +103,11 @@ abstract interface class BookingRepository {
   /// By its author, while pending: the period it held is released.
   Future<Result<BookingChange>> withdrawChange(String id, String changeId);
 
-  Future<Result<Booking>> openDispute(String id, {required DisputeReason reason, required String description});
+  /// Creates the MFC-11 case in the same transaction; [claimedAmount] in FCFA.
+  Future<Result<Booking>> openDispute(
+    String id, {
+    required DisputeReason reason,
+    required String description,
+    int? claimedAmount,
+  });
 }

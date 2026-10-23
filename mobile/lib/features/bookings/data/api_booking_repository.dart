@@ -139,9 +139,15 @@ class ApiBookingRepository implements BookingRepository {
       _changeCall(() => _dio.post('${_booking(id)}/changes/$changeId/withdraw'));
 
   @override
-  Future<Result<Booking>> openDispute(String id, {required DisputeReason reason, required String description}) =>
+  Future<Result<Booking>> openDispute(
+    String id, {
+    required DisputeReason reason,
+    required String description,
+    int? claimedAmount,
+  }) =>
       _bookingCall(() => _dio.post('${_booking(id)}/disputes', data: {
             'reason': reason.apiName,
             'description': description.trim(),
+            'claimedAmount': ?claimedAmount,
           }));
 }

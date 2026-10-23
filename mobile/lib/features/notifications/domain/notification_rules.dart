@@ -25,6 +25,7 @@ String? routeForLink(NotificationLink? link) => switch (link?.type) {
   'KYC' => AppRoutes.kyc,
   'PAYOUT' => AppRoutes.payout(link!.id),
   'CONTRACT' => AppRoutes.contractDocument(link!.id),
+  'DISPUTE' => AppRoutes.dispute(link!.id),
   _ => null,
 };
 

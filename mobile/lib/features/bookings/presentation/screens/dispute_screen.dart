@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/app_failure.dart';
@@ -16,8 +17,8 @@ import '../widgets/booking_widgets.dart';
 
 const _descriptionMaxLength = 2000;
 
-/// MFC-05H, booking side: report a problem within 48 h of the return. The
-/// full case (evidence, mediation) belongs to MFC-11.
+/// MFC-05H and MFC-11A: report a problem within 48 h of the return. The case
+/// (evidence, exchanges, decision) is then followed in « Litiges ».
 class DisputeScreen extends ConsumerStatefulWidget {
   const DisputeScreen({super.key, required this.bookingId});
 
@@ -29,6 +30,7 @@ class DisputeScreen extends ConsumerStatefulWidget {
 
 class _DisputeScreenState extends ConsumerState<DisputeScreen> {
   final _description = TextEditingController();
+  final _amount = TextEditingController();
   DisputeReason? _reason;
   String? _descriptionError;
   AppFailure? _failure;
@@ -37,6 +39,7 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
   @override
   void dispose() {
     _description.dispose();
+    _amount.dispose();
     super.dispose();
   }
 
@@ -59,11 +62,12 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
       _descriptionError = null;
       _failure = null;
     });
-    final failure =
-        await ref.read(bookingDetailProvider(widget.bookingId).notifier).openDispute(reason, _description.text);
+    final failure = await ref
+        .read(bookingDetailProvider(widget.bookingId).notifier)
+        .openDispute(reason, _description.text, claimedAmount: int.tryParse(_amount.text));
     if (!mounted) return;
     if (failure == null) {
-      showMessage(context, 'Litige ouvert. Wayicar revient vers vous rapidement.');
+      showMessage(context, 'Litige ouvert. Ajoutez vos photos et pièces depuis le dossier.');
       leaveToBooking(context, widget.bookingId);
       return;
     }
@@ -74,38 +78,54 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => FormScreen(
-        title: 'Signaler un problème',
-        content: [
-          const InfoNote(
-            'Possible dans les 48 h qui suivent le retour du véhicule. '
-            'La caution reste gelée jusqu’à la décision de Wayicar.',
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Type de problème', style: context.textStyles.titleMedium),
+  Widget build(BuildContext context) {
+    final isOwner = ref.watch(bookingDetailProvider(widget.bookingId)).value?.booking.role == BookingRole.owner;
+    return FormScreen(
+      title: 'Signaler un problème',
+      content: [
+        const InfoNote(
+          'Possible dans les 48 h qui suivent le retour du véhicule. '
+          'La caution reste gelée jusqu’à la décision de Wayicar.',
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Type de problème', style: context.textStyles.titleMedium),
+            AppSpacing.gap8,
+            for (final reason in DisputeReason.values) ...[
+              ChoiceTile(
+                label: reason.label,
+                selected: _reason == reason,
+                onTap: () => setState(() => _reason = reason),
+              ),
               AppSpacing.gap8,
-              for (final reason in DisputeReason.values) ...[
-                ChoiceTile(label: reason.label, selected: _reason == reason, onTap: () => setState(() => _reason = reason)),
-                AppSpacing.gap8,
-              ],
             ],
-          ),
+          ],
+        ),
+        AppTextField(
+          label: 'Description',
+          hint: 'Ce qui s’est passé, quand, ce que vous avez constaté…',
+          controller: _description,
+          errorText: _descriptionError,
+          maxLines: 6,
+          minLines: 4,
+          maxLength: _descriptionMaxLength,
+          textCapitalization: TextCapitalization.sentences,
+        ),
+        if (isOwner)
           AppTextField(
-            label: 'Description',
-            hint: 'Ce qui s’est passé, quand, ce que vous avez constaté…',
-            controller: _description,
-            errorText: _descriptionError,
-            maxLines: 6,
-            minLines: 4,
-            maxLength: _descriptionMaxLength,
-            textCapitalization: TextCapitalization.sentences,
+            label: 'Montant réclamé (facultatif)',
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            suffix: const Text('FCFA'),
+            helperText: 'Pris sur la caution si Wayicar vous donne raison.',
           ),
-          if (_failure case final failure?) FailureMessage(failure.message),
-        ],
-        actions: [
-          PrimaryButton(label: 'Signaler le problème', isLoading: _sending, onPressed: _reason == null ? null : _send),
-        ],
-      );
+        if (_failure case final failure?) FailureMessage(failure.message),
+      ],
+      actions: [
+        PrimaryButton(label: 'Signaler le problème', isLoading: _sending, onPressed: _reason == null ? null : _send),
+      ],
+    );
+  }
 }

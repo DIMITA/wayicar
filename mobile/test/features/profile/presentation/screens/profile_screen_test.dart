@@ -54,6 +54,7 @@ void main() {
         AppRoutes.kyc,
         AppRoutes.payments,
         AppRoutes.myReviews,
+        AppRoutes.disputes,
       ],
     );
   }
@@ -125,6 +126,8 @@ void main() {
   testWidgets('opens the profile sections', (tester) async {
     await pump(tester);
 
+    await tester.ensureVisible(find.text('Informations personnelles'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Informations personnelles'));
     await tester.pumpAndSettle();
     expect(find.text(stubFor(AppRoutes.profileEdit)), findsOneWidget);
@@ -160,6 +163,16 @@ void main() {
     await tester.tap(find.text('Avis et réputation'));
     await tester.pumpAndSettle();
     expect(find.text(stubFor(AppRoutes.myReviews)), findsOneWidget);
+  });
+
+  testWidgets('opens the disputes (ECR-16)', (tester) async {
+    await pump(tester);
+
+    await tester.ensureVisible(find.text('Litiges'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Litiges'));
+    await tester.pumpAndSettle();
+    expect(find.text(stubFor(AppRoutes.disputes)), findsOneWidget);
   });
 
   testWidgets('opens the settings', (tester) async {

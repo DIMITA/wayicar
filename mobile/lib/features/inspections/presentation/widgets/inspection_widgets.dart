@@ -664,29 +664,41 @@ Future<String?> showReasonSheet(
   required String message,
   required String confirmLabel,
   String hint = 'Expliquez en quelques mots',
+  int minLength = 3,
 }) =>
     showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) => _ReasonSheet(title: title, message: message, confirmLabel: confirmLabel, hint: hint),
+      builder: (context) => _ReasonSheet(
+        title: title,
+        message: message,
+        confirmLabel: confirmLabel,
+        hint: hint,
+        minLength: minLength,
+      ),
     );
 
 class _ReasonSheet extends StatefulWidget {
-  const _ReasonSheet({required this.title, required this.message, required this.confirmLabel, required this.hint});
+  const _ReasonSheet({
+    required this.title,
+    required this.message,
+    required this.confirmLabel,
+    required this.hint,
+    required this.minLength,
+  });
 
   final String title;
   final String message;
   final String confirmLabel;
   final String hint;
+  final int minLength;
 
   @override
   State<_ReasonSheet> createState() => _ReasonSheetState();
 }
 
 class _ReasonSheetState extends State<_ReasonSheet> {
-  static const _minLength = 3;
-
   final _reason = TextEditingController();
   String? _error;
 
@@ -698,7 +710,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
 
   void _send() {
     final text = _reason.text.trim();
-    if (text.length < _minLength) {
+    if (text.length < widget.minLength) {
       setState(() => _error = 'Indiquez la raison en quelques mots.');
       return;
     }

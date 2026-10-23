@@ -122,6 +122,14 @@ abstract final class AppRoutes {
   static String contractDocument(String id) => '$contracts/documents/$id';
   static String contractProof(String id) => '${contractDocument(id)}/proof';
 
+  /// Disputes (MFC-11, ECR-16): the cases of the user, or of one booking, and one case.
+  static const disputes = '/disputes';
+  static const disputePattern = '/disputes/:id';
+
+  static String dispute(String id) => '$disputes/$id';
+  static String disputesOfBooking(String bookingId) =>
+      Uri(path: disputes, queryParameters: {'bookingId': bookingId}).toString();
+
   /// Notifications (MFC-09): the centre and the preferences.
   static const notifications = '/notifications';
   static const myReviews = '/reviews';

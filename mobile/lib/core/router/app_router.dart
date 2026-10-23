@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/disputes/presentation/screens/dispute_case_screen.dart';
+import '../../features/disputes/presentation/screens/disputes_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_login_code_screen.dart';
@@ -245,6 +247,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.kycAppeal, const KycAppealScreen()),
       _route(AppRoutes.notifications, const NotificationCenterScreen()),
       _route(AppRoutes.myReviews, const MyReviewsScreen()),
+      GoRoute(
+        path: AppRoutes.disputes,
+        builder: (_, state) => DisputesScreen(bookingId: state.uri.queryParameters['bookingId']),
+      ),
+      GoRoute(
+        path: AppRoutes.disputePattern,
+        builder: (_, state) => DisputeCaseScreen(disputeId: state.pathParameters['id']!),
+      ),
       _route(AppRoutes.notificationPreferences, const NotificationPreferencesScreen()),
       _route(AppRoutes.settings, const SettingsScreen()),
       _route(AppRoutes.changePassword, const ChangePasswordScreen()),

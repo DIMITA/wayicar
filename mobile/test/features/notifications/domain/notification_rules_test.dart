@@ -77,6 +77,7 @@ void main() {
       expect(routeForLink(const NotificationLink(type: 'KYC', id: 'u1')), AppRoutes.kyc);
       expect(routeForLink(const NotificationLink(type: 'PAYOUT', id: 'p1')), AppRoutes.payout('p1'));
       expect(routeForLink(const NotificationLink(type: 'CONTRACT', id: 'd1')), AppRoutes.contractDocument('d1'));
+      expect(routeForLink(const NotificationLink(type: 'DISPUTE', id: 'l1')), AppRoutes.dispute('l1'));
     });
 
     test('stays in the centre for a message without a screen', () {
