@@ -17,6 +17,7 @@ enum NotificationCategory {
   disputes('DISPUTES', 'Litiges'),
   messages('MESSAGES', 'Messagerie'),
   vehicles('VEHICLES', 'Annonces'),
+  reviews('REVIEWS', 'Avis'),
   security('SECURITY', 'Sécurité'),
   marketing('MARKETING', 'Offres et nouveautés'),
   service('SERVICE', 'Informations Wayicar');

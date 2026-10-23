@@ -43,6 +43,8 @@ import '../../features/kyc/presentation/screens/kyc_review_screen.dart';
 import '../../features/kyc/presentation/screens/kyc_selfie_screen.dart';
 import '../../features/kyc/presentation/screens/licence_details_screen.dart';
 import '../../features/notifications/presentation/screens/notification_center_screen.dart';
+import '../../features/reviews/presentation/screens/my_reviews_screen.dart';
+import '../../features/reviews/presentation/screens/review_screen.dart';
 import '../../features/notifications/presentation/screens/notification_preferences_screen.dart';
 import '../../features/payments/presentation/screens/booking_financials_screen.dart';
 import '../../features/payments/presentation/screens/earnings_screen.dart';
@@ -176,6 +178,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _bookingRoute(AppRoutes.bookingReturnPattern, (id, _) => ReturnSummaryScreen(bookingId: id)),
       _bookingRoute(AppRoutes.bookingDisputePattern, (id, _) => DisputeScreen(bookingId: id)),
+      _bookingRoute(
+        AppRoutes.bookingReviewPattern,
+        (id, state) => ReviewScreen(bookingId: id, initialRating: int.tryParse(state.uri.queryParameters['rating'] ?? '')),
+      ),
       _bookingRoute(AppRoutes.bookingHistoryPattern, (id, _) => BookingHistoryScreen(bookingId: id)),
       _bookingRoute(AppRoutes.bookingFinancesPattern, (id, _) => BookingFinancialsScreen(bookingId: id)),
       _route(AppRoutes.payments, const PaymentsHubScreen()),
@@ -238,6 +244,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.kycReview, const KycReviewScreen()),
       _route(AppRoutes.kycAppeal, const KycAppealScreen()),
       _route(AppRoutes.notifications, const NotificationCenterScreen()),
+      _route(AppRoutes.myReviews, const MyReviewsScreen()),
       _route(AppRoutes.notificationPreferences, const NotificationPreferencesScreen()),
       _route(AppRoutes.settings, const SettingsScreen()),
       _route(AppRoutes.changePassword, const ChangePasswordScreen()),

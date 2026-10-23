@@ -16,6 +16,7 @@ import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../auth/presentation/widgets/sign_in_prompt.dart';
+import '../../../reviews/presentation/widgets/review_entry_points.dart';
 import '../../../vehicles/domain/vehicle_codes.dart';
 import '../../data/search_providers.dart';
 import '../../domain/catalog_vehicle.dart';
@@ -221,6 +222,8 @@ class _Sheet extends ConsumerWidget {
                   AppSpacing.gap16,
                   SectionCard(title: 'Description', child: Text(description, style: context.textStyles.bodyMedium)),
                 ],
+                AppSpacing.gap16,
+                VehicleReviewsSection(vehicleId: vehicle.id),
               ],
             ),
           ),

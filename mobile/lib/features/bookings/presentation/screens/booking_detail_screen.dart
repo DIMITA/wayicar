@@ -436,6 +436,11 @@ class _Actions extends ConsumerWidget {
           label: 'Voir le bilan du retour',
           onPressed: () => context.push(AppRoutes.bookingReturn(id)),
         ),
+      if (booking.checkedOutAt != null)
+        SecondaryButton(
+          label: 'Avis sur la location',
+          onPressed: () => context.push(AppRoutes.bookingReview(id)),
+        ),
       if (booking.can(BookingAction.requestChange))
         SecondaryButton(
           label: booking.role == BookingRole.owner ? 'Proposer une prolongation' : 'Modifier ou prolonger',

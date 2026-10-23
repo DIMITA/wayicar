@@ -117,4 +117,11 @@ abstract final class AppSizes {
 
   /// Category disc of a notification (ECR-14).
   static const notificationIcon = 40.0;
+
+  /// Stars of the overall rating (Figma 18 « Étoiles », 40 px) and of the criteria.
+  static const reviewStarLarge = 40.0;
+  static const reviewStarSmall = 28.0;
+
+  /// Rating distribution bars (ECR-15).
+  static const ratingBarLabel = 16.0;
 }

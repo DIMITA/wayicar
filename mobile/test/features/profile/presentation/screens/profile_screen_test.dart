@@ -47,7 +47,14 @@ void main() {
         authRepositoryProvider.overrideWithValue(auth),
         photoPickerProvider.overrideWithValue(picker),
       ],
-      stubs: [AppRoutes.profileEdit, AppRoutes.profileEmail, AppRoutes.settings, AppRoutes.kyc, AppRoutes.payments],
+      stubs: [
+        AppRoutes.profileEdit,
+        AppRoutes.profileEmail,
+        AppRoutes.settings,
+        AppRoutes.kyc,
+        AppRoutes.payments,
+        AppRoutes.myReviews,
+      ],
     );
   }
 
@@ -127,6 +134,8 @@ void main() {
     await pump(tester, user: sampleUser(kycStatus: 'INFO_REQUIRED'));
 
     expect(find.text('Compléments demandés'), findsOneWidget);
+    await tester.ensureVisible(find.text('Vérification d’identité'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vérification d’identité'));
     await tester.pumpAndSettle();
     expect(find.text(stubFor(AppRoutes.kyc)), findsOneWidget);
@@ -135,9 +144,22 @@ void main() {
   testWidgets('opens the email and settings sections', (tester) async {
     await pump(tester);
 
+    await tester.ensureVisible(find.text('Adresse e-mail'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Adresse e-mail'));
     await tester.pumpAndSettle();
     expect(find.text(stubFor(AppRoutes.profileEmail)), findsOneWidget);
+  });
+
+  testWidgets('shows the profile figures and opens the reviews (Figma 14)', (tester) async {
+    await pump(tester);
+
+    expect(find.text('note moyenne'), findsOneWidget);
+    await tester.ensureVisible(find.text('Avis et réputation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avis et réputation'));
+    await tester.pumpAndSettle();
+    expect(find.text(stubFor(AppRoutes.myReviews)), findsOneWidget);
   });
 
   testWidgets('opens the settings', (tester) async {

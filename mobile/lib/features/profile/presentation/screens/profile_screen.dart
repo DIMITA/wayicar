@@ -16,6 +16,7 @@ import '../../../../shared/widgets/completeness_bar.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/menu_card.dart';
 import '../../../auth/presentation/session_controller.dart';
+import '../../../reviews/presentation/widgets/review_entry_points.dart';
 import '../../data/photo_picker.dart';
 import '../current_user_controller.dart';
 import '../profile_labels.dart';
@@ -122,6 +123,8 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
         children: [
           _Identity(user: user, onPhotoTap: _changePhoto),
           AppSpacing.gap16,
+          ProfileStats(isOwner: user.isOwner),
+          AppSpacing.gap16,
           _CompletenessCard(percent: user.profileCompleteness),
           if (!user.isOwner) ...[
             AppSpacing.gap16,
@@ -139,6 +142,11 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
               leading: const MenuIcon(AppIcons.wallet),
               label: 'Paiements et reçus',
               onTap: () => context.push(AppRoutes.payments),
+            ),
+            MenuRow(
+              leading: const Icon(Icons.star_outline_rounded),
+              label: 'Avis et réputation',
+              onTap: () => context.push(AppRoutes.myReviews),
             ),
             MenuRow(
               leading: const Icon(Icons.description_outlined),

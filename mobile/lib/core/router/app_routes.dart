@@ -34,6 +34,7 @@ abstract final class AppRoutes {
   static const bookingInspectionPattern = '/booking/:id/inspection/:phase';
   static const bookingReturnPattern = '/booking/:id/return';
   static const bookingDisputePattern = '/booking/:id/dispute';
+  static const bookingReviewPattern = '/booking/:id/review';
   static const bookingHistoryPattern = '/booking/:id/history';
   static const bookingFinancesPattern = '/booking/:id/finances';
   static const messages = '/messages';
@@ -92,6 +93,8 @@ abstract final class AppRoutes {
   static String bookingInspection(String id, String phase) => '/booking/$id/inspection/$phase';
   static String bookingReturn(String id) => '/booking/$id/return';
   static String bookingDispute(String id) => '/booking/$id/dispute';
+  static String bookingReview(String id, {int? rating}) =>
+      Uri(path: '/booking/$id/review', queryParameters: rating == null ? null : {'rating': '$rating'}).toString();
   static String bookingHistory(String id) => '/booking/$id/history';
   static String bookingFinances(String id) => '/booking/$id/finances';
 
@@ -121,6 +124,7 @@ abstract final class AppRoutes {
 
   /// Notifications (MFC-09): the centre and the preferences.
   static const notifications = '/notifications';
+  static const myReviews = '/reviews';
   static const notificationPreferences = '/notifications/preferences';
 
   static const settings = '/settings';

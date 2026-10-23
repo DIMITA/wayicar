@@ -9,11 +9,14 @@ import 'package:wayicar/core/theme/app_theme.dart';
 import 'package:wayicar/features/auth/presentation/session_controller.dart';
 import 'package:wayicar/features/notifications/data/notifications_providers.dart';
 import 'package:wayicar/features/notifications/domain/notifications_repository.dart';
+import 'package:wayicar/features/reviews/data/reviews_providers.dart';
+import 'package:wayicar/features/reviews/domain/reviews_repository.dart';
 import 'package:wayicar/shared/widgets/app_map.dart';
 import 'package:wayicar/shared/widgets/network_photo.dart';
 
 import '../features/payments/payment_fakes.dart';
 import 'fake_notifications_repository.dart';
+import 'fake_reviews_repository.dart';
 
 /// Reference phone of the Figma file (393 × 852).
 void usePhoneSurface(WidgetTester tester) {
@@ -23,7 +26,14 @@ void usePhoneSurface(WidgetTester tester) {
 }
 
 /// [notifications]: the centre and the badge; empty when not given.
-List<Override> baseOverrides({bool signedIn = false, bool online = true, NotificationsRepository? notifications}) => [
+/// [reviews]: the reviews of the profile, the vehicle sheet and the return; empty when not given.
+List<Override> baseOverrides({
+  bool signedIn = false,
+  bool online = true,
+  NotificationsRepository? notifications,
+  ReviewsRepository? reviews,
+}) =>
+    [
       initialSessionProvider.overrideWithValue(
         signedIn ? SessionStatus.authenticated : SessionStatus.unauthenticated,
       ),
@@ -35,6 +45,7 @@ List<Override> baseOverrides({bool signedIn = false, bool online = true, Notific
       unreadPollIntervalProvider.overrideWithValue(null),
       notificationsRepositoryProvider.overrideWithValue(notifications ?? FakeNotificationsRepository()),
       notificationsLocalStoreProvider.overrideWithValue(InMemoryOfflineCopyStore()),
+      reviewsRepositoryProvider.overrideWithValue(reviews ?? FakeReviewsRepository()),
     ];
 
 /// Text shown by the stub destination of [path].
@@ -49,6 +60,7 @@ Future<GoRouter> pumpScreen(
   bool signedIn = false,
   bool online = true,
   NotificationsRepository? notifications,
+  ReviewsRepository? reviews,
 }) async {
   usePhoneSurface(tester);
   final router = GoRouter(
@@ -64,7 +76,10 @@ Future<GoRouter> pumpScreen(
   );
   await tester.pumpWidget(ProviderScope(
     retry: (_, _) => null,
-    overrides: [...baseOverrides(signedIn: signedIn, online: online, notifications: notifications), ...overrides],
+    overrides: [
+      ...baseOverrides(signedIn: signedIn, online: online, notifications: notifications, reviews: reviews),
+      ...overrides,
+    ],
     child: MaterialApp.router(
       theme: AppTheme.light(),
       locale: const Locale('fr', 'FR'),

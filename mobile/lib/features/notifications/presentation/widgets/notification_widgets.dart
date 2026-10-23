@@ -49,6 +49,7 @@ IconData _iconOf(NotificationCategory category) => switch (category) {
   NotificationCategory.disputes => Icons.gavel_outlined,
   NotificationCategory.messages => Icons.chat_bubble_outline,
   NotificationCategory.vehicles => Icons.directions_car_outlined,
+  NotificationCategory.reviews => Icons.star_outline_rounded,
   NotificationCategory.security => Icons.shield_outlined,
   NotificationCategory.marketing => Icons.campaign_outlined,
   NotificationCategory.service => Icons.info_outline,

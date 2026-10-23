@@ -21,6 +21,7 @@ import '../../../bookings/domain/booking_codes.dart';
 import '../../../bookings/domain/booking_rules.dart';
 import '../../../bookings/presentation/booking_detail_controller.dart';
 import '../../../bookings/presentation/widgets/booking_widgets.dart';
+import '../../../reviews/presentation/widgets/review_entry_points.dart';
 import '../../domain/inspection.dart';
 import '../../domain/inspection_rules.dart';
 import '../return_summary_controller.dart';
@@ -205,6 +206,7 @@ class _SummaryState extends ConsumerState<_Summary> {
           'Le support Wayicar ${_renter ? 'vous' : 'le locataire'} contactera.',
         ),
       if (claim?.contestReason case final reason?) InfoNote('Motif de la contestation : « $reason »'),
+      RateRentalPrompt(bookingId: _booking.id),
     ];
     return SafeArea(
       top: false,
