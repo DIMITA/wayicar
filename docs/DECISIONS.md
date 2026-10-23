@@ -380,6 +380,72 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
   - 10 appareils push par compte.
 - **Décision** : _à confirmer_
 
+### D-067 · Location clôturée et délai de dépôt d'un avis
+
+- **Contexte** : RG-REV-01 réserve l'avis aux « locations clôturées » ; MFC-10A prévoit un délai configurable et une publication à son expiration, sans durée.
+- **Implémenté en attendant** : clôturée = véhicule restitué (`COMPLETED`), y compris quand un litige est ouvert ensuite (`DISPUTED`). Deux brouillons sont créés à la restitution et les deux parties sont invitées. Délai de 14 jours après la restitution (`reviews.windowDays`), rappel 72 h avant la fin à qui n'a rien envoyé (`reviews.reminderBeforeHours`).
+- **Décision** : _à confirmer_
+
+### D-068 · Critères de notation et commentaire
+
+- **Contexte** : MFC-10A §4 et 10B §4 listent sept critères, sans dire qui note quoi ni lesquels sont obligatoires.
+- **Implémenté en attendant** : la note globale (1 à 5, entière) et un commentaire de 10 à 1 000 caractères sont obligatoires. Les critères sont facultatifs. Le locataire note ponctualité, communication, propreté, état du véhicule et conformité de l'annonce. Le propriétaire note ponctualité, communication, respect des conditions et propreté. La note du véhicule est la note globale des avis des locataires.
+- **Décision** : _à confirmer_
+
+### D-069 · Filtrage des contenus avant publication
+
+- **Contexte** : MFC-10A §6 filtre les contenus interdits avant publication, MFC-10C §6 veut les signaler automatiquement. Le filtrage par IA relève de la phase 3.
+- **Implémenté en attendant** : refus à l'envoi (422 `REVIEW_CONTENT_FORBIDDEN`) des injures d'une liste configurable (`reviews.blockedTerms`, sans accents ni casse), des numéros de téléphone (8 chiffres ou plus), des adresses e-mail et des liens. L'auteur corrige son texte ; rien n'est publié à moitié masqué. Une critique sévère passe (RG-REV-05).
+- **Décision** : _à confirmer_ (compléter la liste avec les termes locaux)
+
+### D-070 · Modification d'un avis et droit de réponse
+
+- **Contexte** : RG-REV-03 et WF-27 permettent « une seule modification dans un délai limité » ; MFC-10C §6, une réponse modifiable pendant un délai configurable.
+- **Implémenté en attendant** : une modification dans les 48 h après l'envoi (`reviews.editWindowHours`, `reviews.maxEdits`), versions précédentes au journal. Une seule réponse, par la personne notée, modifiable 48 h (`reviews.responseEditHours`). Le support ne répond pas à la place d'un utilisateur et ne modifie pas un avis : il le modère.
+- **Décision** : _à confirmer_
+
+### D-071 · Rôles de modération
+
+- **Contexte** : MFC-10C §9 et 10D §9 prévoient un rôle Modérateur, absent des rôles de la plateforme. MFC-10C §9 donne à l'administrateur la suppression définitive, contraire à la traçabilité exigée par le même module.
+- **Implémenté en attendant** : le support maintient, masque et demande des compléments. L'administration supprime (suppression logique), remet en ligne, sanctionne, lève une sanction et tranche les recours ; un recours est examiné par un autre administrateur que l'auteur de la décision. Pas de suppression définitive : elle relèvera de la politique de rétention (MFC-16).
+- **Décision** : _à trancher_ (créer un rôle Modérateur ?)
+
+### D-072 · Calcul de la réputation
+
+- **Contexte** : MFC-10B §6 veut un calcul « traçable et explicable » et une pondération possible des avis récents.
+- **Implémenté en attendant** : la note affichée est la moyenne simple des avis visibles (2 décimales). Un score pondéré (demi-vie de 180 jours, `reviews.recencyHalfLifeDays`) sert au statut. Un avis signalé compte jusqu'à la décision ; masqué ou supprimé, il sort du calcul. Chaque calcul enregistre la version de l'algorithme (`reviews.algorithmVersion`) ; chaque changement de note, de badges ou de statut entre dans l'historique.
+- **Décision** : _à confirmer_
+
+### D-073 · Badges et statuts de réputation
+
+- **Contexte** : MFC-10B §7 et `02_Modules_Fonctionnels` §10 donnent des badges « à titre d'exemple ». « Hôte fondateur » dépend de la date de lancement (D-004).
+- **Implémenté en attendant** (`reviews.badges`) :
+  - Hôte vérifié : identité vérifiée et une location terminée.
+  - Super Hôte : note d'au moins 4,8 sur 5 avis et 5 locations, aucune annulation du propriétaire sur 12 mois.
+  - Réponse rapide : délai médian de réponse aux demandes de 2 h au plus, sur 5 réponses.
+  - Conducteur fiable : identité vérifiée et note d'au moins 4,5 sur 3 avis.
+  - Véhicule premium : note d'au moins 4,8 sur 5 avis.
+  Aucun badge pendant une suspension. Statut « dégradé » sous 3 sur 5 (score pondéré, 3 avis au moins), « sous surveillance » tant qu'un dossier d'anomalie est ouvert. Pas d'« Hôte fondateur ».
+- **Décision** : _à confirmer_
+
+### D-074 · Catégorie de notification « Avis »
+
+- **Contexte** : MFC-09B §4 n'a pas de catégorie pour les avis.
+- **Implémenté en attendant** : catégorie `REVIEWS`, réglable. Invitations et publications en priorité normale, rappel en priorité faible, décisions de modération en priorité élevée. Une sanction passe en catégorie « Service », obligatoire.
+- **Décision** : _à confirmer_
+
+### D-075 · Signalements, recours et sanctions
+
+- **Contexte** : MFC-10D §6 limite les contestations « selon une politique configurable » et prévoit des sanctions progressives, sans les détailler.
+- **Implémenté en attendant** : un signalement par personne et par contenu ; les signalements d'un même contenu se regroupent dans un dossier, et le contenu reste visible jusqu'à la décision. Recours une fois, dans les 7 jours (`reviews.appealWindowDays`, `reviews.maxAppeals`) ; ensuite le dossier se clôt. Sanctions de l'auteur sur décision de l'administration : avertissement, puis interdiction de publier pendant 30 jours (`reviews.reviewBanDays`), puis transmission au support pour une éventuelle suspension du compte (MFC-13).
+- **Décision** : _à confirmer_
+
+### D-076 · Détection des anomalies de notation
+
+- **Contexte** : MFC-10B §6 veut analyser les notes extrêmes ; le scoring et la détection de fraude avancés relèvent de la phase 3.
+- **Implémenté en attendant** : trois règles simples à la publication. Une note extrême contredite par les critères (écart de 3 points). Trois notes extrêmes sur la même personne en 24 h. Un auteur qui ne donne que des 1 sur 5 avis ou plus. L'avis reste publié, un dossier automatique est ouvert pour le support.
+- **Décision** : _à confirmer_
+
 ## Tranchées
 
 ### D-001 · Caution
