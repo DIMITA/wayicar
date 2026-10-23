@@ -446,6 +446,66 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Implémenté en attendant** : trois règles simples à la publication. Une note extrême contredite par les critères (écart de 3 points). Trois notes extrêmes sur la même personne en 24 h. Un auteur qui ne donne que des 1 sur 5 avis ou plus. L'avis reste publié, un dossier automatique est ouvert pour le support.
 - **Décision** : _à confirmer_
 
+### D-077 · Dossier de litige unique et brouillon local
+
+- **Contexte** : MFC-11A, 11C et 11D décrivent chacun leurs statuts (Brouillon, Ouvert, À qualifier, En instruction, Décision en attente…) pour un même dossier.
+- **Implémenté en attendant** : un seul cycle de statuts : `OPEN`, `TO_QUALIFY`, `REJECTED`, `INVESTIGATING`, `AWAITING_INFO`, `MEDIATION`, `SUSPENDED`, `RECOMMENDED` (« décision en attente »), `DECISION_VALIDATED`, `APPEALED`, `PAYMENT_IN_PROGRESS`, `CLOSED`. Le brouillon reste sur le téléphone : un dossier n'existe côté serveur qu'une fois recevable. L'archivage (MFC-11E §7) est un second statut (`archiveStatus`).
+- **Décision** : _à confirmer_
+
+### D-078 · Recevabilité d'un litige
+
+- **Contexte** : MFC-11A §6 laisse « les règles de la plateforme » fixer les litiges hors délai et §8 refuse un litige « déjà ouvert pour le même motif ».
+- **Implémenté en attendant** : un litige s'ouvre sur une location restituée, dans les 48 h qui suivent le retour pour les parties (`bookings.disputeWindowHours`, comme MFC-05H), sans délai pour l'équipe tant que la caution est gelée. Un seul dossier actif par réservation ; un motif déjà traité ne se rouvre pas. Les annulations et non-présentations contestées passent par le support (MFC-05D) : la réservation n'est jamais restituée.
+- **Décision** : _à confirmer_
+
+### D-079 · Qualification, priorités et SLA
+
+- **Contexte** : MFC-11A §6 veut des catégories et priorités configurables et un SLA qui démarre à la qualification ; MFC-11C §6 une escalade automatique ; le Figma (écran 27) affiche « Médiation Wayicar sous 72 h ».
+- **Implémenté en attendant** : chaque catégorie a une gravité par défaut ; le montant réclamé la relève (50 000, 200 000, 1 000 000 FCFA). La priorité suit la gravité, un cran plus haut si le montant dépasse la caution. SLA par priorité : urgente 24 h, haute 48 h, normale 72 h, basse 120 h (`disputes.slaHours`). Fraude, comportement et « autre » attendent une qualification humaine. Au dépassement, escalade au niveau suivant, échéance repoussée de 24 h, administration et gestionnaire prévenus. Une suspension gèle le SLA.
+- **Décision** : _à confirmer_
+
+### D-080 · Preuves et pièces justificatives
+
+- **Contexte** : MFC-11B fixe les types de preuves et le cycle En attente → Validée/Rejetée → Archivée, sans formats ni limites.
+- **Implémenté en attendant** : photos JPEG, PNG, WebP (15 Mo), vidéos MP4 (60 Mo), documents PDF ou photo (10 Mo), 50 pièces par dossier, doublons refusés par empreinte SHA-256. Le contrat, les états des lieux et les paiements de la réservation sont rattachés d'office, déjà validés. Validation et rejet par l'équipe ; une pièce validée est immuable ; une pièce en attente ou rejetée se remplace par une nouvelle version. Suppression définitive du fichier par l'administration seulement.
+- **Décision** : _à confirmer_
+
+### D-081 · Messagerie du dossier
+
+- **Contexte** : MFC-11C §3 demande une messagerie sécurisée ; rien sur sa taille.
+- **Implémenté en attendant** : messages de 2 000 caractères, 200 par dossier, 20 par personne et par heure. L'équipe peut écrire des notes internes, invisibles des parties. L'empreinte de chaque message est inscrite au journal en ajout seul. La messagerie de réservation (écran 13d) n'existe pas encore côté API : ses captures se déposent comme pièce « capture de conversation ».
+- **Décision** : _à confirmer_
+
+### D-082 · Décision, exécution et accord amiable
+
+- **Contexte** : MFC-11D impose des décisions motivées, exécutées « uniquement après validation » et immuables « hors procédure de recours », sans délai ni seuil.
+- **Implémenté en attendant** : la recommandation fixe l'indemnisation due au propriétaire et le remboursement dû au locataire. La retenue est plafonnée à la caution, le reste dû est signalé au support (D-055) ; le remboursement est plafonné à la location encore remboursable. Au-delà de 200 000 FCFA (`disputes.fourEyesAmount`), la validation revient à une autre personne que l'auteur de la recommandation. Une décision s'exécute quand les deux parties l'acceptent, ou à la fin d'un délai de 72 h sans recours (`disputes.appealWindowHours`). Un accord amiable ne s'exécute que si les deux parties l'acceptent ; à défaut, la médiation reprend. Le rejet d'une contestation des frais du retour laisse ces frais dus.
+- **Décision** : _à confirmer_
+
+### D-083 · Recours sur une décision
+
+- **Contexte** : MFC-11D §7 prévoit un statut « Recours » sans en fixer les règles.
+- **Implémenté en attendant** : un recours par dossier, par l'une des parties, motivé, dans le délai de 72 h. Il est examiné par l'administration, par une autre personne que l'auteur de la décision : maintien, modification ou retour à l'instruction. Maintenue ou modifiée, la décision est définitive et s'exécute aussitôt. L'annulation d'une décision avant exécution est réservée à l'administration.
+- **Décision** : _à confirmer_
+
+### D-084 · Conservation, archivage et exports
+
+- **Contexte** : MFC-11E veut des durées de conservation configurables, des archives restaurables et des exports CSV, Excel et PDF.
+- **Implémenté en attendant** : archivage automatique à la clôture, restauration par l'administration. Conservation de 10 ans après la clôture (`disputes.retentionYears`, comme D-040), puis anonymisation : textes effacés, fichiers supprimés, journal conservé. « Expiré » et « Anonymisé » se confondent. Export CSV seulement ; Excel et PDF attendent MFC-14 (reporting).
+- **Décision** : _à confirmer_
+
+### D-085 · Rôles Médiateur et Audit
+
+- **Contexte** : MFC-11B à 11E citent un Médiateur et un profil Audit/Direction, qui n'existent pas dans l'application (rôles : conducteur, propriétaire, support, administrateur).
+- **Implémenté en attendant** : le support conduit la médiation et consulte les journaux ; l'administration garde l'annulation, les recours, la suppression définitive et la restauration. Les rôles dédiés relèvent de MFC-13.
+- **Décision** : _à confirmer_
+
+### D-086 · Clôture et échec de paiement
+
+- **Contexte** : MFC-11D §8 cite l'échec de paiement et la double exécution parmi les cas d'erreur.
+- **Implémenté en attendant** : l'exécution est réservée une seule fois (changement de statut conditionnel). Le dossier passe « paiement en cours » puis se clôt quand les opérations de MFC-06 (restitution de caution, remboursement) ont abouti. Un échec avant l'envoi remet la décision à exécuter au balayage suivant ; un échec chez le prestataire reste traité par les relances de MFC-06.
+- **Décision** : _à confirmer_
+
 ## Tranchées
 
 ### D-001 · Caution

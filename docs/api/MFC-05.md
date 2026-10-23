@@ -279,7 +279,7 @@ Types d'événements : `CREATED`, `ACCEPT`, `REFUSE`, `EXPIRE`, `PAYMENT_REQUEST
 Un dommage constaté au retour passe d'abord par les frais du retour (MFC-08E) : le litige s'ouvre quand le locataire les conteste (`POST /bookings/:id/return-claim/contest`).
 
 
-`POST /bookings/:id/disputes` (locataire, propriétaire) : `{ reason, description }` → **`200`** avec la vue de la réservation (`status: "DISPUTED"`). Comme les autres actions sur une réservation (`accept`, `cancel`, `check-in`…), la route renvoie `200` et la réservation : le dossier de litige, ressource à part, viendra avec MFC-11 (`201` réservé aux créations qui renvoient la ressource créée : `POST /bookings`, `POST /bookings/:id/changes`). Corps : `reason` parmi `DAMAGE`, `LATE_RETURN`, `NOT_AS_DESCRIBED`, `NO_SHOW`, `PAYMENT`, `CLEANLINESS`, `LOST_ITEM`, `FRAUD`, `OTHER` (MFC-05H §4).
+`POST /bookings/:id/disputes` (locataire, propriétaire) : `{ reason, description, claimedAmount? }` → **`200`** avec la vue de la réservation (`status: "DISPUTED"`). Le dossier lui-même (preuves, médiation, décision) est une ressource à part, créée dans la même transaction : voir [MFC-11](MFC-11.md), qui expose aussi `POST /disputes` (`201`, vue du dossier). `reason` est une catégorie de `disputes.categories` : `DAMAGE`, `LATE_RETURN`, `NO_SHOW`, `PAYMENT`, `FRAUD`, `NOT_AS_DESCRIBED`, `BEHAVIOUR`, `OTHER` (MFC-11A §4). Un second litige sur une réservation déjà en litige : `409 DISPUTE_ALREADY_OPEN`.
 
 Possible sur une réservation `COMPLETED`, dans les 48 h suivant le check-out (`409 DISPUTE_WINDOW_CLOSED`) et tant que la caution n'est pas restituée (`409 DEPOSIT_ALREADY_SETTLED`). La réservation passe en `DISPUTED`, la caution est gelée. Dossier, preuves, médiation : MFC-11 (cahier : phase 2 pour MFC-05H). La décision (support ou administration) fixe la retenue sur la caution et ramène la réservation en `COMPLETED`.
 
@@ -294,7 +294,6 @@ Rôles `ADMIN` et `SUPPORT` sauf mention. Chaque action est journalisée (`secur
 | POST | `/admin/bookings/:id/accept`, `/refuse` | admin | Décision forcée (MFC-05B §9) |
 | POST | `/admin/bookings/:id/cancel` | admin | `{ reason, message?, forceMajeure?, refundPercent? }` : force majeure = remboursement intégral sans pénalité ; `refundPercent` = dérogation sur la location |
 | POST | `/admin/bookings/:id/changes/:changeId/accept`, `/refuse` | admin | Mise à jour forcée (MFC-05C §9) |
-| POST | `/admin/bookings/:id/dispute/resolve` | staff | `{ retainedDepositAmount, comment? }` (`422 DEPOSIT_RETENTION_INVALID` au-delà de la caution) |
 | POST | `/admin/bookings/maintenance/sweep` | admin | Applique les échéances dépassées (le balayage BullMQ le fait toutes les 5 min) ; `contracts` : rattrapage des contrats (MFC-07) |
 | POST | `/admin/bookings/payments/:paymentId/simulate-success` | admin | **Prestataire simulé uniquement** (`PAYMENTS_PROVIDER=fake`, hors production ; `404` sinon) : fixe le succès chez le prestataire simulé et émet un webhook signé, vérifié comme un vrai (MFC-06). `{ amount? }`. `{ outcome: "CONFIRMED" \| "ALREADY_PROCESSED" \| "REFUNDED_LATE_PAYMENT" \| "CHANGE_SETTLED" }` |
 | POST | `/admin/bookings/payments/:paymentId/simulate-failure` | admin | `{ reason? }` : paiement refusé par le prestataire |
