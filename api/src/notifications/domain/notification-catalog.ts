@@ -1,6 +1,6 @@
 import { NotificationTemplate as T } from '../templates';
 
-/** MFC-09B §4 et MFC-09D §4, plus les annonces (D-059) et les messages de service (D-062). */
+/** MFC-09B §4 et MFC-09D §4, plus les annonces (D-059), les messages de service (D-062) et les avis (D-074). */
 export enum NotificationCategory {
   Bookings = 'BOOKINGS',
   Payments = 'PAYMENTS',
@@ -10,6 +10,7 @@ export enum NotificationCategory {
   Disputes = 'DISPUTES',
   Messages = 'MESSAGES',
   Vehicles = 'VEHICLES',
+  Reviews = 'REVIEWS',
   Security = 'SECURITY',
   Marketing = 'MARKETING',
   Service = 'SERVICE',
@@ -176,6 +177,17 @@ const RULES: Record<T, TemplateRule> = {
   [T.CampaignApprovalRequired]: rule(C.Service, P.Normal),
   [T.CampaignCompleted]: rule(C.Service, P.Normal),
   [T.CampaignFailureAlert]: rule(C.Service, P.High),
+  [T.ReviewInvitation]: rule(C.Reviews, P.Normal),
+  [T.ReviewReminder]: rule(C.Reviews, P.Low),
+  [T.ReviewPublished]: rule(C.Reviews, P.Normal),
+  [T.ReviewResponded]: rule(C.Reviews, P.Normal),
+  [T.ReviewReported]: rule(C.Reviews, P.Normal),
+  [T.ReviewInfoRequested]: rule(C.Reviews, P.High),
+  [T.ReviewModerated]: rule(C.Reviews, P.High),
+  [T.ReviewAppealDecided]: rule(C.Reviews, P.High),
+  [T.ReviewSanctioned]: rule(C.Service, P.High),
+  [T.BadgeAwarded]: rule(C.Reviews, P.Normal),
+  [T.BadgeRemoved]: rule(C.Reviews, P.Normal),
 };
 
 export const ruleOf = (template: T): TemplateRule => RULES[template];

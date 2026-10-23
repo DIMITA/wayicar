@@ -15,6 +15,7 @@ import { ContractsModule } from './modules/contracts/contracts.module';
 import { InspectionsModule } from './modules/inspections/inspections.module';
 import { KycModule } from './modules/kyc/kyc.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 import { SearchModule } from './modules/search/search.module';
 import { SecurityEventsModule } from './modules/security-events/security-events.module';
 import { UsersModule } from './modules/users/users.module';
@@ -54,6 +55,7 @@ import { StorageModule } from './storage/storage.module';
     PaymentsModule,
     ContractsModule,
     InspectionsModule,
+    ReviewsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

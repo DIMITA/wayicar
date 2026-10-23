@@ -4,6 +4,7 @@ import { ContractsCoreModule } from '../contracts/contracts-core.module';
 import { InspectionsCoreModule } from '../inspections/inspections-core.module';
 import { KycModule } from '../kyc/kyc.module';
 import { PaymentsCoreModule } from '../payments/payments-core.module';
+import { ReviewsCoreModule } from '../reviews/reviews-core.module';
 import { User } from '../users/entities/user.entity';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import { VehiclesModule } from '../vehicles/vehicles.module';
@@ -35,7 +36,8 @@ import { BookingScheduler } from './ports/booking-scheduler';
 /**
  * Réservation (MFC-05). Paiements : port BookingPayments implémenté par MFC-06 (PaymentsCoreModule).
  * Contrats : port BookingContracts implémenté par MFC-07 (ContractsCoreModule). États des lieux :
- * port BookingInspections implémenté par MFC-08 (InspectionsCoreModule). Port vers les litiges
+ * port BookingInspections implémenté par MFC-08 (InspectionsCoreModule). Avis : port BookingReviews
+ * implémenté par MFC-10 (ReviewsCoreModule). Port vers les litiges
  * (MFC-11), avec une implémentation par défaut à remplacer.
  */
 @Module({
@@ -46,6 +48,7 @@ import { BookingScheduler } from './ports/booking-scheduler';
     PaymentsCoreModule,
     ContractsCoreModule,
     InspectionsCoreModule,
+    ReviewsCoreModule,
   ],
   controllers: [BookingsController, MeBookingsController, AdminBookingsController],
   providers: [

@@ -100,6 +100,17 @@ export enum NotificationTemplate {
   CampaignApprovalRequired = 'CAMPAIGN_APPROVAL_REQUIRED',
   CampaignCompleted = 'CAMPAIGN_COMPLETED',
   CampaignFailureAlert = 'CAMPAIGN_FAILURE_ALERT',
+  ReviewInvitation = 'REVIEW_INVITATION',
+  ReviewReminder = 'REVIEW_REMINDER',
+  ReviewPublished = 'REVIEW_PUBLISHED',
+  ReviewResponded = 'REVIEW_RESPONDED',
+  ReviewReported = 'REVIEW_REPORTED',
+  ReviewInfoRequested = 'REVIEW_INFO_REQUESTED',
+  ReviewModerated = 'REVIEW_MODERATED',
+  ReviewAppealDecided = 'REVIEW_APPEAL_DECIDED',
+  ReviewSanctioned = 'REVIEW_SANCTIONED',
+  BadgeAwarded = 'BADGE_AWARDED',
+  BadgeRemoved = 'BADGE_REMOVED',
 }
 
 const REPORT_HINT = "Si vous n'êtes pas à l'origine de cette action, contactez le support Wayicar.";
@@ -508,6 +519,50 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   [NotificationTemplate.CampaignFailureAlert]: {
     subject: 'Campagne suspendue',
     body: 'Bonjour {firstName}, la campagne « {title} » est suspendue : {failed} envois sur {sent} ont échoué. Vérifiez les canaux avant de la reprendre.',
+  },
+  [NotificationTemplate.ReviewInvitation]: {
+    subject: 'Comment s’est passée la location ?',
+    body: 'Bonjour {firstName}, donnez votre avis sur {other} (réservation {reference}, {vehicle}) avant le {deadline}. Il restera masqué jusqu’à ce que {other} donne le sien.',
+  },
+  [NotificationTemplate.ReviewReminder]: {
+    subject: 'Plus que quelques jours pour votre avis',
+    body: 'Bonjour {firstName}, votre avis sur {other} (réservation {reference}) est attendu avant le {deadline}.',
+  },
+  [NotificationTemplate.ReviewPublished]: {
+    subject: 'Nouvel avis sur votre profil',
+    body: 'Bonjour {firstName}, {author} a publié un avis sur vous : {rating}/5 (réservation {reference}). Vous pouvez y répondre dans l’application.',
+  },
+  [NotificationTemplate.ReviewResponded]: {
+    subject: '{author} a répondu à votre avis',
+    body: 'Bonjour {firstName}, {author} a répondu à votre avis sur la réservation {reference}.',
+  },
+  [NotificationTemplate.ReviewReported]: {
+    subject: 'Votre {content} a été signalé',
+    body: 'Bonjour {firstName}, votre {content} sur la réservation {reference} a été signalé (dossier {case}). Il reste visible pendant son examen par l’équipe Wayicar.',
+  },
+  [NotificationTemplate.ReviewInfoRequested]: {
+    subject: 'Dossier {case} : information demandée',
+    body: 'Bonjour {firstName}, l’équipe Wayicar a besoin d’un complément pour le dossier {case} : {message}',
+  },
+  [NotificationTemplate.ReviewModerated]: {
+    subject: 'Dossier {case} : décision rendue',
+    body: 'Bonjour {firstName}, décision sur le {content} de la réservation {reference} : {decision}. Motif : {reason}. {appeal}',
+  },
+  [NotificationTemplate.ReviewAppealDecided]: {
+    subject: 'Dossier {case} : recours examiné',
+    body: 'Bonjour {firstName}, votre recours sur le dossier {case} a été examiné : {decision}. Motif : {reason}. Cette décision est définitive.',
+  },
+  [NotificationTemplate.ReviewSanctioned]: {
+    subject: 'Avertissement de modération',
+    body: 'Bonjour {firstName}, suite au dossier {case}, {sanction} Motif : {reason}',
+  },
+  [NotificationTemplate.BadgeAwarded]: {
+    subject: 'Nouveau badge : {badge}',
+    body: 'Bonjour {firstName}, félicitations : vous obtenez le badge « {badge} ». Il apparaît sur votre profil et vos annonces.',
+  },
+  [NotificationTemplate.BadgeRemoved]: {
+    subject: 'Badge retiré : {badge}',
+    body: 'Bonjour {firstName}, le badge « {badge} » n’apparaît plus sur votre profil : {criteria}',
   },
 };
 

@@ -12,6 +12,7 @@ import { BookingTimers } from './booking-timers';
 import { BookingStore } from './booking.store';
 import { applyBookingRule, contractNotSigned } from './bookings.errors';
 import { BookingContracts } from './ports/booking-contracts.port';
+import { BookingReviews } from './ports/booking-reviews.port';
 import { BookingJob } from './ports/booking-scheduler';
 
 /**
@@ -23,6 +24,7 @@ export class BookingHandoverService {
   constructor(
     private readonly store: BookingStore,
     private readonly contracts: BookingContracts,
+    private readonly reviews: BookingReviews,
     private readonly notifier: BookingNotifier,
     private readonly timers: BookingTimers,
     private readonly settings: SettingsService,
@@ -107,6 +109,7 @@ export class BookingHandoverService {
     await this.timers.cancel(completed.id, BookingJob.LateReturn);
     await this.notifier.completed(completed, this.settings.get('bookings.disputeWindowHours'));
     if (completed.depositAmount > 0) await this.timers.scheduleDepositRelease(completed);
+    await this.reviews.opened(completed);
     return completed;
   }
 }

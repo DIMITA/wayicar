@@ -18,6 +18,7 @@ import {
   SWEEP_JOB,
 } from './bull-booking-scheduler';
 import { BookingContracts, ContractSweep } from './ports/booking-contracts.port';
+import { BookingReviews, ReviewSweep } from './ports/booking-reviews.port';
 import { BookingJob, BookingScheduler } from './ports/booking-scheduler';
 
 /** Exécution des tâches différées : chacune relit l'état et ne fait rien s'il a changé. */
@@ -31,6 +32,7 @@ export class BookingJobRunner {
     private readonly notifier: BookingNotifier,
     private readonly timers: BookingTimers,
     private readonly contracts: BookingContracts,
+    private readonly reviews: BookingReviews,
     private readonly clock: Clock,
   ) {}
 
@@ -59,12 +61,14 @@ export class BookingJobRunner {
     changes: number;
     deposits: number;
     contracts: ContractSweep;
+    reviews: ReviewSweep;
   }> {
     return {
       expired: await this.expiry.sweep(),
       changes: await this.changes.sweep(),
       deposits: await this.disputes.releaseDueDeposits(),
       contracts: await this.contracts.sweep(),
+      reviews: await this.reviews.sweep(),
     };
   }
 

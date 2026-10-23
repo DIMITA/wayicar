@@ -266,6 +266,58 @@ export const DEFAULT_SETTINGS = {
   /** Taux d'échec anormal : la campagne se suspend et son auteur est prévenu. */
   'notifications.campaignFailureAlertRate': 0.5,
   'notifications.campaignFailureAlertMinimum': 20,
+  /** Avis (MFC-10, D-067 à D-076). Délai de dépôt après la restitution du véhicule. */
+  'reviews.windowDays': 14,
+  /** Rappel envoyé N heures avant la fin du délai à qui n'a pas encore envoyé son avis. */
+  'reviews.reminderBeforeHours': 72,
+  'reviews.editWindowHours': 48,
+  'reviews.maxEdits': 1,
+  'reviews.commentMinLength': 10,
+  'reviews.commentMaxLength': 1000,
+  'reviews.responseMaxLength': 1000,
+  'reviews.responseEditHours': 48,
+  /** Injures refusées avant publication, comparées sans accents ni casse (MFC-10A §6). */
+  'reviews.blockedTerms': [
+    'connard',
+    'connasse',
+    'salaud',
+    'salope',
+    'encule',
+    'enculé',
+    'pute',
+    'batard',
+    'bâtard',
+    'fils de pute',
+    'nique ta mere',
+    'ta gueule',
+    'negro',
+    'sale noir',
+    'sale blanc',
+  ] as string[],
+  /** Demi-vie de la pondération par récence ; 0 : moyenne non pondérée (MFC-10B §6). */
+  'reviews.recencyHalfLifeDays': 180,
+  'reviews.badges': {
+    superHost: { minAverage: 4.8, minReviews: 5, minRentals: 5, maxOwnerCancellations: 0 },
+    reliableDriver: { minAverage: 4.5, minReviews: 3 },
+    fastResponder: { maxMedianMinutes: 120, minResponses: 5 },
+    premiumVehicle: { minAverage: 4.8, minReviews: 5 },
+  },
+  'reviews.degradedBelow': 3,
+  'reviews.degradedMinReviews': 3,
+  'reviews.anomalyWindowHours': 24,
+  'reviews.anomalyBurstCount': 3,
+  'reviews.anomalyInconsistencyGap': 3,
+  'reviews.anomalyAuthorMinReviews': 5,
+  /** Contestation d'une décision de modération (MFC-10D §6). */
+  'reviews.appealWindowDays': 7,
+  'reviews.maxAppeals': 1,
+  'reviews.reviewBanDays': 30,
+  /** Réputations recalculées par balayage (badges liés aux réservations, WF-28). */
+  'reviews.recomputeStaleHours': 24,
+  'reviews.recomputeBatchSize': 100,
+  'reviews.pageMaxSize': 50,
+  /** Version de l'algorithme de réputation, enregistrée avec chaque calcul (traçabilité). */
+  'reviews.algorithmVersion': 1,
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;
