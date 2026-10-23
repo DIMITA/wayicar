@@ -119,6 +119,10 @@ abstract final class AppRoutes {
   static String contractDocument(String id) => '$contracts/documents/$id';
   static String contractProof(String id) => '${contractDocument(id)}/proof';
 
+  /// Notifications (MFC-09): the centre and the preferences.
+  static const notifications = '/notifications';
+  static const notificationPreferences = '/notifications/preferences';
+
   static const settings = '/settings';
   static const changePassword = '/settings/password';
   static const securityHistory = '/settings/security';

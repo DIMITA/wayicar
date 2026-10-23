@@ -42,6 +42,8 @@ import '../../features/kyc/presentation/screens/kyc_photos_screen.dart';
 import '../../features/kyc/presentation/screens/kyc_review_screen.dart';
 import '../../features/kyc/presentation/screens/kyc_selfie_screen.dart';
 import '../../features/kyc/presentation/screens/licence_details_screen.dart';
+import '../../features/notifications/presentation/screens/notification_center_screen.dart';
+import '../../features/notifications/presentation/screens/notification_preferences_screen.dart';
 import '../../features/payments/presentation/screens/booking_financials_screen.dart';
 import '../../features/payments/presentation/screens/earnings_screen.dart';
 import '../../features/payments/presentation/screens/payments_hub_screen.dart';
@@ -235,6 +237,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.kycSelfie, const KycSelfieScreen()),
       _route(AppRoutes.kycReview, const KycReviewScreen()),
       _route(AppRoutes.kycAppeal, const KycAppealScreen()),
+      _route(AppRoutes.notifications, const NotificationCenterScreen()),
+      _route(AppRoutes.notificationPreferences, const NotificationPreferencesScreen()),
       _route(AppRoutes.settings, const SettingsScreen()),
       _route(AppRoutes.changePassword, const ChangePasswordScreen()),
       _route(AppRoutes.securityHistory, const SecurityHistoryScreen()),

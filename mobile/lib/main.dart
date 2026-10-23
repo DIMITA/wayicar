@@ -13,6 +13,7 @@ import 'features/bookings/data/booking_local_store.dart';
 import 'features/contracts/data/contracts_providers.dart';
 import 'features/inspections/data/inspection_local_store.dart';
 import 'features/kyc/data/kyc_local_store.dart';
+import 'features/notifications/data/notifications_providers.dart';
 import 'features/payments/data/payments_local_store.dart';
 import 'features/search/data/search_local_store.dart';
 import 'features/vehicles/data/vehicle_local_store.dart';
@@ -34,6 +35,7 @@ Future<void> main() async {
   final bookingBox = await Hive.openBox<String>(HiveBookingLocalStore.boxName);
   final paymentsBox = await Hive.openBox<String>(paymentsBoxName);
   final contractsBox = await Hive.openBox<String>(contractsBoxName);
+  final notificationsBox = await Hive.openBox<String>(notificationsBoxName);
   final inspectionsBox = await Hive.openBox<String>(HiveInspectionLocalStore.boxName);
   final tokens = SecureTokenStorage(const FlutterSecureStorage());
   final hasSession = await tokens.readRefreshToken() != null;
@@ -48,6 +50,7 @@ Future<void> main() async {
       bookingLocalStoreProvider.overrideWithValue(HiveBookingLocalStore(bookingBox)),
       paymentsLocalStoreProvider.overrideWithValue(HiveOfflineCopyStore(paymentsBox)),
       contractsLocalStoreProvider.overrideWithValue(HiveOfflineCopyStore(contractsBox)),
+      notificationsLocalStoreProvider.overrideWithValue(HiveOfflineCopyStore(notificationsBox)),
       inspectionLocalStoreProvider.overrideWithValue(HiveInspectionLocalStore(inspectionsBox)),
       initialSessionProvider.overrideWithValue(
         hasSession ? SessionStatus.authenticated : SessionStatus.unauthenticated,

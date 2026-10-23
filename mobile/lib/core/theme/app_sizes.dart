@@ -110,4 +110,11 @@ abstract final class AppSizes {
   /// Dash and gap of the empty zone tiles (screen 17).
   static const dashLength = 6.0;
   static const dashGap = 4.0;
+
+  /// Unread dot over the bell of the Explorer header (screen 05) and of a
+  /// notification.
+  static const unreadPastille = 10.0;
+
+  /// Category disc of a notification (ECR-14).
+  static const notificationIcon = 40.0;
 }

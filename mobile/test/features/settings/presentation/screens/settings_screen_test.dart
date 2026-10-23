@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/core/network/result.dart';
@@ -30,7 +31,7 @@ void main() {
     when(() => auth.logout()).thenAnswer((_) async {});
   });
 
-  Future<void> pump(WidgetTester tester) => pumpScreen(
+  Future<GoRouter> pump(WidgetTester tester) => pumpScreen(
         tester,
         const SettingsScreen(),
         signedIn: true,
@@ -38,31 +39,25 @@ void main() {
           settingsRepositoryProvider.overrideWithValue(settings),
           authRepositoryProvider.overrideWithValue(auth),
         ],
-        stubs: [AppRoutes.changePassword, AppRoutes.securityHistory, AppRoutes.deactivate],
+        stubs: [
+          AppRoutes.changePassword,
+          AppRoutes.securityHistory,
+          AppRoutes.deactivate,
+          AppRoutes.notificationPreferences,
+        ],
       );
 
   Finder switchFor(String label) => find.widgetWithText(SwitchListTile, label);
 
-  testWidgets('security notifications are always on and cannot be switched off', (tester) async {
-    await pump(tester);
+  testWidgets('notifications are set in their own screen (MFC-09B)', (tester) async {
+    final router = await pump(tester);
 
-    final security = tester.widget<SwitchListTile>(switchFor('Alertes de sécurité'));
-    expect(security.value, isTrue);
-    expect(security.onChanged, isNull);
-    expect(find.text('Toujours activées pour protéger votre compte.'), findsOneWidget);
-  });
-
-  testWidgets('saves a channel change', (tester) async {
-    when(() => settings.update(any())).thenAnswer((invocation) async =>
-        Success(invocation.positionalArguments.single as UserSettings));
-    await pump(tester);
-
-    await tester.tap(switchFor('SMS'));
+    expect(find.text('Préférences de notification'), findsOneWidget);
+    expect(find.textContaining('Les alertes de sécurité restent activées.'), findsOneWidget);
+    expect(switchFor('WhatsApp'), findsNothing);
+    await tester.tap(find.text('Préférences de notification'));
     await tester.pumpAndSettle();
-
-    final sent = verify(() => settings.update(captureAny())).captured.single as UserSettings;
-    expect(sent.channels.sms, isFalse);
-    expect(tester.widget<SwitchListTile>(switchFor('SMS')).value, isFalse);
+    expect(router.state.uri.path, AppRoutes.notificationPreferences);
   });
 
   testWidgets('rolls back and explains a failed change', (tester) async {

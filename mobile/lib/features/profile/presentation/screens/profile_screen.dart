@@ -165,7 +165,7 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
             MenuRow(
               leading: const MenuIcon(AppIcons.bell),
               label: 'Notifications',
-              onTap: () => context.push(AppRoutes.settings),
+              onTap: () => context.push(AppRoutes.notifications),
             ),
             MenuRow(
               leading: const MenuIcon(AppIcons.langue),

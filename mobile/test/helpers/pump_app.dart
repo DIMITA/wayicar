@@ -7,8 +7,13 @@ import 'package:go_router/go_router.dart';
 import 'package:wayicar/core/network/connectivity.dart';
 import 'package:wayicar/core/theme/app_theme.dart';
 import 'package:wayicar/features/auth/presentation/session_controller.dart';
+import 'package:wayicar/features/notifications/data/notifications_providers.dart';
+import 'package:wayicar/features/notifications/domain/notifications_repository.dart';
 import 'package:wayicar/shared/widgets/app_map.dart';
 import 'package:wayicar/shared/widgets/network_photo.dart';
+
+import '../features/payments/payment_fakes.dart';
+import 'fake_notifications_repository.dart';
 
 /// Reference phone of the Figma file (393 × 852).
 void usePhoneSurface(WidgetTester tester) {
@@ -17,7 +22,8 @@ void usePhoneSurface(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-List<Override> baseOverrides({bool signedIn = false, bool online = true}) => [
+/// [notifications]: the centre and the badge; empty when not given.
+List<Override> baseOverrides({bool signedIn = false, bool online = true, NotificationsRepository? notifications}) => [
       initialSessionProvider.overrideWithValue(
         signedIn ? SessionStatus.authenticated : SessionStatus.unauthenticated,
       ),
@@ -25,6 +31,10 @@ List<Override> baseOverrides({bool signedIn = false, bool online = true}) => [
       // No disk cache nor tile server in widget tests.
       networkImageFactoryProvider.overrideWithValue(NetworkImage.new),
       mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
+      // The unread badge polls the API: no timer left pending.
+      unreadPollIntervalProvider.overrideWithValue(null),
+      notificationsRepositoryProvider.overrideWithValue(notifications ?? FakeNotificationsRepository()),
+      notificationsLocalStoreProvider.overrideWithValue(InMemoryOfflineCopyStore()),
     ];
 
 /// Text shown by the stub destination of [path].
@@ -38,6 +48,7 @@ Future<GoRouter> pumpScreen(
   List<String> stubs = const [],
   bool signedIn = false,
   bool online = true,
+  NotificationsRepository? notifications,
 }) async {
   usePhoneSurface(tester);
   final router = GoRouter(
@@ -53,7 +64,7 @@ Future<GoRouter> pumpScreen(
   );
   await tester.pumpWidget(ProviderScope(
     retry: (_, _) => null,
-    overrides: [...baseOverrides(signedIn: signedIn, online: online), ...overrides],
+    overrides: [...baseOverrides(signedIn: signedIn, online: online, notifications: notifications), ...overrides],
     child: MaterialApp.router(
       theme: AppTheme.light(),
       locale: const Locale('fr', 'FR'),

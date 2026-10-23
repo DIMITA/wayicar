@@ -50,7 +50,6 @@ class _SettingsList extends ConsumerWidget {
       if (failure != null && context.mounted) showMessage(context, failure.message);
     }
 
-    final channels = settings.channels;
     final privacy = settings.privacy;
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.s32),
@@ -68,19 +67,13 @@ class _SettingsList extends ConsumerWidget {
           },
         ),
         const _SectionTitle('Notifications'),
-        SwitchListTile(
-          title: const Text('Alertes de sécurité'),
-          subtitle: const Text('Toujours activées pour protéger votre compte.'),
-          value: true,
-          onChanged: settings.securityNotificationsMandatory ? null : (_) {},
+        // Channels, categories and quiet hours live in one place (MFC-09B).
+        ListTile(
+          leading: const AppIcon(AppIcons.bell),
+          title: const Text('Préférences de notification'),
+          subtitle: const Text('Canaux, catégories et heures de silence. Les alertes de sécurité restent activées.'),
+          onTap: () => context.push(AppRoutes.notificationPreferences),
         ),
-        _toggle('Notifications push', channels.push,
-            (v) => change(settings.copyWith(channels: channels.copyWith(push: v)))),
-        _toggle('SMS', channels.sms, (v) => change(settings.copyWith(channels: channels.copyWith(sms: v)))),
-        _toggle('WhatsApp', channels.whatsapp,
-            (v) => change(settings.copyWith(channels: channels.copyWith(whatsapp: v)))),
-        _toggle('E-mail', channels.email,
-            (v) => change(settings.copyWith(channels: channels.copyWith(email: v)))),
         const _SectionTitle('Confidentialité'),
         _toggle('Afficher ma photo aux autres membres', privacy.showPhoto,
             (v) => change(settings.copyWith(privacy: privacy.copyWith(showPhoto: v)))),

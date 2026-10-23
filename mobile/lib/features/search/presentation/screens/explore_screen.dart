@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/menu_card.dart';
 import '../../../../shared/widgets/section_card.dart';
+import '../../../notifications/presentation/widgets/notification_widgets.dart';
 import '../../../profile/presentation/current_user_controller.dart';
 import '../../../settings/presentation/settings_controller.dart';
 import '../../../vehicles/domain/vehicle_codes.dart';
@@ -153,6 +154,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   onPressed: () => context.push(AppRoutes.favorites),
                   icon: const Icon(Icons.favorite_border),
                 ),
+                if (signedIn) const NotificationBell(),
               ],
             ),
             AppSpacing.gap20,
