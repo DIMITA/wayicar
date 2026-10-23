@@ -49,6 +49,7 @@ export class KycNotifier {
     await this.notifications.notify({
       userId,
       template,
+      link: { type: 'KYC', id: userId },
       params: {
         reason: context.reason ? publicRejection(context.reason).message : '',
         message: context.message ?? '',
@@ -61,7 +62,9 @@ export class KycNotifier {
     await this.notifications.notify({
       userId,
       template: T.KycExpiryReminder,
+      link: { type: 'KYC', id: userId },
       params: { expiresOn: `${day}/${month}/${year}` },
+      eventKey: `kyc-expiry-reminder:${expiresOn}`,
     });
   }
 }

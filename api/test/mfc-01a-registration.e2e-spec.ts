@@ -54,9 +54,10 @@ describe('MFC-01A Création de compte', () => {
       status: 'ACTIVE',
       kycStatus: 'NOT_STARTED',
     });
+    // Priorité normale : la bienvenue part par e-mail, pas par SMS (D-058).
     expect(
       ctx.messages
-        .messagesTo(phone)
+        .messagesTo('awa@exemple.com')
         .some((m) => m.text.includes('Bienvenue') || m.text.includes('est créé')),
     ).toBe(true);
     expect(ctx.messages.lastCodeFor('awa@exemple.com')).toMatch(/^\d{6}$/);

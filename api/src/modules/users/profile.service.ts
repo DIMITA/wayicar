@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ClientContext } from '../../common/auth/auth-user';
 import { conflict, DomainError } from '../../common/errors/domain-error';
 import { NotificationService } from '../../notifications/notification.service';
+import { NotificationPreferencesService } from '../../notifications/preferences.service';
 import { NotificationTemplate } from '../../notifications/templates';
 import { SettingsService } from '../../settings/settings.service';
 import { FileStorage } from '../../storage/file-storage';
@@ -32,6 +33,7 @@ export class ProfileService {
     private readonly settings: SettingsService,
     private readonly notifications: NotificationService,
     private readonly securityEvents: SecurityEventsService,
+    private readonly notificationPreferences: NotificationPreferencesService,
   ) {}
 
   async getMe(userId: string): Promise<UserView> {
@@ -170,15 +172,42 @@ export class ProfileService {
   }
 
   async getPreferences(userId: string): Promise<PreferencesView> {
-    return toPreferencesView(await this.users.getPreferences(userId));
+    return this.withChannels(userId, await this.users.getPreferences(userId));
   }
 
+  /**
+   * Les canaux push, SMS et e-mail sont ceux des préférences de notification (MFC-09B), source
+   * unique du moteur ; WhatsApp reste ici en attendant D-062.
+   */
   async updatePreferences(userId: string, changes: UpdatePreferencesDto): Promise<PreferencesView> {
-    return toPreferencesView(await this.users.savePreferences(userId, changes));
+    if (changes.notificationChannels) {
+      const { push, sms, email } = changes.notificationChannels;
+      await this.notificationPreferences.update(
+        userId,
+        { channels: { PUSH: push, SMS: sms, EMAIL: email } },
+        { id: userId, role: 'USER' },
+      );
+    }
+    return this.withChannels(userId, await this.users.savePreferences(userId, changes));
   }
 
   async resetPreferences(userId: string): Promise<PreferencesView> {
-    return toPreferencesView(await this.users.savePreferences(userId, DEFAULT_PREFERENCES));
+    await this.notificationPreferences.reset(userId, { id: userId, role: 'USER' });
+    return this.withChannels(userId, await this.users.savePreferences(userId, DEFAULT_PREFERENCES));
+  }
+
+  private async withChannels(userId: string, preferences: UserPreferences) {
+    const { channels } = await this.notificationPreferences.of(userId);
+    const view = toPreferencesView(preferences);
+    return {
+      ...view,
+      notificationChannels: {
+        ...view.notificationChannels,
+        push: channels.PUSH,
+        sms: channels.SMS,
+        email: channels.EMAIL,
+      },
+    };
   }
 
   /** Après transmission du KYC, changer d'identité invaliderait la vérification (MFC-02A §6). */

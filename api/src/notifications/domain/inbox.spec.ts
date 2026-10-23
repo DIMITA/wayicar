@@ -30,7 +30,10 @@ describe('Centre de notifications (MFC-09D §6)', () => {
 });
 
 describe('Versions des modèles (MFC-09 §6)', () => {
-  const base = { subject: 'Versement effectué', body: 'Bonjour {firstName}, {amount} versés ({number}).' };
+  const base = {
+    subject: 'Versement effectué',
+    body: 'Bonjour {firstName}, {amount} versés ({number}).',
+  };
 
   it('accepte une version qui reprend les variables du modèle', () => {
     expect(() =>
@@ -39,9 +42,9 @@ describe('Versions des modèles (MFC-09 §6)', () => {
   });
 
   it('refuse une variable que l’événement ne fournit pas', () => {
-    expect(codeOf(() => assertTemplateVersion(base, 'Versement', 'Bonjour {firstName}, {iban}.'))).toBe(
-      'TEMPLATE_INCOMPLETE',
-    );
+    expect(
+      codeOf(() => assertTemplateVersion(base, 'Versement', 'Bonjour {firstName}, {iban}.')),
+    ).toBe('TEMPLATE_INCOMPLETE');
   });
 
   it('refuse un modèle vide', () => {

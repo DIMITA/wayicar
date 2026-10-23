@@ -173,6 +173,9 @@ const RULES: Record<T, TemplateRule> = {
   [T.ReturnFeesAccepted]: payment,
   [T.ReturnFeesContested]: dispute,
   [T.ReturnFeesApplied]: payment,
+  [T.CampaignApprovalRequired]: rule(C.Service, P.Normal),
+  [T.CampaignCompleted]: rule(C.Service, P.Normal),
+  [T.CampaignFailureAlert]: rule(C.Service, P.High),
 };
 
 export const ruleOf = (template: T): TemplateRule => RULES[template];

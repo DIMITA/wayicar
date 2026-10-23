@@ -239,6 +239,33 @@ export const DEFAULT_SETTINGS = {
   /** MFC-08F §6 : durée configurable, à fixer selon la réglementation (comme D-040). */
   'inspections.retentionYears': 10,
   'inspections.viewLogWindowMinutes': 15,
+  /** MFC-09C §6 : relances d'un envoi en échec passager, puis bascule de canal. */
+  'notifications.maxAttempts': 4,
+  'notifications.retryDelaysSeconds': [30, 120, 600] as number[],
+  'notifications.quotaRetryDelaySeconds': 900,
+  /** Un envoi encore en attente après N heures expire (MFC-09C §7 « Expiré »). */
+  'notifications.deliveryTtlHours': 24,
+  /** Dépassements : longueur d'un SMS (≈ 5 segments Unicode), d'un push, d'un texte de campagne. */
+  'notifications.smsMaxLength': 320,
+  'notifications.pushTitleMaxLength': 65,
+  'notifications.pushBodyMaxLength': 178,
+  'notifications.campaignBodyMaxLength': 1000,
+  /** Anti-spam : SMS non critiques par utilisateur et par heure, au-delà ils ne partent pas. */
+  'notifications.smsPerUserPerHour': 30,
+  'notifications.maxDevicesPerUser': 10,
+  /** MFC-09D §6 : visibles N jours dans le centre, historique purgeable après N jours (D-063). */
+  'notifications.inboxRetentionDays': 180,
+  'notifications.historyRetentionDays': 730,
+  'notifications.languages': ['fr'] as string[],
+  'notifications.pageMaxSize': 50,
+  'notifications.sweepIntervalMinutes': 5,
+  /** MFC-09E RM-03 : validation par un autre membre de l'équipe au-delà de N destinataires. */
+  'notifications.campaignApprovalThreshold': 100,
+  'notifications.campaignBatchSize': 200,
+  'notifications.campaignDuplicateWindowHours': 24,
+  /** Taux d'échec anormal : la campagne se suspend et son auteur est prévenu. */
+  'notifications.campaignFailureAlertRate': 0.5,
+  'notifications.campaignFailureAlertMinimum': 20,
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;

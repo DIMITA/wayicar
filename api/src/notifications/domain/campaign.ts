@@ -102,7 +102,8 @@ export function assertPlaceholders(
 }
 
 export function assertCampaignContent(title: string, body: string): void {
-  if (!title.trim() || !body.trim()) throw new NotificationRuleError('CAMPAIGN_TEMPLATE_INCOMPLETE');
+  if (!title.trim() || !body.trim())
+    throw new NotificationRuleError('CAMPAIGN_TEMPLATE_INCOMPLETE');
   assertPlaceholders([title, body], CAMPAIGN_PLACEHOLDERS);
 }
 

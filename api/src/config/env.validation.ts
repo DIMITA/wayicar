@@ -30,6 +30,18 @@ export const envValidationSchema = Joi.object({
           'MESSAGE_SENDER=console écrit les OTP dans les journaux : interdit en production.',
       }),
     }),
+  /** console : écrit les notifications push dans les journaux, aucun fournisseur réel (D-061). */
+  PUSH_SENDER: Joi.string()
+    .valid('console')
+    .default('console')
+    .when('NODE_ENV', {
+      is: 'production',
+      then: Joi.required().invalid('console').messages({
+        'any.invalid': 'PUSH_SENDER=console ne remet aucun push : interdit en production.',
+      }),
+    }),
+  /** Secret partagé des accusés de réception des fournisseurs (MFC-09F). Absent : route fermée. */
+  NOTIFICATIONS_WEBHOOK_SECRET: Joi.string().empty('').min(32).optional(),
   /** File de tâches BullMQ (échéances des réservations). docker compose expose Redis sur 6380. */
   REDIS_URL: Joi.string()
     .uri({ scheme: ['redis', 'rediss'] })

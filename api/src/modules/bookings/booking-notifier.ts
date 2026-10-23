@@ -257,6 +257,7 @@ export class BookingNotifier {
     const vehicle = await this.vehicles.findOneBy({ id: booking.vehicleId });
     const timezone = timezoneOf(vehicle?.countryCode ?? null);
     return {
+      bookingId: booking.id,
       timezone,
       reference: booking.reference,
       vehicle: vehicle ? `${vehicle.brand} ${vehicle.model}` : 'le véhicule',
@@ -275,7 +276,9 @@ export class BookingNotifier {
     return deadline ? formatDateTime(deadline, params.timezone) : '';
   }
 
+  /** Le lien ouvre la réservation depuis le centre de notifications (MFC-09D). */
   private notify(userId: string, template: T, params: Params): Promise<void> {
-    return this.notifications.notify({ userId, template, params });
+    const link = params.bookingId ? { type: 'BOOKING' as const, id: params.bookingId } : undefined;
+    return this.notifications.notify({ userId, template, params, link });
   }
 }

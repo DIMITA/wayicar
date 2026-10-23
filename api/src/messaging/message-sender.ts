@@ -7,9 +7,17 @@ export interface OutgoingMessage {
   text: string;
 }
 
-/** Transport bas niveau (SMS, e-mail). Les fournisseurs réels s'y brancheront. */
+export interface SendReceipt {
+  /** Identifiant chez le fournisseur, pour rapprocher ses accusés de réception. */
+  providerMessageId?: string;
+}
+
+/**
+ * Transport bas niveau (SMS, e-mail). Les fournisseurs réels s'y brancheront et lèveront une
+ * DeliveryFailure qualifiée (adresse invalide, quota) ; toute autre erreur est une panne passagère.
+ */
 export abstract class MessageSender {
-  abstract send(message: OutgoingMessage): Promise<void>;
+  abstract send(message: OutgoingMessage): Promise<SendReceipt | void>;
 }
 
 /** Développement uniquement : écrit les messages, OTP compris, dans les journaux. Interdit en production. */

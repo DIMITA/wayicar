@@ -69,6 +69,7 @@ export class ContractNotifier {
     const { data } = document;
     const amendment = document.kind === DocumentKind.Amendment;
     return {
+      bookingId: document.bookingId,
       number: document.number,
       reference: data.bookingReference,
       vehicle: `${data.vehicle.brand} ${data.vehicle.model}`,
@@ -79,6 +80,7 @@ export class ContractNotifier {
   }
 
   private notify(userId: string, template: T, params: Params): Promise<void> {
-    return this.notifications.notify({ userId, template, params });
+    const link = params.bookingId ? { type: 'BOOKING' as const, id: params.bookingId } : undefined;
+    return this.notifications.notify({ userId, template, params, link });
   }
 }

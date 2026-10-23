@@ -117,6 +117,7 @@ export class InspectionNotifier {
     await this.notifications.notify({
       userId,
       template,
+      link: { type: 'BOOKING', id: booking.id },
       params: {
         reference: booking.reference,
         vehicle: vehicle ? `${vehicle.brand} ${vehicle.model}` : 'le véhicule',

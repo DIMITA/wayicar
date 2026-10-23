@@ -78,6 +78,18 @@ describe('Choix des canaux (MFC-09C §5, D-058)', () => {
       }),
     ).toEqual([Ch.Email]);
   });
+
+  it('suit les canaux choisis pour une campagne, filtrés par les préférences', () => {
+    const base = { rule: { category: C.Service, priority: P.Normal }, reachable };
+    expect(selectChannels({ ...base, preferences: prefs(), wanted: [Ch.Sms] })).toEqual([Ch.Sms]);
+    expect(
+      selectChannels({
+        ...base,
+        preferences: prefs({ channels: { SMS: false } }),
+        wanted: [Ch.Sms],
+      }),
+    ).toEqual([Ch.Email]);
+  });
 });
 
 describe('Bascule après un échec définitif (MFC-09C §5.7)', () => {
@@ -99,11 +111,31 @@ describe('Bascule après un échec définitif (MFC-09C §5.7)', () => {
   it('respecte les canaux désactivés, sauf en critique', () => {
     const off = prefs({ channels: { SMS: false } });
     expect(
-      fallbackChannel(Ch.Push, [Ch.Push], { category: C.Bookings, priority: P.High }, off, reachable),
+      fallbackChannel(
+        Ch.Push,
+        [Ch.Push],
+        { category: C.Bookings, priority: P.High },
+        off,
+        reachable,
+      ),
     ).toBe(Ch.Email);
     expect(
-      fallbackChannel(Ch.Push, [Ch.Push], { category: C.Payments, priority: P.Critical }, off, reachable),
+      fallbackChannel(
+        Ch.Push,
+        [Ch.Push],
+        { category: C.Payments, priority: P.Critical },
+        off,
+        reachable,
+      ),
     ).toBe(Ch.Sms);
+  });
+});
+
+describe('Bascule d’une notification obligatoire', () => {
+  it('finit par l’e-mail même désactivé', () => {
+    const off = prefs({ channels: { SMS: false, EMAIL: false } });
+    const rule = { category: C.Contracts, priority: P.High };
+    expect(fallbackChannel(Ch.Push, [Ch.Push], rule, off, reachable)).toBe(Ch.Email);
   });
 });
 

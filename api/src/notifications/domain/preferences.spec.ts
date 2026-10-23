@@ -44,7 +44,11 @@ describe('Préférences de notification (MFC-09B)', () => {
     for (const category of [C.Security, C.Contracts, C.Payments]) {
       expect(
         codeOf(() =>
-          applyPreferenceUpdate(defaultPreferences('fr'), { categories: { [category]: false } }, LANGUAGES),
+          applyPreferenceUpdate(
+            defaultPreferences('fr'),
+            { categories: { [category]: false } },
+            LANGUAGES,
+          ),
         ),
       ).toBe('PREFERENCE_MANDATORY');
     }

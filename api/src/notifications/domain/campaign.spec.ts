@@ -68,7 +68,10 @@ describe('Cycle de vie d’une campagne (MFC-09E §6, §8)', () => {
 describe('Contenu d’une campagne (CMP-002)', () => {
   it('accepte le prénom comme seule variable', () => {
     expect(() =>
-      assertCampaignContent('Maintenance prévue', 'Bonjour {firstName}, l’application sera coupée.'),
+      assertCampaignContent(
+        'Maintenance prévue',
+        'Bonjour {firstName}, l’application sera coupée.',
+      ),
     ).not.toThrow();
   });
 
@@ -99,8 +102,14 @@ describe('Contenu d’une campagne (CMP-002)', () => {
 
 describe('Détection des doublons (CMP-006)', () => {
   it('donne la même empreinte au même message pour le même segment', () => {
-    const a = fingerprintOf('ADMINISTRATIVE', 'Titre', 'Texte', { roles: ['OWNER'], cities: ['Cotonou'] });
-    const b = fingerprintOf('ADMINISTRATIVE', ' titre ', 'Texte', { cities: ['Cotonou'], roles: ['OWNER'] });
+    const a = fingerprintOf('ADMINISTRATIVE', 'Titre', 'Texte', {
+      roles: ['OWNER'],
+      cities: ['Cotonou'],
+    });
+    const b = fingerprintOf('ADMINISTRATIVE', ' titre ', 'Texte', {
+      cities: ['Cotonou'],
+      roles: ['OWNER'],
+    });
     const c = fingerprintOf('ADMINISTRATIVE', 'Titre', 'Texte', { roles: ['DRIVER'] });
     expect(a).toBe(b);
     expect(a).not.toBe(c);

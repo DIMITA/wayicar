@@ -32,9 +32,9 @@ describe('Relance des envois (MFC-09C §6)', () => {
   });
 
   it('reprend le dernier délai quand la liste est plus courte que les tentatives', () => {
-    expect(nextAttemptAt(3, FailureKind.Transient, now, { ...POLICY, retryDelaysSeconds: [10] })).toEqual(
-      after(10),
-    );
+    expect(
+      nextAttemptAt(3, FailureKind.Transient, now, { ...POLICY, retryDelaysSeconds: [10] }),
+    ).toEqual(after(10));
   });
 });
 

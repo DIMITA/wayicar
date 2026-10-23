@@ -56,7 +56,10 @@ const RANK: Partial<Record<DeliveryStatus, number>> = {
 };
 
 /** Nouveau statut après un accusé, ou null s'il ferait reculer l'envoi. */
-export function advanceStatus(current: DeliveryStatus, next: DeliveryStatus): DeliveryStatus | null {
+export function advanceStatus(
+  current: DeliveryStatus,
+  next: DeliveryStatus,
+): DeliveryStatus | null {
   if (next === DeliveryStatus.Failed) return current === DeliveryStatus.Sent ? next : null;
   const from = RANK[current] ?? (current === DeliveryStatus.Failed ? 1 : 0);
   return (RANK[next] ?? 0) > from ? next : null;

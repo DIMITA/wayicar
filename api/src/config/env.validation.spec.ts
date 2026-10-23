@@ -59,4 +59,22 @@ describe('envValidationSchema en production', () => {
     const { error } = validate({ ...base, NODE_ENV: 'production' });
     expect(error?.message).toContain('MESSAGE_SENDER');
   });
+
+  it('refuse le push écrit dans les journaux', () => {
+    const { error } = validate({ ...base, NODE_ENV: 'production' });
+    expect(error?.message).toContain('PUSH_SENDER');
+  });
+});
+
+describe('secret des accusés de réception des notifications', () => {
+  it('reste facultatif et vide par défaut', () => {
+    const { error, value } = validate({ ...base, NOTIFICATIONS_WEBHOOK_SECRET: '' });
+    expect(error).toBeUndefined();
+    expect((value as Record<string, string>).NOTIFICATIONS_WEBHOOK_SECRET).toBeUndefined();
+  });
+
+  it('refuse un secret trop court', () => {
+    const { error } = validate({ ...base, NOTIFICATIONS_WEBHOOK_SECRET: 'court' });
+    expect(error?.message).toContain('NOTIFICATIONS_WEBHOOK_SECRET');
+  });
 });

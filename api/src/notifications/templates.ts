@@ -97,6 +97,9 @@ export enum NotificationTemplate {
   ReturnFeesAccepted = 'RETURN_FEES_ACCEPTED',
   ReturnFeesContested = 'RETURN_FEES_CONTESTED',
   ReturnFeesApplied = 'RETURN_FEES_APPLIED',
+  CampaignApprovalRequired = 'CAMPAIGN_APPROVAL_REQUIRED',
+  CampaignCompleted = 'CAMPAIGN_COMPLETED',
+  CampaignFailureAlert = 'CAMPAIGN_FAILURE_ALERT',
 }
 
 const REPORT_HINT = "Si vous n'êtes pas à l'origine de cette action, contactez le support Wayicar.";
@@ -494,14 +497,31 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
     subject: 'Signature annulée',
     body: 'Bonjour {firstName}, la signature du {document} {number} (réservation {reference}) est annulée. {reason}',
   },
+  [NotificationTemplate.CampaignApprovalRequired]: {
+    subject: 'Campagne à valider',
+    body: 'Bonjour {firstName}, la campagne « {title} » de {author} vise {recipients} destinataires. Relisez-la et validez-la avant son envoi.',
+  },
+  [NotificationTemplate.CampaignCompleted]: {
+    subject: 'Campagne terminée',
+    body: 'Bonjour {firstName}, la campagne « {title} » est terminée : {recipients} destinataires, {failed} envois en échec. Le rapport est disponible.',
+  },
+  [NotificationTemplate.CampaignFailureAlert]: {
+    subject: 'Campagne suspendue',
+    body: 'Bonjour {firstName}, la campagne « {title} » est suspendue : {failed} envois sur {sent} ont échoué. Vérifiez les canaux avant de la reprendre.',
+  },
 };
+
+/** Texte par défaut d'un modèle : version 1, base des versions personnalisées. */
+export const defaultTemplate = (template: NotificationTemplate) => TEMPLATES[template];
+
+export function fillTemplate(text: string, params: Record<string, string>): string {
+  return text
+    .replace(/\{(\w+)\}/g, (_, key: string) => params[key] ?? '')
+    .replace(/ {2,}/g, ' ')
+    .trim();
+}
 
 export function renderTemplate(template: NotificationTemplate, params: Record<string, string>) {
   const { subject, body } = TEMPLATES[template];
-  const fill = (text: string) =>
-    text
-      .replace(/\{(\w+)\}/g, (_, key: string) => params[key] ?? '')
-      .replace(/ {2,}/g, ' ')
-      .trim();
-  return { subject: fill(subject), text: fill(body) };
+  return { subject: fillTemplate(subject, params), text: fillTemplate(body, params) };
 }

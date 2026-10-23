@@ -96,6 +96,7 @@ export class VehicleNotifier {
     await this.notifications.notify({
       userId: vehicle.ownerId,
       template,
+      link: { type: 'VEHICLE', id: vehicle.id },
       params: { vehicle: vehicleLabel(vehicle), ...params },
     });
   }
@@ -105,6 +106,7 @@ export class VehicleNotifier {
       await this.notifications.notify({
         userId: booking.renterId,
         template: T.BookingImpactedByMaintenance,
+        link: { type: 'BOOKING', id: booking.id },
         params: {
           vehicle: `${vehicle.brand} ${vehicle.model}`,
           period: `du ${frenchDate(booking.startAt.toISOString().slice(0, 10))} au ${frenchDate(booking.endAt.toISOString().slice(0, 10))}`,

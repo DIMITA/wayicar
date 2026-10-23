@@ -27,6 +27,7 @@ export class PaymentNotifier {
     await this.notifications.notify({
       userId: refund.payeeId,
       template: T.RefundFailed,
+      link: { type: 'BOOKING', id: refund.bookingId },
       params: {
         amount: formatXof(refund.amount),
         reference: await this.reference(refund.bookingId),
@@ -38,6 +39,7 @@ export class PaymentNotifier {
     return this.notifications.notify({
       userId: payout.ownerId,
       template: T.PayoutPaid,
+      link: { type: 'PAYOUT', id: payout.id },
       params: { ...this.recipient(payout), number: receiptNumber },
     });
   }
@@ -46,6 +48,7 @@ export class PaymentNotifier {
     return this.notifications.notify({
       userId: payout.ownerId,
       template: T.PayoutFailed,
+      link: { type: 'PAYOUT', id: payout.id },
       params: this.recipient(payout),
     });
   }
@@ -54,6 +57,7 @@ export class PaymentNotifier {
     return this.notifications.notify({
       userId: payout.ownerId,
       template: T.PayoutBlocked,
+      link: { type: 'PAYOUT', id: payout.id },
       params: {
         amount: formatXof(payout.amount),
         action: payout.blockers.map((blocker) => BLOCKER_ACTIONS[blocker]).join(' '),
@@ -65,6 +69,7 @@ export class PaymentNotifier {
     await this.notifications.notify({
       userId: ownerId,
       template: T.PayoutHeld,
+      link: { type: 'BOOKING', id: bookingId },
       params: { reference: await this.reference(bookingId), reason },
     });
   }

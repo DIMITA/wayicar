@@ -20,6 +20,8 @@ export interface RoutingInput {
   preferences: NotificationPreferences;
   /** Push : un appareil enregistré ; e-mail et SMS : une adresse connue. */
   reachable: Record<ExternalChannel, boolean>;
+  /** Canaux choisis par l'auteur d'une campagne, à la place de la règle par priorité. */
+  wanted?: ExternalChannel[];
 }
 
 const categoryEnabled = (rule: TemplateRule, preferences: NotificationPreferences) =>
@@ -33,9 +35,12 @@ const allowed = (channel: ExternalChannel, rule: TemplateRule, prefs: Notificati
  * Critique : tous les canaux, préférences ignorées (MFC-09 §6). Catégorie obligatoire : au moins
  * l'e-mail. Push impossible : l'e-mail le remplace.
  */
-export function selectChannels({ rule, preferences, reachable }: RoutingInput): ExternalChannel[] {
+export function selectChannels(input: RoutingInput): ExternalChannel[] {
+  const { rule, preferences, reachable } = input;
   if (!categoryEnabled(rule, preferences)) return [];
-  const wanted = ROUTING[rule.priority].filter((channel) => allowed(channel, rule, preferences));
+  const wanted = (input.wanted ?? ROUTING[rule.priority]).filter((channel) =>
+    allowed(channel, rule, preferences),
+  );
   const channels = wanted.filter((channel) => reachable[channel]);
   if (channels.length > 0) return channels;
   const replacesPush = wanted.length > 0 && allowed(Ch.Email, rule, preferences);
@@ -43,7 +48,10 @@ export function selectChannels({ rule, preferences, reachable }: RoutingInput): 
   return [];
 }
 
-/** Canal suivant après un échec définitif, ou null (MFC-09C §5.7). */
+/**
+ * Canal suivant après un échec définitif, ou null (MFC-09C §5.7). Une catégorie obligatoire
+ * finit toujours par l'e-mail, même désactivé.
+ */
 export function fallbackChannel(
   failed: ExternalChannel,
   used: ExternalChannel[],
@@ -51,14 +59,19 @@ export function fallbackChannel(
   preferences: NotificationPreferences,
   reachable: Record<ExternalChannel, boolean>,
 ): ExternalChannel | null {
-  const order = rule.priority === P.Critical || rule.priority === P.High
-    ? [Ch.Push, Ch.Sms, Ch.Email]
-    : [Ch.Push, Ch.Email];
+  const order =
+    rule.priority === P.Critical || rule.priority === P.High
+      ? [Ch.Push, Ch.Sms, Ch.Email]
+      : [Ch.Push, Ch.Email];
   const after = order.slice(order.indexOf(failed) + 1) as ExternalChannel[];
+  const lastResort = (channel: ExternalChannel) =>
+    channel === Ch.Email && isMandatory(rule.category);
   return (
     after.find(
       (channel) =>
-        !used.includes(channel) && reachable[channel] && allowed(channel, rule, preferences),
+        !used.includes(channel) &&
+        reachable[channel] &&
+        (allowed(channel, rule, preferences) || lastResort(channel)),
     ) ?? null
   );
 }
