@@ -310,6 +310,76 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Implémenté en attendant** : brouillon gardé sur le téléphone et photos mises en file d'attente, envoyées dès le retour du réseau (règle « Réseau » du `CLAUDE.md`). La signature exige le réseau, car elle doit être horodatée par le serveur.
 - **Décision** : _à confirmer_
 
+### D-058 · Canaux d'une notification selon sa priorité
+
+- **Contexte** : MFC-09A §7 donne quatre priorités, MFC-09C §4 l'usage de chaque canal (push en temps réel, e-mail pour les confirmations, SMS pour l'OTP et les alertes critiques). Le cahier ne dit pas quels canaux une priorité déclenche. Chaque SMS est payant.
+- **Implémenté en attendant** : le centre de notifications reçoit tout, toujours. Hors application :
+  - critique : push, SMS et e-mail, même contre les préférences (MFC-09 §6) ;
+  - élevée : push, SMS et e-mail, selon les préférences ;
+  - normale : push et e-mail ;
+  - faible : push seul.
+  Sans appareil enregistré, l'e-mail remplace le push. Une catégorie obligatoire garde au moins l'e-mail. Après un échec définitif, bascule push → SMS → e-mail (pas de SMS en dessous de « élevée »).
+- **Décision** : _à confirmer_
+
+### D-059 · Catégories de notification hors cahier
+
+- **Contexte** : les catégories de MFC-09B §4 et 09D §4 ne couvrent ni les annonces de véhicules (MFC-03) ni les messages de service (bienvenue, campagnes administratives).
+- **Implémenté en attendant** : catégorie « Annonces » (`VEHICLES`), réglable, et catégorie « Service » (`SERVICE`), obligatoire et absente de l'écran des préférences. Obligatoires (MFC-09B §2) : sécurité, contrats, paiements, service.
+- **Décision** : _à confirmer_
+
+### D-060 · Heures de silence
+
+- **Contexte** : MFC-09B §6 et 09E RM-06 imposent les heures de silence et les fuseaux horaires, sauf urgence critique. Le profil n'a pas de fuseau.
+- **Implémenté en attendant** : fuseau du pays du numéro (UEMOA, sans heure d'été). Push et SMS non critiques sont reportés à la fin de la plage ; l'e-mail part tout de suite, il ne réveille personne. Aucune plage par défaut.
+- **Décision** : _à confirmer_
+
+### D-061 · Fournisseurs push, SMS et e-mail
+
+- **Contexte** : MFC-09C §6 veut des fournisseurs interchangeables. Aucun n'est choisi.
+- **Implémenté en attendant** : interfaces `MessageSender` (SMS, e-mail) et `PushSender`, avec des transports « console » qui écrivent dans les journaux. La production refuse de démarrer avec `PUSH_SENDER=console`, comme avec `MESSAGE_SENDER=console`. Les accusés de réception arrivent par `POST /webhooks/notifications/receipts`, protégé par un secret partagé (`NOTIFICATIONS_WEBHOOK_SECRET`), en attendant le format signé du fournisseur retenu.
+- **Décision** : _à renseigner_ (FCM pour le push ? quel agrégateur SMS ?)
+
+### D-062 · WhatsApp : canal principal ou phase 2
+
+- **Conflit** : le `CLAUDE.md` et le PRD font de WhatsApp Business le canal principal des notifications. MFC-09, 09B et 09C le classent en phase 2.
+- **Implémenté en attendant** : pas de WhatsApp. Le canal s'ajoutera à `EXTERNAL_CHANNELS` et au routage de D-058 sans toucher les modules métier.
+- **Décision** : _à trancher_
+
+### D-063 · Durées de conservation des notifications
+
+- **Contexte** : MFC-09D §6 et 09F §6 renvoient à « la politique de rétention », sans durée.
+- **Implémenté en attendant** : 180 jours dans le centre de notifications (`notifications.inboxRetentionDays`), puis « Expirée ». Historique purgeable par l'administration après 730 jours (`notifications.historyRetentionDays`). Le journal d'audit des envois n'est jamais purgé.
+- **Décision** : _à renseigner_ selon la réglementation
+
+### D-064 · Campagnes au MVP
+
+- **Contexte** : MFC-09E §15 met au MVP les messages administratifs, une segmentation simple, la planification et l'historique ; le marketing est en phase 2. Les rôles Marketing et Conformité de §10 n'existent pas.
+- **Implémenté en attendant** :
+  - Types : `ADMINISTRATIVE` (catégorie « Service », obligatoire, priorité normale) et `SECURITY` (administration seule, priorité critique, sans heures de silence).
+  - Segments : rôle, ville, statut KYC. L'équipe interne n'est pas ciblée.
+  - Le support crée et suspend. Au-delà de 100 destinataires (`notifications.campaignApprovalThreshold`), un administrateur autre que l'auteur valide.
+  - Doublon (CMP-006) : même type, même texte et même segment dans les 24 h. L'auteur doit confirmer.
+  - Suspension automatique quand au moins la moitié de 20 envois ou plus échoue.
+- **Décision** : _à confirmer_
+
+### D-065 · Statuts « Lu » et temps réel
+
+- **Contexte** : MFC-09C §7 prévoit un statut « Lu » et MFC-09D le temps réel.
+- **Implémenté en attendant** :
+  - Pas de pixel de suivi dans les e-mails, par respect de la vie privée : un e-mail s'arrête à « Distribué », et seulement si le fournisseur l'accuse.
+  - Un push passe à « Lu » quand l'utilisateur ouvre la notification dans l'application.
+  - Temps réel par le push et par un rafraîchissement du compteur dans l'application, sans WebSocket au MVP.
+- **Décision** : _à confirmer_
+
+### D-066 · Plafonds anti-spam et longueur des messages
+
+- **Contexte** : MFC-09E §12 demande une limitation des cadences, et le coût du SMS dépend de sa longueur. Le cahier ne donne aucun chiffre.
+- **Implémenté en attendant** :
+  - 30 SMS non critiques par utilisateur et par heure (`notifications.smsPerUserPerHour`). Au-delà, le SMS est noté « en échec », code `USER_RATE_LIMIT`, et la notification reste dans le centre.
+  - SMS coupé à 320 caractères, environ 5 segments Unicode. Push coupé à 65 caractères pour le titre et 178 pour le texte. Texte d'une campagne limité à 1 000 caractères.
+  - 10 appareils push par compte.
+- **Décision** : _à confirmer_
+
 ## Tranchées
 
 ### D-001 · Caution
