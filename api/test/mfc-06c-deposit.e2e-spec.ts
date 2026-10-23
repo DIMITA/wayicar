@@ -1,6 +1,6 @@
 import { BookingJob } from '../src/modules/bookings/ports/booking-scheduler';
 import { PaymentJob } from '../src/modules/payments/ports/payment-scheduler';
-import { bearer, RegisteredAccount } from './support/accounts';
+import { RegisteredAccount } from './support/accounts';
 import {
   bookableVehicle,
   confirmedBooking,
@@ -12,6 +12,7 @@ import {
   runJob,
   simulate,
 } from './support/bookings';
+import { resolveDispute } from './support/disputes';
 import { staff } from './support/kyc';
 import {
   chargesOfBooking,
@@ -64,12 +65,7 @@ describe('MFC-06C Caution (séquestre, D-001)', () => {
   };
 
   const resolve = (bookingId: string, retainedDepositAmount: number) =>
-    ctx
-      .http()
-      .post(`/admin/bookings/${bookingId}/dispute/resolve`)
-      .set(bearer(admin.accessToken))
-      .send({ retainedDepositAmount, comment: 'Facture de réparation fournie' })
-      .expect(200);
+    resolveDispute(ctx, { admin, renter, owner }, bookingId, retainedDepositAmount, 50_000);
 
   it('la caution est encaissée avec la location et conservée au séquestre', async () => {
     const id = await completed();

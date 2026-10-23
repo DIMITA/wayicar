@@ -10,7 +10,14 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.interceptor';
-import { AuthUser, CurrentUser, Public, Roles } from '../../common/auth/auth-user';
+import {
+  AuthUser,
+  Client,
+  ClientContext,
+  CurrentUser,
+  Public,
+  Roles,
+} from '../../common/auth/auth-user';
 import { UserRole } from '../users/entities/user.entity';
 import { BookingParty } from './domain/booking-status';
 import { Booking } from './entities/booking.entity';
@@ -160,8 +167,14 @@ export class BookingsController {
 
   @Post(':id/disputes')
   @HttpCode(HttpStatus.OK)
-  async openDispute(@CurrentUser() user: AuthUser, @Id() id: string, @Body() dto: OpenDisputeDto) {
-    return this.forViewer(user, await this.disputes.open(user, id, dto));
+  async openDispute(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @Body() dto: OpenDisputeDto,
+    @Client() client: ClientContext,
+  ) {
+    const { booking } = await this.disputes.open(user, id, dto, client);
+    return this.forViewer(user, booking);
   }
 
   private asOwner(booking: Booking) {

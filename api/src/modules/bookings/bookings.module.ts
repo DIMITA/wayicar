@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ContractsCoreModule } from '../contracts/contracts-core.module';
+import { DisputesCoreModule } from '../disputes/disputes-core.module';
 import { InspectionsCoreModule } from '../inspections/inspections-core.module';
 import { KycModule } from '../kyc/kyc.module';
 import { PaymentsCoreModule } from '../payments/payments-core.module';
@@ -30,15 +31,14 @@ import { BookingEvent } from './entities/booking-event.entity';
 import { BookingPayment } from './entities/booking-payment.entity';
 import { Booking } from './entities/booking.entity';
 import { MeBookingsController } from './me-bookings.controller';
-import { BookingDisputes, SupportHandledDisputes } from './ports/booking-disputes.port';
 import { BookingScheduler } from './ports/booking-scheduler';
 
 /**
  * Réservation (MFC-05). Paiements : port BookingPayments implémenté par MFC-06 (PaymentsCoreModule).
  * Contrats : port BookingContracts implémenté par MFC-07 (ContractsCoreModule). États des lieux :
  * port BookingInspections implémenté par MFC-08 (InspectionsCoreModule). Avis : port BookingReviews
- * implémenté par MFC-10 (ReviewsCoreModule). Port vers les litiges
- * (MFC-11), avec une implémentation par défaut à remplacer.
+ * implémenté par MFC-10 (ReviewsCoreModule). Litiges : port BookingDisputes implémenté par
+ * MFC-11 (DisputesCoreModule).
  */
 @Module({
   imports: [
@@ -49,6 +49,7 @@ import { BookingScheduler } from './ports/booking-scheduler';
     ContractsCoreModule,
     InspectionsCoreModule,
     ReviewsCoreModule,
+    DisputesCoreModule,
   ],
   controllers: [BookingsController, MeBookingsController, AdminBookingsController],
   providers: [
@@ -68,9 +69,9 @@ import { BookingScheduler } from './ports/booking-scheduler';
     BookingJobRunner,
     BookingWorker,
     { provide: BookingScheduler, useClass: BullBookingScheduler },
-    { provide: BookingDisputes, useClass: SupportHandledDisputes },
   ],
   exports: [
+    BookingJobRunner,
     BookingPaymentEvents,
     BookingDisputeService,
     BookingHandoverService,

@@ -21,13 +21,7 @@ import { BookingDecisionService } from './booking-decision.service';
 import { BookingDisputeService } from './booking-dispute.service';
 import { BookingJobRunner } from './booking-jobs';
 import { BookingQueryService } from './booking-query.service';
-import {
-  AdminBookingListQueryDto,
-  AdminCancelDto,
-  DecisionDto,
-  RefuseDto,
-  ResolveDisputeDto,
-} from './bookings.dto';
+import { AdminBookingListQueryDto, AdminCancelDto, DecisionDto, RefuseDto } from './bookings.dto';
 import { toChangeView } from './bookings.view';
 
 const Id = () => Param('id', ParseUUIDPipe);
@@ -146,24 +140,6 @@ export class AdminBookingsController {
     const result = await this.changes.forceDecision(actor.id, id, changeId, false);
     await this.audit(actor, client, { action: 'FORCE_CHANGE_REFUSE', bookingId: id, changeId });
     return toChangeView(result, BookingParty.Admin);
-  }
-
-  /** Décision de litige : support et administration (MFC-05H §9, MFC-11 §7). */
-  @Post(':id/dispute/resolve')
-  @HttpCode(HttpStatus.OK)
-  async resolveDispute(
-    @CurrentUser() actor: AuthUser,
-    @Id() id: string,
-    @Body() dto: ResolveDisputeDto,
-    @Client() client: ClientContext,
-  ) {
-    const result = await this.disputes.resolve(actor.id, id, dto);
-    await this.audit(actor, client, {
-      action: 'RESOLVE_DISPUTE',
-      bookingId: id,
-      retainedDepositAmount: dto.retainedDepositAmount,
-    });
-    return this.adminView(result);
   }
 
   private adminView(booking: Booking) {

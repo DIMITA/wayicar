@@ -192,6 +192,13 @@ export const depositAlreadySettled = () =>
     HttpStatus.CONFLICT,
   );
 
+export const disputeAlreadyOpen = () =>
+  new DomainError(
+    'DISPUTE_ALREADY_OPEN',
+    'Un litige est déjà en cours sur cette réservation : ajoutez vos éléments au dossier existant.',
+    HttpStatus.CONFLICT,
+  );
+
 export const retainedAmountInvalid = (depositAmount: number) =>
   new DomainError(
     'DEPOSIT_RETENTION_INVALID',

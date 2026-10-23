@@ -18,6 +18,7 @@ import {
   SWEEP_JOB,
 } from './bull-booking-scheduler';
 import { BookingContracts, ContractSweep } from './ports/booking-contracts.port';
+import { BookingDisputes, DisputeSweep } from './ports/booking-disputes.port';
 import { BookingReviews, ReviewSweep } from './ports/booking-reviews.port';
 import { BookingJob, BookingScheduler } from './ports/booking-scheduler';
 
@@ -33,6 +34,7 @@ export class BookingJobRunner {
     private readonly timers: BookingTimers,
     private readonly contracts: BookingContracts,
     private readonly reviews: BookingReviews,
+    private readonly disputeFiles: BookingDisputes,
     private readonly clock: Clock,
   ) {}
 
@@ -62,6 +64,7 @@ export class BookingJobRunner {
     deposits: number;
     contracts: ContractSweep;
     reviews: ReviewSweep;
+    disputes: DisputeSweep & { executed: number };
   }> {
     return {
       expired: await this.expiry.sweep(),
@@ -69,6 +72,10 @@ export class BookingJobRunner {
       deposits: await this.disputes.releaseDueDeposits(),
       contracts: await this.contracts.sweep(),
       reviews: await this.reviews.sweep(),
+      disputes: {
+        ...(await this.disputeFiles.sweep()),
+        executed: await this.disputes.executeDueDecisions(),
+      },
     };
   }
 

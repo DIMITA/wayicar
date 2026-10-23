@@ -222,8 +222,16 @@ export class BookingNotifier {
     }
   }
 
-  async disputeOpened(booking: Booking): Promise<void> {
-    await this.both(booking, T.BookingDisputeOpened);
+  async disputeOpened(booking: Booking, dispute: { id: string; reference: string }): Promise<void> {
+    const params = { ...(await this.params(booking)), case: dispute.reference };
+    for (const userId of [booking.renterId, booking.ownerId]) {
+      await this.notifications.notify({
+        userId,
+        template: T.BookingDisputeOpened,
+        params,
+        link: { type: 'DISPUTE', id: dispute.id },
+      });
+    }
   }
 
   async disputeResolved(booking: Booking, retained: number, comment: string | null): Promise<void> {

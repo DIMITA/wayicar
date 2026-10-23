@@ -1,7 +1,3 @@
-import {
-  BookingDisputes,
-  OpenedDispute,
-} from '../src/modules/bookings/ports/booking-disputes.port';
 import { BookingJob } from '../src/modules/bookings/ports/booking-scheduler';
 import { RegisteredAccount } from './support/accounts';
 import {
@@ -19,35 +15,21 @@ import { staff } from './support/kyc';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
 import { asUser, verifiedOwner } from './support/vehicles';
 
-describe('MFC-05H Litiges (côté réservation ; dossier complet : MFC-11)', () => {
+describe('MFC-05H Litiges (côté réservation ; dossier et décision : MFC-11)', () => {
   let ctx: TestContext;
   let admin: RegisteredAccount;
   let owner: RegisteredAccount;
   let renter: RegisteredAccount;
   let vehicleId: string;
-  const disputes: { bookingId: string; reason: string; description: string | null }[] = [];
 
   beforeAll(async () => {
-    const port: BookingDisputes = {
-      opened: (dispute: OpenedDispute) => {
-        disputes.push({
-          bookingId: dispute.booking.id,
-          reason: dispute.reason,
-          description: dispute.description,
-        });
-        return Promise.resolve();
-      },
-    };
-    ctx = await createTestApp((builder) =>
-      builder.overrideProvider(BookingDisputes).useValue(port),
-    );
+    ctx = await createTestApp();
   });
   beforeEach(async () => {
     await resetDatabase(ctx.dataSource);
     ctx.messages.clear();
     ctx.scheduler.clear();
     ctx.clock.reset();
-    disputes.length = 0;
     admin = await staff(ctx, 'ADMIN');
     owner = await verifiedOwner(ctx, admin);
     renter = await readyRenter(ctx, admin);
@@ -56,6 +38,12 @@ describe('MFC-05H Litiges (côté réservation ; dossier complet : MFC-11)', () 
   afterAll(() => ctx.app.close());
 
   const parties = () => ({ renter, owner });
+  const disputesOf = async (account: RegisteredAccount) =>
+    (await ctx.http().get('/me/disputes').set(asUser(account)).expect(200)).body.items as {
+      bookingId: string;
+      category: string;
+      status: string;
+    }[];
   const readings = { mileageKm: 85_000, fuelLevelPercent: 75 };
   const completed = async (damage = false) => {
     const { id } = (await confirmedBooking(
@@ -83,8 +71,8 @@ describe('MFC-05H Litiges (côté réservation ; dossier complet : MFC-11)', () 
     it('un dommage déclaré au check-out ouvre le litige et gèle la caution (RG-PAY-05)', async () => {
       const booking = await completed(true);
       expect(booking.status).toBe('DISPUTED');
-      expect(disputes).toEqual([
-        { bookingId: booking.id, reason: 'DAMAGE', description: 'Pare-choc arrière enfoncé' },
+      expect(await disputesOf(renter)).toMatchObject([
+        { bookingId: booking.id, category: 'DAMAGE', status: 'OPEN' },
       ]);
       expect(ctx.scheduler.find(BookingJob.DepositRelease, booking.id)).toBeUndefined();
       ctx.clock.advanceHours(72);
@@ -131,56 +119,6 @@ describe('MFC-05H Litiges (côté réservation ; dossier complet : MFC-11)', () 
         .send({ password: owner.password })
         .expect(409);
       expect(body.code).toBe('ACTIVE_RESERVATION');
-    });
-  });
-
-  describe('critère : les décisions sont historisées et notifiées', () => {
-    it('l’administration retient une partie de la caution', async () => {
-      const booking = await completed(true);
-      const { body } = await ctx
-        .http()
-        .post(`/admin/bookings/${booking.id}/dispute/resolve`)
-        .set(asUser(admin))
-        .send({ retainedDepositAmount: 30_000, comment: 'Devis carrossier : 30 000 FCFA.' })
-        .expect(200);
-      expect(body).toMatchObject({
-        status: 'COMPLETED',
-        deposit: { amount: 100_000, status: 'SETTLEMENT_REQUESTED', retainedAmount: 30_000 },
-      });
-      const settlement = body.payments.items.find(
-        (item: { kind: string }) => item.kind === 'DEPOSIT_SETTLEMENT',
-      );
-      expect(settlement).toMatchObject({ amount: 70_000, purpose: 'DISPUTE_DECISION' });
-      expect(subjectsOf(ctx, renter)).toContain('Litige résolu');
-    });
-
-    it('refuse une retenue supérieure à la caution', async () => {
-      const booking = await completed(true);
-      const { body } = await ctx
-        .http()
-        .post(`/admin/bookings/${booking.id}/dispute/resolve`)
-        .set(asUser(admin))
-        .send({ retainedDepositAmount: 150_000 })
-        .expect(422);
-      expect(body.code).toBe('DEPOSIT_RETENTION_INVALID');
-    });
-
-    it('le support rend aussi la décision (MFC-05H §9) ; un locataire, non', async () => {
-      const booking = await completed(true);
-      await ctx
-        .http()
-        .post(`/admin/bookings/${booking.id}/dispute/resolve`)
-        .set(asUser(renter))
-        .send({ retainedDepositAmount: 0 })
-        .expect(403);
-      const support = await staff(ctx, 'SUPPORT');
-      const { body } = await ctx
-        .http()
-        .post(`/admin/bookings/${booking.id}/dispute/resolve`)
-        .set(asUser(support))
-        .send({ retainedDepositAmount: 0 })
-        .expect(200);
-      expect(body.deposit).toMatchObject({ status: 'SETTLEMENT_REQUESTED', retainedAmount: 0 });
     });
   });
 });

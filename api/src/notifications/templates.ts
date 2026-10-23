@@ -100,6 +100,15 @@ export enum NotificationTemplate {
   CampaignApprovalRequired = 'CAMPAIGN_APPROVAL_REQUIRED',
   CampaignCompleted = 'CAMPAIGN_COMPLETED',
   CampaignFailureAlert = 'CAMPAIGN_FAILURE_ALERT',
+  DisputeAssigned = 'DISPUTE_ASSIGNED',
+  DisputeInfoRequested = 'DISPUTE_INFO_REQUESTED',
+  DisputeMessage = 'DISPUTE_MESSAGE',
+  DisputeMediation = 'DISPUTE_MEDIATION',
+  DisputeDecided = 'DISPUTE_DECIDED',
+  DisputeAppealDecided = 'DISPUTE_APPEAL_DECIDED',
+  DisputeAgreementLapsed = 'DISPUTE_AGREEMENT_LAPSED',
+  DisputeEscalated = 'DISPUTE_ESCALATED',
+  DisputeOutstanding = 'DISPUTE_OUTSTANDING',
   ReviewInvitation = 'REVIEW_INVITATION',
   ReviewReminder = 'REVIEW_REMINDER',
   ReviewPublished = 'REVIEW_PUBLISHED',
@@ -398,7 +407,7 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   },
   [NotificationTemplate.BookingDisputeOpened]: {
     subject: 'Litige ouvert',
-    body: 'Bonjour {firstName}, un litige est ouvert sur la réservation {reference}. La caution reste en séquestre le temps de l’instruction ; le support Wayicar va vous contacter.',
+    body: 'Bonjour {firstName}, le litige {case} est ouvert sur la réservation {reference}. La caution reste en séquestre le temps de l’instruction ; suivez le dossier et ajoutez vos preuves dans l’application.',
   },
   [NotificationTemplate.BookingDisputeResolved]: {
     subject: 'Litige résolu',
@@ -519,6 +528,42 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   [NotificationTemplate.CampaignFailureAlert]: {
     subject: 'Campagne suspendue',
     body: 'Bonjour {firstName}, la campagne « {title} » est suspendue : {failed} envois sur {sent} ont échoué. Vérifiez les canaux avant de la reprendre.',
+  },
+  [NotificationTemplate.DisputeAssigned]: {
+    subject: 'Dossier {case} pris en charge',
+    body: 'Bonjour {firstName}, l’équipe Wayicar instruit le litige {case} (réservation {reference}). Décision attendue avant le {deadline}.',
+  },
+  [NotificationTemplate.DisputeInfoRequested]: {
+    subject: 'Dossier {case} : information demandée',
+    body: 'Bonjour {firstName}, l’équipe Wayicar a besoin d’un complément pour le litige {case} : {message} Répondez avant le {deadline} dans l’application.',
+  },
+  [NotificationTemplate.DisputeMessage]: {
+    subject: 'Nouveau message sur le dossier {case}',
+    body: 'Bonjour {firstName}, {author} a écrit sur le litige {case} : « {excerpt} »',
+  },
+  [NotificationTemplate.DisputeMediation]: {
+    subject: 'Médiation ouverte sur le dossier {case}',
+    body: 'Bonjour {firstName}, l’équipe Wayicar ouvre une médiation sur le litige {case} : échangez avec l’autre partie dans le dossier pour trouver un accord.',
+  },
+  [NotificationTemplate.DisputeDecided]: {
+    subject: 'Dossier {case} : décision rendue',
+    body: 'Bonjour {firstName}, décision sur le litige {case} : {decision}. Motif : {reason}. Vous pouvez l’accepter ou la contester jusqu’au {deadline}.',
+  },
+  [NotificationTemplate.DisputeAppealDecided]: {
+    subject: 'Dossier {case} : recours examiné',
+    body: 'Bonjour {firstName}, le recours sur le litige {case} a été examiné : {decision}. Motif : {reason}. Cette décision est définitive.',
+  },
+  [NotificationTemplate.DisputeAgreementLapsed]: {
+    subject: 'Dossier {case} : accord non confirmé',
+    body: 'Bonjour {firstName}, l’accord amiable du litige {case} n’a pas été accepté par les deux parties à temps : la médiation reprend.',
+  },
+  [NotificationTemplate.DisputeEscalated]: {
+    subject: 'Dossier {case} en retard',
+    body: 'Bonjour {firstName}, le litige {case} (priorité {priority}) a dépassé son délai de traitement. Niveau d’escalade : {level}.',
+  },
+  [NotificationTemplate.DisputeOutstanding]: {
+    subject: 'Reste dû sur le dossier {case}',
+    body: 'Bonjour {firstName}, après retenue de la caution, {amount} restent dus par le locataire (litige {case}, réservation {reference}). À recouvrer hors application.',
   },
   [NotificationTemplate.ReviewInvitation]: {
     subject: 'Comment s’est passée la location ?',

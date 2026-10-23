@@ -4,6 +4,7 @@ import { KycDocumentType } from '../modules/kyc/domain/kyc-documents';
 import { VehicleDocumentType } from '../modules/vehicles/domain/vehicle-documents';
 import { InspectionZone } from '../modules/inspections/domain/inspection-checklist';
 import { MaintenanceType } from '../modules/vehicles/domain/vehicle-maintenance';
+import { CategoryRule, Priority, Severity } from '../modules/disputes/domain/dispute-qualification';
 
 export const DEFAULT_SETTINGS = {
   'auth.allowedPhoneCountries': ['BJ', 'BF', 'CI', 'GW', 'ML', 'NE', 'SN', 'TG'] as string[],
@@ -318,6 +319,49 @@ export const DEFAULT_SETTINGS = {
   'reviews.pageMaxSize': 50,
   /** Version de l'algorithme de réputation, enregistrée avec chaque calcul (traçabilité). */
   'reviews.algorithmVersion': 1,
+  /** Litiges (MFC-11, D-077 à D-086). Catégories de MFC-11A §4 : gravité par défaut, qualification. */
+  'disputes.categories': {
+    DAMAGE: { severity: Severity.Medium, autoQualify: true },
+    LATE_RETURN: { severity: Severity.Low, autoQualify: true },
+    NO_SHOW: { severity: Severity.Medium, autoQualify: true },
+    PAYMENT: { severity: Severity.Medium, autoQualify: true },
+    FRAUD: { severity: Severity.Critical, autoQualify: false },
+    NOT_AS_DESCRIBED: { severity: Severity.Medium, autoQualify: true },
+    BEHAVIOUR: { severity: Severity.High, autoQualify: false },
+    OTHER: { severity: Severity.Low, autoQualify: false },
+  } as Record<string, CategoryRule>,
+  /** Montant réclamé à partir duquel la gravité monte. */
+  'disputes.amountThresholds': { medium: 50_000, high: 200_000, critical: 1_000_000 },
+  /** Délai de traitement par priorité, de la qualification à la décision (MFC-11C §6). */
+  'disputes.slaHours': {
+    [Priority.Urgent]: 24,
+    [Priority.High]: 48,
+    [Priority.Normal]: 72,
+    [Priority.Low]: 120,
+  } as Record<Priority, number>,
+  /** Après un dépassement, nouvelle échéance avant l'escalade suivante. */
+  'disputes.escalationHours': 24,
+  'disputes.infoResponseHours': 72,
+  'disputes.descriptionMinLength': 10,
+  'disputes.descriptionMaxLength': 2000,
+  /** Recommandations, décisions, rejets et recours sont motivés. */
+  'disputes.reasonMinLength': 10,
+  'disputes.maxAmount': 5_000_000,
+  'disputes.imageMaxBytes': 15 * 1024 * 1024,
+  'disputes.videoMaxBytes': 60 * 1024 * 1024,
+  'disputes.documentMaxBytes': 10 * 1024 * 1024,
+  'disputes.maxEvidencePerDispute': 50,
+  'disputes.messageMaxLength': 2000,
+  'disputes.maxMessagesPerDispute': 200,
+  'disputes.maxMessagesPerHour': 20,
+  /** Acceptation ou recours d'une décision ; sans réponse, elle s'exécute à l'échéance. */
+  'disputes.appealWindowHours': 72,
+  'disputes.maxAppeals': 1,
+  /** Validation par une autre personne que l'auteur de la recommandation, au-delà de ce montant. */
+  'disputes.fourEyesAmount': 200_000,
+  /** MFC-11E §6 : durée configurable, à fixer selon la réglementation (comme D-040). */
+  'disputes.retentionYears': 10,
+  'disputes.pageMaxSize': 50,
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;

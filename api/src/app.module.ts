@@ -12,6 +12,7 @@ import { IdempotencyModule } from './common/idempotency/idempotency.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
+import { DisputesModule } from './modules/disputes/disputes.module';
 import { InspectionsModule } from './modules/inspections/inspections.module';
 import { KycModule } from './modules/kyc/kyc.module';
 import { PaymentsModule } from './modules/payments/payments.module';
@@ -56,6 +57,7 @@ import { StorageModule } from './storage/storage.module';
     ContractsModule,
     InspectionsModule,
     ReviewsModule,
+    DisputesModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

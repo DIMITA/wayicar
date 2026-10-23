@@ -10,6 +10,7 @@ import {
   simulate,
   subjectsOf,
 } from './support/bookings';
+import { resolveDispute } from './support/disputes';
 import { staff } from './support/kyc';
 import {
   count,
@@ -304,12 +305,7 @@ describe('MFC-06E Versements aux propriétaires', () => {
       ctx.clock.advanceHours(24);
       await sweepPayments(ctx);
       expect((await overview()).earnings[0].wait).toBe('DISPUTE_OPEN');
-      await ctx
-        .http()
-        .post(`/admin/bookings/${id}/dispute/resolve`)
-        .set(bearer(admin.accessToken))
-        .send({ retainedDepositAmount: 20_000 })
-        .expect(200);
+      await resolveDispute(ctx, { admin, renter, owner }, id, 20_000, 50_000);
       const [settlement] = await refundsOfBooking(ctx, id);
       await simulate(ctx, admin, settlement.bookingPaymentId, 'settlement').expect(200);
       await sweepPayments(ctx);

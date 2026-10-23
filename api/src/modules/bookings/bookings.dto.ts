@@ -144,39 +144,23 @@ export class ChangeRequestDto {
   message?: string;
 }
 
-export const DISPUTE_REASONS = [
-  'DAMAGE',
-  'LATE_RETURN',
-  'NOT_AS_DESCRIBED',
-  'NO_SHOW',
-  'PAYMENT',
-  'CLEANLINESS',
-  'LOST_ITEM',
-  'FRAUD',
-  'OTHER',
-];
-
-/** Types de litiges de MFC-05H §4. */
+/**
+ * Ouverture d'un litige (MFC-05H, MFC-11A). La catégorie est contrôlée par le dossier selon la
+ * configuration (`disputes.categories`, MFC-11A §6 « catégories configurables »).
+ */
 export class OpenDisputeDto {
-  @IsIn(DISPUTE_REASONS, { message: `Type de litige inconnu : ${DISPUTE_REASONS.join(', ')}.` })
+  @IsString()
+  @MaxLength(20)
   reason: string;
 
   @Transform(trimmed)
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(5000)
   description: string;
-}
-
-export class ResolveDisputeDto {
-  @IsInt({ message: 'La retenue doit être un entier en FCFA.' })
-  @Min(0)
-  retainedDepositAmount: number;
 
   @IsOptional()
-  @Transform(trimmed)
-  @IsString()
-  @MaxLength(1000)
-  comment?: string;
+  @IsInt({ message: 'Le montant réclamé doit être un entier en FCFA.' })
+  claimedAmount?: number;
 }
 
 export enum BookingRoleFilter {
