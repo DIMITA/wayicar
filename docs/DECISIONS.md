@@ -11,31 +11,31 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 
 - **Contexte** : README : Dakar ou Abidjan. Cahier : « Bénin puis l'UEMOA », principe directeur « adaptation au contexte béninois ». Le README est donc le seul à viser Dakar ou Abidjan. Figma : Cotonou (+229, numéro à 10 chiffres commençant par 01, exemples de quartiers béninois).
 - **Impact** : validation des numéros, opérateurs Mobile Money prioritaires (Wave n'est pas disponible au Bénin selon le README lui-même : SN et CI), documents KYC acceptés, jeu de données de démo.
-- **Décision** : _à renseigner_
-- **Date** : _à renseigner_
+- **Décision** : cotonou
+- **Date** : 30/12/2026
 
 ### D-005 · Source de vérité en cas de conflit Figma / cahier des charges
 
 - **Contexte** : le cahier fait foi sur le fonctionnel, le Figma sur le visuel. Les points D-001 à D-004 sont à la frontière des deux, et le cahier ne cite pas le nom Wayicar (D-006).
 - **Décision proposée** : le cahier gagne sur le fonctionnel, le Figma sur le visuel, et tout conflit se tranche ici avant de coder.
-- **Décision** : _à confirmer_
-- **Date** : _à renseigner_
+- **Décision** : cahier des charges
+- **Date** : 30/12/2026
 
 ### D-006 · Nom du produit : Wazemi ou Wayicar
 
 - **Contexte** : les 115 fichiers du cahier parlent de « Wazemi » (97 fichiers le citent), aucun ne cite « Wayicar ». Le Figma, le README et le dossier du projet s'appellent Wayicar. Le périmètre (location P2P et B2P, Bénin, KYC, Mobile Money) est le même.
 - **Hypothèse non vérifiée** : Wayicar est le nouveau nom de Wazemi. Si c'est faux, le cahier décrit un autre produit et ne peut pas « faire foi » ici.
 - **Impact** : nom dans le code, les packages, les textes d'interface, le dépôt de marque (le Figma note « à déposer à l'OAPI »).
-- **Décision** : _à renseigner_
-- **Date** : _à renseigner_
+- **Décision** : Wayicar
+- **Date** : 30/12/2026
 
 ### D-007 · Agrégateur de paiement
 
 - **Contexte** : le README impose FedaPay. Le cahier ne l'impose pas : il demande une « architecture compatible avec plusieurs PSP » et cite FedaPay, Stripe, Paystack comme exemples (MFC-06A, MFC-06). FedaPay n'y apparaît pas. Opérateurs cités par le cahier : MTN, Moov.
 - **Impact** : intégration paiement, remboursements, virements propriétaires, pré-autorisation de caution (tous les PSP ne la supportent pas de la même façon).
 - **Proposition** : une interface `PaymentProvider` dans le backend, FedaPay comme première implémentation si tu le gardes. À vérifier avant de s'engager : support réel de la pré-autorisation de caution et des virements sur Mobile Money.
-- **Décision** : _à renseigner_
-- **Date** : _à renseigner_
+- **Décision** : rinalement kkiapay
+- **Date** : 30/12/2026
 
 ### D-008 · Périmètre du MVP
 
@@ -44,155 +44,155 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
   - Cahier, phase 2 : suggestion de prix, livraison, multi-véhicules, wallet, parrainage, location à la demi-journée.
   - README, phase 1 : livraison et demi-journée présentées comme standard, pas de contrat électronique, pas de réservation instantanée.
 - **Impact** : le volume de travail du MVP. Le cahier a 16 modules, dont contrats, wallet, AML, administration et reporting. Le plan de 10 semaines du README ne le couvre pas.
-- **Décision** : _à renseigner_
-- **Date** : _à renseigner_
+- **Décision** : on veut plus de mvp et on doit tout mettre dedans aujourd'hui on peut
+- **Date** : 30/12/2026
 
 ### D-012 · Qui valide ou refuse un KYC
 
 - **Contexte** : MFC-02 §8 réserve l'approbation et le refus à l'administrateur. `02_Modules_Fonctionnels` et WF-30 donnent ce droit à un « Opérateur / Agent KYC ».
 - **Implémenté en attendant** : MFC-02 (admin seul ; le support consulte et demande des compléments).
 - **Proposition** : rôle `KYC_AGENT` avec approuver, refuser, demander un complément ; suspension et révocation réservées à l'admin.
-- **Décision** : _à renseigner_
+- **Décision** : l'admin
 
 ### D-013 · Pièces exigées selon le rôle
 
 - **Contexte** : WF-05 demande au propriétaire la pièce d'identité et les coordonnées de versement ; MFC-02C et §1.3 impliquent un selfie pour tous.
 - **Implémenté en attendant** : conducteur = identité + permis + selfie ; propriétaire = identité + selfie. Un propriétaire vérifié qui devient conducteur n'a pas de transition pour ajouter son permis.
 - **Proposition** : autoriser `VERIFIED` → revue pour une pièce supplémentaire.
-- **Décision** : _à renseigner_
+- **Décision** : tout est dans les fichiers ils sont complet
 
 ### D-014 · Valeurs par défaut du KYC
 
 - **Contexte** : le cahier ne chiffre pas ces seuils. Valeurs posées dans `DEFAULT_SETTINGS` (`kyc.*`) : 3 refus avant refus définitif, 1 recours sous 30 jours, verrouillage selfie après 3 échecs pendant 24 h, rappel d'expiration à 30 jours, délai de revue 24 h.
-- **Décision** : _à confirmer_
+- **Décision** : comme dans le fichier
 
 ### D-015 · Le propriétaire peut-il mettre une annonce en pause ?
 
 - **Contexte** : WF-07 et `02_Modules_Fonctionnels` disent oui ; MFC-03 §9 et MFC-03G §9 disent non.
 - **Implémenté en attendant** : pas de pause ; le propriétaire bloque son calendrier.
 - **Proposition** : le propriétaire peut dépublier (retour en brouillon).
-- **Décision** : _à renseigner_
+- **Décision** : oui
 
 ### D-016 · Qui publie après validation ?
 
 - **Contexte** : MFC-03 §9 et MFC-03A laissent le propriétaire publier après validation ; MFC-03G, MFC-03 §5 et `02_Modules` publient dès l'approbation.
 - **Implémenté en attendant** : publication directe à l'approbation.
-- **Décision** : _à confirmer_
+- **Décision** : oui l'implementation est bon
 
 ### D-017 · Rôle de modérateur
 
 - **Contexte** : MFC-03G cite un « Modérateur », rôle inexistant ailleurs.
 - **Implémenté en attendant** : l'admin décide, le support peut seulement suspendre.
 - **Proposition** : rôle `MODERATOR`, à trancher avec D-012.
-- **Décision** : _à renseigner_
+- **Décision** : l'admin et le support suffisent pour le moment
 
 ### D-018 · Valeurs par défaut des véhicules
 
 - **Contexte** : non chiffrées par le cahier. Posées dans `DEFAULT_SETTINGS` (`vehicles.*`) : 5 à 20 photos de 8 Mo maximum, prix journalier entre 5 000 et 500 000 FCFA, remises plafonnées à 50 %, remise mensuelle dès 30 jours, documents obligatoires carte grise + assurance, rappel d'expiration à 30 jours, conservation 10 ans, calendrier sur 365 jours, description de 30 caractères minimum. Remise longue durée appliquée après la promotion ; un jour de location = chaque tranche de 24 h entamée.
-- **Décision** : _à confirmer_
+- **Décision** : oui c'est bon tel que proposer dans le contexte
 
 ### D-019 · Précision de la position publique des véhicules
 
 - **Contexte** : MFC-04D §6 autorise une position « approximative » sans fixer de précision.
 - **Implémenté en attendant** : position arrondie sur une grille d'environ 1,1 km (`search.publicLocationGridDegrees` = 0,01°). Rayon, zone de carte, distance et tri utilisent cette position, pour qu'on ne puisse pas retrouver l'adresse en faisant varier le rayon.
-- **Décision** : _à confirmer_
+- **Décision** : 100m max
 
 ### D-020 · Délai de paiement après l'accord du propriétaire
 
 - **Contexte** : D-002 impose un délai configurable sans le chiffrer ; le cahier non plus.
 - **Implémenté en attendant** : 60 min après l'accord (`bookings.paymentDeadlineMinutes`), jamais au-delà du début de la location.
-- **Décision** : _à confirmer_
+- **Décision** : configurable 
 
 ### D-021 · Qui paie la commission, et barème d'annulation
 
 - **Contexte** : MFC-03E range des « frais de service » dans le prix payé par le locataire ; WF-24/33 et le README décrivent une commission prélevée sur le propriétaire. Le cahier ne chiffre pas les paliers d'annulation.
 - **Implémenté en attendant** : commission 25 % prélevée sur le versement au propriétaire, frais locataire 0 %, les deux en paramètres. Politique par défaut MODÉRÉE. FLEXIBLE : 100 % remboursé jusqu'à 24 h avant. MODÉRÉE : 100 % jusqu'à 5 jours, 50 % jusqu'à 24 h. STRICTE : 100 % jusqu'à 14 jours, 50 % jusqu'à 7 jours. Frais de service du locataire conservés s'il annule ; pénalité propriétaire 0.
-- **Décision** : _à renseigner_
+- **Décision** : le loueur
 
 ### D-022 · Bornes et obligation de la caution
 
 - **Contexte** : D-001 fixe une caution par véhicule sans bornes ni obligation.
 - **Implémenté en attendant** : 0 à 1 000 000 FCFA, caution facultative à la publication, restituée 48 h après le check-out.
 - **Question** : une caution est-elle obligatoire pour publier un véhicule ?
-- **Décision** : _à renseigner_
+- **Décision** : la caution est pour la location et c'est obligatoire
 
 ### D-023 · Une demande en attente bloque-t-elle le créneau ?
 
 - **Contexte** : MFC-05 §11 et WF-11 : une réservation valide bloque le créneau immédiatement. RG-BOOK-01/03 : blocage définitif au paiement.
 - **Implémenté en attendant** : une demande en attente (propriétaire ou paiement) bloque le créneau, premier arrivé premier servi ; le blocage tombe à l'expiration.
-- **Décision** : _à confirmer_
+- **Décision** : oui bloquer le creneau
 
 ### D-024 · Litiges : MVP ou phase 2
 
 - **Contexte** : MFC-05H se classe en phase 2 ; §1.3 range « Support et litiges » dans le MVP.
 - **Implémenté en attendant** : ouverture d'un litige côté réservation (48 h après le check-out ou dommage déclaré), gel de la caution, résolution admin du montant retenu. Dossier complet renvoyé au MFC-11.
-- **Décision** : _à renseigner_
+- **Décision** : plus de mvp on fait tout on a les moyen avec l'IA
 
 ### D-025 · Qui tranche un litige
 
 - **Contexte** : MFC-05H §9 et MFC-11 citent le support et l'admin.
 - **Implémenté en attendant** : support et admin peuvent trancher.
-- **Décision** : _à confirmer_
+- **Décision** : oui
 
 ### D-026 · Valeurs par défaut des réservations
 
 - **Contexte** : non chiffrées par le cahier. Posées dans `DEFAULT_SETTINGS` (`bookings.*`) : réservation au moins 1 h avant le début, modification jusqu'à 24 h avant, check-in ouvert 12 h avant, rappel 2 h avant, tolérance de retour 30 min.
-- **Décision** : _à confirmer_
+- **Décision** : oui
 
 ### D-027 · Délai de versement au propriétaire
 
 - **Contexte** : WF-24 vise un versement sous 24 h ; la fenêtre de contestation d'une réservation est de 48 h (MFC-05H).
 - **Implémenté en attendant** : revenu de location versé 24 h après le check-out ; une retenue de caution est versée après la résolution du litige.
-- **Décision** : _à confirmer_
+- **Décision** : pour le delai on doit se fier au delai de l'integration de paiement
 
 ### D-028 · Capacités exigées du prestataire de paiement (suite de D-007)
 
 - **Contexte** : le code suppose un remboursement vers le payeur (natif ou par transfert), des versements Mobile Money et des webhooks signés. À vérifier chez le PSP retenu avant de l'intégrer.
-- **Décision** : _à renseigner avec D-007_
+- **Décision** : c'est au cas par cas
 
 ### D-029 · Fréquence et seuil des versements
 
 - **Implémenté en attendant** : un versement net par propriétaire à chaque balayage (5 min), à partir de 1 FCFA.
-- **Décision** : _à renseigner_
+- **Décision** : ca doit etre configurable car ca evolue selon la confiance tout ca
 
 ### D-030 · Opérateurs Mobile Money proposés
 
 - **Contexte** : le cahier cite MTN et Moov. Wave et Orange dépendent du pays de lancement (D-004).
 - **Implémenté en attendant** : MTN et Moov.
-- **Décision** : _à renseigner avec D-004_
+- **Décision** : on n'a pas besoin de les faire une a une on utilise le sdk comme ca c'est simple
 
 ### D-031 · Double validation des remboursements exceptionnels
 
 - **Contexte** : `02_Modules_Fonctionnels` §6 recommande un double contrôle.
 - **Implémenté en attendant** : une seule validation (support ou admin), journalisée.
-- **Décision** : _à renseigner_
+- **Décision** : oui
 
 ### D-032 · Mentions fiscales, factures et reçus PDF
 
 - **Contexte** : il faut la raison sociale, l'IFU, le RCCM et le régime de TVA de l'émetteur.
 - **Implémenté en attendant** : reçus JSON numérotés sans trou par année (`RP-`, `RR-`, `JV-`), pas de PDF ni de facture.
-- **Décision** : _à renseigner_
+- **Décision** : te proccupe pas de ca
 
 ### D-033 · Échec d'un versement
 
 - **Implémenté en attendant** : pas de nouvel essai automatique tant que le propriétaire n'a pas changé ses coordonnées ; l'admin peut relancer.
-- **Décision** : _à confirmer_
+- **Décision** : Mettre en place un retry strategie
 
 ### D-034 · Qui supporte les frais Mobile Money
 
 - **Contexte** : le cahier ne le dit pas. Non modélisés aujourd'hui.
-- **Décision** : _à renseigner_
+- **Décision** : le loueur et apres celui a qui on veut reverser l'argent
 
 ### D-035 · Commission sur la caution retenue
 
 - **Implémenté en attendant** : aucune, le propriétaire reçoit 100 % de la retenue.
-- **Décision** : _à confirmer_
+- **Décision** : non le loueur recois la totalité 
 
 ### D-036 · Payer depuis le numéro d'un tiers
 
 - **Contexte** : WF-13 l'autorise. Rien ne vérifie que le payeur possède ce numéro : risque de fraude (paiement avec un compte Mobile Money volé).
 - **Implémenté en attendant** : autorisé, numéro masqué et journalisé.
-- **Décision** : _à renseigner_
+- **Décision** : il y a pas de sujet
 
 ### D-037 · Contenu juridique des modèles de contrat
 
@@ -522,16 +522,48 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Implémenté en attendant** : étiquette sur toutes les cartes. Cet écart fait à lui seul 0,75 % des pixels de 06a.
 - **Décision** : _à confirmer_ (la garder partout, ou l'enlever puisqu'elle ne distingue rien)
 
-### D-089 · Bannières publicitaires de l'écran 05
-
-- **Contexte** : les images sont de vraies publicités (MTN, A+ Bénin, « Hisse ton drapeau »). La première promet une assurance offerte, qui n'existe pas dans l'offre.
-- **Implémenté en attendant** : affichées comme dans Figma. À ne pas publier sans les droits d'usage ni sans offre réelle.
-- **Décision** : _à confirmer_
-
 ### D-090 · Fonctions absentes du dessin 05, 06a et 06b
 
 - **Contexte** : favoris, recherches récentes et enregistrées, comparaison et mention OpenStreetMap ne sont pas dessinés.
 - **Implémenté en attendant** : favoris et recherches sous le dernier bloc de l'écran 05 ; « Enregistrer cette recherche » dans les filtres ; comparaison depuis la fiche véhicule ; mention OpenStreetMap (obligatoire, licence) sous la carte du véhicule.
+- **Décision** : _à confirmer_
+
+### D-091 · Informations dessinées que l'API ne fournit pas
+
+- **Contexte** : plusieurs écrans montrent des données absentes de l'API, ou contraires à ses règles.
+- **Implémenté en attendant** (le visuel suit Figma, le texte dit ce qui est vrai) :
+  - 08, 24 : pas d'assurance souscrite ; la ligne montre les options payantes. Prénom seul, sans initiale du nom.
+  - 13a à 13f : pas de messagerie ; les conversations viennent des réservations, le rôle remplace la présence.
+  - 15 : note et nombre de locations du demandeur remplacés par la durée et la référence. Revenus calculés sur le téléphone jusqu'à MFC-12.
+  - 19 : interrupteur « Avec chauffeur » en « bientôt ». Libellés des deux champs « Prix » cachés dans le dessin : prix par jour et réduction à la semaine.
+  - 20 : date de versement absente, remplacée par la condition (location terminée, délai de sécurité écoulé).
+  - 21 : pas de temps de réponse, de frais de retard ni de tolérance. 22 : pas de numéro d'assistance ni de partage de position.
+  - 23 : pas de détection automatique ; l'envoi répond « bientôt ». L'étape 2 n'est pas dessinée.
+  - 25 : pas d'opérateur sur le remboursement ; « sous 48 h » reste à confirmer ; le motif « Trop cher » n'a pas de code dans l'API.
+- **Décision** : _à confirmer_ (données à ajouter à l'API, ou textes à changer dans Figma)
+
+### D-092 · Code de remise des écrans 11, 12 et 17
+
+- **Contexte** : Figma dessine un code « WAY-… » à montrer à la remise. Ni le cahier ni l'API n'en ont.
+- **Implémenté en attendant** : la référence de la réservation prend sa place ; rien sur l'écran 17.
+- **Décision** : _à confirmer_
+
+### D-095 · Annulation par le propriétaire (28)
+
+- **Contexte** : Figma offre un bon d'achat au locataire et nomme l'opérateur du remboursement. L'API n'a ni l'un ni l'autre.
+- **Implémenté en attendant** : écran sans bon ni nom d'opérateur.
+- **Décision** : _à confirmer_
+
+### D-096 · Fonctions existantes absentes des dessins propriétaire
+
+- **Contexte** : l'onglet « Véhicules », l'entrée vers l'écran 15, le blocage de plusieurs jours, la liste du mois, l'état « Maintenance », la galerie, les autres angles, l'ordre des photos et leur refus ne sont pas dessinés.
+- **Implémenté en attendant** : conservés, sous les blocs dessinés. L'écran 15 s'ouvre depuis le profil.
+- **Décision** : _à confirmer_
+
+### D-097 · Fiche véhicule (07)
+
+- **Contexte** : Figma affiche une assurance tous risques incluse, le nombre de locations, le temps de réponse et l'initiale du nom. L'API n'a rien de tout cela. Figma ne dessine pas les dates, la comparaison, les options, le lieu, le calendrier ni les avis.
+- **Implémenté en attendant** : la caution remplace l'assurance, le nombre d'avis remplace celui des locations. « Partager » et « Écrire » répondent « bientôt ». Le total souligné ouvre les dates et le détail du prix. Le reste est conservé sous « Bon à savoir ».
 - **Décision** : _à confirmer_
 
 ## Tranchées
@@ -572,6 +604,30 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 
 - **Décision** : enchaîner les modules MFC-01 à MFC-16 dans l'ordre, sans pause de validation entre deux modules. Les parties bloquées par une décision ouverte (D-001, D-002, D-003, D-007, D-008) ou classées phase 2 et 3 par le cahier sont sautées et notées.
 - **Date** : 2026-10-19
+
+### D-089 · Bannières publicitaires de l'écran 05
+
+- **Contexte** : les images sont de vraies publicités (MTN, A+ Bénin, « Hisse ton drapeau »). La première promet une assurance offerte, qui n'existe pas dans l'offre.
+- **Implémenté en attendant** : affichées comme dans Figma. À ne pas publier sans les droits d'usage ni sans offre réelle.
+- **Décision** : vraies publicités dans l'application, bannières gardées.
+- **À vérifier avant publication** : accord écrit des annonceurs, et retrait de la bannière « assurance offerte » tant que l'offre n'existe pas
+- **Date** : 2026-12-30
+
+### D-093 · Paiement des frais de retour (26, 26b, 27, 27b)
+
+- **Contexte** : Figma fait payer les frais et le dommage par Mobile Money. D-001 les retient d'abord sur la caution.
+- **Implémenté en attendant** : D-001 prime. Le paiement dessiné ne porte que sur le reste dû quand la caution ne suffit pas. « Contester avec mes photos » ouvre le dossier de litige. La phrase « l'assurance prend le relais » est retirée.
+- **Décision** : confirmé. La caution d'abord, Mobile Money pour le reste dû.
+- **Date** : 2026-12-30
+
+### D-094 · Valeurs fixes de Figma, réglables dans l'API
+
+- **Contexte** : Figma écrit commission 10 % et versement 48 h après la location (20), 6 photos minimum et 5 étapes (16). L'API a une commission configurable (25 % par défaut), un délai de 24 h configurable, 5 photos minimum configurables et 8 étapes.
+- **Décision** : commission et délai de versement réglables par l'administration.
+- **Implémenté** : `GET /admin/settings`, `PATCH /admin/settings/:key`, historique (`docs/api/MFC-16.md`). Valeurs de départ inchangées : 25 % et 24 h. La commission reste figée à la réservation (RG-PAY-03) ; le délai s'applique à tous les versements pas encore partis. L'écran d'administration viendra avec MFC-13 et MFC-16.
+- **Point d'attention** : le délai de contestation est de 48 h (`bookings.disputeWindowHours`). Avec 24 h, le propriétaire peut être payé avant sa fin. 48 h, comme sur Figma, l'évite.
+- **Reste ouvert** : 5 photos et 8 étapes gardées (Figma : 6 et 5).
+- **Date** : 2026-12-30
 
 ## Hérité du README v2.0 (à valider ou à écarter)
 

@@ -53,6 +53,9 @@ Aucune valeur en dur dans les widgets.
 - **Interlettrage** : donné en pourcentage de la taille.
 - **Icônes** : trait de 1,75 px à toutes les tailles.
 - **Contours** : ils comptent dans la largeur (puce éteinte : 1 px de plus de chaque côté).
+- **Exports manuels** : `wayicar-figma/` (ignoré par git), PNG 2x et SVG de 34 écrans, 07 compris. Le SVG donne les positions et couleurs exactes.
+- **Bouton désactivé** : fond `neutre100`, texte `neutre400` (16).
+- **Tirets** : 1,5 px, 6/4 pour les cases photo, 4/3 pour un jour demandé ; ils partent du coin haut gauche, sens horaire.
 - **Quota** : le plan Starter limite les appels MCP. Récupérer pour chaque écran, en une fois, `get_design_context` et l'image de référence en 2x.
 
 ## Commentaires Figma en cours (au 19 octobre 2026)

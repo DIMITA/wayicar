@@ -64,3 +64,6 @@ api/storage/
 # Clé du compte de service Firebase (API) : jamais dans le dépôt
 *firebase-adminsdk*.json
 firebase-service-account*.json
+
+# Exports Figma locaux (dépôt public)
+/wayicar-figma/
