@@ -53,7 +53,7 @@ void main() {
 
   group('status', () {
     test('every status has a French label and a tone', () {
-      expect(BookingStatus.pendingOwner.label, 'En attente du propriétaire');
+      expect(BookingStatus.pendingOwner.label, 'En attente');
       expect(BookingStatus.pendingPayment.label, 'En attente de paiement');
       expect(BookingStatus.confirmed.label, 'Confirmée');
       expect(BookingStatus.inProgress.label, 'En cours');
@@ -65,8 +65,8 @@ void main() {
       expect(BookingStatus.confirmed.tone, StatusTone.success);
       expect(BookingStatus.pendingOwner.tone, StatusTone.warning);
       expect(BookingStatus.inProgress.tone, StatusTone.info);
-      expect(BookingStatus.disputed.tone, StatusTone.danger);
-      expect(BookingStatus.cancelled.tone, StatusTone.neutral);
+      expect(BookingStatus.disputed.tone, StatusTone.warning);
+      expect(BookingStatus.cancelled.tone, StatusTone.danger);
     });
 
     test('the deadline that matters depends on the status', () {
@@ -99,13 +99,16 @@ void main() {
     });
   });
 
-  group('status groups of « Mes réservations »', () {
-    test('map to the API filter', () {
-      expect(BookingStatusGroup.all.statuses, isEmpty);
-      expect(BookingStatusGroup.toHandle.statuses, [BookingStatus.pendingOwner, BookingStatus.pendingPayment]);
-      expect(BookingStatusGroup.closed.statuses,
-          containsAll([BookingStatus.cancelled, BookingStatus.refused, BookingStatus.expired]));
-      expect(BookingStatusGroup.past.statuses, [BookingStatus.completed, BookingStatus.disputed]);
+  group('tabs of « Mes réservations »', () {
+    test('every status the API knows is in exactly one tab', () {
+      final listed = [for (final group in BookingStatusGroup.values) ...group.statuses];
+      expect(listed.toSet(), BookingStatus.values.toSet()..remove(BookingStatus.unknown));
+      expect(listed, hasLength(listed.toSet().length));
+    });
+
+    test('what waits for an answer or a payment is « À venir »', () {
+      expect(BookingStatusGroup.upcoming.statuses,
+          [BookingStatus.pendingOwner, BookingStatus.pendingPayment, BookingStatus.confirmed]);
     });
   });
 
@@ -246,42 +249,6 @@ void main() {
     });
   });
 
-  group('deadline of a list item', () {
-    BookingSummary summary({String status = 'PENDING_OWNER', String role = 'RENTER', String? kind, String? at, String? dispute}) =>
-        BookingSummary.fromJson(bookingSummaryJson(
-          status: status,
-          role: role,
-          deadlineKind: kind,
-          deadlineAt: at,
-          disputeWindowEndsAt: dispute,
-        ));
-
-    test('the owner response and the payment are counted down, worded for each party', () {
-      final renter = summaryCountdown(summary(kind: 'OWNER_RESPONSE', at: '2026-10-20T12:00:00.000Z'))!;
-      expect(renter.label, 'Réponse du propriétaire sous');
-      expect(renter.deadline, DateTime.utc(2026, 10, 20, 12));
-      expect(summaryCountdown(summary(role: 'OWNER', kind: 'OWNER_RESPONSE', at: '2026-10-20T12:00:00.000Z'))!.label,
-          'Répondez sous');
-      expect(summaryCountdown(summary(status: 'PENDING_PAYMENT', kind: 'PAYMENT', at: '2026-10-20T11:00:00.000Z'))!.label,
-          'Payez sous');
-      expect(
-        summaryCountdown(summary(status: 'PENDING_PAYMENT', role: 'OWNER', kind: 'PAYMENT', at: '2026-10-20T11:00:00.000Z'))!
-            .label,
-        'Paiement attendu sous',
-      );
-    });
-
-    test('a completed rental counts down the dispute window', () {
-      final window = summaryCountdown(summary(status: 'COMPLETED', dispute: '2026-11-06T09:00:00.000Z'))!;
-      expect(window.label, 'Signalement d’un problème possible encore');
-      expect(window.deadline, DateTime.utc(2026, 11, 6, 9));
-    });
-
-    test('nothing to count down otherwise', () {
-      expect(summaryCountdown(summary(status: 'CONFIRMED')), isNull);
-    });
-  });
-
   group('handover requirements', () {
     test('the unmet ones block the attempt', () {
       final booking = Booking.fromJson(bookingJson(status: 'CONFIRMED', checkInRequirements: [
@@ -293,5 +260,45 @@ void main() {
       expect(unmetRequirements(requirements).map((r) => r.code), ['CHECK_IN_WINDOW_OPEN']);
       expect(Booking.fromJson(bookingJson()).checkInRequirements, isNull);
     });
+  });
+
+  group('cancellation conditions (Figma 25)', () {
+    List<String> lines(List<CancellationTier> tiers, int? hours) => [
+          for (final c in cancellationConditions(CancellationPolicy('X', tiers), hours))
+            '${c.isCurrent ? '> ' : ''}${c.moment} : ${c.outcome}',
+        ];
+
+    test('the frame: free, half, nothing', () {
+      expect(lines(const [CancellationTier(0, 50), CancellationTier(24, 100)], 95), [
+        '> Plus de 24\u00a0h avant le départ : Location remboursée en totalité',
+        'Moins de 24\u00a0h avant le départ : Location remboursée à 50\u00a0%',
+        'Après l’heure de départ : Location non remboursée',
+      ]);
+    });
+
+    test('tiers that stop before the departure', () {
+      expect(lines(const [CancellationTier(120, 100), CancellationTier(24, 50)], 10), [
+        'Plus de 5\u00a0jours avant le départ : Location remboursée en totalité',
+        'Entre 5\u00a0jours et 24\u00a0h avant le départ : Location remboursée à 50\u00a0%',
+        '> Moins de 24\u00a0h avant le départ : Location non remboursée',
+      ]);
+    });
+
+    test('exactly on a bound, the renter keeps the better tier', () {
+      expect(lines(const [CancellationTier(24, 100)], 24).first, startsWith('> '));
+    });
+
+    test('no tier, or an unknown delay', () {
+      expect(lines(const [], 5), ['> À tout moment : Location non remboursée']);
+      expect(lines(const [CancellationTier(24, 100)], null).where((line) => line.startsWith('>')), isEmpty);
+    });
+  });
+
+  test('departure counted in days of the vehicle clock', () {
+    final now = DateTime.utc(2026, 10, 20, 23, 30); // 00:30 on the 21st in Cotonou.
+    String label(DateTime start) => departureLabel(start, now, timezone: 'Africa/Porto-Novo');
+    expect(label(DateTime.utc(2026, 10, 21, 8)), 'Départ aujourd’hui');
+    expect(label(DateTime.utc(2026, 10, 22, 8)), 'Départ demain');
+    expect(label(DateTime.utc(2026, 10, 24, 8)), 'Départ dans 3\u00a0jours');
   });
 }

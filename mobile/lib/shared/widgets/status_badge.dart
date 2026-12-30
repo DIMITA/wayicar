@@ -18,7 +18,7 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, foreground) = toneColors(context, tone);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s4, AppSpacing.s12, AppSpacing.s4),
       decoration: BoxDecoration(color: background, borderRadius: AppRadii.borderPlein),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -28,7 +28,7 @@ class StatusBadge extends StatelessWidget {
             height: AppSizes.statusDot,
             decoration: BoxDecoration(color: foreground, shape: BoxShape.circle),
           ),
-          AppSpacing.gap4,
+          AppSpacing.gap6,
           Flexible(
             child: Text(
               label,

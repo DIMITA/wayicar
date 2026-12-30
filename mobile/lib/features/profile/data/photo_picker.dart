@@ -19,11 +19,12 @@ abstract interface class PhotoPicker {
 
 /// Resizes on the device so uploads stay light on 3G.
 class ImagePickerPhotoPicker implements PhotoPicker {
-  ImagePickerPhotoPicker([ImagePicker? picker]) : _picker = picker ?? ImagePicker();
+  ImagePickerPhotoPicker({ImagePicker? picker, this.device = CameraDevice.front}) : _picker = picker ?? ImagePicker();
 
   static const _maxDimension = 1600.0;
   static const _jpegQuality = 85;
 
+  final CameraDevice device;
   final ImagePicker _picker;
 
   @override
@@ -33,7 +34,7 @@ class ImagePickerPhotoPicker implements PhotoPicker {
       maxWidth: _maxDimension,
       maxHeight: _maxDimension,
       imageQuality: _jpegQuality,
-      preferredCameraDevice: CameraDevice.front,
+      preferredCameraDevice: device,
     );
     if (file == null) return null;
     return PickedPhoto(bytes: await file.readAsBytes(), fileName: file.name);
@@ -41,3 +42,6 @@ class ImagePickerPhotoPicker implements PhotoPicker {
 }
 
 final photoPickerProvider = Provider<PhotoPicker>((ref) => ImagePickerPhotoPicker());
+
+/// Photos of a scene or a vehicle rather than of a person.
+final scenePhotoPickerProvider = Provider<PhotoPicker>((ref) => ImagePickerPhotoPicker(device: CameraDevice.rear));

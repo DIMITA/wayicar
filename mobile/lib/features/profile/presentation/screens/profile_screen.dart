@@ -16,11 +16,13 @@ import '../../../../shared/widgets/completeness_bar.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/menu_card.dart';
 import '../../../auth/presentation/session_controller.dart';
+import '../../../payments/presentation/last_operator_controller.dart';
 import '../../../reviews/presentation/widgets/review_entry_points.dart';
 import '../../data/photo_picker.dart';
 import '../current_user_controller.dart';
 import '../profile_labels.dart';
 import '../widgets/become_owner_card.dart';
+import '../widgets/photo_source_sheet.dart';
 import '../widgets/profile_avatar.dart';
 
 /// Figma 14 · Profil.
@@ -70,27 +72,7 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
   }
 
   Future<void> _changePhoto() async {
-    final source = await showModalBottomSheet<PhotoSource>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Prendre une photo'),
-              onTap: () => Navigator.of(context).pop(PhotoSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choisir dans la galerie'),
-              onTap: () => Navigator.of(context).pop(PhotoSource.gallery),
-            ),
-          ],
-        ),
-      ),
-    );
+    final source = await showPhotoSourceSheet(context);
     if (source == null) return;
     final photo = await ref.read(photoPickerProvider).pick(source);
     if (photo == null) return;
@@ -124,56 +106,23 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
           _Identity(user: user, onPhotoTap: _changePhoto),
           AppSpacing.gap16,
           ProfileStats(isOwner: user.isOwner),
-          AppSpacing.gap16,
-          _CompletenessCard(percent: user.profileCompleteness),
           if (!user.isOwner) ...[
             AppSpacing.gap16,
             BecomeOwnerCard(onTap: _becomeOwner, isLoading: _becomingOwner),
           ],
           AppSpacing.gap16,
           MenuCard(rows: [
-            if (user.isOwner)
-              MenuRow(
-                leading: const MenuIcon(AppIcons.car),
-                label: 'Mes véhicules',
-                onTap: () => context.go(AppRoutes.vehicles),
-              ),
-            MenuRow(
-              leading: const MenuIcon(AppIcons.wallet),
-              label: 'Paiements et reçus',
-              onTap: () => context.push(AppRoutes.payments),
-            ),
-            MenuRow(
-              leading: const Icon(Icons.star_outline_rounded),
-              label: 'Avis et réputation',
-              onTap: () => context.push(AppRoutes.myReviews),
-            ),
-            MenuRow(
-              leading: const Icon(Icons.gavel_outlined),
-              label: 'Litiges',
-              onTap: () => context.push(AppRoutes.disputes),
-            ),
-            MenuRow(
-              leading: const Icon(Icons.description_outlined),
-              label: 'Mes contrats',
-              onTap: () => context.push(AppRoutes.contracts),
-            ),
-            MenuRow(
-              leading: const MenuIcon(AppIcons.user),
-              label: 'Informations personnelles',
-              onTap: () => context.push(AppRoutes.profileEdit),
-            ),
-            MenuRow(
-              leading: const Icon(Icons.mail_outline),
-              label: 'Adresse e-mail',
-              value: user.emailVerified ? 'Vérifiée' : 'À vérifier',
-              onTap: () => context.push(AppRoutes.profileEmail),
-            ),
             MenuRow(
               leading: const MenuIcon(AppIcons.identite),
               label: 'Vérification d’identité',
               value: kycStatusLabel(user.kycStatus),
               onTap: () => context.push(AppRoutes.kyc),
+            ),
+            MenuRow(
+              leading: const MenuIcon(AppIcons.wallet),
+              label: 'Moyens de paiement',
+              value: ref.watch(lastOperatorProvider)?.label,
+              onTap: () => context.push(AppRoutes.payments),
             ),
             MenuRow(
               leading: const MenuIcon(AppIcons.bell),
@@ -187,13 +136,15 @@ class _ProfileContentState extends ConsumerState<_ProfileContent> {
               onTap: () => context.push(AppRoutes.settings),
             ),
             MenuRow(
-              leading: const Icon(Icons.settings_outlined),
-              label: 'Paramètres',
-              onTap: () => context.push(AppRoutes.settings),
+              leading: const MenuIcon(AppIcons.aide),
+              label: 'Aide et assistance',
+              onTap: () => showComingSoon(context),
             ),
           ]),
-          AppSpacing.gap8,
+          AppSpacing.gap16,
           _LogoutRow(onTap: _logout),
+          AppSpacing.gap16,
+          _AccountMenu(user: user),
         ],
       ),
     );
@@ -223,18 +174,73 @@ class _Identity extends StatelessWidget {
               size: AppSizes.iconS,
               color: verified ? context.colors.primary : context.tokens.textMuted,
             ),
-            AppSpacing.gap4,
-            Flexible(
-              child: Text(
-                verified ? 'Identité vérifiée' : 'Identité non vérifiée',
-                style: context.textStyles.bodySmall,
-              ),
-            ),
+            AppSpacing.gap6,
+            Flexible(child: Text(identityLine(user), style: context.textStyles.bodySmall)),
           ],
         ),
       ],
     );
   }
+}
+
+/// What the frame 14 does not draw, under it: the profile and the records.
+class _AccountMenu extends StatelessWidget {
+  const _AccountMenu({required this.user});
+
+  final AppUser user;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          _CompletenessCard(percent: user.profileCompleteness),
+          AppSpacing.gap16,
+          MenuCard(rows: [
+            if (user.isOwner) ...[
+              MenuRow(
+                leading: const MenuIcon(AppIcons.tendance),
+                label: 'Espace propriétaire',
+                onTap: () => context.push(AppRoutes.ownerDashboard),
+              ),
+              MenuRow(
+                leading: const MenuIcon(AppIcons.car),
+                label: 'Mes véhicules',
+                onTap: () => context.go(AppRoutes.vehicles),
+              ),
+            ],
+            MenuRow(
+              leading: const MenuIcon(AppIcons.user),
+              label: 'Informations personnelles',
+              onTap: () => context.push(AppRoutes.profileEdit),
+            ),
+            MenuRow(
+              leading: const Icon(Icons.mail_outline),
+              label: 'Adresse e-mail',
+              value: user.emailVerified ? 'Vérifiée' : 'À vérifier',
+              onTap: () => context.push(AppRoutes.profileEmail),
+            ),
+            MenuRow(
+              leading: const MenuIcon(AppIcons.star),
+              label: 'Avis et réputation',
+              onTap: () => context.push(AppRoutes.myReviews),
+            ),
+            MenuRow(
+              leading: const Icon(Icons.description_outlined),
+              label: 'Mes contrats',
+              onTap: () => context.push(AppRoutes.contracts),
+            ),
+            MenuRow(
+              leading: const Icon(Icons.gavel_outlined),
+              label: 'Litiges',
+              onTap: () => context.push(AppRoutes.disputes),
+            ),
+            MenuRow(
+              leading: const Icon(Icons.settings_outlined),
+              label: 'Paramètres',
+              onTap: () => context.push(AppRoutes.settings),
+            ),
+          ]),
+        ],
+      );
 }
 
 class _CompletenessCard extends StatelessWidget {

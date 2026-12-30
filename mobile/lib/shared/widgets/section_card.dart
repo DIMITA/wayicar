@@ -6,10 +6,13 @@ import '../../core/theme/app_theme.dart';
 
 /// White rounded card with an optional title, as the profile cards.
 class SectionCard extends StatelessWidget {
-  const SectionCard({super.key, this.title, this.trailing, required this.child});
+  const SectionCard({super.key, this.title, this.trailing, this.titleGap = AppSpacing.s12, required this.child});
 
   final String? title;
   final Widget? trailing;
+
+  /// Room under the title.
+  final double titleGap;
   final Widget child;
 
   @override
@@ -32,7 +35,7 @@ class SectionCard extends StatelessWidget {
                 ?trailing,
               ],
             ),
-            AppSpacing.gap12,
+            SizedBox(height: titleGap),
           ],
           child,
         ],

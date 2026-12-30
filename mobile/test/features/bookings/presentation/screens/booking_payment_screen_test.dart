@@ -36,8 +36,7 @@ void main() {
     harness.showBooking(toPay());
     await harness.pump(tester, screen);
 
-    expect(find.text('Payez sous : 45 min 00 s'), findsOneWidget);
-    expect(find.text('+229 01 97 12 34 56'), findsOneWidget);
+    expect(find.text('01 97 12 34 56'), findsOneWidget);
     harness.showBooking(toPay(payments: [paymentItemJson()]));
     await tester.tap(find.widgetWithText(FilledButton, 'Payer ${formatFcfa(170000)}'));
     for (var i = 0; i < 5; i++) {
@@ -48,7 +47,32 @@ void main() {
         as PaymentRequest;
     expect(request.operator, PaymentOperator.mtn);
     expect(request.phone, isNull);
-    expect(find.text('Paiement en attente de confirmation sur votre téléphone'), findsOneWidget);
+    expect(find.text('Validez sur votre téléphone'), findsOneWidget);
+    expect(find.text('Demande envoyée à MTN Mobile Money'), findsOneWidget);
+    expect(find.text('La demande expire dans 45:00'), findsOneWidget);
+  });
+
+  testWidgets('a tap on the amount shows the deadline and the price detail', (tester) async {
+    harness.showBooking(toPay());
+    await harness.pump(tester, screen);
+
+    await tester.tap(find.text('Montant à payer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Payez sous : 45 min 00 s'), findsOneWidget);
+    expect(find.text('Caution (restituée après la location)'), findsOneWidget);
+  });
+
+  testWidgets('waiting: checks again on demand and explains why the method cannot change', (tester) async {
+    harness.showBooking(toPay(payments: [paymentItemJson()]));
+    await harness.pump(tester, screen, settle: false);
+    clearInteractions(harness.repository);
+
+    await scrollTo(tester, find.text('Je n’ai rien reçu'));
+    await tester.tap(find.text('Je n’ai rien reçu'));
+    await tester.pump(const Duration(milliseconds: 300));
+    verify(() => harness.repository.fetch(bookingId)).called(greaterThanOrEqualTo(1));
+    expect(find.textContaining('Toujours en attente'), findsOneWidget);
   });
 
   testWidgets('another number must be a valid mobile', (tester) async {
@@ -56,7 +80,6 @@ void main() {
     await harness.pump(tester, screen);
 
     await tapVisible(tester, find.text('Moov Money'));
-    await tapVisible(tester, find.text('Un autre numéro'));
     await scrollTo(tester, find.byType(TextField));
     await tester.enterText(find.byType(TextField), '12');
     await tester.tap(find.widgetWithText(FilledButton, 'Payer ${formatFcfa(170000)}'));
@@ -104,7 +127,7 @@ void main() {
     await harness.pump(tester, screen);
 
     expect(find.text('Réservation confirmée'), findsOneWidget);
-    expect(find.text('Rue 12, maison bleue'), findsOneWidget);
+    expect(find.textContaining('à Rue 12, maison bleue.'), findsOneWidget);
   });
 
   testWidgets('an expired booking cannot be paid', (tester) async {

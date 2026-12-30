@@ -48,9 +48,11 @@ void vehicleJourneys(E2eControl control) {
       await tester.fill('Prix par jour', '35000');
       await tester.tapText('Continuer');
 
-      await tester.tapText('Galerie');
-      // Six photos compressed then sent one by one: slow on an emulator.
-      await tester.waitFor(find.text('Le minimum est atteint.'), timeout: const Duration(minutes: 3));
+      await tester.tapText('Ajouter d’autres photos');
+      await tester.tapText('Choisir dans la galerie');
+      // Six photos compressed then sent one by one: slow on an emulator. A
+      // photo is a tile of the grid once the server has it.
+      await tester.waitForCount(find.byTooltip('Actions sur la photo'), 6, timeout: const Duration(minutes: 3));
       await tester.tapText('Continuer');
 
       await _addDocument(tester, 'Carte grise', holder: 'Koné Awa');

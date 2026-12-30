@@ -1,17 +1,21 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../shared/widgets/app_buttons.dart';
+import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/selectable_chip.dart';
 import '../../domain/review_models.dart';
 import '../../domain/review_rules.dart';
 
-/// Five stars. Tappable when [onChanged] is set; each star is a 44 px target.
+/// Five stars. Tappable when [onChanged] is set; each star is a 40 px target, as drawn.
 class StarRating extends StatelessWidget {
   const StarRating({super.key, required this.value, this.onChanged, this.size = AppSizes.reviewStarLarge, this.label});
 
@@ -37,22 +41,22 @@ class StarRating extends StatelessWidget {
             radius: size / 2 + AppSpacing.s4,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minWidth: onChanged == null ? 0 : AppSizes.minTouchTarget,
-                minHeight: onChanged == null ? 0 : AppSizes.minTouchTarget,
+                minWidth: onChanged == null ? 0 : math.max(size, AppSizes.starTouchTarget),
+                minHeight: onChanged == null ? 0 : math.max(size, AppSizes.starTouchTarget),
               ),
               child: Center(
                 widthFactor: 1,
-                child: Icon(
-                  star <= current ? Icons.star_rounded : Icons.star_outline_rounded,
+                child: AppIcon(
+                  AppIcons.star,
                   size: size,
-                  color: star <= current ? context.tokens.star : context.tokens.textMuted,
+                  color: star <= current ? context.tokens.star : context.tokens.divider,
                 ),
               ),
             ),
           ),
         ),
     ];
-    return Wrap(children: stars);
+    return Wrap(spacing: onChanged == null ? 0 : AppSpacing.s4, children: stars);
   }
 }
 

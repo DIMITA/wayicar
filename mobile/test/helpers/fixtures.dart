@@ -28,6 +28,7 @@ Map<String, dynamic> userJson({
       'photoUrl': photoUrl,
       'roles': roles,
       'status': 'ACTIVE',
+      'createdAt': '2026-03-01T10:00:00.000Z',
       'language': 'fr',
       'profileCompleteness': completeness,
       'kycStatus': kycStatus,

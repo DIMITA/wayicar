@@ -56,6 +56,20 @@ class BookingPrice {
         ownerPayoutAmount: _intOrNull(json['ownerPayoutAmount']),
       );
 
+  /// For an extension: the deposit of the booking is already held.
+  BookingPrice withoutDeposit() => BookingPrice(
+        rentalAmount: rentalAmount,
+        optionsAmount: optionsAmount,
+        subtotal: subtotal,
+        serviceFeeAmount: serviceFeeAmount,
+        depositAmount: 0,
+        totalAmount: totalAmount - depositAmount,
+        lines: [for (final line in lines) if (line.kind != PriceLineKind.deposit) line],
+        commissionPercent: commissionPercent,
+        commissionAmount: commissionAmount,
+        ownerPayoutAmount: ownerPayoutAmount,
+      );
+
   final int rentalAmount;
   final int optionsAmount;
   final int subtotal;
@@ -110,6 +124,7 @@ class BookingQuote {
     required this.policy,
     required this.ownerResponseHours,
     required this.paymentDeadlineMinutes,
+    this.uniformDailyPrice,
   });
 
   factory BookingQuote.fromJson(Map<String, dynamic> json) {
@@ -128,7 +143,14 @@ class BookingQuote {
       policy: CancellationPolicy.fromJson(_map(json['cancellation'])),
       ownerResponseHours: _int(json['ownerResponseHours']),
       paymentDeadlineMinutes: _int(json['paymentDeadlineMinutes']),
+      uniformDailyPrice: _uniformDailyPrice(quote),
     );
+  }
+
+  static int? _uniformDailyPrice(Map<String, dynamic> quote) {
+    if (_int(quote['promotionDiscount']) > 0 || _int(quote['longDurationDiscount']) > 0) return null;
+    final prices = _maps(quote['dayLines']).map((line) => _int(line['price'])).toSet();
+    return prices.length == 1 ? prices.single : null;
   }
 
   final bool available;
@@ -144,6 +166,9 @@ class BookingQuote {
   final CancellationPolicy policy;
   final int ownerResponseHours;
   final int paymentDeadlineMinutes;
+
+  /// The price of a day when every day costs the same, without discount.
+  final int? uniformDailyPrice;
 }
 
 @immutable
@@ -210,6 +235,9 @@ class BookingVehicle {
   final String? handoverEndTime;
 
   String get title => '$brand $model'.trim();
+
+  /// « Toyota RAV4 · 2019 »
+  String get titleWithYear => [title, ?year?.toString()].join(' · ');
 
   String get place => [locationLabel, city].whereType<String>().where((part) => part.isNotEmpty).join(', ');
 }
@@ -534,6 +562,11 @@ class Booking {
   /// `IN_PROGRESS` only; null otherwise.
   final List<HandoverRequirement>? checkOutRequirements;
 
+  /// Frozen with the price; null when unlimited.
+  int? get includedKm => _intOrNull(_map(raw['quote'])['includedKm']);
+
+  int? get extraKmPrice => _intOrNull(_map(raw['quote'])['extraKmPrice']);
+
   /// The other party, as seen by the current user.
   BookingPerson get counterpart => role == BookingRole.owner ? renter : owner;
 
@@ -556,12 +589,16 @@ class BookingSummary {
     required this.reference,
     required this.status,
     required this.role,
-    required this.vehicleTitle,
+    required this.vehicle,
     required this.counterpartName,
     required this.startAt,
     required this.endAt,
     required this.totalAmount,
-    this.mainPhotoUrl,
+    this.days = 1,
+    this.includedKm,
+    this.cancelledBy,
+    this.paidAmount = 0,
+    this.refundedAmount = 0,
     this.ownerPayoutAmount,
     this.deadlineKind,
     this.deadlineAt,
@@ -569,19 +606,22 @@ class BookingSummary {
   });
 
   factory BookingSummary.fromJson(Map<String, dynamic> json) {
-    final vehicle = BookingVehicle.fromJson(_map(json['vehicle']));
     return BookingSummary(
       raw: json,
       id: json['id'].toString(),
       reference: json['reference']?.toString() ?? '',
       status: BookingStatus.fromApi(json['status']),
       role: BookingRole.fromApi(json['role']) ?? BookingRole.renter,
-      vehicleTitle: vehicle.title,
-      mainPhotoUrl: vehicle.mainPhotoUrl,
+      vehicle: BookingVehicle.fromJson(_map(json['vehicle'])),
       counterpartName: BookingPerson.fromJson(_map(json['counterpart'])).firstName,
       startAt: _instant(json['startAt'])!,
       endAt: _instant(json['endAt'])!,
       totalAmount: _int(json['totalAmount']),
+      days: _intOrNull(json['days']) ?? 1,
+      includedKm: _intOrNull(json['includedKm']),
+      cancelledBy: BookingRole.fromApi(json['cancelledBy']),
+      paidAmount: _int(json['paidAmount']),
+      refundedAmount: _int(json['refundedAmount']),
       ownerPayoutAmount: _intOrNull(json['ownerPayoutAmount']),
       deadlineKind: DeadlineKind.fromApi(json['deadlineKind']),
       deadlineAt: _instant(json['deadlineAt']),
@@ -594,12 +634,18 @@ class BookingSummary {
   final String reference;
   final BookingStatus status;
   final BookingRole role;
-  final String vehicleTitle;
-  final String? mainPhotoUrl;
+  final BookingVehicle vehicle;
   final String counterpartName;
   final DateTime startAt;
   final DateTime endAt;
   final int totalAmount;
+  final int days;
+
+  /// Null: unlimited.
+  final int? includedKm;
+  final BookingRole? cancelledBy;
+  final int paidAmount;
+  final int refundedAmount;
   final int? ownerPayoutAmount;
 
   /// The deadline that expires the booking if nobody acts.

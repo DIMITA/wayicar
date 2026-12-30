@@ -12,7 +12,7 @@ void kycJourneys(E2eControl control) {
 
       await tester.tapText('Profil');
       await tester.tapText('Vérification d’identité');
-      await tester.tapText('Commencer');
+      await tester.tapText('Ajouter ma pièce d’identité');
 
       await tester.tapText('Carte nationale d’identité');
       await tester.tapText('Continuer');
@@ -25,7 +25,7 @@ void kycJourneys(E2eControl control) {
       await tester.tapText('Envoyer ce document');
       await tester.waitForMessage('Pièce d’identité envoyée.');
 
-      await tester.tapText('Continuer');
+      await tester.tapText('Ajouter mon permis');
       await _photographAllSides(tester);
       await tester.tapText('Continuer');
       await tester.fill('Numéro du permis', 'P-2019-44871');
@@ -36,7 +36,7 @@ void kycJourneys(E2eControl control) {
       await tester.tapText('Envoyer ce document');
       await tester.waitForMessage('Permis de conduire envoyé.');
 
-      await tester.tapText('Continuer');
+      await tester.tapText('Ajouter mon selfie');
       await tester.tapText('Prendre mon selfie');
       await tester.tapText('Envoyer mon selfie');
       await tester.waitForMessage('Selfie envoyé.');

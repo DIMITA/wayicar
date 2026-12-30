@@ -12,6 +12,7 @@ import '../../../../core/utils/fcfa_formatter.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/photo_slot.dart';
 import '../../../../shared/widgets/selectable_chip.dart';
 import '../../data/inspections_providers.dart';
 import '../../domain/inspection.dart';
@@ -20,7 +21,7 @@ import '../../domain/inspection_rules.dart';
 enum StatusTone { success, warning, neutral }
 
 /// Rounded card with a round badge (« Code validé » on screen 17, « Location
-/// terminée » on screen 18).
+/// terminée » on screens 18 and 26).
 class StatusCard extends StatelessWidget {
   const StatusCard({
     super.key,
@@ -34,30 +35,30 @@ class StatusCard extends StatelessWidget {
   final String? subtitle;
   final StatusTone tone;
 
-  /// Bigger badge and title, without background (screen 18).
+  /// Bigger badge and title, without background (screens 18 and 26).
   final bool large;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final (accent, soft) = switch (tone) {
-      StatusTone.success => (context.colors.primary, tokens.brandSoft),
-      StatusTone.warning => (tokens.warning, tokens.warningSoft),
-      StatusTone.neutral => (tokens.neutral, tokens.neutralSoft),
+    final isWarning = tone == StatusTone.warning;
+    final (accent, soft, titleColor) = switch (tone) {
+      StatusTone.success => (context.colors.primary, tokens.brandSoft, context.colors.onPrimaryContainer),
+      StatusTone.warning => (tokens.warning, tokens.warningSoft, tokens.warning),
+      StatusTone.neutral => (tokens.neutral, tokens.neutralSoft, context.colors.onSurface),
     };
-    final pastille = large ? AppSizes.statusPastilleLarge : AppSizes.statusPastilleSmall;
     final content = Row(
       children: [
-        Container(
-          width: pastille,
-          height: pastille,
-          decoration: BoxDecoration(
-            color: large ? soft : accent,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            tone == StatusTone.warning ? Icons.priority_high : Icons.check,
-            size: large ? AppSizes.iconL : AppSizes.iconM,
+        CircleAvatar(
+          radius: (large ? AppSizes.statusPastilleLarge : AppSizes.statusPastilleSmall) / 2,
+          backgroundColor: large ? soft : accent,
+          child: AppIcon(
+            isWarning ? AppIcons.alerte : AppIcons.check,
+            size: switch ((large, isWarning)) {
+              (true, true) => AppSizes.returnAlertIcon,
+              (true, false) => AppSizes.returnCheckIcon,
+              _ => AppSizes.iconLine,
+            },
             color: large ? accent : context.colors.onPrimary,
           ),
         ),
@@ -68,12 +69,18 @@ class StatusCard extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: (large ? context.textStyles.headlineSmall : context.textStyles.labelLarge)
-                    ?.copyWith(color: large ? null : context.colors.onPrimaryContainer),
+                style: large
+                    ? context.textStyles.titleLarge
+                    : context.textStyles.labelMedium?.copyWith(color: titleColor),
               ),
               if (subtitle case final text?) ...[
                 AppSpacing.gap2,
-                Text(text, style: context.textStyles.bodySmall?.copyWith(color: tokens.textMuted)),
+                Text(
+                  text,
+                  style: context.textStyles.bodySmall?.copyWith(
+                    color: large ? (isWarning ? tokens.warning : null) : tokens.neutral,
+                  ),
+                ),
               ],
             ],
           ),
@@ -148,7 +155,11 @@ class ZoneTile extends StatelessWidget {
     final Widget body;
     if (media case final sent?) {
       body = _Badged(
-        badge: Icon(Icons.check_circle, size: AppSizes.inspectionPhotoBadge, color: context.colors.primary),
+        badge: CircleAvatar(
+          radius: AppSizes.inspectionPhotoBadge / 2,
+          backgroundColor: context.colors.primary,
+          child: AppIcon(AppIcons.check, size: AppSizes.inspectionPhotoCheck, color: context.colors.onPrimary),
+        ),
         child: PrivatePhoto(url: sent.url, semanticLabel: 'Photo ${zone.label}'),
       );
     } else if (pendingPath case final path?) {
@@ -162,25 +173,7 @@ class ZoneTile extends StatelessWidget {
         ),
       );
     } else {
-      body = CustomPaint(
-        painter: _DashedBorder(color: context.colors.outline),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s4),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.photo_camera_outlined, size: AppSizes.iconM, color: context.colors.primary),
-                  AppSpacing.gap4,
-                  Text(zone.label, style: context.textStyles.labelSmall, textAlign: TextAlign.center),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
+      body = PhotoSlot(label: zone.label, color: context.colors.surface, onTap: onTap);
     }
     return Semantics(
       button: onTap != null,
@@ -191,7 +184,7 @@ class ZoneTile extends StatelessWidget {
           borderRadius: AppRadii.borderS,
           child: Material(
             color: Colors.transparent,
-            child: InkWell(onTap: onTap, child: body),
+            child: body is PhotoSlot ? body : InkWell(onTap: onTap, child: body),
           ),
         ),
       ),
@@ -222,30 +215,6 @@ class _Badged extends StatelessWidget {
       );
 }
 
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = AppSizes.borderWidth;
-    final outline = Path()
-      ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(AppRadii.s)));
-    for (final metric in outline.computeMetrics()) {
-      for (var distance = 0.0; distance < metric.length; distance += AppSizes.dashLength + AppSizes.dashGap) {
-        canvas.drawPath(metric.extractPath(distance, distance + AppSizes.dashLength), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder oldDelegate) => oldDelegate.color != color;
-}
-
 /// The guided zones, four per row as on screen 17.
 class ZoneGrid extends StatelessWidget {
   const ZoneGrid({
@@ -264,89 +233,98 @@ class ZoneGrid extends StatelessWidget {
   static const _columns = 4;
 
   @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var start = 0; start < zones.length; start += _columns) {
-      final slice = zones.sublist(start, (start + _columns).clamp(0, zones.length));
-      rows.add(Row(
-        children: [
-          for (var i = 0; i < _columns; i++) ...[
-            if (i > 0) AppSpacing.gap8,
-            Expanded(
-              child: i < slice.length
-                  ? ZoneTile(
-                      zone: slice[i],
-                      media: photos[slice[i]],
-                      pendingPath: pending[slice[i]],
-                      onTap: onTap == null ? null : () => onTap!(slice[i]),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ],
-      ));
-    }
-    return Column(
-      children: [
-        for (var i = 0; i < rows.length; i++) ...[if (i > 0) AppSpacing.gap8, rows[i]],
-      ],
-    );
-  }
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          const gaps = AppSpacing.s8 * (_columns - 1);
+          // Whole pixels, as drawn: 84 on a 393 wide screen.
+          final side = ((constraints.maxWidth - gaps) / _columns).floorToDouble();
+          return Wrap(
+            spacing: AppSpacing.s8,
+            runSpacing: AppSpacing.s8,
+            children: [
+              for (final zone in zones)
+                SizedBox.square(
+                  dimension: side,
+                  child: ZoneTile(
+                    zone: zone,
+                    media: photos[zone],
+                    pendingPath: pending[zone],
+                    onTap: onTap == null ? null : () => onTap!(zone),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
 }
 
-/// ¼ ½ ¾ Plein (screen 17), plus « Vide » for the return. Equal widths; the
-/// label shrinks rather than overflow at large text sizes.
+/// ¼ ½ ¾ Plein (screen 17), plus « Vide » for the return or when it is the
+/// recorded level. Equal widths; the label shrinks at large text sizes.
 class FuelLevelSelector extends StatelessWidget {
-  const FuelLevelSelector({super.key, required this.selected, required this.onSelected});
+  const FuelLevelSelector({super.key, required this.selected, required this.onSelected, this.withEmpty = true});
 
   final FuelLevel? selected;
   final ValueChanged<FuelLevel>? onSelected;
+  final bool withEmpty;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        spacing: AppSpacing.s8,
+        children: [
+          for (final level in FuelLevel.values)
+            if (level != FuelLevel.empty || withEmpty || selected == FuelLevel.empty)
+              Expanded(
+                child: _FuelChip(
+                  level: level,
+                  selected: level == selected,
+                  onTap: onSelected == null ? null : () => onSelected!(level),
+                ),
+              ),
+        ],
+      );
+}
+
+class _FuelChip extends StatelessWidget {
+  const _FuelChip({required this.level, required this.selected, required this.onTap});
+
+  final FuelLevel level;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Row(
-      children: [
-        for (final level in FuelLevel.values) ...[
-          if (level != FuelLevel.values.first) AppSpacing.gap8,
-          Expanded(
-            child: Semantics(
-              selected: level == selected,
-              button: true,
-              label: 'Carburant : ${level.label}',
-              excludeSemantics: true,
-              child: Material(
-                color: level == selected ? colors.tertiary : colors.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: AppRadii.borderPlein,
-                  side: BorderSide(color: level == selected ? colors.tertiary : colors.outline),
-                ),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: onSelected == null ? null : () => onSelected!(level),
-                  child: SizedBox(
-                    height: AppSizes.minTouchTarget,
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            level.label,
-                            style: context.textStyles.labelLarge?.copyWith(
-                              color: level == selected ? colors.onTertiary : colors.onSurface,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: 'Carburant : ${level.label}',
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? colors.inverseSurface : colors.surface,
+        shape: StadiumBorder(side: selected ? BorderSide.none : BorderSide(color: context.tokens.divider)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Container(
+            height: AppSizes.chipHeight,
+            alignment: Alignment.centerLeft,
+            padding: EdgeInsets.only(
+              left: AppSpacing.s16 + (selected ? 0 : AppSizes.borderWidth),
+              right: AppSpacing.s4,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                level.label,
+                style: context.textStyles.labelMedium?.copyWith(
+                  color: selected ? colors.onInverseSurface : colors.onSurface,
                 ),
               ),
             ),
           ),
-        ],
-      ],
+        ),
+      ),
     );
   }
 }
@@ -394,28 +372,33 @@ class DamageEntryCard extends StatelessWidget {
       color: context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: AppRadii.borderL,
-        side: BorderSide(color: context.colors.outlineVariant),
+        side: BorderSide(color: tokens.divider),
       ),
       child: InkWell(
         customBorder: const RoundedRectangleBorder(borderRadius: AppRadii.borderL),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.s16),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16 + AppSizes.borderWidth,
+            AppSpacing.s16 + AppSizes.borderWidth,
+            AppSpacing.s12 + AppSizes.borderWidth,
+            AppSpacing.s16 + AppSizes.borderWidth,
+          ),
           child: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, size: AppSizes.iconL, color: tokens.warning),
+              AppIcon(AppIcons.alerte, size: AppSizes.menuIcon, color: context.colors.onSurface),
               AppSpacing.gap12,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: context.textStyles.labelLarge),
+                    Text(title, style: context.textStyles.labelMedium),
                     AppSpacing.gap2,
-                    Text(subtitle, style: context.textStyles.bodySmall?.copyWith(color: tokens.textMuted)),
+                    Text(subtitle, style: context.textStyles.bodySmall),
                   ],
                 ),
               ),
-              AppSpacing.gap8,
+              AppSpacing.gap12,
               AppIcon(AppIcons.chevronRight, size: AppSizes.iconM, color: tokens.iconMuted),
             ],
           ),
@@ -466,66 +449,88 @@ class DamageTile extends StatelessWidget {
   }
 }
 
-/// Departure / return table of screens 18 and 26.
+/// Departure / return table of screens 18 and 26, in its card.
 class ComparisonTable extends StatelessWidget {
-  const ComparisonTable({super.key, required this.report, required this.photoCount});
+  const ComparisonTable({super.key, required this.report, required this.photoCount, this.includedKm});
 
   final InspectionReport report;
 
   /// Required zones photographed at departure and return.
   final (int, int) photoCount;
+  final int? includedKm;
 
   @override
   Widget build(BuildContext context) {
     final mileage = report.item(ComparisonItem.mileage);
     final fuel = report.item(ComparisonItem.fuel);
     final photos = report.item(ComparisonItem.photos);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _ComparisonRow(
-          label: '',
-          checkIn: 'Départ',
-          checkOut: 'Retour',
-          header: true,
-        ),
-        if (mileage != null)
-          _ComparisonRow(
-            label: 'Kilométrage',
-            checkIn: _km(mileage.checkIn),
-            checkOut: _km(mileage.checkOut),
-            alert: mileage.significant,
-            note: mileageSummary(report),
-          ),
-        if (fuel != null)
-          _ComparisonRow(
-            label: 'Carburant',
-            checkIn: fuelLabel(fuel.checkIn),
-            checkOut: fuelLabel(fuel.checkOut),
-            alert: fuel.significant,
-            note: fuelSummary(report),
-          ),
-        if (photos != null)
-          _ComparisonRow(
-            label: 'Photos',
-            checkIn: '${photoCount.$1} / ${photos.checkIn}',
-            checkOut: '${photoCount.$2} / ${photos.checkIn}',
-            alert: photos.significant,
-          ),
-      ],
+    // Figma draws the table tighter when there are fees.
+    final hasFees = report.lines.isNotEmpty;
+    final valueWidth = hasFees ? AppSizes.comparisonFeesWidth : AppSizes.comparisonWidth;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: hasFees ? AppSpacing.s8 : AppSpacing.s12,
+      ),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        borderRadius: AppRadii.borderL,
+        border: Border.all(color: context.tokens.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ComparisonHeader(valueWidth: valueWidth),
+          if (mileage != null)
+            _ComparisonRow(
+              label: 'Kilométrage',
+              checkIn: _km(mileage.checkIn),
+              checkOut: _km(mileage.checkOut),
+              alert: mileage.significant,
+              note: mileageSummary(report, includedKm: includedKm),
+              valueWidth: valueWidth,
+            ),
+          if (fuel != null)
+            _ComparisonRow(
+              label: 'Carburant',
+              checkIn: fuelLabel(fuel.checkIn),
+              checkOut: fuelLabel(fuel.checkOut),
+              alert: fuel.significant,
+              note: fuelSummary(report),
+              valueWidth: valueWidth,
+            ),
+          if (photos != null)
+            _ComparisonRow(
+              label: 'Photos',
+              checkIn: '${photoCount.$1} / ${photos.checkIn}',
+              checkOut: '${photoCount.$2} / ${photos.checkIn}',
+              alert: photos.significant,
+              valueWidth: valueWidth,
+            ),
+        ],
+      ),
     );
   }
 
-  static String _km(Object? value) {
-    final digits = (value as num?)?.toInt().toString() ?? '—';
-    final buffer = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      final remaining = digits.length - i;
-      if (i > 0 && remaining % 3 == 0) buffer.write(' ');
-      buffer.write(digits[i]);
-    }
-    return buffer.toString();
-  }
+  static String _km(Object? value) => value is num ? formatThousands(value.toInt()) : '—';
+}
+
+class _ComparisonHeader extends StatelessWidget {
+  const _ComparisonHeader({required this.valueWidth});
+
+  final double valueWidth;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
+        child: _ComparisonLine(
+          label: null,
+          checkIn: 'Départ',
+          checkOut: 'Retour',
+          valueStyle: context.textStyles.labelSmall,
+          valueWidth: valueWidth,
+        ),
+      );
 }
 
 class _ComparisonRow extends StatelessWidget {
@@ -533,128 +538,120 @@ class _ComparisonRow extends StatelessWidget {
     required this.label,
     required this.checkIn,
     required this.checkOut,
+    required this.valueWidth,
     this.alert = false,
-    this.header = false,
     this.note,
   });
 
   final String label;
   final String checkIn;
   final String checkOut;
+  final double valueWidth;
   final bool alert;
-  final bool header;
   final String? note;
 
   @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final style = header
-        ? context.textStyles.labelSmall?.copyWith(color: tokens.textMuted)
-        : context.textStyles.bodyMedium;
-    Widget value(String text) => Expanded(
-          flex: 2,
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(text, style: header ? style : context.textStyles.labelLarge),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: context.tokens.divider))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _ComparisonLine(
+              label: label,
+              checkIn: checkIn,
+              checkOut: checkOut,
+              valueStyle: context.textStyles.bodyMedium,
+              valueWidth: valueWidth,
+              mark: Semantics(
+                label: alert ? 'Écart' : 'Conforme',
+                child: AppIcon(
+                  alert ? AppIcons.alerte : AppIcons.check,
+                  size: AppSizes.iconLine,
+                  color: alert ? context.tokens.warning : context.colors.primary,
+                ),
+              ),
             ),
-          ),
-        );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(flex: 3, child: Text(label, style: style)),
-              value(checkIn),
-              AppSpacing.gap8,
-              value(checkOut),
-              AppSpacing.gap8,
-              SizedBox(
-                width: AppSizes.iconM,
-                child: header
-                    ? null
-                    : Icon(
-                        alert ? Icons.error_outline : Icons.check,
-                        size: AppSizes.iconM,
-                        color: alert ? tokens.warning : context.colors.primary,
-                        semanticLabel: alert ? 'Écart' : 'Conforme',
-                      ),
+            if (note case final text?) ...[
+              AppSpacing.gap2,
+              Text(
+                text,
+                style: context.textStyles.bodySmall?.copyWith(color: alert ? context.tokens.warning : null),
               ),
             ],
-          ),
-          if (note case final text?) ...[
-            AppSpacing.gap4,
-            Text(text, style: context.textStyles.bodySmall?.copyWith(color: alert ? tokens.warning : tokens.textMuted)),
           ],
-        ],
-      ),
+        ),
+      );
+}
+
+class _ComparisonLine extends StatelessWidget {
+  const _ComparisonLine({
+    required this.label,
+    required this.checkIn,
+    required this.checkOut,
+    required this.valueStyle,
+    required this.valueWidth,
+    this.mark,
+  });
+
+  final String? label;
+  final String checkIn;
+  final String checkOut;
+  final TextStyle? valueStyle;
+  final double valueWidth;
+  final Widget? mark;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget value(String text) => SizedBox(
+          width: valueWidth,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(text, style: valueStyle),
+          ),
+        );
+    return Row(
+      spacing: AppSpacing.s8,
+      children: [
+        Expanded(child: label == null ? const SizedBox.shrink() : Text(label!, style: context.textStyles.labelMedium)),
+        value(checkIn),
+        value(checkOut),
+        SizedBox.square(dimension: AppSizes.iconLine, child: mark),
+      ],
     );
   }
 }
 
 /// A label and an amount, the label taking the room it needs (screen 26).
 class FeeRow extends StatelessWidget {
-  const FeeRow(this.label, this.amount, {super.key, this.emphasised = false});
+  const FeeRow(this.label, this.amount, {super.key, this.emphasised = false, this.amountStyle});
+
+  static const _maxAmountShare = 0.5;
 
   final String label;
   final String amount;
+
+  /// « Total des frais »
   final bool emphasised;
+  final TextStyle? amountStyle;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text(label, style: emphasised ? context.textStyles.labelLarge : context.textStyles.bodyMedium),
-            ),
-            AppSpacing.gap12,
-            Flexible(
-              child: Text(
-                amount,
-                textAlign: TextAlign.end,
-                style: emphasised ? context.tokens.price : context.textStyles.labelLarge,
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
-/// Actions pinned under a scrolling screen. With a large system font on a
-/// small phone they scroll within at most [maxHeightFraction] of the screen
-/// instead of pushing the content out.
-class ActionBar extends StatelessWidget {
-  const ActionBar({super.key, required this.children});
-
-  static const maxHeightFraction = 0.45;
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * maxHeightFraction),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenMargin,
-            AppSpacing.s12,
-            AppSpacing.screenMargin,
-            AppSpacing.s8,
+  Widget build(BuildContext context) {
+    final style = emphasised ? context.textStyles.labelMedium : context.textStyles.bodyMedium;
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          Expanded(child: Text(label, style: style?.copyWith(color: context.tokens.neutral))),
+          AppSpacing.gap12,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth * _maxAmountShare),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(amount, style: amountStyle ?? style)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < children.length; i++) ...[if (i > 0) AppSpacing.gap8, children[i]],
-            ],
-          ),
-        ),
-      );
+        ],
+      ),
+    );
+  }
 }
 
 /// A reason typed by the user, null when the sheet is closed.

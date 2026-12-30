@@ -10,7 +10,7 @@ void main() {
   group('frais du retour (écran 26)', () {
     test('kilomètres au-delà du forfait', () {
       const line = ClaimLine(kind: ClaimLine.extraMileage, amount: 24000, quantity: 160, unitAmount: 150, drivenKm: 910);
-      expect(claimLineLabel(line, const []), '160 km × ${formatFcfa(150)}');
+      expect(claimLineLabel(line, const []), '160\u00a0km × ${formatFcfa(150)}');
     });
 
     test('carburant manquant, en fraction de réservoir', () {
@@ -37,16 +37,19 @@ void main() {
   group('comparatif départ / retour (écrans 18 et 26)', () {
     test('kilométrage dans le forfait', () {
       final report = InspectionReport.fromJson(reportJson());
-      expect(mileageSummary(report), '580 km parcourus');
+      expect(mileageSummary(report), '580\u00a0km parcourus');
+      expect(mileageSummary(report, includedKm: 750), '580\u00a0km parcourus sur 750\u00a0km inclus');
     });
 
     test('kilométrage au-delà du forfait', () {
       final report = InspectionReport.fromJson(reportJson(withFees: true));
-      expect(mileageSummary(report), '910 km parcourus, dont 160 km au-delà du forfait');
+      expect(mileageSummary(report), '910\u00a0km parcourus, dont 160\u00a0km au-delà du forfait');
+      expect(mileageSummary(report, includedKm: 750), '910\u00a0km parcourus, dont 160\u00a0km au-delà des 750 inclus');
+      expect(isDamageClaim(report), isFalse);
     });
 
     test('carburant rendu plus bas', () {
-      expect(fuelSummary(InspectionReport.fromJson(reportJson(withFees: true))), 'Réservoir rendu à ½');
+      expect(fuelSummary(InspectionReport.fromJson(reportJson(withFees: true))), 'Réservoir rendu à moitié');
       expect(fuelSummary(InspectionReport.fromJson(reportJson())), isNull);
     });
 

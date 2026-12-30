@@ -22,13 +22,17 @@ class MenuCard extends StatelessWidget {
         borderRadius: AppRadii.borderL,
         side: BorderSide(color: context.tokens.divider),
       ),
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(),
-            rows[i],
+      // Strokes count in the height in Figma.
+      child: Padding(
+        padding: const EdgeInsets.all(AppSizes.borderWidth),
+        child: Column(
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) const Divider(),
+              rows[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -61,10 +65,11 @@ class MenuRow extends StatelessWidget {
               Expanded(child: Text(label, style: context.textStyles.bodyLarge)),
               if (value != null) ...[
                 AppSpacing.gap8,
-                Flexible(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: AppSizes.menuValueMaxWidth),
                   child: Text(
                     value!,
-                    textAlign: TextAlign.end,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.textStyles.bodyMedium?.copyWith(color: context.tokens.textMuted),
                   ),

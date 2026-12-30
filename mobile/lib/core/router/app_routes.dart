@@ -28,11 +28,18 @@ abstract final class AppRoutes {
   static const bookingRequestPattern = '/booking/request/:vehicleId';
   static const bookings = '/bookings';
   static const bookingPattern = '/bookings/:id';
+  static const bookingProgressPattern = '/booking/:id/progress';
+  static const bookingRentalPattern = '/booking/:id/rental';
+  static const bookingAssistancePattern = '/booking/:id/assistance';
+  static const bookingAccidentPattern = '/booking/:id/accident';
+  static const bookingCancelledPattern = '/booking/:id/cancelled';
+  static const conversationPattern = '/booking/:id/conversation';
   static const bookingPaymentPattern = '/booking/:id/payment';
   static const bookingCancelPattern = '/booking/:id/cancel';
   static const bookingChangePattern = '/booking/:id/change';
   static const bookingInspectionPattern = '/booking/:id/inspection/:phase';
   static const bookingReturnPattern = '/booking/:id/return';
+  static const bookingFeesPaymentPattern = '/booking/:id/return/payment';
   static const bookingDisputePattern = '/booking/:id/dispute';
   static const bookingReviewPattern = '/booking/:id/review';
   static const bookingHistoryPattern = '/booking/:id/history';
@@ -52,6 +59,7 @@ abstract final class AppRoutes {
   static const kycReview = '/kyc/review';
   static const kycAppeal = '/kyc/appeal';
 
+  static const ownerDashboard = '/profile/owner';
   static const vehicles = '/vehicles';
   static const vehicleNew = '/vehicles/new';
   static const vehiclePattern = '/vehicles/:id';
@@ -84,6 +92,15 @@ abstract final class AppRoutes {
       ).toString();
 
   static String booking(String id) => '$bookings/$id';
+  /// Figma 21, 22, 23 and 28.
+  static String bookingRental(String id) => '/booking/$id/rental';
+  static String bookingAssistance(String id) => '/booking/$id/assistance';
+  static String bookingAccident(String id) => '/booking/$id/accident';
+  static String bookingCancelled(String id) => '/booking/$id/cancelled';
+  static String conversation(String bookingId) => '/booking/$bookingId/conversation';
+
+  /// Figma 08b then 08c: the request sent, then accepted.
+  static String bookingProgress(String id) => '/booking/$id/progress';
   static String bookingPayment(String id, {String? changeId}) =>
       Uri(path: '/booking/$id/payment', queryParameters: changeId == null ? null : {'changeId': changeId}).toString();
   static String bookingCancel(String id) => '/booking/$id/cancel';
@@ -92,6 +109,7 @@ abstract final class AppRoutes {
   /// [step]: `check-in` or `check-out`.
   static String bookingInspection(String id, String phase) => '/booking/$id/inspection/$phase';
   static String bookingReturn(String id) => '/booking/$id/return';
+  static String bookingFeesPayment(String id) => '/booking/$id/return/payment';
   static String bookingDispute(String id) => '/booking/$id/dispute';
   static String bookingReview(String id, {int? rating}) =>
       Uri(path: '/booking/$id/review', queryParameters: rating == null ? null : {'rating': '$rating'}).toString();

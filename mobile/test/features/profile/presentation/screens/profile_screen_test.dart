@@ -9,6 +9,9 @@ import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/features/auth/data/auth_providers.dart';
 import 'package:wayicar/features/auth/presentation/session_controller.dart';
+import 'package:wayicar/features/payments/data/payments_local_store.dart';
+import 'package:wayicar/features/payments/domain/payment_operator.dart';
+import 'package:wayicar/features/payments/presentation/last_operator_controller.dart';
 import 'package:wayicar/features/profile/data/photo_picker.dart';
 import 'package:wayicar/features/profile/data/profile_providers.dart';
 import 'package:wayicar/features/profile/presentation/screens/profile_screen.dart';
@@ -18,6 +21,7 @@ import 'package:wayicar/shared/models/app_user.dart';
 import '../../../../helpers/fixtures.dart';
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../../payments/payment_fakes.dart';
 
 const _offline = AppFailure(code: AppFailure.networkCode, message: AppFailure.networkMessage);
 
@@ -27,11 +31,13 @@ void main() {
   late MockProfileRepository profile;
   late MockAuthRepository auth;
   late FakePhotoPicker picker;
+  late InMemoryOfflineCopyStore payments;
 
   setUp(() {
     profile = MockProfileRepository();
     auth = MockAuthRepository();
     picker = FakePhotoPicker();
+    payments = InMemoryOfflineCopyStore();
     when(() => profile.cachedUser()).thenReturn(null);
     when(() => auth.logout()).thenAnswer((_) async {});
   });
@@ -46,6 +52,7 @@ void main() {
         profileRepositoryProvider.overrideWithValue(profile),
         authRepositoryProvider.overrideWithValue(auth),
         photoPickerProvider.overrideWithValue(picker),
+        paymentsLocalStoreProvider.overrideWithValue(payments),
       ],
       stubs: [
         AppRoutes.profileEdit,
@@ -64,14 +71,15 @@ void main() {
 
     expect(find.text('AD'), findsOneWidget);
     expect(find.text('Awa D.'), findsOneWidget);
-    expect(find.text('Identité non vérifiée'), findsOneWidget);
+    expect(find.text('Identité non vérifiée · membre depuis 2026'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('Profil complété'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Profil complété à 60 %'), findsOneWidget);
   });
 
   testWidgets('shows a verified identity', (tester) async {
     await pump(tester, user: sampleUser(kycStatus: 'VERIFIED'));
 
-    expect(find.text('Identité vérifiée'), findsOneWidget);
+    expect(find.textContaining('Identité vérifiée'), findsOneWidget);
   });
 
   testWidgets('lets a driver become an owner', (tester) async {
@@ -87,6 +95,13 @@ void main() {
     expect(find.text('Vous êtes maintenant propriétaire.'), findsOneWidget);
   });
 
+  testWidgets('names the operator of the last payment', (tester) async {
+    await payments.write('u1', LastOperatorController.cacheKey, PaymentOperator.wave.toJson(), DateTime(2026, 10, 20));
+    await pump(tester);
+
+    expect(find.text('Wave'), findsOneWidget);
+  });
+
   testWidgets('hides the owner card for owners', (tester) async {
     await pump(tester, user: sampleUser(roles: ['OWNER']));
 
@@ -99,7 +114,10 @@ void main() {
       tester,
       const ProfileScreen(),
       signedIn: true,
-      overrides: [profileRepositoryProvider.overrideWithValue(profile)],
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(profile),
+        paymentsLocalStoreProvider.overrideWithValue(payments),
+      ],
     );
 
     expect(find.text(AppFailure.networkMessage), findsOneWidget);
@@ -117,7 +135,10 @@ void main() {
       const ProfileScreen(),
       signedIn: true,
       online: false,
-      overrides: [profileRepositoryProvider.overrideWithValue(profile)],
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(profile),
+        paymentsLocalStoreProvider.overrideWithValue(payments),
+      ],
     );
 
     expect(find.text('Awa D.'), findsOneWidget);
@@ -126,7 +147,7 @@ void main() {
   testWidgets('opens the profile sections', (tester) async {
     await pump(tester);
 
-    await tester.ensureVisible(find.text('Informations personnelles'));
+    await tester.scrollUntilVisible(find.text('Informations personnelles'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Informations personnelles'));
     await tester.pumpAndSettle();
@@ -147,7 +168,7 @@ void main() {
   testWidgets('opens the email and settings sections', (tester) async {
     await pump(tester);
 
-    await tester.ensureVisible(find.text('Adresse e-mail'));
+    await tester.scrollUntilVisible(find.text('Adresse e-mail'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Adresse e-mail'));
     await tester.pumpAndSettle();
@@ -158,7 +179,7 @@ void main() {
     await pump(tester);
 
     expect(find.text('note moyenne'), findsOneWidget);
-    await tester.ensureVisible(find.text('Avis et réputation'));
+    await tester.scrollUntilVisible(find.text('Avis et réputation'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Avis et réputation'));
     await tester.pumpAndSettle();
@@ -168,7 +189,7 @@ void main() {
   testWidgets('opens the disputes (ECR-16)', (tester) async {
     await pump(tester);
 
-    await tester.ensureVisible(find.text('Litiges'));
+    await tester.scrollUntilVisible(find.text('Litiges'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Litiges'));
     await tester.pumpAndSettle();
@@ -231,10 +252,10 @@ void main() {
     expect(find.text('Photo de profil mise à jour.'), findsOneWidget);
   });
 
-  testWidgets('« Paiements et reçus » opens the payments (MFC-06)', (tester) async {
+  testWidgets('« Moyens de paiement » opens the payments (MFC-06)', (tester) async {
     await pump(tester);
 
-    final row = find.text('Paiements et reçus');
+    final row = find.text('Moyens de paiement');
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);

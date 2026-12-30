@@ -72,7 +72,7 @@ void main() {
 
   test('BookingSummary.fromJson reads a list item', () {
     final summary = BookingSummary.fromJson(bookingSummaryJson(role: 'OWNER', ownerPayoutAmount: 52500));
-    expect(summary.vehicleTitle, 'Toyota Corolla');
+    expect(summary.vehicle.title, 'Toyota Corolla');
     expect(summary.role, BookingRole.owner);
     expect(summary.counterpartName, 'Koffi');
     expect(summary.ownerPayoutAmount, 52500);

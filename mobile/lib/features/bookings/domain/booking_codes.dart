@@ -2,15 +2,15 @@ import '../../vehicles/domain/vehicle_codes.dart';
 
 /// Life cycle of a booking (docs/api/MFC-05.md « Cycle de vie »).
 enum BookingStatus {
-  pendingOwner('PENDING_OWNER', 'En attente du propriétaire', StatusTone.warning),
+  pendingOwner('PENDING_OWNER', 'En attente', StatusTone.warning),
   pendingPayment('PENDING_PAYMENT', 'En attente de paiement', StatusTone.warning),
   confirmed('CONFIRMED', 'Confirmée', StatusTone.success),
   inProgress('IN_PROGRESS', 'En cours', StatusTone.info),
   completed('COMPLETED', 'Terminée', StatusTone.neutral),
-  disputed('DISPUTED', 'Litige en cours', StatusTone.danger),
+  disputed('DISPUTED', 'Litige en cours', StatusTone.warning),
   refused('REFUSED', 'Refusée', StatusTone.neutral),
   expired('EXPIRED', 'Expirée', StatusTone.neutral),
-  cancelled('CANCELLED', 'Annulée', StatusTone.neutral),
+  cancelled('CANCELLED', 'Annulée', StatusTone.danger),
 
   /// A status added by the API after this version of the app.
   unknown('', 'Statut inconnu', StatusTone.neutral);
@@ -67,14 +67,17 @@ enum BookingAction {
   }
 }
 
-/// Filters of « Mes réservations », as lists of API statuses.
+/// Tabs of « Mes réservations » (Figma 12), as lists of API statuses.
 enum BookingStatusGroup {
-  all('Toutes', []),
-  toHandle('À traiter', [BookingStatus.pendingOwner, BookingStatus.pendingPayment]),
-  upcoming('À venir', [BookingStatus.confirmed]),
+  upcoming('À venir', [BookingStatus.pendingOwner, BookingStatus.pendingPayment, BookingStatus.confirmed]),
   ongoing('En cours', [BookingStatus.inProgress]),
-  past('Terminées', [BookingStatus.completed, BookingStatus.disputed]),
-  closed('Annulées', [BookingStatus.cancelled, BookingStatus.refused, BookingStatus.expired]);
+  past('Passées', [
+    BookingStatus.completed,
+    BookingStatus.disputed,
+    BookingStatus.cancelled,
+    BookingStatus.refused,
+    BookingStatus.expired,
+  ]);
 
   const BookingStatusGroup(this.label, this.statuses);
 
@@ -218,13 +221,13 @@ enum RefusalReason {
 
 /// Reasons of `POST /bookings/:id/cancel`, each offered to the party it fits.
 enum CancellationReason {
-  changeOfPlans('CHANGE_OF_PLANS', 'Changement de programme', renter: true),
-  foundAnotherVehicle('FOUND_ANOTHER_VEHICLE', 'J’ai trouvé un autre véhicule', renter: true),
+  changeOfPlans('CHANGE_OF_PLANS', 'Mes plans ont changé', renter: true),
+  foundAnotherVehicle('FOUND_ANOTHER_VEHICLE', 'Trouvé ailleurs', renter: true),
   vehicleUnavailable('VEHICLE_UNAVAILABLE', 'Véhicule indisponible', owner: true),
   vehicleDamaged('VEHICLE_DAMAGED', 'Véhicule endommagé', owner: true),
   renterUnreachable('RENTER_UNREACHABLE', 'Locataire injoignable', owner: true),
   forceMajeure('FORCE_MAJEURE', 'Cas de force majeure', renter: true, owner: true),
-  other('OTHER', 'Autre motif', renter: true, owner: true);
+  other('OTHER', 'Autre', renter: true, owner: true);
 
   const CancellationReason(this.apiName, this.label, {this.renter = false, this.owner = false});
 

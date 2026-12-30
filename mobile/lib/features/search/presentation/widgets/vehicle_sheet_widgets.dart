@@ -23,14 +23,14 @@ import '../catalog_vehicle_controller.dart';
 import '../search_labels.dart';
 import 'search_map_view.dart';
 
-/// Swipeable photos with a « 2 / 8 » counter.
+/// « Galerie » (Figma 07): swipeable photos with a « 2 / 8 » counter.
 class PhotoGallery extends StatefulWidget {
   const PhotoGallery({super.key, required this.urls, required this.title, this.overlay = const []});
 
   final List<String> urls;
   final String title;
 
-  /// Buttons laid on top (back, favourite).
+  /// Buttons laid on top (back, share, favourite).
   final List<Widget> overlay;
 
   @override
@@ -58,13 +58,15 @@ class _PhotoGalleryState extends State<PhotoGallery> {
           ),
           if (urls.length > 1)
             Positioned(
-              right: AppSpacing.s12,
-              bottom: AppSpacing.s12,
+              right: AppSpacing.s16,
+              bottom: AppSpacing.s16,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
-                decoration: BoxDecoration(color: context.tokens.photoScrim, borderRadius: AppRadii.borderPlein),
+                constraints: const BoxConstraints(minWidth: AppSizes.galleryCounterWidth),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s4),
+                decoration: BoxDecoration(color: context.colors.inverseSurface, borderRadius: AppRadii.borderPlein),
                 child: Text(
                   '${_page + 1} / ${urls.length}',
+                  textAlign: TextAlign.center,
                   style: context.textStyles.labelSmall?.copyWith(color: context.colors.onInverseSurface),
                 ),
               ),
@@ -74,27 +76,6 @@ class _PhotoGalleryState extends State<PhotoGallery> {
       ),
     );
   }
-}
-
-/// Round light button laid on the gallery (back).
-class PhotoIconButton extends StatelessWidget {
-  const PhotoIconButton({super.key, required this.tooltip, required this.icon, required this.onPressed});
-
-  final String tooltip;
-  final Widget icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        style: IconButton.styleFrom(
-          backgroundColor: context.tokens.photoButton,
-          fixedSize: const Size.square(AppSizes.photoButton),
-          minimumSize: const Size.square(AppSizes.photoButton),
-        ),
-        icon: icon,
-      );
 }
 
 /// Label / value lines (characteristics, conditions).

@@ -1,26 +1,36 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/app_failure.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/clock.dart';
+import '../../../../core/utils/date_formats.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
 import '../../../../core/utils/identifier.dart';
 import '../../../../core/utils/phone_number_validator.dart';
-import '../../../../shared/widgets/amount_row.dart';
+import '../../../../core/utils/remaining_time.dart';
+import '../../../../shared/widgets/action_bar.dart';
 import '../../../../shared/widgets/app_buttons.dart';
+import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/async_states.dart';
-import '../../../../shared/widgets/choice_tile.dart';
 import '../../../../shared/widgets/deadline_countdown.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
-import '../../../../shared/widgets/phone_field.dart';
-import '../../../../shared/widgets/section_card.dart';
+import '../../../../shared/widgets/step_list.dart';
+import '../../../../shared/widgets/summary_rows.dart';
 import '../../../payments/domain/payment_operator.dart';
+import '../../../payments/presentation/last_operator_controller.dart';
 import '../../../payments/presentation/payment_operators_controller.dart';
+import '../../../payments/presentation/widgets/payment_form_view.dart';
 import '../../../profile/presentation/current_user_controller.dart';
 import '../../domain/booking.dart';
 import '../../domain/booking_repository.dart';
@@ -46,6 +56,9 @@ class BookingPaymentScreen extends ConsumerStatefulWidget {
 class _BookingPaymentScreenState extends ConsumerState<BookingPaymentScreen> {
   late final AppLifecycleListener _lifecycle;
 
+  /// The one just paid with; unknown when the screen is reopened.
+  PaymentOperator? _operator;
+
   BookingDetailController get _controller => ref.read(bookingDetailProvider(widget.bookingId).notifier);
 
   @override
@@ -67,11 +80,18 @@ class _BookingPaymentScreenState extends ConsumerState<BookingPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(bookingDetailProvider(widget.bookingId));
-    final title = widget.changeId == null ? 'Paiement' : 'Paiement du supplément';
+    final booking = detail.value?.booking;
+    final isPaid = booking != null && paymentPhaseOf(booking, changeId: widget.changeId) == PaymentPhase.confirmed;
     return Scaffold(
-      appBar: AppHeader(title: title),
+      // The confirmation has no header (Figma 11).
+      appBar: isPaid ? null : AppHeader(title: widget.changeId == null ? 'Paiement' : 'Paiement du supplément'),
       body: switch (detail) {
-        AsyncData(:final value) => _PaymentBody(booking: value.booking, changeId: widget.changeId),
+        AsyncData(:final value) => _PaymentBody(
+            booking: value.booking,
+            changeId: widget.changeId,
+            operator: _operator,
+            onOperator: (operator) => setState(() => _operator = operator),
+          ),
         AsyncError(:final error) => ErrorView(
             message: error is AppFailure ? error.message : AppFailure.unknownMessage,
             onRetry: () => ref.invalidate(bookingDetailProvider(widget.bookingId)),
@@ -83,18 +103,25 @@ class _BookingPaymentScreenState extends ConsumerState<BookingPaymentScreen> {
 }
 
 class _PaymentBody extends StatelessWidget {
-  const _PaymentBody({required this.booking, required this.changeId});
+  const _PaymentBody({
+    required this.booking,
+    required this.changeId,
+    required this.operator,
+    required this.onOperator,
+  });
 
   final Booking booking;
   final String? changeId;
+  final PaymentOperator? operator;
+  final ValueChanged<PaymentOperator> onOperator;
 
   @override
   Widget build(BuildContext context) {
     final phase = paymentPhaseOf(booking, changeId: changeId);
     return switch (phase) {
-      PaymentPhase.toPay || PaymentPhase.failed => _PaymentForm(booking: booking, changeId: changeId, phase: phase),
-      PaymentPhase.awaitingConfirmation => _Waiting(booking: booking, changeId: changeId),
-      PaymentPhase.confirmed => _Confirmed(booking: booking, changeId: changeId),
+      PaymentPhase.toPay || PaymentPhase.failed => _PaymentForm(booking: booking, changeId: changeId, phase: phase, onPaying: onOperator),
+      PaymentPhase.awaitingConfirmation => _Waiting(booking: booking, changeId: changeId, operator: operator),
+      PaymentPhase.confirmed => _Confirmed(booking: booking, changeId: changeId, operator: operator),
       PaymentPhase.notExpected => const _Outcome(
           icon: Icons.hourglass_empty,
           title: 'Paiement pas encore attendu',
@@ -111,11 +138,12 @@ class _PaymentBody extends StatelessWidget {
 }
 
 class _PaymentForm extends ConsumerStatefulWidget {
-  const _PaymentForm({required this.booking, required this.changeId, required this.phase});
+  const _PaymentForm({required this.booking, required this.changeId, required this.phase, required this.onPaying});
 
   final Booking booking;
   final String? changeId;
   final PaymentPhase phase;
+  final ValueChanged<PaymentOperator> onPaying;
 
   @override
   ConsumerState<_PaymentForm> createState() => _PaymentFormState();
@@ -126,11 +154,18 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
 
   final _phone = TextEditingController();
   PaymentOperator? _chosen;
-  UemoaCountry _country = defaultCountry;
-  bool _otherNumber = false;
   String? _phoneError;
   AppFailure? _failure;
   bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Starts from the account number.
+    ref.listenManual(currentUserProvider.select((user) => user.value?.phone), (_, phone) {
+      if (phone != null && _phone.text.isEmpty) _phone.text = formatNationalPhone(phone);
+    }, fireImmediately: true);
+  }
 
   @override
   void dispose() {
@@ -139,22 +174,25 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
   }
 
   Future<void> _pay() async {
-    String? phone;
-    if (_otherNumber) {
-      phone = _validator.normalize(_phone.text, country: _country);
-      if (phone == null) {
-        setState(() => _phoneError = _validator.validate(_phone.text, country: _country));
-        return;
-      }
+    final accountPhone = ref.read(currentUserProvider).value?.phone;
+    final country = accountPhone == null ? defaultCountry : UemoaCountry.fromE164(accountPhone) ?? defaultCountry;
+    final phone = _validator.normalize(_phone.text, country: country);
+    if (phone == null) {
+      setState(() => _phoneError = _validator.validate(_phone.text, country: country));
+      return;
     }
     setState(() {
       _sending = true;
       _phoneError = null;
       _failure = null;
     });
-    final failure = await ref
-        .read(bookingDetailProvider(widget.booking.id).notifier)
-        .pay(PaymentRequest(operator: _operatorAmong(_operators()), phone: phone), changeId: widget.changeId);
+    final operator = _operatorAmong(_operators());
+    widget.onPaying(operator);
+    ref.read(lastOperatorProvider.notifier).remember(operator);
+    final failure = await ref.read(bookingDetailProvider(widget.booking.id).notifier).pay(
+          PaymentRequest(operator: operator, phone: phone == accountPhone ? null : phone),
+          changeId: widget.changeId,
+        );
     if (!mounted) return;
     setState(() {
       _sending = false;
@@ -168,187 +206,357 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
   PaymentOperator _operatorAmong(List<PaymentOperator> operators) =>
       operators.contains(_chosen) ? _chosen! : operators.first;
 
+  void _showDetails(int amount) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (context) => _AmountDetails(booking: widget.booking, changeId: widget.changeId, amount: amount),
+      );
+
   @override
   Widget build(BuildContext context) {
     final booking = widget.booking;
     final operators = ref.watch(paymentOperatorsProvider).value ?? PaymentOperator.fallback;
     final selected = _operatorAmong(operators);
     final amount = amountToPay(booking, changeId: widget.changeId);
-    final deadline = paymentDeadlineOf(booking, changeId: widget.changeId);
-    final accountPhone = ref.watch(currentUserProvider.select((user) => user.value?.phone));
     final lastFailure = latestCharge(booking, changeId: widget.changeId)?.failureReason;
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s16, AppSpacing.screenMargin, AppSpacing.s24),
+    return PaymentFormView(
+      amount: amount,
+      onAmount: () => _showDetails(amount),
+      operators: operators,
+      selected: selected,
+      onSelected: (operator) => setState(() => _chosen = operator),
+      phone: _phone,
+      phoneError: _phoneError,
+      onPhoneChanged: () => setState(() => _phoneError = null),
+      helperText: 'La demande de paiement sera envoyée sur ce numéro.',
+      isSending: _sending,
+      onPay: _pay,
+      message: switch (_failure) {
+        final failure? => failure.message,
+        _ when widget.phase == PaymentPhase.failed =>
+          'Le paiement précédent n’a pas abouti${lastFailure == null ? '' : ' : $lastFailure'}. '
+              'Vous pouvez réessayer avant la fin du délai.',
+        _ => null,
+      },
+    );
+  }
+}
+
+class _AmountDetails extends StatelessWidget {
+  const _AmountDetails({required this.booking, required this.changeId, required this.amount});
+
+  final Booking booking;
+  final String? changeId;
+  final int amount;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 0, AppSpacing.screenMargin, AppSpacing.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SectionCard(
-                title: booking.vehicle.title,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(bookingPeriodLabel(booking.startAt, booking.endAt, timezone: booking.vehicle.timezone), style: context.textStyles.bodySmall),
-                    AppSpacing.gap12,
-                    if (widget.changeId == null)
-                      PriceBreakdown(price: booking.price, days: booking.days)
-                    else
-                      AmountRow('Supplément à payer', formatFcfa(amount), emphasised: true),
-                  ],
-                ),
+              Text(booking.vehicle.titleWithYear, style: context.textStyles.titleMedium),
+              Text(
+                bookingPeriodLabel(booking.startAt, booking.endAt, timezone: booking.vehicle.timezone),
+                style: context.textStyles.bodySmall,
               ),
-              if (deadline != null) ...[
-                AppSpacing.gap16,
+              AppSpacing.gap16,
+              if (paymentDeadlineOf(booking, changeId: changeId) case final deadline?) ...[
                 DeadlineCountdown(deadline: deadline, label: 'Payez sous'),
-              ],
-              if (widget.phase == PaymentPhase.failed) ...[
                 AppSpacing.gap16,
-                FailureMessage(
-                  'Le paiement précédent n’a pas abouti${lastFailure == null ? '' : ' : $lastFailure'}. '
-                  'Vous pouvez réessayer avant la fin du délai.',
-                ),
               ],
-              AppSpacing.gap24,
-              Text('Opérateur Mobile Money', style: context.textStyles.titleMedium),
-              AppSpacing.gap8,
-              for (final operator in operators) ...[
-                ChoiceTile(
-                  label: operator.label,
-                  selected: selected == operator,
-                  onTap: () => setState(() => _chosen = operator),
-                ),
-                AppSpacing.gap8,
-              ],
-              AppSpacing.gap16,
-              Text('Numéro qui paie', style: context.textStyles.titleMedium),
-              AppSpacing.gap8,
-              ChoiceTile(
-                label: 'Mon numéro',
-                subtitle: accountPhone == null ? null : formatPhoneForDisplay(accountPhone),
-                selected: !_otherNumber,
-                onTap: () => setState(() => _otherNumber = false),
-              ),
-              AppSpacing.gap8,
-              ChoiceTile(
-                label: 'Un autre numéro',
-                selected: _otherNumber,
-                onTap: () => setState(() => _otherNumber = true),
-              ),
-              if (_otherNumber) ...[
-                AppSpacing.gap12,
-                PhoneField(
-                  controller: _phone,
-                  country: _country,
-                  label: 'Numéro Mobile Money',
-                  errorText: _phoneError,
-                  onCountryChanged: (country) => setState(() => _country = country),
-                ),
-              ],
-              AppSpacing.gap16,
-              InfoNote(
-                'Vous recevrez une demande de validation sur ce téléphone.'
-                '${widget.changeId == null && booking.price.depositAmount > 0 ? ' Le montant inclut la caution, restituée après la location.' : ''}',
-              ),
-              if (_failure case final failure?) ...[AppSpacing.gap16, FailureMessage(failure.message)],
+              if (changeId == null)
+                PriceBreakdown(price: booking.price, days: booking.days, totalLabel: 'À payer')
+              else
+                SummaryRow.total('Supplément à payer', formatFcfa(amount)),
             ],
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 0, AppSpacing.screenMargin, AppSpacing.s8),
-            child: PrimaryButton(label: 'Payer ${formatFcfa(amount)}', isLoading: _sending, onPressed: _pay),
-          ),
-        ),
-      ],
-    );
-  }
+      );
 }
 
-class _Waiting extends ConsumerWidget {
-  const _Waiting({required this.booking, required this.changeId});
+/// Figma 10 · The request is on the phone of the renter.
+class _Waiting extends ConsumerStatefulWidget {
+  const _Waiting({required this.booking, required this.changeId, required this.operator});
 
   final Booking booking;
   final String? changeId;
+  final PaymentOperator? operator;
 
-  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
-    final failure = await ref.read(bookingDetailProvider(booking.id).notifier).refresh();
-    if (failure != null && context.mounted) showMessage(context, failure.message);
+  @override
+  ConsumerState<_Waiting> createState() => _WaitingState();
+}
+
+class _WaitingState extends ConsumerState<_Waiting> {
+  late final Timer _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final deadline = paymentDeadlineOf(booking, changeId: changeId);
+  void dispose() {
+    _tick.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    final failure = await ref.read(bookingDetailProvider(widget.booking.id).notifier).refresh();
+    if (!mounted) return;
+    showMessage(
+      context,
+      failure?.message ?? 'Toujours en attente. Vérifiez le réseau de votre téléphone, puis vos messages.',
+    );
+  }
+
+  void _changeMethod() => showMessage(
+        context,
+        'Une demande est déjà en cours. Vous pourrez changer de moyen de paiement si elle échoue ou expire.',
+      );
+
+  String _message(String amount) {
+    final operator = widget.operator;
+    if (operator != null && operator.isApplication) {
+      return 'Une demande de $amount a été envoyée à votre application ${operator.label} par notre partenaire '
+          'de paiement. Ouvrez-la et confirmez avec votre code secret.';
+    }
+    return 'Une demande de $amount a été envoyée sur votre téléphone par notre partenaire de paiement. '
+        'Confirmez avec votre code secret ${operator?.label ?? 'Mobile Money'}.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final deadline = paymentDeadlineOf(widget.booking, changeId: widget.changeId);
+    final remaining = deadline?.difference(ref.read(clockProvider)());
+    final sentAt = latestCharge(widget.booking, changeId: widget.changeId)?.createdAt;
     return ListView(
-      padding: AppSpacing.screenPadding,
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.s24,
+        AppSpacing.s24,
+        AppSpacing.s24,
+        MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
-        AppSpacing.gap24,
-        Icon(Icons.phone_iphone, size: AppSizes.statusBadge, color: context.colors.primary),
-        AppSpacing.gap16,
-        Text(
-          'Paiement en attente de confirmation sur votre téléphone',
-          textAlign: TextAlign.center,
-          style: context.textStyles.titleLarge,
+        _WaitingIllustration(
+          progress: deadline == null || sentAt == null
+              ? null
+              : remaining!.inSeconds / math.max(1, deadline.difference(sentAt).inSeconds),
         ),
+        AppSpacing.gap24,
+        CentredHeading(
+          title: 'Validez sur votre téléphone',
+          message: _message(formatFcfa(amountToPay(widget.booking, changeId: widget.changeId))),
+        ),
+        AppSpacing.gap24,
+        StepList(
+          alignment: CrossAxisAlignment.center,
+          [
+            StepItem('Demande envoyée${widget.operator == null ? '' : ' à ${widget.operator!.label}'}', StepProgress.done),
+            const StepItem('En attente de votre validation', StepProgress.current),
+            StepItem(
+              widget.changeId == null ? 'Réservation confirmée' : 'Réservation mise à jour',
+              StepProgress.todo,
+            ),
+          ],
+        ),
+        AppSpacing.gap24,
+        if (remaining != null) _Expiry(remaining: remaining),
+        // « Espace flexible » of the frame, reduced to 1 between two gaps.
+        const SizedBox(height: AppSpacing.s48 + AppSizes.borderWidth),
+        SecondaryButton(label: 'Je n’ai rien reçu', onPressed: _refresh),
         AppSpacing.gap8,
-        Text(
-          'Validez la demande de ${formatFcfa(amountToPay(booking, changeId: changeId))} avec votre code Mobile Money. '
-          'Cet écran se met à jour dès la confirmation.',
-          textAlign: TextAlign.center,
-          style: context.textStyles.bodyMedium,
-        ),
-        AppSpacing.gap24,
-        const LinearProgressIndicator(semanticsLabel: 'Paiement en attente'),
-        if (deadline != null) ...[AppSpacing.gap24, DeadlineCountdown(deadline: deadline, label: 'Validez sous')],
-        AppSpacing.gap24,
-        SecondaryButton(label: 'Actualiser', onPressed: () => _refresh(context, ref)),
+        GhostButton(label: 'Changer de moyen de paiement', onPressed: _changeMethod),
       ],
     );
   }
 }
 
-class _Confirmed extends StatelessWidget {
-  const _Confirmed({required this.booking, required this.changeId});
+/// « Expiration » (Figma 10).
+class _Expiry extends StatelessWidget {
+  const _Expiry({required this.remaining});
 
-  final Booking booking;
-  final String? changeId;
+  final Duration remaining;
 
   @override
-  Widget build(BuildContext context) => ListView(
-        padding: AppSpacing.screenPadding,
+  Widget build(BuildContext context) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          AppSpacing.gap24,
-          Icon(Icons.check_circle, size: AppSizes.statusBadge, color: context.colors.primary),
-          AppSpacing.gap16,
-          Text(
-            changeId == null ? 'Réservation confirmée' : 'Réservation mise à jour',
-            textAlign: TextAlign.center,
-            style: context.textStyles.headlineMedium,
-          ),
+          AppIcon(AppIcons.clock, size: AppSizes.iconLine, color: context.tokens.textMuted),
           AppSpacing.gap8,
-          Text(
-            changeId == null
-                ? 'Votre paiement est confirmé. Bon voyage avec ${booking.vehicle.title} !'
-                : 'Le supplément est payé : les nouvelles dates s’appliquent.',
-            textAlign: TextAlign.center,
-            style: context.textStyles.bodyMedium,
-          ),
-          AppSpacing.gap24,
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AmountRow('Départ', bookingPeriodLabel(booking.startAt, booking.endAt, timezone: booking.vehicle.timezone)),
-                if (booking.vehicle.address case final address?) AmountRow('Adresse de remise', address),
-                if (booking.vehicle.plateNumber case final plate?) AmountRow('Immatriculation', plate),
-                AmountRow('Référence', booking.reference),
-              ],
+          Flexible(
+            child: Text(
+              remaining <= Duration.zero
+                  ? 'La demande a expiré'
+                  : 'La demande expire dans ${formatRemainingShort(remaining)}',
+              style: context.textStyles.bodyMedium?.copyWith(color: context.tokens.textMuted),
             ),
           ),
-          AppSpacing.gap24,
-          PrimaryButton(label: 'Voir la réservation', onPressed: () => leaveToBooking(context, booking.id)),
         ],
       );
+}
+
+/// Phone in a ring that empties with the time left.
+class _WaitingIllustration extends StatelessWidget {
+  const _WaitingIllustration({required this.progress});
+
+  /// Null: the deadline is not known, the ring turns.
+  final double? progress;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          width: AppSizes.waitingDisc,
+          height: AppSizes.waitingDisc,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: context.tokens.brandSoft, shape: BoxShape.circle),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox.square(
+                dimension: AppSizes.waitingRing,
+                child: CircularProgressIndicator(
+                  value: progress?.clamp(0, 1).toDouble(),
+                  strokeWidth: AppSizes.waitingRingStroke,
+                  strokeAlign: CircularProgressIndicator.strokeAlignInside,
+                  strokeCap: StrokeCap.butt,
+                  backgroundColor: context.tokens.brandSoft,
+                  semanticsLabel: 'Paiement en attente',
+                ),
+              ),
+              Container(
+                width: AppSizes.waitingCentre,
+                height: AppSizes.waitingCentre,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: context.colors.surface, shape: BoxShape.circle),
+                child: AppIcon(AppIcons.phone, size: AppSizes.waitingIcon, color: context.colors.primary),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Figma 11 · « Réservation confirmée ».
+class _Confirmed extends StatelessWidget {
+  const _Confirmed({required this.booking, required this.changeId, required this.operator});
+
+  final Booking booking;
+  final String? changeId;
+  final PaymentOperator? operator;
+
+  @override
+  Widget build(BuildContext context) {
+    final vehicle = booking.vehicle;
+    final start = bookingWallClock(booking.startAt, vehicle.timezone);
+    final place = vehicle.address ?? vehicle.locationLabel ?? vehicle.city;
+    return PinnedActions(
+      top: AppSpacing.s48,
+      actions: [
+        PrimaryButton(label: 'Voir ma réservation', onPressed: () => leaveToBooking(context, booking.id)),
+        SecondaryButton(label: 'Écrire à ${booking.owner.firstName}', onPressed: () => context.push(AppRoutes.conversation(booking.id))),
+      ],
+      children: [
+        const _Success(),
+        AppSpacing.gap24,
+        if (changeId == null)
+          CentredHeading(
+            title: 'Réservation confirmée',
+            message: '${booking.owner.firstName} vous attend ${formatWeekday(start)} à ${formatClock(start)}'
+                '${place == null ? '' : ', à $place'}.',
+          )
+        else
+          const CentredHeading(
+            title: 'Réservation mise à jour',
+            message: 'Le supplément est payé : les nouvelles dates s’appliquent.',
+          ),
+        AppSpacing.gap24,
+        _HandoverCard(booking: booking, changeId: changeId, operator: operator),
+      ],
+    );
+  }
+}
+
+class _Success extends StatelessWidget {
+  const _Success();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          width: AppSizes.statusIllustration,
+          height: AppSizes.statusIllustration,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(gradient: context.tokens.brandGradient, shape: BoxShape.circle),
+          child: AppIcon(AppIcons.check, size: AppSizes.successIcon, color: context.colors.onPrimary),
+        ),
+      );
+}
+
+/// « Code de remise » (Figma 11). The API has no handover code (D-092): the
+/// reference of the booking takes its place.
+class _HandoverCard extends StatelessWidget {
+  const _HandoverCard({required this.booking, required this.changeId, required this.operator});
+
+  final Booking booking;
+  final String? changeId;
+  final PaymentOperator? operator;
+
+  @override
+  Widget build(BuildContext context) {
+    final vehicle = booking.vehicle;
+    final paid = booking.payments.paidAmount > 0 ? booking.payments.paidAmount : amountToPay(booking);
+    return Container(
+      padding: AppSpacing.screenPadding,
+      decoration: BoxDecoration(color: context.tokens.surfaceMuted, borderRadius: AppRadii.borderL),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const IconTile(icon: AppIcons.cle),
+              AppSpacing.gap12,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Référence de réservation', style: context.textStyles.labelSmall),
+                    AppSpacing.gap2,
+                    Text(booking.reference, style: context.tokens.code),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.gap12,
+          Text(
+            'À présenter au propriétaire au moment de la remise. L’état des lieux lance la location.',
+            style: context.textStyles.bodySmall,
+          ),
+          AppSpacing.gap12,
+          const Divider(),
+          AppSpacing.gap12,
+          SummaryRow('Véhicule', vehicle.titleWithYear),
+          AppSpacing.gap12,
+          SummaryRow(
+            'Dates',
+            formatCompactPeriod(
+              bookingWallClock(booking.startAt, vehicle.timezone),
+              bookingWallClock(booking.endAt, vehicle.timezone),
+            ),
+          ),
+          AppSpacing.gap12,
+          SummaryRow(
+            operator == null ? 'Payé' : 'Payé via ${operator!.label}',
+            formatFcfa(paid),
+            valueStyle: context.textStyles.labelMedium,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Outcome extends StatelessWidget {

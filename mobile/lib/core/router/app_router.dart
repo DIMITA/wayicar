@@ -19,10 +19,15 @@ import '../../features/auth/presentation/screens/registration_terms_screen.dart'
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/auth/presentation/session_controller.dart';
+import '../../features/bookings/presentation/screens/accident_screen.dart';
+import '../../features/bookings/presentation/screens/assistance_screen.dart';
 import '../../features/bookings/presentation/screens/booking_change_screen.dart';
+import '../../features/bookings/presentation/screens/cancelled_by_owner_screen.dart';
+import '../../features/bookings/presentation/screens/current_rental_screen.dart';
 import '../../features/bookings/presentation/screens/booking_detail_screen.dart';
 import '../../features/bookings/presentation/screens/booking_history_screen.dart';
 import '../../features/bookings/presentation/screens/booking_payment_screen.dart';
+import '../../features/bookings/presentation/screens/booking_progress_screen.dart';
 import '../../features/bookings/presentation/screens/booking_request_screen.dart';
 import '../../features/bookings/presentation/screens/bookings_screen.dart';
 import '../../features/bookings/presentation/screens/cancel_booking_screen.dart';
@@ -31,8 +36,10 @@ import '../../features/contracts/presentation/screens/contract_document_screen.d
 import '../../features/contracts/presentation/screens/contract_proof_screen.dart';
 import '../../features/contracts/presentation/screens/my_contracts_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
-import '../../features/home/presentation/placeholder_tabs.dart';
+import '../../features/messaging/presentation/conversation_screen.dart';
+import '../../features/messaging/presentation/messages_screen.dart';
 import '../../features/inspections/domain/inspection.dart';
+import '../../features/inspections/presentation/screens/fees_payment_screen.dart';
 import '../../features/inspections/presentation/screens/inspection_screen.dart';
 import '../../features/inspections/presentation/screens/return_summary_screen.dart';
 import '../../features/kyc/domain/kyc_document.dart';
@@ -49,6 +56,7 @@ import '../../features/reviews/presentation/screens/my_reviews_screen.dart';
 import '../../features/reviews/presentation/screens/review_screen.dart';
 import '../../features/notifications/presentation/screens/notification_preferences_screen.dart';
 import '../../features/payments/presentation/screens/booking_financials_screen.dart';
+import '../../features/owner/presentation/screens/owner_dashboard_screen.dart';
 import '../../features/payments/presentation/screens/earnings_screen.dart';
 import '../../features/payments/presentation/screens/payments_hub_screen.dart';
 import '../../features/payments/presentation/screens/payout_account_screen.dart';
@@ -156,7 +164,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
           StatefulShellBranch(routes: [_route(AppRoutes.messages, const MessagesScreen())]),
-          StatefulShellBranch(routes: [_route(AppRoutes.profile, const ProfileScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.profile,
+              builder: (_, _) => const ProfileScreen(),
+              routes: [GoRoute(path: 'owner', builder: (_, _) => const OwnerDashboardScreen())],
+            ),
+          ]),
           StatefulShellBranch(routes: [_route(AppRoutes.vehicles, const MyVehiclesScreen())]),
         ],
       ),
@@ -168,6 +182,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           endAt: _instantParameter(state, 'endAt'),
         ),
       ),
+      _bookingRoute(AppRoutes.bookingRentalPattern, (id, _) => CurrentRentalScreen(bookingId: id)),
+      _bookingRoute(AppRoutes.bookingAssistancePattern, (id, _) => AssistanceScreen(bookingId: id)),
+      _bookingRoute(AppRoutes.bookingAccidentPattern, (id, _) => AccidentScreen(bookingId: id)),
+      _bookingRoute(AppRoutes.bookingCancelledPattern, (id, _) => CancelledByOwnerScreen(bookingId: id)),
+      _bookingRoute(AppRoutes.conversationPattern, (id, _) => ConversationScreen(bookingId: id)),
+      _bookingRoute(AppRoutes.bookingProgressPattern, (id, _) => BookingProgressScreen(bookingId: id)),
       _bookingRoute(
         AppRoutes.bookingPaymentPattern,
         (id, state) => BookingPaymentScreen(bookingId: id, changeId: state.uri.queryParameters['changeId']),
@@ -178,6 +198,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         AppRoutes.bookingInspectionPattern,
         (id, state) => InspectionScreen(bookingId: id, phase: InspectionPhase.fromPath(state.pathParameters['phase'])),
       ),
+      _bookingRoute(AppRoutes.bookingFeesPaymentPattern, (id, _) => FeesPaymentScreen(bookingId: id)),
       _bookingRoute(AppRoutes.bookingReturnPattern, (id, _) => ReturnSummaryScreen(bookingId: id)),
       _bookingRoute(AppRoutes.bookingDisputePattern, (id, _) => DisputeScreen(bookingId: id)),
       _bookingRoute(

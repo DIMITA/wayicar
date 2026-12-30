@@ -4,18 +4,33 @@ import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 
+/// « Bouton / Moyen » (Figma 12): 44 high, inside a card.
+ButtonStyle _compactStyle(BuildContext context) => ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(double.infinity, AppSizes.minTouchTarget)),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: WidgetStatePropertyAll(context.textStyles.labelMedium),
+    );
+
 /// The single main action of a screen (Figma « Bouton / Principal »).
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton({super.key, required this.label, required this.onPressed, this.isLoading = false});
+  const PrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.compact = false,
+  });
 
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => SizedBox(
         width: double.infinity,
         child: FilledButton(
+          style: compact ? _compactStyle(context) : null,
           onPressed: isLoading ? null : onPressed,
           child: isLoading ? _Spinner(color: context.colors.onSurfaceVariant) : Text(label),
         ),
@@ -24,16 +39,24 @@ class PrimaryButton extends StatelessWidget {
 
 /// Outlined alternative (Figma « Bouton / Secondaire »).
 class SecondaryButton extends StatelessWidget {
-  const SecondaryButton({super.key, required this.label, required this.onPressed, this.isLoading = false});
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.compact = false,
+  });
 
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => SizedBox(
         width: double.infinity,
         child: OutlinedButton(
+          style: compact ? _compactStyle(context) : null,
           onPressed: isLoading ? null : onPressed,
           child: isLoading ? _Spinner(color: context.colors.onSurface) : Text(label),
         ),
@@ -106,6 +129,25 @@ class DangerButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Destructive action without a border, in a card (Figma 12 « Annuler la
+/// réservation »).
+class DangerLink extends StatelessWidget {
+  const DangerLink({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: TextButton(
+          style: _compactStyle(context).copyWith(foregroundColor: WidgetStatePropertyAll(context.tokens.danger)),
+          onPressed: onPressed,
+          child: Text(label),
+        ),
+      );
 }
 
 class _Spinner extends StatelessWidget {

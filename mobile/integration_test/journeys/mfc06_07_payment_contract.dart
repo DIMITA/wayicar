@@ -14,9 +14,9 @@ void paymentAndContractJourneys(E2eControl control) {
       await tester.tapText('Réservations');
       await tester.tapTextContaining('Toyota Corolla');
       await tester.tapOn(find.textContaining('Payer '), last: true);
-      await tester.waitFor(find.text('Opérateur Mobile Money'));
+      await tester.waitFor(find.text('Moyen de paiement'));
       await tester.tapOn(find.textContaining('Payer '), last: true);
-      await tester.waitFor(find.text('Paiement en attente de confirmation sur votre téléphone'));
+      await tester.waitFor(find.text('Validez sur votre téléphone'));
 
       await control.confirmPayment(parties.bookingId!);
       await tester.waitFor(find.text('Réservation confirmée'), timeout: const Duration(seconds: 60));

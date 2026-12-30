@@ -7,13 +7,13 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../core/network/connectivity.dart';
+import '../../../../shared/widgets/action_bar.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
-import '../../../inspections/presentation/widgets/inspection_widgets.dart';
 import '../../domain/review_models.dart';
 import '../../domain/review_rules.dart';
 import '../review_controllers.dart';
@@ -196,7 +196,10 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
           ),
           if (_showForm)
             ActionBar(
-              children: [
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.s8,
+                children: [
                 PrimaryButton(
                   label: _editing ? 'Enregistrer la modification' : 'Publier mon avis',
                   isLoading: _busy,
@@ -206,7 +209,8 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
                   SecondaryButton(label: 'Enregistrer le brouillon', onPressed: offline || _busy ? null : _saveDraft),
                 if (_editing)
                   GhostButton(label: 'Annuler', onPressed: _busy ? null : () => setState(() => _editing = false)),
-              ],
+                ],
+              ),
             ),
         ],
       ),

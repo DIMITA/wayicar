@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formats.dart';
 import '../domain/kyc_document.dart';
@@ -141,10 +142,30 @@ String routeFor(KycDocumentType type) => switch (type) {
       KycDocumentType.selfie => AppRoutes.kycSelfie,
     };
 
-IconData iconFor(KycDocumentType type) => switch (type) {
-      KycDocumentType.identity => Icons.badge_outlined,
-      KycDocumentType.drivingLicence => Icons.directions_car_outlined,
-      KycDocumentType.selfie => Icons.face_outlined,
+String iconFor(KycDocumentType type) => switch (type) {
+      KycDocumentType.identity => AppIcons.identite,
+      KycDocumentType.drivingLicence => AppIcons.car,
+      KycDocumentType.selfie => AppIcons.user,
+    };
+
+/// Second line of a document in the checklist (Figma 07b).
+String hintFor(KycDocumentType type) => switch (type) {
+      KycDocumentType.identity => 'CNI, passeport ou carte biométrique',
+      KycDocumentType.drivingLicence => 'Recto et verso, en cours de validité',
+      KycDocumentType.selfie => 'Pour confirmer que c’est bien vous',
+    };
+
+/// Button that opens the journey of the next document (Figma 07b).
+String addLabelFor(KycDocumentType type) => switch (type) {
+      KycDocumentType.identity => 'Ajouter ma pièce d’identité',
+      KycDocumentType.drivingLicence => 'Ajouter mon permis',
+      KycDocumentType.selfie => 'Ajouter mon selfie',
+    };
+
+String progressLabel(KycDocumentType type, DocumentProgress progress) => switch (progress) {
+      DocumentProgress.toAdd => 'Ajouter',
+      DocumentProgress.ready => type == KycDocumentType.identity ? 'Ajoutée' : 'Ajouté',
+      _ => progress.label,
     };
 
 String _documentList(List<KycDocumentType> types) {

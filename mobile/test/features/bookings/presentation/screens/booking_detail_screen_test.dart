@@ -28,7 +28,7 @@ void main() {
     harness.showBooking(bookingJson());
     await harness.pump(tester, screen);
 
-    expect(find.text('En attente du propriétaire'), findsOneWidget);
+    expect(find.text('En attente'), findsOneWidget);
     expect(find.textContaining('Vous ne payez qu’après son accord'), findsOneWidget);
     expect(find.text('Réponse attendue sous : 2 h 00 min'), findsOneWidget);
     expect(find.text('Annuler la réservation'), findsOneWidget);
@@ -92,7 +92,7 @@ void main() {
     when(() => harness.repository.fetch(bookingId)).thenAnswer((_) async => const Failure(offlineFailure));
     await harness.pump(tester, screen, online: false);
 
-    expect(find.textContaining('Données enregistrées le 19 oct. 2026'), findsOneWidget);
+    expect(find.textContaining('Hors connexion - données du 19 oct. 2026'), findsOneWidget);
     expect(find.textContaining('Connexion requise pour agir'), findsOneWidget);
     final accept = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Accepter la demande'));
     expect(accept.onPressed, isNull);

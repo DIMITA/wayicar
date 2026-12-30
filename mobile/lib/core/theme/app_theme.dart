@@ -31,8 +31,10 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
     required this.price,
     required this.overline,
     required this.photoButton,
-    required this.photoScrim,
     required this.mapArea,
+    required this.brandGradient,
+    required this.online,
+    required this.code,
   });
 
   final Color brandSoft;
@@ -59,14 +61,20 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
   final TextStyle price;
   final TextStyle overline;
 
-  /// Background of a round button laid on a photo.
+  /// Behind a small print laid on a map.
   final Color photoButton;
-
-  /// Behind white text laid on a photo.
-  final Color photoScrim;
 
   /// Approximate area drawn on a map.
   final Color mapArea;
+
+  /// « En ligne » dot (Figma 13b).
+  final Color online;
+
+  /// Success disc (Figma 11).
+  final Gradient brandGradient;
+
+  /// A code to read out.
+  final TextStyle code;
 
   static const light = WayicarTokens(
     brandSoft: AppColors.vert50,
@@ -89,8 +97,10 @@ class WayicarTokens extends ThemeExtension<WayicarTokens> {
     price: AppTypography.prix18,
     overline: AppTypography.surtitre11,
     photoButton: AppColors.blanc92,
-    photoScrim: AppColors.nuit45,
     mapArea: AppColors.nuit12,
+    brandGradient: AppColors.degradeMarque,
+    online: AppColors.vert500,
+    code: AppTypography.code20,
   );
 
   @override
@@ -163,6 +173,8 @@ abstract final class AppTheme {
         OutlineInputBorder(
           borderRadius: AppRadii.borderM,
           borderSide: BorderSide(color: color, width: width),
+          // The label never cuts the border; Material would add this to the padding.
+          gapPadding: 0,
         );
 
     return ThemeData(
@@ -186,12 +198,12 @@ abstract final class AppTheme {
           shape: buttonShape,
           textStyle: WidgetStateProperty.all(AppTypography.labelL),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.disabled)) return AppColors.neutre200;
+            if (states.contains(WidgetState.disabled)) return AppColors.neutre100;
             if (states.contains(WidgetState.pressed)) return AppColors.vert700;
             return AppColors.vert600;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) =>
-              states.contains(WidgetState.disabled) ? AppColors.neutre500 : AppColors.neutre0),
+              states.contains(WidgetState.disabled) ? AppColors.neutre400 : AppColors.neutre0),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -218,7 +230,7 @@ abstract final class AppTheme {
         filled: true,
         fillColor: AppColors.neutre0,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s16,
+          horizontal: AppSpacing.s16 + AppSizes.borderWidth,
           vertical: AppSizes.fieldVerticalPadding,
         ),
         hintStyle: AppTypography.corpsL.copyWith(color: AppColors.neutre500),

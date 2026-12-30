@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:wayicar/main.dart' as app;
 import 'package:wayicar/features/search/presentation/screens/explore_screen.dart';
 import 'package:wayicar/shared/widgets/app_text_field.dart';
+import 'package:wayicar/shared/widgets/labelled_field.dart';
 import 'package:wayicar/shared/widgets/otp_input.dart';
 
 import 'control.dart';
@@ -119,7 +120,7 @@ extension Journey on WidgetTester {
 
   Future<void> fill(String label, String value) async {
     final field = find.descendant(
-      of: find.widgetWithText(AppTextField, label),
+      of: find.widgetWithText(LabelledField, label),
       matching: find.byType(TextField),
     );
     await reveal(field);
@@ -231,6 +232,16 @@ extension Journey on WidgetTester {
       if (finder.evaluate().isNotEmpty) return;
     }
     throw TestFailure('Introuvable après ${timeout.inSeconds} s : $finder\nÀ l’écran : ${visibleTexts()}');
+  }
+
+  Future<void> waitForCount(Finder finder, int count, {required Duration timeout}) async {
+    final end = DateTime.now().add(timeout);
+    while (finder.evaluate().length < count) {
+      if (DateTime.now().isAfter(end)) {
+        throw TestFailure('${finder.evaluate().length} sur $count : $finder\nÀ l’écran : ${visibleTexts()}');
+      }
+      await pump(const Duration(milliseconds: 250));
+    }
   }
 
   List<String> visibleTexts() => [

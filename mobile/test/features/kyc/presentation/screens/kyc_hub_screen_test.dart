@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/features/kyc/domain/kyc_document.dart';
 import 'package:wayicar/features/kyc/domain/kyc_draft.dart';
 import 'package:wayicar/features/kyc/domain/kyc_file.dart';
+import 'package:wayicar/features/kyc/domain/kyc_requirements.dart';
 import 'package:wayicar/features/kyc/presentation/screens/kyc_hub_screen.dart';
 
 import '../../../../helpers/pump_app.dart';
@@ -52,21 +55,61 @@ void main() {
   testWidgets('a new driver sees the three documents to provide and starts with the ID', (tester) async {
     await pump(tester, kycFileJson());
 
-    expect(find.text('Vérifiez votre identité'), findsOneWidget);
+    expect(find.text('Profil conducteur'), findsOneWidget);
+    expect(find.text('Une vérification, une seule fois'), findsOneWidget);
     expect(find.text('Pièce d’identité'), findsOneWidget);
     expect(find.text('Permis de conduire'), findsOneWidget);
     expect(find.text('Selfie'), findsOneWidget);
-    expect(find.text('À ajouter'), findsNWidgets(3));
+    expect(find.text('Ajouter'), findsNWidgets(3));
 
-    await tapVisible(tester, find.text('Commencer'));
+    await tapVisible(tester, find.text('Ajouter ma pièce d’identité'));
     expect(find.text(stubFor(AppRoutes.kycIdentity)), findsOneWidget);
+  });
+
+  testWidgets('the button names the next document to add (Figma 07b)', (tester) async {
+    await pump(tester, kycFileJson(documents: [kycDocumentJson()], missing: ['DRIVING_LICENCE', 'SELFIE']));
+
+    expect(find.text('Ajoutée'), findsOneWidget);
+    expect(find.text('Ajouter'), findsNWidgets(2));
+
+    await tapVisible(tester, find.text('Ajouter mon permis'));
+    expect(find.text(stubFor(AppRoutes.kycLicencePhotos)), findsOneWidget);
+  });
+
+  testWidgets('the review time comes from the API', (tester) async {
+    when(() => repository.fetch()).thenAnswer((_) async => Success(KycFile.fromJson(kycFileJson())));
+    await pumpScreen(
+      tester,
+      const KycHubScreen(),
+      signedIn: true,
+      overrides: kycOverrides(
+        repository: repository,
+        store: store,
+        requirements: KycRequirements.fromJson(kycRequirementsJson(reviewSlaHours: 48)),
+      ),
+    );
+
+    expect(find.textContaining('Validation en moins de 48\u00a0h.'), findsOneWidget);
+  });
+
+  testWidgets('« Continuer, je finirai plus tard » goes back', (tester) async {
+    final router = await pump(tester, kycFileJson());
+    expect(find.text('Continuer, je finirai plus tard'), findsNothing);
+
+    router.go(AppRoutes.kycReview);
+    unawaited(router.push('/'));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Continuer, je finirai plus tard'));
+
+    expect(find.text(stubFor(AppRoutes.kycReview)), findsOneWidget);
   });
 
   testWidgets('an owner only sees the documents the API requires', (tester) async {
     await pump(tester, kycFileJson(required: ['IDENTITY', 'SELFIE'], missing: ['IDENTITY', 'SELFIE']));
 
     expect(find.text('Permis de conduire'), findsNothing);
-    expect(find.textContaining('votre pièce d’identité et un selfie'), findsOneWidget);
+    expect(find.text('Vérification d’identité'), findsOneWidget);
+    expect(find.text('Ajouter'), findsNWidgets(2));
   });
 
   testWidgets('opens the journey of a document from the checklist', (tester) async {
@@ -88,7 +131,8 @@ void main() {
   testWidgets('a complete file leads to the review before sending', (tester) async {
     await pump(tester, readyKycFileJson());
 
-    expect(find.text('Prêt à transmettre'), findsNWidgets(3));
+    expect(find.text('Ajoutée'), findsOneWidget);
+    expect(find.text('Ajouté'), findsNWidgets(2));
     await tapVisible(tester, find.text('Vérifier et transmettre'));
 
     expect(find.text(stubFor(AppRoutes.kycReview)), findsOneWidget);
@@ -104,7 +148,7 @@ void main() {
 
     expect(find.text('Dossier en cours d’examen'), findsOneWidget);
     expect(find.textContaining('Transmis le 19 oct. 2026'), findsOneWidget);
-    expect(find.text('Commencer'), findsNothing);
+    expect(find.textContaining('Ajouter m'), findsNothing);
     expect(find.text('Continuer'), findsNothing);
   });
 
@@ -235,7 +279,7 @@ void main() {
     await pump(tester, kycFileJson(lockedUntil: '2026-10-21T10:00:00.000Z'));
 
     expect(find.textContaining('Trop de tentatives ont échoué'), findsOneWidget);
-    expect(find.text('Commencer'), findsNothing);
+    expect(find.textContaining('Ajouter m'), findsNothing);
     await tester.tap(find.text('Selfie'));
     await tester.pumpAndSettle();
     expect(find.text(stubFor(AppRoutes.kycSelfie)), findsNothing);
@@ -255,7 +299,7 @@ void main() {
     when(() => repository.fetch()).thenAnswer((_) async => Success(KycFile.fromJson(kycFileJson())));
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
-    expect(find.text('Vérifiez votre identité'), findsOneWidget);
+    expect(find.text('Une vérification, une seule fois'), findsOneWidget);
   });
 
   testWidgets('shows the offline copy without network', (tester) async {

@@ -38,6 +38,14 @@ abstract final class AppColors {
   static const beninJaune = Color(0xFFFCD116);
   static const beninRouge = Color(0xFFE8112D);
 
+  /// Logos of the Mobile Money operators (Figma 09), raw values in the file.
+  static const operateurWave = Color(0xFF1DC8FF);
+  static const operateurMtn = Color(0xFFFFCC00);
+  static const operateurMoov = Color(0xFF0066B3);
+
+  /// « Succès » (Figma 11): vert-500 to bleu-500.
+  static const degradeMarque = LinearGradient(colors: [vert500, bleu500]);
+
   /// Shadow base colour: nuit-900 at the opacities used by `Ombre/*`.
   static const ombre4 = Color(0x0A06192B);
   static const ombre6 = Color(0x0F06192B);
@@ -46,16 +54,16 @@ abstract final class AppColors {
   /// White at 10 %: icon tile on the nuit-900 card (Figma 14).
   static const blanc10 = Color(0x1AFFFFFF);
 
+  /// White at 16 %: track of a bar on the nuit-900 card (Figma 21).
+  static const blanc16 = Color(0x29FFFFFF);
+
   /// Banner of Figma 05 « Cards »: raw values in the file.
   static const vertBanniere = Color(0x9900803F);
   static const blanc90 = Color(0xE6FFFFFF);
   static const grisBanniere = Color(0xFF111827);
 
-  /// White at 92 %: round buttons laid on a photo (favourite, back).
+  /// White at 92 %: small print laid on a map.
   static const blanc92 = Color(0xEBFFFFFF);
-
-  /// Nuit-900 at 45 %: scrim behind the gallery counter.
-  static const nuit45 = Color(0x7306192B);
 
   /// Nuit-900 at 12 %: approximate area drawn on a map.
   static const nuit12 = Color(0x1F06192B);

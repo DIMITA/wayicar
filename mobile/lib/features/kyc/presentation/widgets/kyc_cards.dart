@@ -6,6 +6,7 @@ import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_icon.dart';
+import '../../../../shared/widgets/icon_note.dart';
 import '../../domain/kyc_document.dart';
 import '../../domain/kyc_draft.dart';
 import '../../domain/kyc_file.dart';
@@ -120,18 +121,22 @@ class KycDocumentChecklist extends StatelessWidget {
         borderRadius: AppRadii.borderL,
         side: BorderSide(color: context.tokens.divider),
       ),
-      child: Column(
-        children: [
-          for (final (index, type) in file.requiredDocuments.indexed) ...[
-            if (index > 0) const Divider(),
-            _DocumentRow(
-              type: type,
-              progress: file.progressOf(type),
-              hasDraft: !draft.of(type).isEmpty,
-              onTap: canEdit && _isEditable(file.progressOf(type)) ? () => onOpen(type) : null,
-            ),
+      // Strokes count in the width in Figma.
+      child: Padding(
+        padding: const EdgeInsets.all(AppSizes.borderWidth),
+        child: Column(
+          children: [
+            for (final (index, type) in file.requiredDocuments.indexed) ...[
+              if (index > 0) const Divider(),
+              _DocumentRow(
+                type: type,
+                progress: file.progressOf(type),
+                hasDraft: !draft.of(type).isEmpty,
+                onTap: canEdit && _isEditable(file.progressOf(type)) ? () => onOpen(type) : null,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -141,81 +146,98 @@ class KycDocumentChecklist extends StatelessWidget {
       progress != DocumentProgress.inReview && progress != DocumentProgress.accepted;
 }
 
+/// « Pièce d’identité », « Permis de conduire », « Selfie » (Figma 07b).
 class _DocumentRow extends StatelessWidget {
-  const _DocumentRow({
-    required this.type,
-    required this.progress,
-    required this.hasDraft,
-    required this.onTap,
-  });
+  const _DocumentRow({required this.type, required this.progress, required this.hasDraft, required this.onTap});
 
   final KycDocumentType type;
   final DocumentProgress progress;
   final bool hasDraft;
   final VoidCallback? onTap;
 
-  KycTone get _tone => switch (progress) {
-        DocumentProgress.toAdd => KycTone.info,
-        DocumentProgress.expired || DocumentProgress.toReplace => KycTone.warning,
-        DocumentProgress.ready || DocumentProgress.inReview => KycTone.info,
-        DocumentProgress.accepted => KycTone.success,
-      };
-
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.menuRowHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
-          child: Row(
-            children: [
-              Icon(iconFor(type), size: AppSizes.menuIcon, color: context.colors.onSurface),
-              AppSpacing.gap12,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(type.label, style: context.textStyles.bodyLarge),
-                    if (hasDraft && progress.needsAction) ...[
-                      AppSpacing.gap2,
-                      Text(
-                        'Brouillon enregistré sur ce téléphone',
-                        style: context.textStyles.bodySmall?.copyWith(color: context.tokens.textMuted),
-                      ),
-                    ],
-                  ],
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: AppSpacing.screenPadding,
+      child: Row(
+        children: [
+          _DocumentBadge(icon: iconFor(type), isDone: !progress.needsAction),
+          AppSpacing.gap12,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(type.label, style: context.textStyles.titleSmall),
+                AppSpacing.gap2,
+                Text(
+                  hasDraft && progress.needsAction ? 'Brouillon enregistré sur ce téléphone' : hintFor(type),
+                  style: context.textStyles.bodySmall,
                 ),
-              ),
-              AppSpacing.gap8,
-              _ProgressChip(label: progress.label, tone: _tone),
-              if (onTap != null) ...[
-                AppSpacing.gap8,
-                AppIcon(AppIcons.chevronRight, color: context.tokens.iconMuted),
               ],
-            ],
+            ),
           ),
-        ),
+          AppSpacing.gap12,
+          _ProgressText(label: progressLabel(type, progress), progress: progress),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
-class _ProgressChip extends StatelessWidget {
-  const _ProgressChip({required this.label, required this.tone});
+/// « Statut » (Figma 07b): a green tick once the document is there.
+class _DocumentBadge extends StatelessWidget {
+  const _DocumentBadge({required this.icon, required this.isDone});
 
-  final String label;
-  final KycTone tone;
+  final String icon;
+  final bool isDone;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
-      decoration: BoxDecoration(color: tone.background(context), borderRadius: AppRadii.borderPlein),
-      child: Text(label, style: context.textStyles.labelSmall?.copyWith(color: tone.foreground(context))),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: AppSizes.documentBadge,
+    height: AppSizes.documentBadge,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: isDone ? context.colors.primary : context.tokens.neutralSoft,
+      shape: BoxShape.circle,
+    ),
+    child: AppIcon(isDone ? AppIcons.check : icon, color: isDone ? context.colors.onPrimary : context.colors.onSurface),
+  );
+}
+
+class _ProgressText extends StatelessWidget {
+  const _ProgressText({required this.label, required this.progress});
+
+  final String label;
+  final DocumentProgress progress;
+
+  @override
+  Widget build(BuildContext context) => switch (progress) {
+    DocumentProgress.toAdd => Text(
+      label,
+      style: context.textStyles.labelMedium?.copyWith(color: context.colors.primary),
+    ),
+    // Expired or refused: not drawn in Figma.
+    DocumentProgress.expired || DocumentProgress.toReplace => Text(
+      label,
+      style: context.textStyles.labelMedium?.copyWith(color: context.tokens.warning),
+    ),
+    _ => Text(label, style: context.textStyles.labelSmall?.copyWith(color: context.colors.onPrimaryContainer)),
+  };
+}
+
+/// « Confidentialité » (Figma 07b).
+class KycPrivacyNote extends StatelessWidget {
+  const KycPrivacyNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconNote(
+        'Vos documents ne sont jamais montrés au propriétaire : il voit seulement « Conducteur vérifié ».',
+        icon: AppIcons.shieldCheck,
+        iconColor: context.colors.primary,
+        iconSize: AppSizes.iconM,
+        gap: AppSpacing.s10,
+      );
 }
 
 /// Short visual checklist shown before taking a photo.

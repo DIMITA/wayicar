@@ -24,7 +24,7 @@ void main() {
   final start = DateTime.utc(2026, 11, 2, 9);
   final end = DateTime.utc(2026, 11, 4, 9);
   final screen = BookingRequestScreen(vehicleId: 'v1', startAt: start, endAt: end);
-  final stubs = [AppRoutes.bookingPattern, AppRoutes.bookingPaymentPattern, AppRoutes.kyc, AppRoutes.profileEdit];
+  final stubs = [AppRoutes.bookingPattern, AppRoutes.bookingProgressPattern, AppRoutes.bookingPaymentPattern, AppRoutes.kyc, AppRoutes.profileEdit];
 
   void quote(Map<String, dynamic> json) => when(() => harness.repository.quote(
         vehicleId: any(named: 'vehicleId'),
@@ -52,10 +52,31 @@ void main() {
     expect(find.text(formatFcfa(170000)), findsOneWidget);
     await scrollTo(tester, find.text('Politique modérée'));
     expect(find.textContaining('Jusqu’à 5 jours avant le départ'), findsOneWidget);
-    expect(submitButton(tester, 'Envoyer la demande').onPressed, isNull, reason: 'terms not accepted');
   });
 
-  testWidgets('sends the request and opens the booking', (tester) async {
+  testWidgets('shows the vehicle, the dates and the price as Figma 08', (tester) async {
+    await harness.pump(tester, screen, stubs: stubs);
+
+    expect(find.text('Awa · Fidjrossè, Cotonou'), findsOneWidget);
+    expect(find.text('Lundi 2 novembre · 10:00'), findsOneWidget, reason: 'vehicle time, UTC+1');
+    expect(find.text('Mercredi 4 novembre · 10:00'), findsOneWidget);
+    expect(find.text('${formatFcfa(35000)} × 2 jours'), findsOneWidget);
+    expect(find.text('À payer après accord'), findsOneWidget);
+    expect(find.textContaining('Aucun paiement maintenant. Awa a 2\u00a0h pour accepter'), findsOneWidget);
+  });
+
+  testWidgets('nothing leaves before the terms are accepted: the button leads to them', (tester) async {
+    await harness.pump(tester, screen, stubs: stubs);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Envoyer la demande'));
+    await tester.pumpAndSettle();
+
+    verifyNever(() => harness.repository.create(any()));
+    expect(find.text('Acceptez les conditions de location pour envoyer la demande.'), findsOneWidget);
+    expect(find.byType(CheckboxListTile).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('sends the request and shows its progress', (tester) async {
     when(() => harness.repository.create(any())).thenAnswer((_) async => Success(sampleBooking()));
     await harness.pump(tester, screen, stubs: stubs);
 
@@ -68,7 +89,7 @@ void main() {
     final draft = verify(() => harness.repository.create(captureAny())).captured.single as BookingDraft;
     expect(draft.expectedTotalAmount, 170000);
     expect(draft.message, 'J’arrive de l’aéroport.');
-    expect(find.text(stubFor(AppRoutes.bookingPattern)), findsOneWidget);
+    expect(find.text(stubFor(AppRoutes.bookingProgressPattern)), findsOneWidget);
   });
 
   testWidgets('an instant booking goes straight to the payment', (tester) async {
@@ -105,7 +126,7 @@ void main() {
 
     final drafts = verify(() => harness.repository.create(captureAny())).captured.cast<BookingDraft>();
     expect(drafts.map((draft) => draft.expectedTotalAmount), [170000, 180000]);
-    expect(find.text(stubFor(AppRoutes.bookingPattern)), findsOneWidget);
+    expect(find.text(stubFor(AppRoutes.bookingProgressPattern)), findsOneWidget);
   });
 
   testWidgets('an unverified identity is explained, with the way to verify it', (tester) async {

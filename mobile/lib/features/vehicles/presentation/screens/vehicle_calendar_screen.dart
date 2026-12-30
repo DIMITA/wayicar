@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoSwitch;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,381 +6,462 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/app_failure.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_icons.dart';
-import '../../../../core/theme/app_radii.dart';
-import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/date_formats.dart';
+import '../../../../core/utils/fcfa_formatter.dart';
+import '../../../../shared/widgets/action_bar.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../../../shared/widgets/outlined_card.dart';
 import '../../../../shared/widgets/section_card.dart';
-import '../../../../shared/widgets/status_badge.dart';
-import '../../../kyc/presentation/widgets/kyc_form_fields.dart';
+import '../../../../shared/widgets/summary_rows.dart';
+import '../../../bookings/domain/booking.dart';
+import '../../../bookings/domain/booking_codes.dart';
+import '../../../bookings/presentation/owner_bookings_provider.dart';
+import '../../domain/field_errors.dart';
+import '../../domain/vehicle.dart';
 import '../../domain/vehicle_calendar.dart';
 import '../../domain/vehicle_codes.dart';
+import '../../domain/vehicle_form.dart';
 import '../../domain/vehicle_time.dart';
+import '../my_vehicles_controller.dart';
 import '../vehicle_calendar_controller.dart';
 import '../vehicle_catalog_controller.dart';
+import '../vehicle_controller.dart';
+import '../widgets/block_dates_sheet.dart';
+import '../widgets/calendar_entry_card.dart';
+import '../widgets/month_calendar.dart';
+import '../widgets/price_rule_sheet.dart';
+import '../widgets/vehicle_form_fields.dart';
 
-const _tones = {
-  CalendarEntryType.reserved: StatusTone.info,
-  CalendarEntryType.blocked: StatusTone.neutral,
-  CalendarEntryType.maintenance: StatusTone.warning,
-};
-
-/// ECR-11 · calendar and availability (MFC-03D). Days are local days of the
-/// vehicle's zone.
-class VehicleCalendarScreen extends ConsumerWidget {
+/// Figma 19 · Calendrier et prix (ECR-11, MFC-03D). Days are local days of
+/// the vehicle's zone.
+class VehicleCalendarScreen extends ConsumerStatefulWidget {
   const VehicleCalendarScreen({super.key, required this.vehicleId});
 
   final String vehicleId;
 
-  Future<void> _openBlockSheet(BuildContext context, {DateTime? day}) async {
-    final blocked = await showModalBottomSheet<bool>(
+  @override
+  ConsumerState<VehicleCalendarScreen> createState() => _VehicleCalendarScreenState();
+}
+
+class _VehicleCalendarScreenState extends ConsumerState<VehicleCalendarScreen> {
+  /// What the owner changed and did not save yet.
+  final _changes = <String, String>{};
+  bool? _instantBooking;
+  Map<String, String> _errors = const {};
+  bool _saving = false;
+
+  String get _id => widget.vehicleId;
+
+  Future<void> _openDay({DateTime? day}) async {
+    final action = await showModalBottomSheet<DayAction>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _BlockSheet(vehicleId: vehicleId, initialDay: day),
+      builder: (_) => BlockDatesSheet(vehicleId: _id, initialDay: day),
     );
-    if ((blocked ?? false) && context.mounted) showMessage(context, 'Dates bloquées.');
+    if (!mounted) return;
+    switch (action) {
+      case DayAction.blocked:
+        showMessage(context, 'Dates bloquées.');
+      case DayAction.specialPrice:
+        if (await showPriceRuleSheet(context, _id, day: day) && mounted) showMessage(context, 'Prix spécial enregistré.');
+      case null:
+    }
   }
+
+  Future<void> _unblock(CalendarEntry entry) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Lever ce blocage ?',
+      message: 'Le véhicule redeviendra réservable sur cette période.',
+      confirmLabel: 'Lever le blocage',
+    );
+    if (!confirmed) return;
+    final failure = await ref.read(vehicleCalendarProvider(_id).notifier).unblock(entry.id);
+    if (mounted) showMessage(context, failure?.message ?? 'Blocage levé.');
+  }
+
+  Future<void> _changeVehicle(List<VehicleSummary> vehicles) async {
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final vehicle in vehicles)
+              ListTile(
+                leading: VehicleThumbnail.chat(vehicle.mainPhotoUrl),
+                title: Text(vehicle.title),
+                selected: vehicle.id == _id,
+                onTap: () => Navigator.of(context).pop(vehicle.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null && chosen != _id && mounted) context.pushReplacement(AppRoutes.vehicleCalendar(chosen));
+  }
+
+  Future<void> _save(Vehicle vehicle) async {
+    final instantBooking = _instantBooking;
+    if (_changes.isEmpty && instantBooking == null) return showMessage(context, 'Aucune modification à enregistrer.');
+    setState(() {
+      _saving = true;
+      _errors = const {};
+    });
+    final controller = ref.read(vehicleProvider(_id).notifier);
+    var failure = _changes.isEmpty
+        ? null
+        : await controller.saveSection(
+            VehicleSection.pricing,
+            VehicleForm.fromVehicle(vehicle).withValues(_changes),
+          );
+    if (failure == null) {
+      _changes.clear();
+      if (instantBooking != null) failure = await controller.setInstantBooking(enabled: instantBooking);
+      if (failure == null) _instantBooking = null;
+    }
+    if (!mounted) return;
+    final saved = failure;
+    setState(() {
+      _saving = false;
+      if (saved is FieldErrors) _errors = saved.fields;
+    });
+    showMessage(context, saved?.message ?? 'Calendrier et prix enregistrés.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vehicle = ref.watch(vehicleProvider(_id)).value;
+    final vehicles = ref.watch(myVehiclesProvider).value ?? const <VehicleSummary>[];
+    final canEdit = vehicle?.status.canEdit ?? false;
+    return Scaffold(
+      backgroundColor: context.tokens.surfaceMuted,
+      appBar: AppHeader(title: 'Calendrier et prix', backgroundColor: context.tokens.surfaceMuted),
+      body: Column(
+        children: [
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: ref.read(vehicleCalendarProvider(_id).notifier).load,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenMargin,
+                  AppSpacing.s8,
+                  AppSpacing.screenMargin,
+                  AppSpacing.s24,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (vehicle != null) ...[
+                      _VehiclePicker(
+                        vehicle: vehicle,
+                        onTap: vehicles.length > 1 ? () => _changeVehicle(vehicles) : null,
+                      ),
+                      AppSpacing.gap16,
+                    ],
+                    _CalendarCard(vehicleId: _id, onFreeDay: (day) => _openDay(day: day)),
+                    if (vehicle != null) ...[
+                      AppSpacing.gap16,
+                      _PriceCard(
+                        // Starts again when the server answers other prices.
+                        key: ValueKey((vehicle.pricing.dailyPrice, vehicle.pricing.weeklyDiscountPercent)),
+                        vehicle: vehicle,
+                        errors: _errors,
+                        enabled: canEdit,
+                        onChanged: (field, value) => _changes[field] = value,
+                      ),
+                      AppSpacing.gap16,
+                      _OptionsCard(
+                        instantBooking: _instantBooking ?? vehicle.instantBooking,
+                        onInstantBooking: canEdit ? (value) => setState(() => _instantBooking = value) : null,
+                      ),
+                    ],
+                    AppSpacing.gap24,
+                    _MonthEntries(
+                      vehicleId: _id,
+                      onBlock: _openDay,
+                      onUnblock: _unblock,
+                      onOpenMaintenance: () => context.push(AppRoutes.vehicleMaintenance(_id)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (vehicle != null)
+            ActionBar(
+              child: PrimaryButton(
+                label: 'Enregistrer',
+                isLoading: _saving,
+                onPressed: canEdit ? () => _save(vehicle) : null,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VehiclePicker extends StatelessWidget {
+  const _VehiclePicker({required this.vehicle, required this.onTap});
+
+  final Vehicle vehicle;
+
+  /// Null with a single vehicle.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => OutlinedCard(
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s8, AppSpacing.s12, AppSpacing.s8),
+        child: Row(
+          children: [
+            VehicleThumbnail.chat(vehicle.mainPhotoUrl),
+            AppSpacing.gap12,
+            Expanded(child: Text(vehicle.title, style: context.textStyles.labelMedium)),
+            if (onTap != null) ...[
+              AppSpacing.gap12,
+              AppIcon(AppIcons.chevronDown, color: context.tokens.textMuted),
+            ],
+          ],
+        ),
+      );
+}
+
+class _CalendarCard extends ConsumerWidget {
+  const _CalendarCard({required this.vehicleId, required this.onFreeDay});
+
+  final String vehicleId;
+  final ValueChanged<DateTime> onFreeDay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(vehicleCalendarProvider(vehicleId));
     final controller = ref.read(vehicleCalendarProvider(vehicleId).notifier);
-    final entries = state.calendar.value?.entries ?? const <CalendarEntry>[];
-    final occupancy = occupancyByDay(entries, state.year, state.month, state.timezone);
-    final window = monthWindow(state.year, state.month, state.timezone);
-    final monthEntries = entries.where((entry) => entry.period.overlaps(window.startAt, window.endAt!)).toList();
-
-    Future<void> unblock(CalendarEntry entry) async {
-      final confirmed = await confirmAction(
-        context,
-        title: 'Lever ce blocage ?',
-        message: 'Le véhicule redeviendra réservable sur cette période.',
-        confirmLabel: 'Lever le blocage',
-      );
-      if (!confirmed) return;
-      final failure = await controller.unblock(entry.id);
-      if (context.mounted) showMessage(context, failure?.message ?? 'Blocage levé.');
-    }
-
-    return Scaffold(
-      appBar: const AppHeader(title: 'Calendrier'),
-      body: RefreshIndicator(
-        onRefresh: controller.load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s8, AppSpacing.screenMargin, AppSpacing.s32),
-          children: [
-            _MonthHeader(
-              title: formatMonth(state.year, state.month),
-              onPrevious: controller.canGoBack ? () => controller.showMonth(-1) : null,
-              onNext: controller.canGoForward ? () => controller.showMonth(1) : null,
-            ),
-            AppSpacing.gap8,
-            _MonthGrid(
+    final requested = [
+      for (final booking in ref.watch(ownerBookingsProvider).value?.items ?? const <BookingSummary>[])
+        if (booking.vehicle.id == vehicleId && booking.status == BookingStatus.pendingOwner)
+          Period(booking.startAt, booking.endAt),
+    ];
+    return OutlinedCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MonthCalendar(
+            year: state.year,
+            month: state.month,
+            today: controller.today,
+            days: dayStates(
+              entries: state.calendar.value?.entries ?? const [],
+              requested: requested,
               year: state.year,
               month: state.month,
-              today: controller.today,
-              occupancy: occupancy,
-              onFreeDay: (day) => _openBlockSheet(context, day: day),
+              timezone: state.timezone,
             ),
+            onPrevious: controller.canGoBack ? () => controller.showMonth(-1) : null,
+            onNext: controller.canGoForward ? () => controller.showMonth(1) : null,
+            onFreeDay: onFreeDay,
+          ),
+          AppSpacing.gap12,
+          Text(
+            'Touchez un jour pour le bloquer ou fixer un prix spécial.',
+            style: context.textStyles.bodySmall,
+          ),
+          if (state.calendar case AsyncError(:final error)) ...[
             AppSpacing.gap12,
-            const _Legend(),
-            AppSpacing.gap16,
-            if (state.calendar case AsyncError(:final error))
-              FailureMessage(error is AppFailure ? error.message : AppFailure.unknownMessage),
-            if (state.calendar.isLoading) const LinearProgressIndicator(),
-            for (final reason in state.calendar.value?.unavailableReasons ?? const <String>[])
-              if (reason != 'BOOKED' && reason != 'BLOCKED' && reason != 'MAINTENANCE') ...[
-                InfoNote('Non réservable : ${unavailableReasonLabel(reason)}'),
-                AppSpacing.gap8,
-              ],
-            const InfoNote('Les réservations confirmées apparaîtront ici automatiquement.'),
-            AppSpacing.gap16,
-            PrimaryButton(label: 'Bloquer des dates', onPressed: () => _openBlockSheet(context)),
-            AppSpacing.gap24,
-            if (monthEntries.isNotEmpty) const SectionLabel('Ce mois-ci'),
-            for (final entry in monthEntries) ...[
-              _EntryCard(
-                entry: entry,
-                timezone: state.timezone,
-                onUnblock: () => unblock(entry),
-                onOpenMaintenance: () => context.push(AppRoutes.vehicleMaintenance(vehicleId)),
-              ),
-              AppSpacing.gap12,
-            ],
+            FailureMessage(error is AppFailure ? error.message : AppFailure.unknownMessage),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-class _MonthHeader extends StatelessWidget {
-  const _MonthHeader({required this.title, required this.onPrevious, required this.onNext});
-
-  final String title;
-  final VoidCallback? onPrevious;
-  final VoidCallback? onNext;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          IconButton(tooltip: 'Mois précédent', onPressed: onPrevious, icon: const AppIcon(AppIcons.chevronLeft)),
-          Expanded(child: Text(title, textAlign: TextAlign.center, style: context.textStyles.titleMedium)),
-          IconButton(tooltip: 'Mois suivant', onPressed: onNext, icon: const AppIcon(AppIcons.chevronRight)),
-        ],
-      );
-}
-
-class _MonthGrid extends StatelessWidget {
-  const _MonthGrid({
-    required this.year,
-    required this.month,
-    required this.today,
-    required this.occupancy,
-    required this.onFreeDay,
+/// The labels of its two fields are under the fold of the Figma export: the
+/// daily price and the weekly discount of the API are used (D-091).
+class _PriceCard extends ConsumerStatefulWidget {
+  const _PriceCard({
+    super.key,
+    required this.vehicle,
+    required this.errors,
+    required this.enabled,
+    required this.onChanged,
   });
 
-  final int year;
-  final int month;
-  final DateTime today;
-  final Map<int, CalendarEntryType> occupancy;
-  final ValueChanged<DateTime> onFreeDay;
+  final Vehicle vehicle;
+  final Map<String, String> errors;
+  final bool enabled;
+  final void Function(String field, String value) onChanged;
 
-  static const _weekdays = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-  static const _weekdayNames = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  @override
+  ConsumerState<_PriceCard> createState() => _PriceCardState();
+}
+
+class _PriceCardState extends ConsumerState<_PriceCard> {
+  late final _daily = TextEditingController(text: widget.vehicle.pricing.dailyPrice?.toString());
+  late final _weekly = TextEditingController(text: widget.vehicle.pricing.weeklyDiscountPercent.toString());
+
+  @override
+  void dispose() {
+    _daily.dispose();
+    _weekly.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final offset = DateTime(year, month).weekday - 1;
-    final days = daysInMonth(year, month);
-    final cells = [for (var i = 0; i < offset; i++) null, for (var day = 1; day <= days; day++) day];
-    return Column(
-      children: [
-        Row(
-          children: [
-            for (var i = 0; i < _weekdays.length; i++)
-              Expanded(
-                child: Semantics(
-                  label: _weekdayNames[i],
-                  excludeSemantics: true,
-                  child: Text(_weekdays[i], textAlign: TextAlign.center, style: context.textStyles.labelSmall),
-                ),
-              ),
-          ],
-        ),
-        AppSpacing.gap4,
-        for (var row = 0; row * 7 < cells.length; row++)
-          Row(
-            children: [
-              for (var column = 0; column < 7; column++)
-                Expanded(child: _cell(context, row * 7 + column < cells.length ? cells[row * 7 + column] : null)),
-            ],
+    final limits = ref.watch(catalogOrFallbackProvider).limits;
+    return OutlinedCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Prix', style: context.textStyles.titleMedium),
+          AppSpacing.gap12,
+          AppTextField(
+            label: 'Prix par jour',
+            controller: _daily,
+            enabled: widget.enabled,
+            keyboardType: TextInputType.number,
+            helperText: 'Entre ${formatFcfa(limits.minDailyPrice)} et ${formatFcfa(limits.maxDailyPrice)}. '
+                'Les réservations confirmées gardent leur prix.',
+            errorText: widget.errors[VehicleFields.dailyPrice],
+            suffix: const FieldUnit('FCFA'),
+            onChanged: (value) => widget.onChanged(VehicleFields.dailyPrice, value),
           ),
-      ],
-    );
-  }
-
-  Widget _cell(BuildContext context, int? day) {
-    if (day == null) return const SizedBox(height: AppSizes.calendarDay);
-    final date = DateTime(year, month, day);
-    final type = occupancy[day];
-    final past = date.isBefore(today);
-    final isToday = date == today;
-    final (background, foreground) =
-        type == null ? (context.colors.surface, context.colors.onSurface) : toneColors(context, _tones[type]!);
-    final status = type?.label ?? (past ? 'passé' : 'disponible');
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.s2),
-      child: Semantics(
-        button: type == null && !past,
-        label: '${formatDay(date)}, $status',
-        excludeSemantics: true,
-        child: Material(
-          color: background,
-          shape: RoundedRectangleBorder(
-            borderRadius: AppRadii.borderS,
-            side: isToday ? BorderSide(color: context.colors.primary, width: AppSizes.focusBorderWidth) : BorderSide.none,
+          AppSpacing.gap12,
+          AppTextField(
+            label: 'Réduction dès ${limits.weeklyDiscountMinDays} jours',
+            controller: _weekly,
+            enabled: widget.enabled,
+            keyboardType: TextInputType.number,
+            errorText: widget.errors[VehicleFields.weeklyDiscountPercent],
+            suffix: const FieldUnit('%'),
+            onChanged: (value) => widget.onChanged(VehicleFields.weeklyDiscountPercent, value),
           ),
-          child: InkWell(
-            borderRadius: AppRadii.borderS,
-            onTap: type == null && !past ? () => onFreeDay(date) : null,
-            child: SizedBox(
-              height: AppSizes.calendarDay,
-              child: Center(
-                child: Text(
-                  '$day',
-                  style: context.textStyles.labelMedium?.copyWith(
-                    color: past && type == null ? context.tokens.textMuted : foreground,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        ],
       ),
     );
   }
 }
 
-class _Legend extends StatelessWidget {
-  const _Legend();
+class _OptionsCard extends StatelessWidget {
+  const _OptionsCard({required this.instantBooking, required this.onInstantBooking});
+
+  final bool instantBooking;
+  final ValueChanged<bool>? onInstantBooking;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-        spacing: AppSpacing.s8,
-        runSpacing: AppSpacing.s8,
-        children: [
-          for (final type in CalendarEntryType.values) StatusBadge(label: type.label, tone: _tones[type]!),
-        ],
+  Widget build(BuildContext context) => OutlinedCard(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+        child: Column(
+          children: [
+            _OptionRow(
+              title: 'Réservation instantanée',
+              detail: 'Les conducteurs vérifiés réservent sans attendre votre accord.',
+              value: instantBooking,
+              onChanged: onInstantBooking,
+            ),
+            const Divider(),
+            _OptionRow(
+              title: 'Avec chauffeur',
+              detail: 'Vous conduisez le locataire. Supplément fixé par vous.',
+              value: false,
+              onChanged: (_) => showComingSoon(context),
+            ),
+          ],
+        ),
       );
 }
 
-class _EntryCard extends StatelessWidget {
-  const _EntryCard({
-    required this.entry,
-    required this.timezone,
+class _OptionRow extends StatelessWidget {
+  const _OptionRow({required this.title, required this.detail, required this.value, required this.onChanged});
+
+  final String title;
+  final String detail;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: context.textStyles.titleSmall),
+                    AppSpacing.gap2,
+                    Text(detail, style: context.textStyles.bodySmall),
+                  ],
+                ),
+              ),
+              AppSpacing.gap12,
+              CupertinoSwitch(
+                value: value,
+                activeTrackColor: context.colors.primary,
+                onChanged: onChanged,
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Not drawn in Figma: why the vehicle cannot be booked, several days blocked
+/// at once, and the list of what fills the month.
+class _MonthEntries extends ConsumerWidget {
+  const _MonthEntries({
+    required this.vehicleId,
+    required this.onBlock,
     required this.onUnblock,
     required this.onOpenMaintenance,
   });
 
-  final CalendarEntry entry;
-  final String timezone;
-  final VoidCallback onUnblock;
+  final String vehicleId;
+  final VoidCallback onBlock;
+  final ValueChanged<CalendarEntry> onUnblock;
   final VoidCallback onOpenMaintenance;
 
+  static const _shownInCalendar = {'BOOKED', 'BLOCKED', 'MAINTENANCE'};
+
   @override
-  Widget build(BuildContext context) {
-    final first = localDateOf(entry.startAt, timezone);
-    final end = entry.endAt;
-    // The end is excluded: the last day is the one before the end instant.
-    final last = end == null ? null : localDateOf(end.subtract(const Duration(minutes: 1)), timezone);
-    final period = last == null
-        ? 'Depuis le ${formatDay(first)}, sans date de fin'
-        : first == last
-            ? 'Le ${formatDay(first)}'
-            : 'Du ${formatDay(first)} au ${formatDay(last)}';
-    final title = entry.maintenanceType?.label ?? entry.type.label;
-    return SectionCard(
-      title: title,
-      trailing: StatusBadge(label: entry.type.label, tone: _tones[entry.type]!),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(period, style: context.textStyles.bodyMedium),
-          if (entry.note case final note? when note.isNotEmpty) ...[
-            AppSpacing.gap4,
-            Text(note, style: context.textStyles.bodySmall),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(vehicleCalendarProvider(vehicleId));
+    final calendar = state.calendar.value;
+    final window = monthWindow(state.year, state.month, state.timezone);
+    final entries = (calendar?.entries ?? const <CalendarEntry>[])
+        .where((entry) => entry.period.overlaps(window.startAt, window.endAt!));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final reason in calendar?.unavailableReasons ?? const <String>[])
+          if (!_shownInCalendar.contains(reason)) ...[
+            InfoNote('Non réservable : ${unavailableReasonLabel(reason)}'),
+            AppSpacing.gap8,
           ],
-          if (entry.type == CalendarEntryType.blocked)
-            TextButton(onPressed: onUnblock, child: const Text('Lever le blocage')),
-          if (entry.type == CalendarEntryType.maintenance)
-            TextButton(onPressed: onOpenMaintenance, child: const Text('Voir l’intervention')),
-        ],
-      ),
-    );
-  }
-}
-
-class _BlockSheet extends ConsumerStatefulWidget {
-  const _BlockSheet({required this.vehicleId, this.initialDay});
-
-  final String vehicleId;
-  final DateTime? initialDay;
-
-  @override
-  ConsumerState<_BlockSheet> createState() => _BlockSheetState();
-}
-
-class _BlockSheetState extends ConsumerState<_BlockSheet> {
-  late DateTime? _first = widget.initialDay;
-  late DateTime? _last = widget.initialDay;
-  final _note = TextEditingController();
-  AppFailure? _failure;
-  bool _saving = false;
-
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
-  }
-
-  Future<void> _block() async {
-    final first = _first;
-    final last = _last ?? _first;
-    if (first == null || last == null) {
-      setState(() => _failure = const AppFailure(code: 'VALIDATION_FAILED', message: 'Choisissez les dates à bloquer.'));
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _failure = null;
-    });
-    final failure =
-        await ref.read(vehicleCalendarProvider(widget.vehicleId).notifier).block(first, last, note: _note.text);
-    if (!mounted) return;
-    if (failure == null) return Navigator.of(context).pop(true);
-    setState(() {
-      _saving = false;
-      _failure = failure;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final today = ref.read(vehicleCalendarProvider(widget.vehicleId).notifier).today;
-    final horizon = today.add(Duration(days: ref.read(catalogOrFallbackProvider).limits.calendarHorizonDays));
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.screenMargin,
-          0,
-          AppSpacing.screenMargin,
-          AppSpacing.s16 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Bloquer des dates', style: context.textStyles.titleMedium),
-              AppSpacing.gap4,
-              Text('Le véhicule ne sera pas réservable ces jours-là, de 0 h à minuit.', style: context.textStyles.bodySmall),
-              AppSpacing.gap16,
-              KycDateField(
-                label: 'Du',
-                value: _first,
-                firstDate: today,
-                lastDate: horizon,
-                onChanged: (date) => setState(() {
-                  _first = date;
-                  if (_last == null || _last!.isBefore(date)) _last = date;
-                }),
-              ),
-              AppSpacing.gap16,
-              KycDateField(
-                label: 'Au (inclus)',
-                value: _last,
-                firstDate: _first ?? today,
-                lastDate: horizon,
-                onChanged: (date) => setState(() => _last = date),
-              ),
-              AppSpacing.gap16,
-              AppTextField(label: 'Note (facultatif)', controller: _note, hint: 'Voyage, usage personnel…', maxLength: 255),
-              if (_failure case final failure?) ...[AppSpacing.gap8, FailureMessage(failure.message)],
-              AppSpacing.gap16,
-              PrimaryButton(label: 'Bloquer ces dates', isLoading: _saving, onPressed: _block),
-            ],
+        SecondaryButton(label: 'Bloquer plusieurs jours', onPressed: onBlock),
+        if (entries.isNotEmpty) ...[AppSpacing.gap24, const SectionLabel('Ce mois-ci')],
+        for (final entry in entries) ...[
+          CalendarEntryCard(
+            entry: entry,
+            timezone: state.timezone,
+            onUnblock: () => onUnblock(entry),
+            onOpenMaintenance: onOpenMaintenance,
           ),
-        ),
-      ),
+          AppSpacing.gap12,
+        ],
+      ],
     );
   }
 }

@@ -75,7 +75,7 @@ void main() {
       );
       await harness.pump(tester, const MyContractsScreen(), online: false);
 
-      expect(find.textContaining('Données enregistrées le'), findsOneWidget);
+      expect(find.textContaining('Hors connexion - données du'), findsOneWidget);
       expect(find.text('Contrat CT-7K3M9QXA · version 1'), findsOneWidget);
     });
   });

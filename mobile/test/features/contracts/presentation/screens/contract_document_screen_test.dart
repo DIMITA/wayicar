@@ -84,7 +84,7 @@ void main() {
       );
       await harness.pump(tester, screen, online: false);
 
-      expect(find.textContaining('Données enregistrées le'), findsOneWidget);
+      expect(find.textContaining('Hors connexion - données du'), findsOneWidget);
       expect(find.text('Les parties'), findsOneWidget);
       await scrollTo(tester, find.textContaining('Connexion requise pour signer'));
       await scrollTo(tester, find.text('Recevoir le code par SMS'));

@@ -4,33 +4,46 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/app_failure.dart';
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/media/photo_capture.dart';
 import '../../../../shared/widgets/app_buttons.dart';
+import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/selectable_chip.dart';
 import '../../../../shared/widgets/status_badge.dart';
+import '../../domain/photo_slots.dart';
 import '../../domain/vehicle.dart';
 import '../../domain/vehicle_catalog.dart';
 import '../../domain/vehicle_codes.dart';
 import '../../domain/vehicle_drafts.dart';
 import '../vehicle_photos_controller.dart';
+import 'vehicle_photo_grid.dart';
 import 'vehicle_widgets.dart';
 
-/// MFC-03C: guided shots, gallery import, queue with progress, drag and
-/// drop reordering (first = main photo), rejected photos with their reason.
+/// MFC-03C (Figma 16): guided shots, gallery import, queue with progress,
+/// order (first = main photo), rejected photos with their reason.
 class VehiclePhotosPanel extends ConsumerWidget {
-  const VehiclePhotosPanel({super.key, required this.vehicleId, required this.catalog, this.editable = true});
+  const VehiclePhotosPanel({
+    super.key,
+    required this.vehicleId,
+    required this.catalog,
+    this.editable = true,
+    this.showCounter = true,
+  });
 
   final String vehicleId;
   final VehicleCatalog catalog;
 
   /// False during the review: photos are frozen.
   final bool editable;
+
+  /// False in the wizard, whose bar says how many are missing.
+  final bool showCounter;
 
   static const draftKept = 'Vos photos restent enregistrées sur ce téléphone : '
       'elles seront envoyées dès le retour du réseau.';
@@ -64,51 +77,53 @@ class VehiclePhotosPanel extends ConsumerWidget {
       if (confirmed) await act(controller.remove(photo.id), 'Photo supprimée.');
     }
 
+    Future<void> openActions(VehiclePhoto photo) async {
+      final index = counted.indexWhere((item) => item.id == photo.id);
+      final action = await showPhotoActions(context, photo: photo, index: index, count: counted.length);
+      if (!context.mounted) return;
+      switch (action) {
+        case PhotoAction.main:
+          await act(controller.setMain(photo.id), 'Photo principale modifiée.');
+        case PhotoAction.earlier:
+          await act(controller.move(index, index - 1), 'Ordre des photos enregistré.');
+        case PhotoAction.later:
+          await act(controller.move(index, index + 1), 'Ordre des photos enregistré.');
+        case PhotoAction.remove:
+          await remove(photo);
+        case null:
+      }
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Counter(count: counted.length, pending: state.queue.length, limits: limits),
-        AppSpacing.gap16,
-        if (!editable)
-          const InfoNote('Les photos sont figées pendant la validation de votre annonce.')
-        else ...[
-          Text('Prenez ces vues', style: context.textStyles.labelMedium),
-          AppSpacing.gap8,
-          Wrap(
-            spacing: AppSpacing.s8,
-            runSpacing: AppSpacing.s8,
-            children: [
-              for (final angle in PhotoAngle.guided)
-                Tooltip(
-                  message: angle.hint,
-                  child: SelectableChip(
-                    label: angle.label,
-                    selected: taken.contains(angle),
-                    onTap: () => add(CaptureSource.camera, angle),
-                  ),
-                ),
-            ],
-          ),
-          AppSpacing.gap8,
-          Text(PhotoAngle.damage.hint, style: context.textStyles.bodySmall),
+        if (showCounter) ...[
+          _Counter(count: counted.length, pending: state.queue.length, limits: limits),
           AppSpacing.gap16,
-          Row(
+        ],
+        if (!editable) ...[
+          const InfoNote('Les photos sont figées pendant la validation de votre annonce.'),
+          AppSpacing.gap16,
+        ],
+        VehiclePhotoGrid(
+          photos: counted,
+          missing: editable ? missingSlots([...taken, for (final photo in state.queue) photo.angle]) : const [],
+          onTake: (angle) => add(CaptureSource.camera, angle),
+          onOpen: editable ? openActions : null,
+          onRemove: editable ? remove : null,
+        ),
+        if (editable) ...[
+          AppSpacing.gap20,
+          const _Tip(),
+          AppSpacing.gap20,
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: AppSpacing.s8),
+            shape: const Border(),
+            trailing: AppIcon(AppIcons.chevronDown, color: context.tokens.textMuted),
+            title: Text('Ajouter d’autres photos', style: context.textStyles.labelMedium),
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => add(CaptureSource.camera),
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Prendre une photo'),
-                ),
-              ),
-              AppSpacing.gap8,
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => add(CaptureSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Galerie'),
-                ),
-              ),
+              _MorePhotos(taken: taken, onAdd: add),
             ],
           ),
         ],
@@ -130,46 +145,15 @@ class VehiclePhotosPanel extends ConsumerWidget {
             GhostButton(label: 'Réessayer l’envoi', onPressed: controller.uploadQueue),
           ],
         ],
-        if (counted.isNotEmpty) ...[
-          AppSpacing.gap16,
-          if (editable)
-            Text(
-              'La première photo est la photo principale. Maintenez une photo puis faites-la glisser pour changer l’ordre.',
-              style: context.textStyles.bodySmall,
-            ),
-          AppSpacing.gap8,
-          ReorderableListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            buildDefaultDragHandles: false,
-            itemCount: counted.length,
-            onReorderItem: (from, to) {
-              if (editable) act(controller.move(from, to), 'Ordre des photos enregistré.');
-            },
-            itemBuilder: (context, index) {
-              final photo = counted[index];
-              return _PhotoRow(
-                key: ValueKey(photo.id),
-                photo: photo,
-                index: index,
-                editable: editable,
-                onMain: () => act(controller.setMain(photo.id), 'Photo principale modifiée.'),
-                onRemove: () => remove(photo),
-              );
-            },
-          ),
-        ],
         if (state.rejected.isNotEmpty) ...[
           AppSpacing.gap16,
           Text('Photos refusées', style: context.textStyles.labelMedium),
           AppSpacing.gap8,
           for (final photo in state.rejected)
-            _PhotoRow(
+            _RejectedRow(
               key: ValueKey(photo.id),
               photo: photo,
-              index: -1,
-              editable: editable,
-              onRemove: () => remove(photo),
+              onRemove: editable ? () => remove(photo) : null,
             ),
         ],
       ],
@@ -271,100 +255,113 @@ class _PendingRow extends StatelessWidget {
   }
 }
 
-class _PhotoRow extends StatelessWidget {
-  const _PhotoRow({
-    super.key,
-    required this.photo,
-    required this.index,
-    required this.editable,
-    required this.onRemove,
-    this.onMain,
-  });
+class _RejectedRow extends StatelessWidget {
+  const _RejectedRow({super.key, required this.photo, required this.onRemove});
 
   final VehiclePhoto photo;
-
-  /// Position among the counted photos, -1 for a rejected one.
-  final int index;
-  final bool editable;
-  final VoidCallback onRemove;
-  final VoidCallback? onMain;
+  final VoidCallback? onRemove;
 
   @override
-  Widget build(BuildContext context) {
-    final rejected = photo.status == PhotoStatus.rejected;
-    final main = index == 0;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-      child: Row(
-        children: [
-          if (editable && !rejected)
-            ReorderableDragStartListener(
-              index: index,
-              child: Semantics(
-                label: 'Déplacer la photo',
-                child: Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.s8),
-                  child: Icon(Icons.drag_indicator, color: context.tokens.iconMuted),
-                ),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: AppRadii.borderS,
+              child: photo.isWithdrawn
+                  ? const _WithdrawnThumbnail()
+                  : VehiclePhotoImage(
+                      url: photo.url,
+                      height: AppSizes.vehicleThumbnail,
+                      width: AppSizes.vehicleThumbnail,
+                    ),
+            ),
+            AppSpacing.gap12,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(photo.angle?.label ?? 'Photo', style: context.textStyles.labelMedium),
+                  AppSpacing.gap4,
+                  StatusBadge(label: photo.status.label, tone: StatusTone.danger),
+                  if (photo.isWithdrawn) ...[
+                    AppSpacing.gap4,
+                    Text('Photo retirée', style: context.textStyles.bodySmall),
+                  ],
+                  if (photo.rejectionReason case final reason?) ...[
+                    AppSpacing.gap4,
+                    Text(reason, style: context.textStyles.bodySmall),
+                  ],
+                ],
               ),
             ),
-          ClipRRect(
-            borderRadius: AppRadii.borderS,
-            child: photo.isWithdrawn
-                ? const _WithdrawnThumbnail()
-                : VehiclePhotoImage(
-                    url: photo.url,
-                    height: AppSizes.vehicleThumbnail,
-                    width: AppSizes.vehicleThumbnail,
-                  ),
-          ),
-          AppSpacing.gap12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(photo.angle?.label ?? 'Photo', style: context.textStyles.labelMedium),
-                AppSpacing.gap4,
-                Wrap(
-                  spacing: AppSpacing.s4,
-                  runSpacing: AppSpacing.s4,
-                  children: [
-                    if (main) const StatusBadge(label: 'Photo principale', tone: StatusTone.success),
-                    StatusBadge(
-                      label: photo.status.label,
-                      tone: switch (photo.status) {
-                        PhotoStatus.approved => StatusTone.success,
-                        PhotoStatus.rejected => StatusTone.danger,
-                        _ => StatusTone.info,
-                      },
+            if (onRemove != null)
+              IconButton(tooltip: 'Supprimer la photo', icon: const AppIcon(AppIcons.croix), onPressed: onRemove),
+          ],
+        ),
+      );
+}
+
+/// « Conseil » (Figma 16).
+class _Tip extends StatelessWidget {
+  const _Tip();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+        decoration: BoxDecoration(color: context.tokens.infoSoft, borderRadius: AppRadii.borderM),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppIcon(AppIcons.info, color: context.tokens.info),
+            AppSpacing.gap12,
+            Expanded(
+              child: Text(
+                'Véhicule propre, lumière du jour, cadrage horizontal : vos photos sont la première chose '
+                'que voient les locataires.',
+                style: context.textStyles.bodySmall?.copyWith(color: context.tokens.info),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// The views the frame does not draw, and the gallery.
+class _MorePhotos extends StatelessWidget {
+  const _MorePhotos({required this.taken, required this.onAdd});
+
+  final Set<PhotoAngle> taken;
+  final Future<void> Function(CaptureSource source, [PhotoAngle? angle]) onAdd;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: AppSpacing.s8,
+            runSpacing: AppSpacing.s8,
+            children: [
+              for (final angle in PhotoAngle.guided)
+                if (!photoSlotLabels.containsKey(angle))
+                  Tooltip(
+                    message: angle.hint,
+                    child: SelectableChip(
+                      label: angle.label,
+                      selected: taken.contains(angle),
+                      onTap: () => onAdd(CaptureSource.camera, angle),
                     ),
-                  ],
-                ),
-                if (photo.isWithdrawn) ...[
-                  AppSpacing.gap4,
-                  Text('Photo retirée', style: context.textStyles.bodySmall),
-                ],
-                if (rejected && photo.rejectionReason != null) ...[
-                  AppSpacing.gap4,
-                  Text(photo.rejectionReason!, style: context.textStyles.bodySmall),
-                ],
-              ],
-            ),
+                  ),
+            ],
           ),
-          if (editable)
-            PopupMenuButton<VoidCallback>(
-              tooltip: 'Actions sur la photo',
-              onSelected: (action) => action(),
-              itemBuilder: (context) => [
-                if (!main && !rejected && onMain != null)
-                  PopupMenuItem(value: onMain, child: const Text('Définir comme photo principale')),
-                PopupMenuItem(value: onRemove, child: const Text('Supprimer')),
-              ],
-            ),
+          AppSpacing.gap8,
+          Text(PhotoAngle.damage.hint, style: context.textStyles.bodySmall),
+          AppSpacing.gap12,
+          SecondaryButton(label: 'Prendre une photo', onPressed: () => onAdd(CaptureSource.camera)),
+          AppSpacing.gap8,
+          SecondaryButton(label: 'Choisir dans la galerie', onPressed: () => onAdd(CaptureSource.gallery)),
         ],
-      ),
-    );
-  }
+      );
 }
 
 /// A refused photo is no longer served: a generic thumbnail, never a

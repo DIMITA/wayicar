@@ -72,7 +72,7 @@ String _duration(int minutes) {
 
 /// Label of a fee line of the return (screen 26).
 String claimLineLabel(ClaimLine line, List<InspectionDamage> damages) => switch (line.kind) {
-      ClaimLine.extraMileage => '${line.quantity} km × ${formatFcfa(line.unitAmount)}',
+      ClaimLine.extraMileage => '${formatThousands(line.quantity)}\u00a0km × ${formatFcfa(line.unitAmount)}',
       ClaimLine.fuel => 'Carburant manquant (${_fraction(line.quantity)})',
       ClaimLine.lateReturn =>
         'Retard de ${_duration(line.lateMinutes ?? 0)} (${line.quantity} h × ${formatFcfa(line.unitAmount)})',
@@ -94,20 +94,34 @@ ClaimLine? _line(InspectionReport report, String kind) {
   return null;
 }
 
-/// Under the mileage row of the comparison: « 910 km parcourus, dont 160 km
-/// au-delà du forfait ».
-String? mileageSummary(InspectionReport report) {
+/// Under the mileage row of the comparison: « 580 km parcourus sur 750 km
+/// inclus », « 910 km parcourus, dont 160 km au-delà des 750 inclus ».
+String? mileageSummary(InspectionReport report, {int? includedKm}) {
   final item = report.item(ComparisonItem.mileage);
   if (item == null) return null;
+  final driven = '${formatThousands(item.delta)}\u00a0km parcourus';
+  final included = includedKm == null ? null : formatThousands(includedKm);
   final extra = _line(report, ClaimLine.extraMileage);
-  return extra == null
-      ? '${item.delta} km parcourus'
-      : '${item.delta} km parcourus, dont ${extra.quantity} km au-delà du forfait';
+  if (extra != null) {
+    final limit = included == null ? 'du forfait' : 'des $included inclus';
+    return '$driven, dont ${formatThousands(extra.quantity)}\u00a0km au-delà $limit';
+  }
+  return included == null ? driven : '$driven sur $included\u00a0km inclus';
 }
 
 /// Under the fuel row, only when the tank came back lower.
 String? fuelSummary(InspectionReport report) {
   final item = report.item(ComparisonItem.fuel);
   if (item == null || item.delta <= 0) return null;
-  return 'Réservoir rendu à ${fuelLabel(item.checkOut)}';
+  return switch (FuelLevel.fromApi(item.checkOut)) {
+    FuelLevel.empty => 'Réservoir rendu vide',
+    FuelLevel.quarter => 'Réservoir rendu au quart',
+    FuelLevel.half => 'Réservoir rendu à moitié',
+    FuelLevel.threeQuarters => 'Réservoir rendu aux trois quarts',
+    _ => null,
+  };
 }
+
+/// Figma 27 is about damage only; other fees belong to the table of 26.
+bool isDamageClaim(InspectionReport report) =>
+    report.lines.isNotEmpty && report.lines.every((line) => line.kind == ClaimLine.damage);

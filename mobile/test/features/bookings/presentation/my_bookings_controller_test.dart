@@ -47,7 +47,7 @@ void main() {
     expect(state.items.value!.single.id, bookingId);
     expect(state.hasMore, isTrue);
     expect(state.savedAt, isNull);
-    expect(store.lists['u1:ALL:all']!.value, hasLength(1));
+    expect(store.lists['u1:ALL:upcoming']!.value, hasLength(1));
   });
 
   test('loads the next page', () async {
@@ -69,20 +69,31 @@ void main() {
 
     notifier.setRole(BookingRole.owner);
     await pumpEventQueue();
-    notifier.setGroup(BookingStatusGroup.toHandle);
+    notifier.setGroup(BookingStatusGroup.past);
     await pumpEventQueue();
 
     verify(() => repository.list(
           role: BookingRole.owner,
-          statuses: [BookingStatus.pendingOwner, BookingStatus.pendingPayment],
+          statuses: BookingStatusGroup.past.statuses,
           page: 1,
           pageSize: bookingsPageSize,
         )).called(1);
-    expect(c.read(myBookingsProvider).filterKey, 'OWNER:toHandle');
+    expect(c.read(myBookingsProvider).filterKey, 'OWNER:past');
+  });
+
+  test('the count of « À venir » stays while another tab is shown', () async {
+    answer([bookingSummaryJson()], total: 25);
+    final c = await container();
+    answer([], total: 0);
+
+    c.read(myBookingsProvider.notifier).setGroup(BookingStatusGroup.past);
+    await pumpEventQueue();
+
+    expect(c.read(myBookingsProvider).upcomingCount, 25);
   });
 
   test('offline: the copy is shown with its date', () async {
-    store.lists['u1:ALL:all'] =
+    store.lists['u1:ALL:upcoming'] =
         Cached([BookingSummary.fromJson(bookingSummaryJson(status: 'CONFIRMED'))], DateTime.utc(2026, 10, 19, 8));
     when(() => repository.list(
           role: any(named: 'role'),

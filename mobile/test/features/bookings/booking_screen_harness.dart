@@ -21,6 +21,7 @@ import 'package:wayicar/features/search/data/search_providers.dart';
 import 'package:wayicar/features/search/domain/catalog_vehicle.dart';
 import 'package:wayicar/features/search/presentation/catalog_vehicle_controller.dart';
 import 'package:wayicar/features/search/presentation/widgets/period_picker.dart';
+import 'package:wayicar/features/vehicles/domain/vehicle_time.dart';
 import 'package:wayicar/shared/models/app_user.dart';
 
 import '../../helpers/pump_app.dart';
@@ -29,12 +30,14 @@ import '../payments/payment_fakes.dart';
 import '../search/search_fakes.dart';
 import '../search/search_fixtures.dart';
 import 'booking_fakes.dart';
+import 'booking_fixtures.dart';
 
 /// Everything a booking screen needs: the booking API, the offline store, a
 /// verified user `u1`, the public sheet of `v1` and scripted pickers.
 class BookingHarness {
   BookingHarness() {
     when(() => search.vehicle(any())).thenAnswer((_) async => Success(CatalogVehicle.fromJson(publicVehicleJson())));
+    when(search.favoriteIds).thenAnswer((_) async => const Success(<String>{}));
     // A confirmed booking shows its contract (MFC-07): none by default.
     when(() => contracts.bookingContract(any())).thenAnswer(
       (_) async => const Failure(AppFailure(code: 'CONTRACT_NOT_AVAILABLE', message: 'Pas encore de contrat.')),
@@ -46,6 +49,7 @@ class BookingHarness {
   final search = MockSearchRepository();
   final contracts = MockContractsRepository();
   AppUser user = verifiedUser();
+  DateTime now = bookingNow;
   List<PaymentOperator> operators = PaymentOperator.fallback;
 
   /// UTC offset of the phone; the vehicle zone of the fixtures is UTC+1.
@@ -61,11 +65,25 @@ class BookingHarness {
   void showContract(Map<String, dynamic> json) => when(() => contracts.bookingContract(json['bookingId'] as String))
       .thenAnswer((_) async => Success(BookingContract.fromJson(json)));
 
+  /// The calendar after the return and the price of the added days.
+  void showExtension({DateTime? busyFrom, Map<String, dynamic>? quote}) {
+    when(() => search.availability(any(), any())).thenAnswer((_) async => Success(PublicAvailability(
+          bookable: true,
+          unavailable: [if (busyFrom != null) Period(busyFrom, busyFrom.add(const Duration(days: 1)))],
+        )));
+    when(() => repository.quote(
+          vehicleId: any(named: 'vehicleId'),
+          startAt: any(named: 'startAt'),
+          endAt: any(named: 'endAt'),
+          options: any(named: 'options'),
+        )).thenAnswer((_) async => Success(BookingQuote.fromJson(quote ?? bookingQuoteJson())));
+  }
+
   void showBooking(Map<String, dynamic> json) =>
       when(() => repository.fetch(json['id'] as String)).thenAnswer((_) async => Success(Booking.fromJson(json)));
 
   List<Override> get overrides => [
-        ...bookingOverrides(repository: repository, store: store, user: user, operators: operators),
+        ...bookingOverrides(repository: repository, store: store, user: user, operators: operators, clock: () => now),
         phoneUtcOffsetProvider.overrideWithValue(phoneOffset),
         searchRepositoryProvider.overrideWithValue(search),
         searchLocalStoreProvider.overrideWithValue(MemorySearchLocalStore()),

@@ -9,18 +9,21 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/theme/app_colors.dart';
 import 'package:wayicar/core/theme/app_typography.dart';
-import 'package:wayicar/features/home/presentation/home_shell.dart';
 import 'package:wayicar/features/home/presentation/home_tab.dart';
 import 'package:wayicar/features/notifications/presentation/notification_controllers.dart';
 import 'package:wayicar/features/profile/presentation/current_user_controller.dart';
+import 'package:wayicar/features/search/domain/catalog_vehicle.dart';
 import 'package:wayicar/features/search/domain/search_criteria.dart';
 import 'package:wayicar/features/search/domain/search_results.dart';
+import 'package:wayicar/features/search/presentation/catalog_vehicle_controller.dart';
 import 'package:wayicar/features/search/presentation/explore_controller.dart';
 import 'package:wayicar/features/search/presentation/results_view.dart';
+import 'package:wayicar/features/search/presentation/screens/catalog_vehicle_screen.dart';
 import 'package:wayicar/features/search/presentation/screens/explore_screen.dart';
 import 'package:wayicar/features/search/presentation/screens/search_results_screen.dart';
 import 'package:wayicar/features/search/presentation/search_map_controller.dart';
 import 'package:wayicar/features/search/presentation/search_results_controller.dart';
+import 'package:wayicar/features/vehicles/domain/vehicle_records.dart';
 import 'package:wayicar/shared/models/app_user.dart';
 
 import '../features/search/search_fakes.dart';
@@ -81,20 +84,11 @@ void main() {
     'location': {'countryCode': 'BJ', 'city': 'Cotonou', 'locationLabel': 'Akpakpa'},
   };
 
-  Widget inShell(Widget screen) => Scaffold(
-        body: screen,
-        bottomNavigationBar: AppTabBar(
-          tabs: HomeTab.visibleTo(isOwner: false),
-          current: HomeTab.explore,
-          onSelected: (_) {},
-        ),
-      );
-
   Future<void> capture(WidgetTester tester, String name, Widget screen, List<Override> overrides,
           {Widget mapTiles = const SizedBox.shrink()}) => captureScreen(
         tester,
         name: name,
-        screen: inShell(screen),
+        screen: inTabBar(screen, HomeTab.explore),
         signedIn: true,
         mapTiles: mapTiles,
         homeIndicatorBottom: tabBarIndicatorBottom,
@@ -160,6 +154,34 @@ void main() {
       searchResultsProvider.overrideWithBuild((_, _) => onMap),
       searchMapProvider.overrideWithBuild((_, _) => const SearchMapState(selectedId: 'v1')),
     ], mapTiles: const _DrawnBackground());
+  });
+
+  testWidgets('07 · Fiche véhicule', (tester) async {
+    final sheet = {
+      ...publicVehicleJson(instantBooking: false),
+      'year': 2019,
+      'energy': 'PETROL',
+      'location': {'countryCode': 'BJ', 'city': 'Cotonou', 'locationLabel': 'Haie Vive', 'timezone': 'Africa/Porto-Novo'},
+      'photos': [
+        for (var i = 0; i < 8; i++) {'id': 'p$i', 'url': 'rav4', 'angle': 'FRONT'},
+      ],
+      'owner': {'firstName': 'Sènan'},
+      'rating': {'average': 4.9, 'count': 38},
+    };
+    (sheet['pricing']! as Map<String, dynamic>)['dailyPrice'] = 35000;
+    when(() => harness.repository.vehicle(any())).thenAnswer((_) async => Success(CatalogVehicle.fromJson(sheet)));
+    when(() => harness.repository.quote(any(), startAt: any(named: 'startAt'), endAt: any(named: 'endAt')))
+        .thenAnswer((_) async => Success(VehicleQuote.fromJson({...quoteJson(), 'totalAmount': 105000})));
+    await captureScreen(
+      tester,
+      name: '07-fiche-vehicule',
+      screen: const CatalogVehicleScreen(vehicleId: 'v1'),
+      signedIn: true,
+      overrides: [
+        ...harness.overrides,
+        rentalPeriodProvider('v1').overrideWithBuild((_, _) => RentalPeriod(criteria.startAt!, criteria.endAt!)),
+      ],
+    );
   });
 }
 

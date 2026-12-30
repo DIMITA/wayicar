@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../bookings/domain/booking.dart';
 import '../../vehicles/domain/vehicle.dart';
 import '../../vehicles/domain/vehicle_codes.dart';
 import '../../vehicles/domain/vehicle_time.dart';
@@ -37,6 +38,7 @@ class CatalogVehicle {
     this.instantBooking = false,
     this.rentalRules,
     this.pricing = const VehiclePricing(),
+    this.cancellation,
     this.photoUrls = const [],
     this.ownerFirstName,
     this.ratingAverage,
@@ -52,6 +54,7 @@ class CatalogVehicle {
         .where((url) => url.isNotEmpty)
         .toList();
     final main = json['mainPhotoUrl'] as String?;
+    final cancellation = json['cancellation'] as Map<String, dynamic>?;
     return CatalogVehicle(
       id: json['id'] as String,
       brand: json['brand'] as String? ?? '',
@@ -79,6 +82,7 @@ class CatalogVehicle {
       instantBooking: json['instantBooking'] as bool? ?? false,
       rentalRules: json['rentalRules'] as String?,
       pricing: VehiclePricing.fromJson(json['pricing'] as Map<String, dynamic>?),
+      cancellation: cancellation == null ? null : CancellationPolicy.fromJson(cancellation),
       photoUrls: photos.isEmpty && main != null && main.isNotEmpty ? [main] : photos,
       ownerFirstName: (json['owner'] as Map<String, dynamic>?)?['firstName'] as String?,
       ratingAverage: (rating['average'] as num?)?.toDouble(),
@@ -113,6 +117,9 @@ class CatalogVehicle {
   final bool instantBooking;
   final String? rentalRules;
   final VehiclePricing pricing;
+
+  /// Policy a new booking would freeze.
+  final CancellationPolicy? cancellation;
   final List<String> photoUrls;
   final String? ownerFirstName;
   final double? ratingAverage;

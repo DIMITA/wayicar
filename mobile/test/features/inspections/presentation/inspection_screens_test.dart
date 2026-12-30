@@ -8,8 +8,12 @@ import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
 import 'package:wayicar/features/inspections/domain/inspection.dart';
 import 'package:wayicar/features/inspections/domain/inspections_repository.dart';
+import 'package:wayicar/features/inspections/presentation/screens/fees_payment_screen.dart';
 import 'package:wayicar/features/inspections/presentation/screens/inspection_screen.dart';
 import 'package:wayicar/features/inspections/presentation/screens/return_summary_screen.dart';
+
+import 'package:wayicar/shared/widgets/feedback.dart';
+import 'package:wayicar/shared/widgets/labelled_field.dart';
 
 import '../../../helpers/pump_app.dart';
 import '../../../helpers/small_phone.dart';
@@ -74,9 +78,70 @@ void main() {
       expect(find.text('Remise du véhicule'), findsOneWidget);
       expect(find.text('6 / 8'), findsOneWidget);
       expect(find.text('Koffi a validé l’état des lieux'), findsWidgets);
+      await tester.tap(find.widgetWithText(FilledButton, 'Valider et prendre le véhicule'));
+      await tester.pump();
       expect(find.text('Il manque : photo Intérieur, photo Compteur.'), findsOneWidget);
-      final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Valider et prendre le véhicule'));
-      expect(button.onPressed, isNull);
+      verifyNever(() => inspections.sign(any(), any(), version: any(named: 'version'), position: any(named: 'position')));
+    });
+
+    testWidgets('kilométrage tapé puis bouton touché : enregistré, puis validé', (tester) async {
+      Map<String, dynamic> readings({required bool complete}) => {
+            ...inspectionJson(photographed: zones, missing: [if (!complete) 'MILEAGE'], canSign: complete),
+            'mileageKm': complete ? 48210 : null,
+          };
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN']));
+      showOverview(overviewJson(checkIn: readings(complete: false)));
+      when(() => inspections.saveReadings(any(), any(), any()))
+          .thenAnswer((_) async => Success(Inspection.fromJson(readings(complete: true))));
+      when(() => inspections.sign(any(), any(), version: any(named: 'version'), position: any(named: 'position')))
+          .thenAnswer((_) async => Success(Inspection.fromJson(readings(complete: true))));
+      await harness.pump(tester, departure);
+
+      final field = find.descendant(of: find.widgetWithText(LabelledField, 'Kilométrage'), matching: find.byType(TextField));
+      await tester.ensureVisible(field);
+      await tester.enterText(field, '48210');
+      await tester.tap(find.widgetWithText(FilledButton, 'Valider et prendre le véhicule'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Il manque'), findsNothing);
+      verify(() => inspections.sign(any(), any(), version: any(named: 'version'), position: any(named: 'position')))
+          .called(1);
+    });
+
+    testWidgets('le compteur se lit avec son unité et se saisit en chiffres', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN']));
+      showOverview(overviewJson(checkIn: screen17()));
+      when(() => inspections.saveReadings(bookingId, InspectionPhase.checkIn, any()))
+          .thenAnswer((_) async => Success(Inspection.fromJson({...screen17(), 'mileageKm': 48300})));
+      await harness.pump(tester, departure);
+
+      await scrollTo(tester, find.text('48\u00a0210\u00a0km'));
+      await tester.enterText(find.byType(TextField).first, '48300');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      final sent = verify(() => inspections.saveReadings(bookingId, InspectionPhase.checkIn, captureAny())).captured;
+      expect((sent.single as ReadingsUpdate).mileageKm, 48300);
+      expect(find.text('48\u00a0300\u00a0km'), findsOneWidget);
+    });
+
+    testWidgets('le commentaire est envoyé, celui de l’autre partie est lu', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CHECK_IN']));
+      showOverview(overviewJson(checkIn: {
+        ...screen17(),
+        'notes': {'OWNER': 'Double des clés non remis'},
+      }));
+      when(() => inspections.saveReadings(bookingId, InspectionPhase.checkIn, any()))
+          .thenAnswer((_) async => Success(Inspection.fromJson(screen17())));
+      await harness.pump(tester, departure);
+
+      await scrollTo(tester, find.textContaining('Double des clés non remis'));
+      await tester.enterText(find.byType(TextField).last, 'Siège arrière taché');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      final sent = verify(() => inspections.saveReadings(bookingId, InspectionPhase.checkIn, captureAny())).captured;
+      expect((sent.single as ReadingsUpdate).notes, 'Siège arrière taché');
     });
 
     testWidgets('toucher une zone vide ouvre l’appareil photo et envoie la photo', (tester) async {
@@ -114,6 +179,7 @@ void main() {
           .thenAnswer((_) async => Success(Inspection.fromJson(inspectionJson(status: 'REFUSED'))));
       await harness.pump(tester, departure);
 
+      await scrollTo(tester, find.text('Signaler une erreur'));
       await tester.tap(find.text('Signaler une erreur'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Le compteur affiche 48 300 km');
@@ -154,9 +220,9 @@ void main() {
       await harness.pump(tester, summary);
 
       expect(find.text('Location terminée'), findsOneWidget);
-      expect(find.text('580 km parcourus'), findsOneWidget);
+      expect(find.textContaining('580\u00a0km parcourus'), findsOneWidget);
       expect(find.text('Aucun nouveau dommage constaté par Koffi.'), findsOneWidget);
-      expect(find.text('Accepter les frais'), findsNothing);
+      expect(find.text('Valider les frais'), findsNothing);
     });
 
     testWidgets('retour avec frais (écran 26) : le locataire les accepte', (tester) async {
@@ -172,13 +238,13 @@ void main() {
       await harness.pump(tester, summary);
 
       expect(find.text('2 frais à vérifier avant la clôture'), findsOneWidget);
-      expect(find.text('160 km × ${formatFcfa(150)}'), findsOneWidget);
+      expect(find.text('160\u00a0km × ${formatFcfa(150)}'), findsOneWidget);
       expect(find.text('Carburant manquant (½ réservoir)'), findsOneWidget);
       await scrollTo(tester, find.text(formatFcfa(64000)));
       expect(find.text(formatFcfa(36000)), findsOneWidget);
       expect(find.text('−${formatFcfa(36000)}'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Accepter les frais'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Valider les frais'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Accepter'));
       await tester.pumpAndSettle();
@@ -197,16 +263,16 @@ void main() {
       when(() => inspections.contestClaim(bookingId, any())).thenAnswer(
         (_) async => Success(InspectionReport.fromJson(reportJson(withFees: true, claimStatus: 'CONTESTED', canRespond: false))),
       );
-      await harness.pump(tester, summary);
+      await harness.pump(tester, summary, stubs: [AppRoutes.bookingDisputePattern]);
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Contester les frais'));
+      await tester.tap(find.text('Je conteste ces frais'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Le réservoir était à moitié au départ');
       await tester.tap(find.widgetWithText(FilledButton, 'Contester'));
       await tester.pumpAndSettle();
 
       verify(() => inspections.contestClaim(bookingId, 'Le réservoir était à moitié au départ')).called(1);
-      expect(find.text('Frais contestés'), findsOneWidget);
+      expect(find.text(stubFor(AppRoutes.bookingDisputePattern)), findsOneWidget, reason: 'to add photos');
     });
 
     final damaged = overviewJson(
@@ -237,11 +303,67 @@ void main() {
 
       expect(find.text('Rayure ou choc · Arrière'), findsWidgets);
       expect(find.text('Rayure de 15 cm sur le pare-chocs arrière'), findsOneWidget);
-      await scrollTo(tester, find.textContaining('restent dus'));
-      expect(find.textContaining('${formatFcfa(16000)} restent dus'), findsOneWidget);
+      expect(find.text('Valider et payer ${formatFcfa(16000)}'), findsOneWidget, reason: 'the deposit covers the rest');
+    });
+
+    /// Only a damage, nothing else: the screen 27.
+    Map<String, dynamic> damageOnly({required int deposit, String claimStatus = 'PENDING_RESPONSE'}) => {
+          ...damaged,
+          'report': {
+            ...reportJson(withFees: true, claimStatus: claimStatus, canRespond: claimStatus == 'PENDING_RESPONSE'),
+            'lines': [
+              {'kind': 'DAMAGE', 'damageId': 'd1', 'amount': 80000},
+            ],
+            'totalAmount': 80000,
+            'depositAmount': deposit,
+            'retainedAmount': deposit.clamp(0, 80000),
+            'refundedAmount': deposit - deposit.clamp(0, 80000),
+            'outstandingAmount': 80000 - deposit.clamp(0, 80000),
+          },
+        };
+
+    testWidgets('dommage seul couvert par la caution : rien à payer', (tester) async {
+      harness.showBooking(completed());
+      showOverview(damageOnly(deposit: 100000));
+      await harness.pump(tester, summary);
+
+      expect(find.text('Dommage signalé'), findsOneWidget);
+      expect(find.text('Koffi signale un dommage'), findsOneWidget);
+      expect(find.text('Accepter le montant'), findsOneWidget);
+      expect(find.textContaining('payer'), findsNothing);
+      await scrollTo(tester, find.text('Médiation Wayicar sous 72\u00a0h'));
+      expect(find.text('Votre réponse'), findsOneWidget);
+    });
+
+    testWidgets('sans caution : accepter mène au paiement', (tester) async {
+      harness.showBooking(completed());
+      showOverview(damageOnly(deposit: 0));
+      when(() => inspections.acceptClaim(bookingId)).thenAnswer((_) async => Success(InspectionReport.fromJson(
+            damageOnly(deposit: 0, claimStatus: 'ACCEPTED')['report'] as Map<String, dynamic>,
+          )));
+      await harness.pump(tester, summary, stubs: [AppRoutes.bookingFeesPaymentPattern]);
+
+      await tester.tap(find.text('Accepter et payer ${formatFcfa(80000)}'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Accepter'));
+      await tester.pumpAndSettle();
+      expect(find.text(stubFor(AppRoutes.bookingFeesPaymentPattern)), findsOneWidget);
+    });
+
+    testWidgets('paiement des frais (écrans 26b, 27b) : l’interface seule', (tester) async {
+      harness.showBooking(completed());
+      showOverview(damageOnly(deposit: 30000));
+      await harness.pump(tester, const FeesPaymentScreen(bookingId: bookingId));
+
+      expect(find.textContaining('Dommage · Toyota'), findsOneWidget);
+      await tester.tap(find.text('Payer ${formatFcfa(50000)}'));
+      await tester.pump();
+      expect(find.text(comingSoonMessage), findsOneWidget);
     });
 
     for (final (name, json, role) in [
+      ('dommage seul, propriétaire', damageOnly(deposit: 100000), 'OWNER'),
+      ('dommage seul, locataire', damageOnly(deposit: 0), 'RENTER'),
       ('sans frais, propriétaire', overviewJson(checkIn: inspectionJson(status: 'ARCHIVED'), checkOut: inspectionJson(phase: 'CHECK_OUT', status: 'ARCHIVED'), report: reportJson()), 'OWNER'),
       ('frais et dommage, locataire', damaged, 'RENTER'),
     ]) {

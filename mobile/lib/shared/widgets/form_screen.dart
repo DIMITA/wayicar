@@ -11,11 +11,14 @@ import 'app_icon.dart';
 /// 44 × 44 buttons on the 16 margin. As drawn, the title is centred in the
 /// room the buttons leave.
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
-  const AppHeader({super.key, required this.title, this.showBack = true, this.actions});
+  const AppHeader({super.key, required this.title, this.showBack = true, this.actions, this.backgroundColor});
 
   final String title;
   final bool showBack;
   final List<Widget>? actions;
+
+  /// Colour of the screen behind it, white by default.
+  final Color? backgroundColor;
 
   @override
   Size get preferredSize => const Size.fromHeight(AppSizes.headerHeight);
@@ -24,6 +27,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final canPop = showBack && context.canPop();
     return AppBar(
+      backgroundColor: backgroundColor,
       toolbarHeight: AppSizes.headerHeight,
       automaticallyImplyLeading: false,
       titleSpacing: AppSpacing.screenMargin,

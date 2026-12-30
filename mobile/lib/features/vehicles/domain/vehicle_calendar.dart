@@ -69,3 +69,46 @@ Map<int, CalendarEntryType> occupancyByDay(List<CalendarEntry> entries, int year
   }
   return days;
 }
+
+/// What fills a day of the owner calendar, the most important first.
+enum DayState {
+  reserved('Réservé', 'Réservé'),
+  requested('demande en attente', 'Demande en attente'),
+  blocked('Bloqué', 'Bloqué par vous'),
+  maintenance('Maintenance', 'Maintenance');
+
+  const DayState(this.label, this.legend);
+
+  final String label;
+  final String legend;
+}
+
+/// Day of month → its state. A request is not in the calendar of the API: a
+/// vehicle stays bookable until the owner accepts.
+Map<int, DayState> dayStates({
+  required List<CalendarEntry> entries,
+  required List<Period> requested,
+  required int year,
+  required int month,
+  required String timezone,
+}) {
+  final occupied = occupancyByDay(entries, year, month, timezone);
+  final days = <int, DayState>{};
+  for (var day = 1; day <= daysInMonth(year, month); day++) {
+    final state = _dayState(
+      occupied[day],
+      requested,
+      localMidnightUtc(DateTime(year, month, day), timezone),
+      localMidnightUtc(DateTime(year, month, day + 1), timezone),
+    );
+    if (state != null) days[day] = state;
+  }
+  return days;
+}
+DayState? _dayState(CalendarEntryType? entry, List<Period> requested, DateTime start, DateTime end) => switch (entry) {
+      CalendarEntryType.reserved => DayState.reserved,
+      _ when requested.any((period) => period.overlaps(start, end)) => DayState.requested,
+      CalendarEntryType.blocked => DayState.blocked,
+      CalendarEntryType.maintenance => DayState.maintenance,
+      null => null,
+    };

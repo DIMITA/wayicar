@@ -15,7 +15,7 @@ void searchAndBookingJourneys(E2eControl control) {
       await tester.tapText('Rechercher');
       await tester.waitFor(find.text('1 véhicule disponible'));
       await tester.tapTextContaining('Toyota Corolla');
-      await tester.waitFor(find.text('Caractéristiques'));
+      await tester.waitFor(find.text('Bon à savoir'));
       await tester.tapLabel('Ajouter aux favoris');
       await tester.waitForMessage('Ajouté à vos favoris.');
       await tester.goBack();
@@ -34,7 +34,7 @@ void searchAndBookingJourneys(E2eControl control) {
       await tester.fillPlace('Cotonou');
       await tester.tapText('Rechercher');
       await tester.tapTextContaining('Toyota Corolla');
-      await tester.tapText('Réserver');
+      await tester.tapText('Demander à réserver');
       await tester.tapText('Choisir');
       await tester.pickPeriod(startInDays: 2, days: 3);
       await tester.tapOn(find.byType(CheckboxListTile), last: true);

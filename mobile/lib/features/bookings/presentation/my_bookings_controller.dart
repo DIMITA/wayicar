@@ -18,12 +18,13 @@ const bookingsPageSize = 20;
 class MyBookingsState {
   const MyBookingsState({
     this.role,
-    this.group = BookingStatusGroup.all,
+    this.group = BookingStatusGroup.upcoming,
     this.items = const AsyncLoading(),
     this.page = 0,
     this.hasMore = false,
     this.loadingMore = false,
     this.savedAt,
+    this.upcomingCount,
   });
 
   /// Null: both roles mixed (`role` omitted).
@@ -37,6 +38,9 @@ class MyBookingsState {
   /// Set while the list is the offline copy.
   final DateTime? savedAt;
 
+  /// « À venir (2) », kept while another tab is shown.
+  final int? upcomingCount;
+
   String get filterKey => '${role?.apiName ?? 'ALL'}:${group.name}';
 
   MyBookingsState copyWith({
@@ -45,6 +49,7 @@ class MyBookingsState {
     bool? hasMore,
     bool? loadingMore,
     DateTime? Function()? savedAt,
+    int? upcomingCount,
   }) =>
       MyBookingsState(
         role: role,
@@ -54,6 +59,7 @@ class MyBookingsState {
         hasMore: hasMore ?? this.hasMore,
         loadingMore: loadingMore ?? this.loadingMore,
         savedAt: savedAt == null ? this.savedAt : savedAt(),
+        upcomingCount: upcomingCount ?? this.upcomingCount,
       );
 }
 
@@ -75,7 +81,7 @@ class MyBookingsController extends Notifier<MyBookingsState> {
 
   void setGroup(BookingStatusGroup group) {
     if (group == state.group) return;
-    state = _withCopy(MyBookingsState(role: state.role, group: group));
+    state = _withCopy(MyBookingsState(role: state.role, group: group, upcomingCount: state.upcomingCount));
     unawaited(refresh());
   }
 
@@ -87,7 +93,13 @@ class MyBookingsController extends Notifier<MyBookingsState> {
     switch (result) {
       case Success(:final value):
         _remember(value.items);
-        state = state.copyWith(items: AsyncData(value.items), page: 1, hasMore: value.hasMore, savedAt: () => null);
+        state = state.copyWith(
+          items: AsyncData(value.items),
+          page: 1,
+          hasMore: value.hasMore,
+          savedAt: () => null,
+          upcomingCount: state.group == BookingStatusGroup.upcoming ? value.total : null,
+        );
         return null;
       case Failure(:final failure):
         if (!state.items.hasValue) state = state.copyWith(items: AsyncError(failure, StackTrace.current));
@@ -128,7 +140,11 @@ class MyBookingsController extends Notifier<MyBookingsState> {
     final userId = ref.read(currentUserIdProvider);
     final cached = userId == null ? null : ref.read(bookingLocalStoreProvider).readList(userId, next.filterKey);
     if (cached == null) return next;
-    return next.copyWith(items: AsyncData(cached.value), savedAt: () => cached.savedAt);
+    return next.copyWith(
+      items: AsyncData(cached.value),
+      savedAt: () => cached.savedAt,
+      upcomingCount: next.group == BookingStatusGroup.upcoming ? cached.value.length : null,
+    );
   }
 
   void _remember(List<BookingSummary> items) {

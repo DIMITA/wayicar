@@ -43,8 +43,10 @@ class BookingRequestState {
   /// confirm before the request is sent again.
   final int? changedTotal;
 
-  bool get canSubmit =>
-      period != null && acceptTerms && !submitting && (quote?.value?.available ?? false) && changedTotal == null;
+  /// Everything but the terms.
+  bool get isReady => period != null && !submitting && (quote?.value?.available ?? false) && changedTotal == null;
+
+  bool get canSubmit => isReady && acceptTerms;
 
   BookingRequestState copyWith({
     RentalPeriod? period,

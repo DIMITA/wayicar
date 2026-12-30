@@ -7,6 +7,7 @@ import 'package:wayicar/app.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_router.dart';
 import 'package:wayicar/core/router/app_routes.dart';
+import 'package:wayicar/features/payments/data/payments_local_store.dart';
 import 'package:wayicar/features/auth/data/auth_providers.dart';
 import 'package:wayicar/features/auth/presentation/screens/registration_done_screen.dart';
 import 'package:wayicar/features/auth/presentation/screens/welcome_screen.dart';
@@ -16,6 +17,7 @@ import 'package:wayicar/features/profile/data/profile_providers.dart';
 import 'package:wayicar/features/profile/presentation/screens/profile_screen.dart';
 import 'package:wayicar/shared/widgets/offline_banner.dart';
 
+import 'features/payments/payment_fakes.dart';
 import 'helpers/fake_notifications_repository.dart';
 import 'helpers/fake_push_messaging.dart';
 import 'helpers/fixtures.dart';
@@ -47,6 +49,7 @@ void main() {
         ...baseOverrides(signedIn: signedIn, online: online, notifications: notifications),
         authRepositoryProvider.overrideWithValue(auth),
         profileRepositoryProvider.overrideWithValue(profile),
+        paymentsLocalStoreProvider.overrideWithValue(InMemoryOfflineCopyStore()),
         ...overrides,
       ],
       child: const WayicarApp(),

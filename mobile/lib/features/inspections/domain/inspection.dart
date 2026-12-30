@@ -265,6 +265,7 @@ class Inspection {
     this.refusal,
     this.firstSignedAt,
     this.validatedAt,
+    this.notes = const {},
   });
 
   factory Inspection.fromJson(Map<String, dynamic> json) {
@@ -289,6 +290,9 @@ class Inspection {
       signedByMe: json['signedByMe'] == true,
       firstSignedAt: _instant(json['firstSignedAt']),
       validatedAt: _instant(json['validatedAt']),
+      notes: {
+        for (final MapEntry(:key, :value) in _map(json['notes']).entries) ?InspectionParty.fromApi(key): value.toString(),
+      },
     );
   }
 
@@ -313,6 +317,9 @@ class Inspection {
   final bool signedByMe;
   final DateTime? firstSignedAt;
   final DateTime? validatedAt;
+
+  /// Comment of each party.
+  final Map<InspectionParty, String> notes;
 
   /// Latest photo of each zone, for the guided grid.
   Map<InspectionZone, InspectionMedia> get photosByZone => {

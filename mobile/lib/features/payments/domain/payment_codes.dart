@@ -134,6 +134,13 @@ const _waitLabels = {
   'HELD_BY_ADMIN': 'Retenue appliquée par Wayicar',
 };
 
+/// Badge of an earning not paid out yet: « À venir » unless something holds it.
+(String, StatusTone) earningBadge(String? wait) => switch (wait) {
+  null || 'BOOKING_NOT_FINISHED' || 'PAYOUT_DELAY' => ('À venir', StatusTone.info),
+  'DISPUTE_OPEN' => ('Litige', StatusTone.warning),
+  _ => ('En attente', StatusTone.warning),
+};
+
 /// `wait` of an earning: null when it can be paid out.
 String earningWaitLabel(String? wait) => wait == null ? 'Prêt à être versé' : _waitLabels[wait] ?? humanizeCode(wait);
 

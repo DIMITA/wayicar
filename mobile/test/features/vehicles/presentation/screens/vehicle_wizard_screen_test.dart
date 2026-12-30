@@ -40,10 +40,10 @@ void main() {
   testWidgets('starts on step 1 of 8 with the identity form', (tester) async {
     await pump(tester);
 
-    expect(find.text('Étape 1 sur 8'), findsOneWidget);
+    expect(find.textContaining('Étape 1 sur 8'), findsOneWidget);
     expect(find.text('Identité du véhicule'), findsOneWidget);
     expect(find.text('Immatriculation'), findsOneWidget);
-    expect(find.text('Retour'), findsNothing);
+    expect(find.text('Retour à l’étape précédente'), findsNothing);
   });
 
   testWidgets('shows the field errors instead of continuing', (tester) async {
@@ -52,7 +52,7 @@ void main() {
     await tapVisible(tester, find.text('Continuer'));
 
     expect(find.text('Indiquez la marque du véhicule.'), findsOneWidget);
-    expect(find.text('Étape 1 sur 8'), findsOneWidget);
+    expect(find.textContaining('Étape 1 sur 8'), findsOneWidget);
     verifyNever(() => harness.repository.create(any(), idempotencyKey: any(named: 'idempotencyKey')));
   });
 
@@ -66,7 +66,7 @@ void main() {
     await tapVisible(tester, find.text('Continuer'));
 
     verify(() => harness.repository.create(any(that: containsPair('plateNumber', 'AB 1234 RB')), idempotencyKey: any(named: 'idempotencyKey'))).called(1);
-    expect(find.text('Étape 2 sur 8'), findsOneWidget);
+    expect(find.textContaining('Étape 2 sur 8'), findsOneWidget);
     expect(find.text('Boîte de vitesses'), findsOneWidget);
     expect(harness.store.wizards[vehicleUserId]!.vehicleId, 'v1');
   });
@@ -81,7 +81,7 @@ void main() {
 
     await tapVisible(tester, find.text('Continuer'));
 
-    expect(find.text('Étape 2 sur 8'), findsOneWidget);
+    expect(find.textContaining('Étape 2 sur 8'), findsOneWidget);
     expect(find.text(VehicleWizardController.savedOffline), findsOneWidget);
   });
 
@@ -109,7 +109,26 @@ void main() {
     when(() => harness.repository.create(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => Success(harness.vehicle));
     await tapVisible(tester, find.text('Envoyer maintenant'));
 
-    expect(find.text('Prenez ces vues'), findsOneWidget);
+    expect(find.text('Ajoutez des photos'), findsOneWidget);
+    expect(find.text('Arrière'), findsOneWidget);
+  });
+
+  testWidgets('the photo step says how many are missing and waits for them', (tester) async {
+    harness.store.wizards[vehicleUserId] = const VehicleWizardDraft(vehicleId: 'v1', step: WizardStep.photos);
+    await pump(tester);
+
+    expect(find.textContaining('5 photos minimum'), findsOneWidget);
+    expect(find.text('Encore 4 photos pour continuer'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continuer')).onPressed, isNull);
+  });
+
+  testWidgets('goes back to the previous step', (tester) async {
+    harness.store.wizards[vehicleUserId] = const VehicleWizardDraft(vehicleId: 'v1', step: WizardStep.photos);
+    await pump(tester);
+
+    await tapVisible(tester, find.text('Retour à l’étape précédente'));
+
+    expect(find.textContaining('Étape 5 sur 8'), findsOneWidget);
   });
 
   testWidgets('the review lists what is left and blocks an incomplete submission', (tester) async {
@@ -122,7 +141,7 @@ void main() {
     expect(submit.onPressed, isNull);
 
     await tapVisible(tester, find.text('Prix journalier'));
-    expect(find.text('Étape 5 sur 8'), findsOneWidget);
+    expect(find.textContaining('Étape 5 sur 8'), findsOneWidget);
   });
 
   testWidgets('submits a complete listing and opens it', (tester) async {

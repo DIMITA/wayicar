@@ -6,21 +6,23 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/app_failure.dart';
 import '../../../../core/router/app_routes.dart';
-import '../../../../core/theme/app_radii.dart';
-import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/action_bar.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
+import '../../../../shared/widgets/step_bar.dart';
+import '../../domain/photo_slots.dart';
 import '../../domain/vehicle.dart';
 import '../../domain/vehicle_catalog.dart';
 import '../../domain/vehicle_codes.dart';
 import '../../domain/vehicle_drafts.dart';
 import '../vehicle_catalog_controller.dart';
 import '../vehicle_controller.dart';
+import '../vehicle_photos_controller.dart';
 import '../vehicle_wizard_controller.dart';
 import '../widgets/vehicle_documents_panel.dart';
 import '../widgets/vehicle_photos_panel.dart';
@@ -40,7 +42,6 @@ class VehicleWizardScreen extends ConsumerWidget {
     WizardStep.equipment: 'Équipements de série et options que vous proposez.',
     WizardStep.location: 'Où le locataire récupère le véhicule.',
     WizardStep.pricing: 'Vous fixez vos prix. Voici ce que paiera le locataire.',
-    WizardStep.photos: 'Des photos nettes, prises de jour, rassurent les locataires.',
     WizardStep.documents: 'La carte grise et l’assurance sont obligatoires pour publier.',
     WizardStep.review: 'Vérifiez votre annonce avant de l’envoyer à l’équipe Wayicar.',
   };
@@ -63,26 +64,37 @@ class VehicleWizardScreen extends ConsumerWidget {
     final isReview = step == WizardStep.review;
     return Scaffold(
       appBar: const AppHeader(title: 'Ajouter un véhicule'),
-      body: SafeArea(
-        top: false,
-        child: Column(
+      body: Column(
           children: [
-            _StepProgress(step: step),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s8, AppSpacing.screenMargin, 0),
+              child: StepBar(step: step.index + 1, count: WizardStep.values.length, label: step.label),
+            ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s16, AppSpacing.screenMargin, AppSpacing.s24),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s20, AppSpacing.screenMargin, AppSpacing.s24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    StepHeading(title: step.label, subtitle: _subtitles[step]),
-                    AppSpacing.gap24,
+                    if (step == WizardStep.photos)
+                      StepHeading(
+                        title: 'Ajoutez des photos',
+                        subtitle: '${catalog.limits.minPhotos} photos minimum, prises de jour : '
+                            'avant, arrière, les deux côtés, l’intérieur et le compteur.',
+                      )
+                    else
+                      StepHeading(title: step.label, subtitle: _subtitles[step]),
+                    AppSpacing.gap20,
                     _StepContent(state: state, catalog: catalog, onRetrySync: controller.sync),
+                    if (step.index > 0) ...[
+                      AppSpacing.gap8,
+                      GhostButton(label: 'Retour à l’étape précédente', onPressed: state.busy ? null : controller.back),
+                    ],
                   ],
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 0, AppSpacing.screenMargin, AppSpacing.s8),
+            ActionBar(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -91,44 +103,17 @@ class VehicleWizardScreen extends ConsumerWidget {
                   if (isReview)
                     _SubmitButton(draft: draft, busy: state.busy, onSubmit: () => _submit(context, ref))
                   else
-                    PrimaryButton(label: 'Continuer', isLoading: state.busy, onPressed: controller.next),
-                  if (step.index > 0) GhostButton(label: 'Retour', onPressed: state.busy ? null : controller.back),
+                    _ContinueButton(
+                      photosOf: step == WizardStep.photos ? draft.vehicleId : null,
+                      minPhotos: catalog.limits.minPhotos,
+                      busy: state.busy,
+                      onPressed: controller.next,
+                    ),
                 ],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _StepProgress extends StatelessWidget {
-  const _StepProgress({required this.step});
-
-  final WizardStep step;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = WizardStep.values.length;
-    final current = step.index + 1;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s8, AppSpacing.screenMargin, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Étape $current sur $total', style: context.tokens.overline),
-          AppSpacing.gap8,
-          ClipRRect(
-            borderRadius: AppRadii.borderPlein,
-            child: LinearProgressIndicator(
-              value: current / total,
-              minHeight: AppSizes.progressBarHeight,
-              semanticsLabel: 'Étape $current sur $total',
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -157,7 +142,7 @@ class _StepContent extends ConsumerWidget {
     }
     if (vehicleId == null) return _NotSentYet(onRetry: onRetrySync);
     return switch (step) {
-      WizardStep.photos => VehiclePhotosPanel(vehicleId: vehicleId, catalog: catalog),
+      WizardStep.photos => VehiclePhotosPanel(vehicleId: vehicleId, catalog: catalog, showCounter: false),
       WizardStep.documents => switch (ref.watch(vehicleProvider(vehicleId))) {
           AsyncValue(:final value?) => VehicleDocumentsPanel(vehicle: value),
           AsyncValue(:final error?) => ErrorView(
@@ -280,6 +265,40 @@ class _Summary extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// « Encore 4 photos pour continuer » (Figma 16) on the photo step.
+class _ContinueButton extends ConsumerWidget {
+  const _ContinueButton({
+    required this.photosOf,
+    required this.minPhotos,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  /// The vehicle whose photos are counted; null on the other steps.
+  final String? photosOf;
+  final int minPhotos;
+  final bool busy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final vehicleId = photosOf;
+    final photos = vehicleId == null ? null : ref.watch(vehiclePhotosProvider(vehicleId));
+    // Photos waiting for the network count: the owner took them.
+    final missing = photos == null ? null : missingPhotosLabel(photos.counted.length + photos.queue.length, minPhotos);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (missing != null) ...[
+          Text(missing, textAlign: TextAlign.center, style: context.textStyles.bodySmall),
+          AppSpacing.gap8,
+        ],
+        PrimaryButton(label: 'Continuer', isLoading: busy, onPressed: missing == null ? onPressed : null),
+      ],
     );
   }
 }

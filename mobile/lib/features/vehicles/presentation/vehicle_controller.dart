@@ -53,6 +53,9 @@ class VehicleController extends AsyncNotifier<Vehicle> {
     return _apply(pushSection(_repository, vehicleId, section, form));
   }
 
+  Future<AppFailure?> setInstantBooking({required bool enabled}) =>
+      _apply(_repository.update(vehicleId, {'instantBooking': enabled}));
+
   Future<AppFailure?> submit() async {
     final failure = await _apply(_repository.submit(vehicleId));
     // The checklist or the status changed on the server.

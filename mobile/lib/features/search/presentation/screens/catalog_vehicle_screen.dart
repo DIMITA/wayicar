@@ -5,15 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/app_failure.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_icons.dart';
-import '../../../../core/theme/app_shadows.dart';
-import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
-import '../../../../shared/widgets/app_buttons.dart';
-import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../../../shared/widgets/round_icon_button.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../auth/presentation/widgets/sign_in_prompt.dart';
 import '../../../reviews/presentation/widgets/review_entry_points.dart';
@@ -21,12 +19,13 @@ import '../../../vehicles/domain/vehicle_codes.dart';
 import '../../data/search_providers.dart';
 import '../../domain/catalog_vehicle.dart';
 import '../catalog_vehicle_controller.dart';
-import '../widgets/period_picker.dart';
 import '../widgets/search_widgets.dart';
+import '../widgets/vehicle_booking_bar.dart';
+import '../widgets/vehicle_overview.dart';
 import '../widgets/vehicle_sheet_widgets.dart';
 
-/// Figma 07 · Fiche véhicule (ECR-08): photos, price for the dates,
-/// characteristics, equipment, options, approximate place, availability.
+/// Figma 07 · Fiche véhicule (ECR-08), then what the frame does not draw:
+/// equipment, options, approximate place, availability, reviews.
 class CatalogVehicleScreen extends ConsumerWidget {
   const CatalogVehicleScreen({super.key, required this.vehicleId});
 
@@ -54,12 +53,6 @@ class _Sheet extends ConsumerWidget {
 
   final CatalogVehicle vehicle;
 
-  Future<void> _choosePeriod(BuildContext context, WidgetRef ref) async {
-    final current = ref.read(rentalPeriodProvider(vehicle.id));
-    final period = await ref.read(periodPickerProvider)(context, initial: current);
-    if (period != null) ref.read(rentalPeriodProvider(vehicle.id).notifier).choose(period.startAt, period.endAt);
-  }
-
   void _book(BuildContext context, WidgetRef ref) {
     if (!ref.read(isSignedInProvider)) {
       promptSignIn(context, reason: 'Connectez-vous pour réserver ce véhicule.');
@@ -71,94 +64,27 @@ class _Sheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final period = ref.watch(rentalPeriodProvider(vehicle.id));
-    final quote = ref.watch(vehicleQuoteProvider(vehicle.id));
     final approximate = vehicle.location.approximate ?? ref.watch(approximatePositionProvider(vehicle.id));
-    final pricing = vehicle.pricing;
-
     return Scaffold(
-      bottomNavigationBar: _BookingBar(
-        dailyPrice: pricing.dailyPrice,
-        total: quote.value?.totalAmount,
-        bookable: quote.value?.available ?? true,
-        onBook: () => _book(context, ref),
-      ),
+      bottomNavigationBar: VehicleBookingBar(vehicle: vehicle, onBook: () => _book(context, ref)),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
             child: PhotoGallery(
               urls: vehicle.photoUrls,
               title: vehicle.title,
-              overlay: [
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.s8),
-                    child: Row(
-                      children: [
-                        if (context.canPop())
-                          PhotoIconButton(
-                            tooltip: 'Retour',
-                            icon: const AppIcon(AppIcons.chevronLeft),
-                            onPressed: context.pop,
-                          ),
-                        const Spacer(),
-                        FavoriteButton(vehicleId: vehicle.id),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              overlay: [_GalleryActions(vehicleId: vehicle.id)],
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s16, AppSpacing.screenMargin, AppSpacing.s32),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s20, AppSpacing.screenMargin, AppSpacing.s32),
             sliver: SliverList.list(
               children: [
-                Text(vehicle.title, style: context.textStyles.headlineMedium),
-                if (vehicle.version case final version? when version.isNotEmpty)
-                  Text(version, style: context.textStyles.bodyMedium?.copyWith(color: context.tokens.textMuted)),
-                AppSpacing.gap8,
-                Wrap(
-                  spacing: AppSpacing.s12,
-                  runSpacing: AppSpacing.s4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    RatingLabel(average: vehicle.ratingAverage, count: vehicle.ratingCount),
-                    Text(vehicle.location.shortLabel, style: context.textStyles.bodySmall),
-                    if (vehicle.instantBooking) const BadgePill('Réservation instantanée'),
-                  ],
-                ),
-                AppSpacing.gap8,
+                VehicleOverview(vehicle: vehicle),
+                // Everything below is not drawn in Figma 07 (D-097).
+                AppSpacing.gap12,
                 Align(alignment: Alignment.centerLeft, child: CompareToggle(vehicleId: vehicle.id)),
-                AppSpacing.gap16,
-                _OwnerCard(firstName: vehicle.ownerFirstName),
-                AppSpacing.gap16,
-                SectionCard(
-                  title: 'Vos dates',
-                  trailing: TextButton(
-                    onPressed: () => _choosePeriod(context, ref),
-                    child: Text(period == null ? 'Choisir' : 'Modifier'),
-                  ),
-                  child: period == null
-                      ? Text(
-                          'Choisissez vos dates pour connaître le prix total et la disponibilité.',
-                          style: context.textStyles.bodyMedium,
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(period.label, style: context.textStyles.labelLarge),
-                            AppSpacing.gap12,
-                            switch (quote) {
-                              AsyncData(:final value?) => QuoteBreakdown(quote: value, dailyPrice: pricing.dailyPrice),
-                              AsyncError(:final error) =>
-                                FailureMessage(error is AppFailure ? error.message : AppFailure.unknownMessage),
-                              _ => const LinearProgressIndicator(),
-                            },
-                          ],
-                        ),
-                ),
-                AppSpacing.gap16,
+                AppSpacing.gap12,
                 SectionCard(title: 'Caractéristiques', child: FactGrid(facts: _characteristics(vehicle))),
                 if (vehicle.equipment.isNotEmpty) ...[
                   AppSpacing.gap16,
@@ -236,6 +162,7 @@ class _Sheet extends ConsumerWidget {
   static String _hour(String time) => time.replaceFirst(':', 'h');
 
   static List<(String, String)> _characteristics(CatalogVehicle vehicle) => [
+        if (vehicle.version case final version? when version.isNotEmpty) ('Version', version),
         if (vehicle.category case final category?) ('Catégorie', categoryLabel(category)),
         if (vehicle.energy case final energy?) ('Énergie', energy.label),
         if (vehicle.transmission case final transmission?) ('Boîte de vitesses', transmission.label),
@@ -265,45 +192,34 @@ class _Sheet extends ConsumerWidget {
   }
 }
 
-class _OwnerCard extends StatelessWidget {
-  const _OwnerCard({required this.firstName});
+/// « Retour », « Partager » and « Favori », laid on the photo.
+class _GalleryActions extends StatelessWidget {
+  const _GalleryActions({required this.vehicleId});
 
-  final String? firstName;
+  final String vehicleId;
 
   @override
-  Widget build(BuildContext context) {
-    final name = firstName == null || firstName!.isEmpty ? 'un propriétaire' : firstName!;
-    return SectionCard(
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: AppSizes.ownerAvatar / 2,
-            backgroundColor: context.tokens.brandSoft,
-            child: Text(
-              name.characters.first.toUpperCase(),
-              style: context.textStyles.titleMedium?.copyWith(color: context.colors.onPrimaryContainer),
-            ),
+  Widget build(BuildContext context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (context.canPop())
+                RoundIconButton(label: 'Retour', icon: AppIcons.chevronLeft, floating: true, onPressed: context.pop),
+              const Spacer(),
+              RoundIconButton(
+                label: 'Partager',
+                icon: AppIcons.partager,
+                floating: true,
+                onPressed: () => showComingSoon(context),
+              ),
+              AppSpacing.gap12,
+              FavoriteButton(vehicleId: vehicleId),
+            ],
           ),
-          AppSpacing.gap12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Proposé par $name', style: context.textStyles.labelLarge),
-                Row(
-                  children: [
-                    AppIcon(AppIcons.shieldCheck, size: AppSizes.iconS, color: context.colors.primary),
-                    AppSpacing.gap4,
-                    Flexible(child: Text('Identité vérifiée par Wayicar', style: context.textStyles.bodySmall)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }
 
 class _Tag extends StatelessWidget {
@@ -317,48 +233,5 @@ class _Tag extends StatelessWidget {
         labelStyle: context.textStyles.labelMedium,
         backgroundColor: context.tokens.surfaceMuted,
         side: BorderSide.none,
-      );
-}
-
-class _BookingBar extends StatelessWidget {
-  const _BookingBar({required this.dailyPrice, required this.total, required this.bookable, required this.onBook});
-
-  final int? dailyPrice;
-  final int? total;
-  final bool bookable;
-  final VoidCallback onBook;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(color: context.colors.surface, boxShadow: AppShadows.barreBasse),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin, vertical: AppSpacing.s8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: total != null
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(formatFcfa(total!), style: context.tokens.price),
-                            Text('au total', style: context.textStyles.bodySmall),
-                          ],
-                        )
-                      : Text.rich(TextSpan(children: [
-                          TextSpan(text: dailyPrice == null ? '' : formatFcfa(dailyPrice!), style: context.tokens.price),
-                          TextSpan(text: ' / jour', style: context.textStyles.bodySmall),
-                        ])),
-                ),
-                SizedBox(
-                  width: AppSizes.compareColumn,
-                  child: PrimaryButton(label: 'Réserver', onPressed: bookable ? onBook : null),
-                ),
-              ],
-            ),
-          ),
-        ),
       );
 }

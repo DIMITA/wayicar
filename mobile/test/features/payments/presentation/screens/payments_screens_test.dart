@@ -112,7 +112,7 @@ void main() {
           .thenAnswer((_) async => const Failure(offlineFailure));
       await harness.pump(tester, const TransactionsScreen(), online: false);
 
-      expect(find.textContaining('Données enregistrées le 19 oct. 2026'), findsOneWidget);
+      expect(find.textContaining('Hors connexion - données du 19 oct. 2026'), findsOneWidget);
       expect(find.text('Payé'), findsOneWidget);
     });
   });
@@ -217,7 +217,7 @@ void main() {
       when(() => harness.repository.transaction('t1')).thenAnswer((_) async => const Failure(offlineFailure));
       await harness.pump(tester, const TransactionDetailScreen(transactionId: 't1'), online: false);
 
-      expect(find.textContaining('Données enregistrées le'), findsOneWidget);
+      expect(find.textContaining('Hors connexion - données du'), findsOneWidget);
       expect(find.text('Paiement'), findsOneWidget);
     });
   });

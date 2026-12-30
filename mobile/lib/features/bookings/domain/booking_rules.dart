@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../../core/utils/date_formats.dart';
 import '../../../core/utils/fcfa_formatter.dart';
 import '../../../shared/models/app_user.dart';
@@ -19,6 +21,15 @@ String tierLabel(CancellationTier tier) =>
     'Jusqu’à ${_beforeStart(tier.minHoursBeforeStart)} avant le départ : '
     '${tier.refundPercent} % de la location remboursée';
 
+/// « Jusqu’à 24 h avant le départ. » (Figma 07), null when nothing is fully
+/// refunded.
+String? freeCancellationLimit(CancellationPolicy policy) {
+  final hours = policy.tiers.where((tier) => tier.refundPercent == 100).map((tier) => tier.minHoursBeforeStart);
+  if (hours.isEmpty) return null;
+  final limit = hours.reduce((a, b) => a < b ? a : b);
+  return limit == 0 ? 'Jusqu’au départ.' : 'Jusqu’à ${_shortDelay(limit)} avant le départ.';
+}
+
 /// What happens after the last tier.
 String policyFooter(CancellationPolicy policy) {
   final lastHours = policy.tiers.isEmpty
@@ -28,6 +39,73 @@ String policyFooter(CancellationPolicy policy) {
       ? 'La location n’est pas remboursée.'
       : 'Moins de ${_beforeStart(lastHours)} avant le départ : la location n’est pas remboursée.';
   return '$late La caution est toujours restituée.';
+}
+
+/// One line of « Conditions d’annulation » (Figma 25).
+@immutable
+class CancellationCondition {
+  const CancellationCondition(this.moment, this.outcome, {this.isCurrent = false});
+
+  final String moment;
+  final String outcome;
+
+  /// Applies when cancelling now.
+  final bool isCurrent;
+}
+
+/// The tiers of [policy], the earliest first, then what happens after them.
+List<CancellationCondition> cancellationConditions(CancellationPolicy policy, int? hoursBeforeStart) {
+  final tiers = [...policy.tiers]..sort((a, b) => b.minHoursBeforeStart.compareTo(a.minHoursBeforeStart));
+  final current = hoursBeforeStart == null
+      ? null
+      : tiers.indexWhere((tier) => hoursBeforeStart >= tier.minHoursBeforeStart);
+  return [
+    for (final (index, tier) in tiers.indexed)
+      CancellationCondition(
+        _tierMoment(tier.minHoursBeforeStart, index == 0 ? null : tiers[index - 1].minHoursBeforeStart),
+        _refundOutcome(tier.refundPercent),
+        isCurrent: index == current,
+      ),
+    CancellationCondition(
+      switch (tiers.lastOrNull?.minHoursBeforeStart) {
+        null => 'À tout moment',
+        0 => 'Après l’heure de départ',
+        final hours => 'Moins de ${_shortDelay(hours)} avant le départ',
+      },
+      _refundOutcome(0),
+      isCurrent: current == -1,
+    ),
+  ];
+}
+
+String _tierMoment(int hours, int? previousHours) {
+  if (previousHours == null) return hours == 0 ? 'Avant le départ' : 'Plus de ${_shortDelay(hours)} avant le départ';
+  if (hours == 0) return 'Moins de ${_shortDelay(previousHours)} avant le départ';
+  return 'Entre ${_shortDelay(previousHours)} et ${_shortDelay(hours)} avant le départ';
+}
+
+/// « 24 h », « 5 jours »
+String _shortDelay(int hours) => hours > 48 && hours % 24 == 0 ? '${hours ~/ 24}\u00a0jours' : '$hours\u00a0h';
+
+String _refundOutcome(int percent) => switch (percent) {
+      >= 100 => 'Location remboursée en totalité',
+      <= 0 => 'Location non remboursée',
+      _ => 'Location remboursée à $percent\u00a0%',
+    };
+
+/// « Départ dans 4 jours », on the clock of the vehicle.
+String departureLabel(DateTime startAt, DateTime now, {String? timezone}) {
+  final start = bookingWallClock(startAt, timezone);
+  final today = bookingWallClock(now, timezone);
+  final days = DateTime.utc(start.year, start.month, start.day)
+      .difference(DateTime.utc(today.year, today.month, today.day))
+      .inDays;
+  return switch (days) {
+    < 0 => 'Départ prévu le ${formatDay(start)}',
+    0 => 'Départ aujourd’hui',
+    1 => 'Départ demain',
+    _ => 'Départ dans $days\u00a0jours',
+  };
 }
 
 /// The deadline the current step runs against, if any.
@@ -203,24 +281,6 @@ String? timezoneNotice(String timezone, {required String? city, required Duratio
   final utc = 'UTC${offset.isNegative ? '−' : '+'}${offset.inHours.abs()}';
   final where = city == null || city.isEmpty ? utc : '$city, $utc';
   return 'Heures à l’heure locale du véhicule ($where), différente de celle de votre téléphone.';
-}
-
-/// The countdown of a list item: its deadline, or the dispute window of a
-/// completed rental.
-({String label, DateTime deadline})? summaryCountdown(BookingSummary summary) {
-  final renter = summary.role != BookingRole.owner;
-  if (summary.deadlineAt case final deadline?) {
-    final label = switch (summary.deadlineKind) {
-      DeadlineKind.ownerResponse => renter ? 'Réponse du propriétaire sous' : 'Répondez sous',
-      DeadlineKind.payment => renter ? 'Payez sous' : 'Paiement attendu sous',
-      null => 'Échéance dans',
-    };
-    return (label: label, deadline: deadline);
-  }
-  if (summary.disputeWindowEndsAt case final end?) {
-    return (label: 'Signalement d’un problème possible encore', deadline: end);
-  }
-  return null;
 }
 
 /// What still stops the check-in or check-out.

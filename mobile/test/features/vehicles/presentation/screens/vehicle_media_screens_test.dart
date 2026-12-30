@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/features/kyc/presentation/widgets/kyc_upload_widgets.dart';
+import 'package:wayicar/features/vehicles/domain/photo_slots.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_codes.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_records.dart';
@@ -13,6 +13,7 @@ import 'package:wayicar/features/vehicles/presentation/widgets/vehicle_photos_pa
 import 'package:wayicar/shared/media/photo_capture.dart';
 import 'package:wayicar/shared/widgets/network_photo.dart';
 import 'package:wayicar/shared/widgets/app_buttons.dart';
+import 'package:wayicar/shared/widgets/photo_slot.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../vehicle_fakes.dart';
@@ -43,10 +44,11 @@ void main() {
 
       expect(find.text('2 photos · 5 minimum, 20 maximum'), findsOneWidget);
       expect(find.text('Encore 3 photos pour soumettre l’annonce.'), findsOneWidget);
-      for (final angle in PhotoAngle.guided) {
-        expect(find.text(angle.label), findsWidgets);
+      expect(find.text('Principale'), findsOneWidget);
+      await tapVisible(tester, find.text('Ajouter d’autres photos'));
+      for (final angle in PhotoAngle.guided.skip(2)) {
+        expect(find.text(photoSlotLabels[angle] ?? angle.label), findsWidgets);
       }
-      expect(find.text('Photo principale'), findsOneWidget);
     });
 
     testWidgets('takes the photo of an angle and sends it', (tester) async {
@@ -54,7 +56,7 @@ void main() {
           .thenAnswer((_) async => Success(_photos(3)));
       await pump(tester);
 
-      await tapVisible(tester, find.widgetWithText(InkWell, PhotoAngle.left.label));
+      await tapVisible(tester, find.widgetWithText(PhotoSlot, 'Côté gauche'));
 
       expect(harness.capture.calls.single.source, CaptureSource.camera);
       verify(() => harness.repository.uploadPhoto('v1', any(), angle: PhotoAngle.left, onProgress: any(named: 'onProgress'))).called(1);
@@ -66,6 +68,7 @@ void main() {
           .thenAnswer((_) async => const Failure(offlineFailure));
       await pump(tester);
 
+      await tapVisible(tester, find.text('Ajouter d’autres photos'));
       await tapVisible(tester, find.text('Prendre une photo'));
 
       expect(find.text('En attente d’envoi'), findsOneWidget);
@@ -92,6 +95,16 @@ void main() {
       await tapVisible(tester, find.widgetWithText(DangerButton, 'Supprimer'));
 
       verify(() => harness.repository.deletePhoto('v1', 'p0')).called(1);
+    });
+
+    testWidgets('the cross of a photo deletes it after confirmation', (tester) async {
+      when(() => harness.repository.deletePhoto('v1', 'p1')).thenAnswer((_) async => Success(_photos(1)));
+      await pump(tester);
+
+      await tapVisible(tester, find.byTooltip('Supprimer la photo').last);
+      await tapVisible(tester, find.widgetWithText(DangerButton, 'Supprimer'));
+
+      verify(() => harness.repository.deletePhoto('v1', 'p1')).called(1);
     });
 
     testWidgets('a refused photo is shown as withdrawn, with its reason', (tester) async {

@@ -20,6 +20,13 @@ abstract final class AppRadii {
   /// Page indicator (Figma 02 « Pagination »).
   static const borderPagination = BorderRadius.all(Radius.circular(4));
 
+  /// Bar of the revenue chart (Figma 15) and mark of a legend (Figma 19).
+  static const borderBarre = BorderRadius.all(Radius.circular(6));
+  static const borderLegende = BorderRadius.all(Radius.circular(3));
+
+  /// Operator logo (Figma 09).
+  static const borderLogo = BorderRadius.all(Radius.circular(10));
+
   /// Text cursor (Figma 04 « Curseur »).
   static const borderCurseur = BorderRadius.all(Radius.circular(1));
 

@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/app.dart';
+import 'package:wayicar/features/payments/data/payments_local_store.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/features/auth/data/auth_providers.dart';
 import 'package:wayicar/features/home/presentation/home_tab.dart';
@@ -11,6 +13,7 @@ import 'package:wayicar/features/vehicles/data/vehicle_providers.dart';
 import 'package:wayicar/features/vehicles/presentation/screens/my_vehicles_screen.dart';
 import 'package:wayicar/shared/models/app_user.dart';
 
+import '../payments/payment_fakes.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
@@ -39,6 +42,7 @@ void main() {
         ...baseOverrides(signedIn: true),
         authRepositoryProvider.overrideWithValue(MockAuthRepository()),
         profileRepositoryProvider.overrideWithValue(profile),
+        paymentsLocalStoreProvider.overrideWithValue(InMemoryOfflineCopyStore()),
         vehicleRepositoryProvider.overrideWithValue(vehicles),
         vehicleLocalStoreProvider.overrideWithValue(InMemoryVehicleLocalStore()),
       ],
@@ -79,6 +83,8 @@ void main() {
     await pumpApp(tester, sampleUser(roles: const ['DRIVER', 'OWNER'], kycStatus: 'VERIFIED'));
 
     await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Mes véhicules'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mes véhicules'));
     await tester.pumpAndSettle();

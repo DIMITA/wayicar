@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/app_failure.dart';
+import 'package:wayicar/features/payments/data/payments_local_store.dart';
 import 'package:wayicar/core/network/connectivity.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/utils/clock.dart';
@@ -15,6 +16,7 @@ import 'package:wayicar/features/profile/data/profile_providers.dart';
 import 'package:wayicar/shared/data/cached.dart';
 import 'package:wayicar/shared/models/app_user.dart';
 
+import '../payments/payment_fakes.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/mocks.dart';
 import 'booking_fixtures.dart';
@@ -88,6 +90,7 @@ List<Override> bookingOverrides({
 }) =>
     [
       paymentOperatorsProvider.overrideWith(() => FixedPaymentOperators(operators)),
+      paymentsLocalStoreProvider.overrideWithValue(InMemoryOfflineCopyStore()),
       if (online != null) connectivityProvider.overrideWith((ref) => Stream.value(online)),
       bookingRepositoryProvider.overrideWithValue(repository),
       bookingLocalStoreProvider.overrideWithValue(store),

@@ -37,6 +37,7 @@ class AppUser {
     required this.language,
     required this.profileCompleteness,
     required this.kycStatus,
+    this.createdAt,
   });
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
@@ -60,6 +61,7 @@ class AppUser {
         language: json['language'] as String? ?? 'fr',
         profileCompleteness: ((json['profileCompleteness'] as num?) ?? 0).toInt().clamp(0, 100),
         kycStatus: json['kycStatus'] as String?,
+        createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
       );
 
   final String id;
@@ -81,6 +83,9 @@ class AppUser {
   final String language;
   final int profileCompleteness;
   final String? kycStatus;
+
+  /// Null when the API is older than the app.
+  final DateTime? createdAt;
 
   bool get isOwner => roles.contains(UserRole.owner);
 
@@ -115,6 +120,7 @@ class AppUser {
         'language': language,
         'profileCompleteness': profileCompleteness,
         'kycStatus': kycStatus,
+        'createdAt': createdAt?.toUtc().toIso8601String(),
       };
 
   @override

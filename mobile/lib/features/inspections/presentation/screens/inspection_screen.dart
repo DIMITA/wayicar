@@ -8,15 +8,20 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/app_failure.dart';
 import '../../../../core/network/connectivity.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
+import '../../../../core/utils/fcfa_formatter.dart';
+import '../../../../shared/widgets/action_bar.dart';
 import '../../../../shared/widgets/app_buttons.dart';
-import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
+import '../../../../shared/widgets/icon_field.dart';
+import '../../../../shared/widgets/labelled_field.dart';
 import '../../../bookings/domain/booking.dart';
 import '../../../bookings/domain/booking_codes.dart';
 import '../../../bookings/domain/booking_rules.dart';
@@ -62,7 +67,9 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
     });
     final inspection = state.inspection;
     return Scaffold(
+      backgroundColor: context.tokens.surfaceMuted,
       appBar: AppHeader(
+        backgroundColor: context.tokens.surfaceMuted,
         title: widget.phase == InspectionPhase.checkIn ? 'Remise du véhicule' : 'Restitution du véhicule',
       ),
       body: switch ((inspection, booking)) {
@@ -123,8 +130,10 @@ class _InspectionBody extends ConsumerStatefulWidget {
 }
 
 class _InspectionBodyState extends ConsumerState<_InspectionBody> {
-  late final _mileage = TextEditingController(text: widget.inspection.mileageKm?.toString() ?? '');
+  late final _mileage = TextEditingController(text: _readMileage());
+  late final _comment = TextEditingController(text: _savedComment);
   final _mileageFocus = FocusNode();
+  final _commentFocus = FocusNode();
   String? _mileageError;
   bool _signing = false;
 
@@ -141,22 +150,43 @@ class _InspectionBodyState extends ConsumerState<_InspectionBody> {
   @override
   void initState() {
     super.initState();
-    _mileageFocus.addListener(() {
-      if (!_mileageFocus.hasFocus) unawaited(_saveMileage());
+    _mileageFocus.addListener(_onMileageFocus);
+    _commentFocus.addListener(() {
+      if (!_commentFocus.hasFocus) unawaited(_saveComment());
     });
   }
 
   @override
   void didUpdateWidget(_InspectionBody old) {
     super.didUpdateWidget(old);
-    final mileage = _inspection.mileageKm?.toString() ?? '';
-    if (!_mileageFocus.hasFocus && _mileage.text != mileage) _mileage.text = mileage;
+    if (!_mileageFocus.hasFocus && _mileageError == null) _mileage.text = _readMileage();
+    if (!_commentFocus.hasFocus && _comment.text != _savedComment) _comment.text = _savedComment;
   }
+
+  /// « 48 210 km » at rest, digits alone while typing.
+  String _readMileage() => switch (widget.inspection.mileageKm) {
+        final mileage? => '${formatThousands(mileage)}\u00a0km',
+        null => '',
+      };
+
+  String get _savedComment => _inspection.notes[partyOf(widget.booking.role)] ?? '';
+
+  void _onMileageFocus() {
+    if (!_mileageFocus.hasFocus) {
+      unawaited(_saveMileage());
+    } else if (_editable) {
+      _mileage.text = _typedMileage;
+    }
+  }
+
+  String get _typedMileage => _mileage.text.replaceAll(RegExp('[^0-9]'), '');
 
   @override
   void dispose() {
     _mileage.dispose();
     _mileageFocus.dispose();
+    _comment.dispose();
+    _commentFocus.dispose();
     super.dispose();
   }
 
@@ -174,12 +204,29 @@ class _InspectionBodyState extends ConsumerState<_InspectionBody> {
 
   Future<void> _saveMileage() => _savingMileage ??= _sendMileage().whenComplete(() => _savingMileage = null);
 
+  /// The last reading being sent: the button waits for it before judging.
+  Future<AppFailure?>? _sendingReadings;
+
+  Future<AppFailure?> _saveReadings(ReadingsUpdate update) => _sendingReadings = _controller.saveReadings(update);
+
   Future<void> _sendMileage() async {
-    if (_mileage.text.isEmpty || parseMileage(_mileage.text) == _inspection.mileageKm) return;
-    final error = validateMileage(_mileage.text);
+    final typed = _typedMileage;
+    if (typed.isEmpty) return;
+    final error = validateMileage(typed);
     setState(() => _mileageError = error);
     if (error != null) return;
-    _show(await _controller.saveReadings(ReadingsUpdate(mileageKm: parseMileage(_mileage.text))));
+    final mileage = parseMileage(typed);
+    if (mileage == _inspection.mileageKm) {
+      if (!_mileageFocus.hasFocus) _mileage.text = _readMileage();
+      return;
+    }
+    _show(await _saveReadings(ReadingsUpdate(mileageKm: mileage)));
+  }
+
+  Future<void> _saveComment() async {
+    final comment = _comment.text.trim();
+    if (!_editable || comment == _savedComment) return;
+    _show(await _saveReadings(ReadingsUpdate(notes: comment)));
   }
 
   Future<void> _onZone(InspectionZone zone) async {
@@ -250,9 +297,19 @@ class _InspectionBodyState extends ConsumerState<_InspectionBody> {
 
   Future<void> _sign() async {
     setState(() => _signing = true);
-    // A mileage typed just before must reach the version being signed.
+    // What was typed just before must reach the version being signed.
     await _saveMileage();
+    await _saveComment();
+    await _sendingReadings;
     if (!mounted) return;
+    // Not rebuilt yet: the widget still holds the version before the save.
+    final current = ref.read(inspectionProvider(widget.inspectionKey)).inspection ?? _inspection;
+    if (progressOf(current) == InspectionProgress.toComplete) {
+      setState(() => _signing = false);
+      // A refused mileage already says why under its field.
+      if (_mileageError == null) showMessage(context, missingSummary(current.missing));
+      return;
+    }
     final failure = await _controller.sign();
     if (!mounted) return;
     setState(() => _signing = false);
@@ -297,7 +354,7 @@ class _InspectionBodyState extends ConsumerState<_InspectionBody> {
         ),
       _ when counterpartSigned(_inspection, widget.booking.role) => StatusCard(
           title: '$_counterpart a validé l’état des lieux',
-          subtitle: 'Vérifiez-le sur le véhicule, puis validez-le à votre tour.',
+          subtitle: 'Vérifiez-le, puis validez-le à votre tour.',
         ),
       _ => StatusCard(
           title: 'Faites le tour du véhicule avec $_counterpart',
@@ -331,115 +388,191 @@ class _InspectionBodyState extends ConsumerState<_InspectionBody> {
     final zones = state.requiredZones;
     final pending = {for (final photo in state.queue) photo.zone: photo.path};
     final offline = ref.watch(isOfflineProvider);
-    final tokens = context.tokens;
     final readingsTitle = _phase == InspectionPhase.checkIn ? 'Relevés au départ' : 'Relevés au retour';
     final damageSubtitle = switch ((_phase, widget.booking.role)) {
       (InspectionPhase.checkIn, _) => 'Ce qui est noté maintenant ne vous sera pas reproché au retour.',
       (InspectionPhase.checkOut, BookingRole.owner) => 'Décrivez, photographiez et chiffrez les dégâts constatés.',
       _ => 'Notez tout dommage constaté au retour, photo à l’appui.',
     };
-    return SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenMargin,
-                AppSpacing.s16,
-                AppSpacing.screenMargin,
-                AppSpacing.s24,
-              ),
-              children: [
-                _statusCard(),
-                AppSpacing.gap24,
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(child: Text('Photos du véhicule', style: context.textStyles.titleLarge)),
-                    AppSpacing.gap8,
-                    Text('${state.coveredZones} / ${zones.length}', style: context.textStyles.labelLarge),
-                  ],
-                ),
-                AppSpacing.gap4,
-                Text(
-                  'Faites le tour du véhicule. Les photos sont horodatées et partagées avec $_counterpart.',
-                  style: context.textStyles.bodySmall?.copyWith(color: tokens.textMuted),
-                ),
-                AppSpacing.gap12,
-                ZoneGrid(
-                  zones: zones,
-                  photos: _inspection.photosByZone,
-                  pending: pending,
-                  onTap: _editable || _inspection.photosByZone.isNotEmpty ? _onZone : null,
-                ),
-                for (final note in _uploadNotes()) ...[AppSpacing.gap8, note],
-                AppSpacing.gap24,
-                Text(readingsTitle, style: context.textStyles.titleLarge),
-                AppSpacing.gap12,
-                AppTextField(
-                  controller: _mileage,
-                  label: 'Kilométrage',
-                  hint: '48 210',
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  suffix: const Text('km'),
-                  errorText: _mileageError,
-                  readOnly: !_editable || offline,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _mileageFocus.unfocus(),
-                  focusNode: _mileageFocus,
-                ),
-                AppSpacing.gap16,
-                Text('Niveau de carburant', style: context.textStyles.labelLarge),
-                AppSpacing.gap8,
-                FuelLevelSelector(
-                  selected: _inspection.fuelLevel,
-                  onSelected: !_editable || offline
-                      ? null
-                      : (level) async => _show(await _controller.saveReadings(ReadingsUpdate(fuelLevel: level))),
-                ),
-                AppSpacing.gap16,
-                Text('Clés, papiers et accessoires', style: context.textStyles.labelLarge),
-                AppSpacing.gap8,
-                AccessoryChips(
-                  catalog: state.accessoryCatalog,
-                  selected: _inspection.accessories,
-                  onChanged: !_editable || offline
-                      ? null
-                      : (accessories) async =>
-                          _show(await _controller.saveReadings(ReadingsUpdate(accessories: accessories))),
-                ),
-                AppSpacing.gap24,
-                if (_editable)
-                  DamageEntryCard(
-                    title: 'Signaler une rayure ou un choc',
-                    subtitle: damageSubtitle,
-                    onTap: offline ? null : _declareDamage,
-                  ),
-                for (final damage in _inspection.damages) ...[
+    final readingsLocked = !_editable || offline;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screenMargin,
+              AppSpacing.s8,
+              AppSpacing.screenMargin,
+              AppSpacing.s24,
+            ),
+            children: [
+              _statusCard(),
+              AppSpacing.gap20,
+              Row(
+                children: [
+                  Expanded(child: Text('Photos du véhicule', style: context.textStyles.titleMedium)),
                   AppSpacing.gap8,
-                  DamageTile(
-                    damage: damage,
-                    onWithdraw: damage.mine && _editable && !offline ? () => _withdraw(damage) : null,
+                  Text(
+                    '${state.coveredZones} / ${zones.length}',
+                    style: context.textStyles.labelMedium?.copyWith(color: context.tokens.textMuted),
                   ),
                 ],
+              ),
+              AppSpacing.gap12,
+              Text(
+                'Faites le tour du véhicule. Les photos sont horodatées et partagées avec $_counterpart.',
+                style: context.textStyles.bodySmall,
+              ),
+              AppSpacing.gap12,
+              ZoneGrid(
+                zones: zones,
+                photos: _inspection.photosByZone,
+                pending: pending,
+                onTap: _editable || _inspection.photosByZone.isNotEmpty ? _onZone : null,
+              ),
+              for (final note in _uploadNotes()) ...[AppSpacing.gap8, note],
+              AppSpacing.gap20,
+              Text(readingsTitle, style: context.textStyles.titleMedium),
+              AppSpacing.gap12,
+              LabelledField(
+                label: 'Kilométrage',
+                errorText: _mileageError,
+                child: TextField(
+                  controller: _mileage,
+                  focusNode: _mileageFocus,
+                  readOnly: readingsLocked,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _mileageFocus.unfocus(),
+                  style: context.textStyles.bodyLarge,
+                  decoration: iconFieldDecoration(context, AppIcons.compteur, hint: 'Ex. : 48\u00a0210\u00a0km')
+                      .withError(context, hasError: _mileageError != null),
+                ),
+              ),
+              AppSpacing.gap12,
+              LabelledField(
+                label: 'Niveau de carburant',
+                child: FuelLevelSelector(
+                  selected: _inspection.fuelLevel,
+                  withEmpty: _phase == InspectionPhase.checkOut,
+                  onSelected: readingsLocked
+                      ? null
+                      : (level) async => _show(await _saveReadings(ReadingsUpdate(fuelLevel: level))),
+                ),
+              ),
+              if (_editable) ...[
+                AppSpacing.gap20,
+                DamageEntryCard(
+                  title: 'Signaler une rayure ou un choc',
+                  subtitle: damageSubtitle,
+                  onTap: offline ? null : _declareDamage,
+                ),
               ],
-            ),
+              for (final damage in _inspection.damages) ...[
+                AppSpacing.gap8,
+                DamageTile(
+                  damage: damage,
+                  onWithdraw: damage.mine && _editable && !offline ? () => _withdraw(damage) : null,
+                ),
+              ],
+              AppSpacing.gap20,
+              _CommentField(
+                controller: _comment,
+                focusNode: _commentFocus,
+                readOnly: readingsLocked,
+                counterpart: _counterpart,
+                theirs: _inspection.notes[widget.booking.role == BookingRole.owner
+                    ? InspectionParty.renter
+                    : InspectionParty.owner],
+              ),
+              // Not drawn in Figma: the accessories, and refusing the version signed by the other.
+              AppSpacing.gap20,
+              LabelledField(
+                label: 'Clés, papiers et accessoires',
+                child: AccessoryChips(
+                  catalog: state.accessoryCatalog,
+                  selected: _inspection.accessories,
+                  onChanged: readingsLocked
+                      ? null
+                      : (accessories) async =>
+                          _show(await _saveReadings(ReadingsUpdate(accessories: accessories))),
+                ),
+              ),
+              if (_canRefuse) ...[
+                AppSpacing.gap16,
+                GhostButton(label: 'Signaler une erreur', onPressed: offline ? null : _refuse),
+              ],
+            ],
           ),
-          _ActionBar(
-            inspection: _inspection,
-            booking: widget.booking,
-            phase: _phase,
-            signing: _signing,
-            offline: offline,
-            onSign: _sign,
-            onRefuse: _refuse,
-          ),
-        ],
-      ),
+        ),
+        _ActionBar(
+          inspection: _inspection,
+          booking: widget.booking,
+          phase: _phase,
+          signing: _signing,
+          offline: offline,
+          onSign: _sign,
+        ),
+      ],
     );
   }
+
+  bool get _canRefuse =>
+      progressOf(_inspection) != InspectionProgress.validated &&
+      counterpartSigned(_inspection, widget.booking.role) &&
+      !_inspection.signedByMe;
+}
+
+/// « Commentaire (facultatif) » (Figma 17), kept apart for each party.
+class _CommentField extends StatelessWidget {
+  const _CommentField({
+    required this.controller,
+    required this.focusNode,
+    required this.readOnly,
+    required this.counterpart,
+    required this.theirs,
+  });
+
+  static const _maxLength = 1000;
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool readOnly;
+  final String counterpart;
+  final String? theirs;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LabelledField(
+            label: 'Commentaire (facultatif)',
+            helperText: 'Joint à l’état des lieux et visible par $counterpart.',
+            child: SizedBox(
+              height: AppSizes.descriptionHeight,
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                readOnly: readOnly,
+                expands: true,
+                maxLines: null,
+                inputFormatters: [LengthLimitingTextInputFormatter(_maxLength)],
+                textAlignVertical: TextAlignVertical.top,
+                textCapitalization: TextCapitalization.sentences,
+                style: context.textStyles.bodyLarge,
+                decoration: const InputDecoration(
+                  hintText: 'Ex. : siège arrière légèrement taché, roue de secours absente, deuxième clé non remise…',
+                  hintMaxLines: 3,
+                ),
+              ),
+            ),
+          ),
+          if (theirs case final theirs?) ...[
+            AppSpacing.gap12,
+            InfoNote('Commentaire de $counterpart : « $theirs »'),
+          ],
+        ],
+      );
 }
 
 /// Bottom bar of screen 17: the other party's validation, then the action.
@@ -451,7 +584,6 @@ class _ActionBar extends StatelessWidget {
     required this.signing,
     required this.offline,
     required this.onSign,
-    required this.onRefuse,
   });
 
   final Inspection inspection;
@@ -459,8 +591,9 @@ class _ActionBar extends StatelessWidget {
   final InspectionPhase phase;
   final bool signing;
   final bool offline;
+
+  /// Sends what was just typed, then signs or says what is missing.
   final VoidCallback onSign;
-  final VoidCallback onRefuse;
 
   @override
   Widget build(BuildContext context) {
@@ -479,22 +612,15 @@ class _ActionBar extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.check, size: AppSizes.iconS, color: context.colors.primary),
-              AppSpacing.gap4,
+              AppIcon(AppIcons.check, size: AppSizes.iconS, color: context.colors.primary),
+              const SizedBox(width: AppSpacing.s6),
               Flexible(
                 child: Text(
                   '$counterpart a validé l’état des lieux',
-                  style: context.textStyles.bodySmall,
-                  textAlign: TextAlign.center,
+                  style: context.textStyles.bodySmall?.copyWith(color: context.tokens.neutral),
                 ),
               ),
             ],
-          ),
-        if (progress == InspectionProgress.toComplete)
-          Text(
-            missingSummary(inspection.missing),
-            style: context.textStyles.bodySmall?.copyWith(color: context.tokens.textMuted),
-            textAlign: TextAlign.center,
           ),
         if (progress == InspectionProgress.waitingOther)
           Text(
@@ -511,12 +637,21 @@ class _ActionBar extends StatelessWidget {
         PrimaryButton(
           label: signLabel(phase, booking.role),
           isLoading: signing,
-          onPressed: inspection.canSign && !offline && !signing ? onSign : null,
+          onPressed: switch (progress) {
+            _ when offline || signing => null,
+            InspectionProgress.toComplete => onSign,
+            _ => inspection.canSign ? onSign : null,
+          },
         ),
-        if (counterpartSigned(inspection, booking.role) && !inspection.signedByMe)
-          GhostButton(label: 'Signaler une erreur', onPressed: offline ? null : onRefuse),
       ],
     ];
-    return ActionBar(children: children);
+    return ActionBar(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s10,
+        children: children,
+      ),
+    );
   }
 }

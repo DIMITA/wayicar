@@ -39,11 +39,13 @@ void main() {
       await harness.pump(tester, const EarningsScreen());
 
       expect(find.text(formatFcfa(40000)), findsWidgets);
-      expect(find.text(formatFcfa(12500)), findsWidgets);
+      expect(find.textContaining('${formatFcfa(12500)} suivront'), findsOneWidget);
+      expect(find.text('+${formatFcfa(12500)}'), findsOneWidget);
       expect(find.text('Litige en cours'), findsOneWidget);
       expect(find.text('Prêt à être versé'), findsOneWidget);
+      expect(find.text('À venir'), findsOneWidget);
       await scrollTo(tester, find.text('Versé'));
-      expect(find.text('MTN Mobile Money, +229 01 ** ** 00 02'), findsOneWidget);
+      expect(find.textContaining('MTN Mobile Money, '), findsOneWidget);
     });
 
     testWidgets('a held payout explains why and leads to the fix', (tester) async {

@@ -162,7 +162,7 @@ void main() {
     testWidgets('l’invitation du retour ouvre l’avis avec l’étoile touchée', (tester) async {
       final router = await pumpScreen(
         tester,
-        const Scaffold(body: RateRentalPrompt(bookingId: 'b1')),
+        const Scaffold(body: RateRentalPrompt(bookingId: 'b1', counterpart: 'Koffi')),
         reviews: repository,
         stubs: ['/booking/:id/review'],
       );

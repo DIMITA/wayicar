@@ -27,6 +27,9 @@ class KycHubScreen extends ConsumerStatefulWidget {
 
   static const title = 'Vérification d’identité';
 
+  /// Figma 07b, once the driving licence is asked for.
+  static const driverTitle = 'Profil conducteur';
+
   @override
   ConsumerState<KycHubScreen> createState() => _KycHubScreenState();
 }
@@ -44,8 +47,7 @@ class _KycHubScreenState extends ConsumerState<KycHubScreen> {
   Widget build(BuildContext context) {
     final file = ref.watch(kycControllerProvider);
     return Scaffold(
-      backgroundColor: context.tokens.surfaceMuted,
-      appBar: const AppHeader(title: KycHubScreen.title),
+      appBar: AppHeader(title: _isDriver(file.value) ? KycHubScreen.driverTitle : KycHubScreen.title),
       body: SafeArea(
         top: false,
         child: switch (file) {
@@ -61,6 +63,8 @@ class _KycHubScreenState extends ConsumerState<KycHubScreen> {
   }
 }
 
+bool _isDriver(KycFile? file) => file?.requiredDocuments.contains(KycDocumentType.drivingLicence) ?? false;
+
 class _HubContent extends ConsumerWidget {
   const _HubContent({required this.file});
 
@@ -72,6 +76,7 @@ class _HubContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockProvider)();
     final draft = ref.watch(kycDraftProvider);
+    final requirements = ref.watch(currentKycRequirementsProvider);
     final action = primaryActionOf(file, now);
     final appeal = canAppeal(file, now);
     return Column(
@@ -87,19 +92,20 @@ class _HubContent extends ConsumerWidget {
                 AppSpacing.s24,
               ),
               children: [
-                KycStatusCard(
-                  presentation: presentStatus(file, requirements: ref.watch(currentKycRequirementsProvider)),
-                ),
+                if (file.status == KycStatus.notStarted)
+                  _Heading(isDriver: _isDriver(file), reviewHours: requirements.reviewSlaHours)
+                else
+                  KycStatusCard(presentation: presentStatus(file, requirements: requirements)),
                 ..._notes(now).expand((note) => [AppSpacing.gap12, note]),
-                AppSpacing.gap24,
-                Text('Documents demandés', style: context.textStyles.titleMedium),
-                AppSpacing.gap8,
+                AppSpacing.gap20,
                 KycDocumentChecklist(
                   file: file,
                   draft: draft,
                   canEdit: file.canUploadAt(now),
                   onOpen: (type) => _open(context, type),
                 ),
+                AppSpacing.gap20,
+                const KycPrivacyNote(),
               ],
             ),
           ),
@@ -161,14 +167,11 @@ class _Actions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isFirstFile = file.status == KycStatus.notStarted;
     final buttons = [
       switch (action) {
-        KycHubAction.start => PrimaryButton(
-            label: 'Commencer',
-            onPressed: () => onOpen(file.documentsToProvide.first),
-          ),
-        KycHubAction.resume => PrimaryButton(
-            label: 'Continuer',
+        KycHubAction.start || KycHubAction.resume => PrimaryButton(
+            label: isFirstFile ? addLabelFor(file.documentsToProvide.first) : 'Continuer',
             onPressed: () => onOpen(file.documentsToProvide.first),
           ),
         KycHubAction.review => PrimaryButton(
@@ -179,6 +182,8 @@ class _Actions extends StatelessWidget {
       },
       if (canAppeal)
         SecondaryButton(label: 'Contester ce refus', onPressed: () => context.push(AppRoutes.kycAppeal)),
+      if (isFirstFile && context.canPop())
+        GhostButton(label: 'Continuer, je finirai plus tard', onPressed: context.pop),
     ].nonNulls.toList();
     if (buttons.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -190,9 +195,32 @@ class _Actions extends StatelessWidget {
       ),
       child: Column(
         children: [
+          if (isFirstFile && _isDriver(file)) ...[
+            Text(
+              'Vous pourrez réserver dès que votre profil sera validé.',
+              textAlign: TextAlign.center,
+              style: context.textStyles.bodySmall,
+            ),
+            AppSpacing.gap8,
+          ],
           for (final (index, button) in buttons.indexed) ...[if (index > 0) AppSpacing.gap8, button],
         ],
       ),
     );
   }
+}
+
+/// « Titre » (Figma 07b).
+class _Heading extends StatelessWidget {
+  const _Heading({required this.isDriver, required this.reviewHours});
+
+  final bool isDriver;
+  final int reviewHours;
+
+  @override
+  Widget build(BuildContext context) => StepHeading(
+        title: 'Une vérification, une seule fois',
+        subtitle: '${isDriver ? 'Les propriétaires confient leur véhicule à des conducteurs vérifiés.' : 'Les conducteurs louent à des propriétaires vérifiés.'} '
+            'Validation en moins de $reviewHours\u00a0h.',
+      );
 }

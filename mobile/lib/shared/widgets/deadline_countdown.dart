@@ -12,12 +12,15 @@ import '../../core/utils/clock.dart';
 import '../../core/utils/remaining_time.dart';
 import 'app_icon.dart';
 
-/// « Il reste 1 h 45 min », refreshed every second, « Délai dépassé » after.
+/// « Délai » (Figma 08c): « Il reste 1 h 45 min », refreshed every second, « Délai dépassé » after.
 class DeadlineCountdown extends ConsumerStatefulWidget {
-  const DeadlineCountdown({super.key, required this.deadline, this.label = 'Temps restant'});
+  const DeadlineCountdown({super.key, required this.deadline, this.label = 'Temps restant', this.text});
 
   final DateTime deadline;
   final String label;
+
+  /// Replaces « label : remaining ».
+  final String Function(Duration remaining)? text;
 
   @override
   ConsumerState<DeadlineCountdown> createState() => _DeadlineCountdownState();
@@ -47,19 +50,21 @@ class _DeadlineCountdownState extends ConsumerState<DeadlineCountdown> {
     if (over) _timer?.cancel();
     final color = over ? context.tokens.danger : context.tokens.warning;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
       decoration: BoxDecoration(
         color: over ? context.tokens.dangerSoft : context.tokens.warningSoft,
         borderRadius: AppRadii.borderM,
       ),
       child: Row(
         children: [
-          AppIcon(AppIcons.clock, size: AppSizes.iconM, color: color),
+          AppIcon(AppIcons.clock, size: AppSizes.iconLine, color: color),
           AppSpacing.gap8,
           Expanded(
             child: Text(
-              over ? expiredDeadlineLabel : '${widget.label} : ${formatRemaining(remaining)}',
-              style: context.textStyles.labelLarge?.copyWith(color: color),
+              over
+                  ? expiredDeadlineLabel
+                  : widget.text?.call(remaining) ?? '${widget.label} : ${formatRemaining(remaining)}',
+              style: context.textStyles.labelMedium?.copyWith(color: color),
             ),
           ),
         ],

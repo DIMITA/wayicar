@@ -74,7 +74,7 @@ void handoverAndAfterJourneys(E2eControl control) {
       await launchFreshApp(tester);
       await signIn(tester, parties.renter);
 
-      await _openBooking(tester, status: 'Terminées');
+      await _openBooking(tester, tab: 'Passées');
       await tester.tapText('Avis sur la location');
       await tester.tapLabel('Note globale : 5 sur 5');
       await tester.fill('Votre commentaire', 'Véhicule propre et conforme, remise rapide à Fidjrossè.');
@@ -90,7 +90,7 @@ void handoverAndAfterJourneys(E2eControl control) {
       await launchFreshApp(tester);
       await signIn(tester, parties.renter);
 
-      await _openBooking(tester, status: 'Terminées');
+      await _openBooking(tester, tab: 'Passées');
       await tester.tapText('Signaler un problème');
       await tester.tapText('Véhicule non conforme à l’annonce');
       await tester.fill('Description', 'La climatisation annoncée ne fonctionnait pas pendant les trois jours.');
@@ -108,29 +108,23 @@ void handoverAndAfterJourneys(E2eControl control) {
   });
 }
 
-Future<void> _openBooking(WidgetTester tester, {String? status}) async {
+Future<void> _openBooking(WidgetTester tester, {String? tab}) async {
   await tester.tapText('Réservations');
-  if (status != null) await tester.tapText(status);
+  if (tab != null) await tester.tapText(tab);
   await tester.tapTextContaining('Toyota Corolla');
   await tester.waitFor(find.text('Réservation'));
   await tester.settle();
 }
 
 /// Takes every photo the server requires, zone by zone. Each shot first
-/// waits for the GPS position (8 s at most), then for its upload; the
-/// « Il manque » note follows the server, a little later.
+/// waits for the GPS position (8 s at most), then for its upload.
 Future<void> _photographZones(WidgetTester tester) async {
   await tester.waitFor(find.text('Photos du véhicule'));
   final missing = find.bySemanticsLabel(RegExp(r'^Photographier : '));
-  final photosStillMissing = find.textContaining(RegExp(r'^Il manque : .*photo'));
   final end = DateTime.now().add(const Duration(minutes: 5));
-  while (photosStillMissing.evaluate().isNotEmpty) {
+  while (missing.evaluate().isNotEmpty) {
     if (DateTime.now().isAfter(end)) throw TestFailure('Photos jamais toutes prises : ${tester.visibleTexts()}');
     await tester.scrollToTop();
-    if (missing.evaluate().isEmpty) {
-      await tester.pump(const Duration(milliseconds: 500));
-      continue;
-    }
     final before = missing.evaluate().length;
     await tester.tap(missing.first);
     final shot = DateTime.now().add(const Duration(seconds: 30));

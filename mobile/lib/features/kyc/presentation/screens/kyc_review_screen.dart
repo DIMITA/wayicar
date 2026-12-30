@@ -9,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../shared/widgets/app_buttons.dart';
+import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
@@ -114,7 +115,7 @@ class _DocumentSummary extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(iconFor(type), size: AppSizes.menuIcon),
+          AppIcon(iconFor(type), size: AppSizes.menuIcon),
           AppSpacing.gap12,
           Expanded(
             child: Column(

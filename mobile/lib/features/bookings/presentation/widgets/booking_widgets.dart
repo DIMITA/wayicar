@@ -2,15 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
-import '../../../../core/theme/app_radii.dart';
-import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
-import '../../../../shared/widgets/amount_row.dart';
-import '../../../../shared/widgets/deadline_countdown.dart';
-import '../../../../shared/widgets/network_photo.dart';
 import '../../../../shared/widgets/status_badge.dart';
+import '../../../../shared/widgets/summary_rows.dart';
 import '../../domain/booking.dart';
 import '../../domain/booking_codes.dart';
 import '../../domain/booking_rules.dart';
@@ -34,26 +30,40 @@ class BookingStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) => StatusBadge(label: status.label, tone: status.tone);
 }
 
-/// Rental, options, fees, deposit, total: what the renter pays.
+/// « Détail du prix » (Figma 08): what the renter pays.
 class PriceBreakdown extends StatelessWidget {
-  const PriceBreakdown({super.key, required this.price, this.days});
+  const PriceBreakdown({super.key, required this.price, this.days, this.dailyPrice, this.totalLabel = 'Total'});
 
   final BookingPrice price;
   final int? days;
 
-  String _label(PriceLine line) => switch (line.kind) {
-        PriceLineKind.rental when days != null => 'Location (${days!} jour${days! > 1 ? 's' : ''})',
-        PriceLineKind.deposit => 'Caution (restituée après la location)',
-        _ => line.kind.label,
-      };
+  /// Shown as « 35 000 FCFA × 3 jours » when every day costs the same.
+  final int? dailyPrice;
+  final String totalLabel;
+
+  String _label(PriceLine line) {
+    final days = this.days;
+    return switch (line.kind) {
+      PriceLineKind.rental when days != null =>
+        dailyPrice == null ? 'Location (${_days(days)})' : '${formatFcfa(dailyPrice!)} × ${_days(days)}',
+      PriceLineKind.deposit => 'Caution (restituée après la location)',
+      _ => line.kind.label,
+    };
+  }
+
+  static String _days(int days) => '$days jour${days > 1 ? 's' : ''}';
 
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final line in price.lines) AmountRow(_label(line), formatFcfa(line.amount)),
+          for (final line in price.lines) ...[
+            SummaryRow(_label(line), formatFcfa(line.amount)),
+            const SizedBox(height: AppSpacing.s10),
+          ],
           const Divider(),
-          AmountRow('Total', formatFcfa(price.totalAmount), emphasised: true),
+          const SizedBox(height: AppSpacing.s10),
+          SummaryRow.total(totalLabel, formatFcfa(price.totalAmount)),
         ],
       );
 }
@@ -76,71 +86,4 @@ class CancellationPolicyView extends StatelessWidget {
           Text(policyFooter(policy), style: context.textStyles.bodySmall),
         ],
       );
-}
-
-/// One booking in « Mes réservations ».
-class BookingSummaryCard extends StatelessWidget {
-  const BookingSummaryCard({super.key, required this.summary, required this.onTap});
-
-  final BookingSummary summary;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final owner = summary.role == BookingRole.owner;
-    final amount = owner ? summary.ownerPayoutAmount ?? summary.totalAmount : summary.totalAmount;
-    return Material(
-      color: context.colors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadii.borderL,
-        side: BorderSide(color: context.tokens.divider),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.s12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: AppRadii.borderM,
-                child: NetworkPhoto(
-                  url: summary.mainPhotoUrl,
-                  height: AppSizes.vehicleThumbnail,
-                  width: AppSizes.vehicleThumbnail,
-                ),
-              ),
-              AppSpacing.gap12,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(summary.vehicleTitle, style: context.textStyles.titleSmall),
-                    AppSpacing.gap4,
-                    BookingStatusBadge(summary.status),
-                    AppSpacing.gap4,
-                    Text(bookingPeriodLabel(summary.startAt, summary.endAt), style: context.textStyles.bodySmall),
-                    if (summaryCountdown(summary) case final countdown?) ...[
-                      AppSpacing.gap4,
-                      DeadlineCountdown(deadline: countdown.deadline, label: countdown.label),
-                    ],
-                    Text(
-                      owner ? 'Locataire : ${summary.counterpartName}' : 'Propriétaire : ${summary.counterpartName}',
-                      style: context.textStyles.bodySmall?.copyWith(color: context.tokens.textMuted),
-                    ),
-                    AppSpacing.gap4,
-                    Text(
-                      owner ? 'Revenu prévu ${formatFcfa(amount)}' : formatFcfa(amount),
-                      style: context.textStyles.labelLarge,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -16,6 +16,7 @@ import 'package:wayicar/features/search/presentation/screens/favorites_screen.da
 import 'package:wayicar/features/search/presentation/search_results_controller.dart';
 import 'package:wayicar/features/search/presentation/widgets/vehicle_sheet_widgets.dart';
 import 'package:wayicar/features/vehicles/domain/vehicle_records.dart';
+import 'package:wayicar/shared/widgets/feedback.dart';
 
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
@@ -54,19 +55,72 @@ void main() {
           stubs: [AppRoutes.bookingRequestPattern, AppRoutes.login],
         );
 
+    Future<void> openDates(WidgetTester tester) async {
+      await tester.tap(find.text('Choisir vos dates'));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('shows the public sheet: no address, the owner first name only', (tester) async {
       await pump(tester);
 
       expect(find.text('Toyota RAV4 · 2020'), findsOneWidget);
-      expect(find.text('Proposé par Awa'), findsOneWidget);
-      expect(find.text('Réservation instantanée'), findsOneWidget);
-      await scrollTo(tester, find.text('Hybride'));
-      expect(find.text('580 L'), findsOneWidget);
+      expect(find.text('4,8'), findsOneWidget);
+      expect(find.text('· 12 avis · Fidjrossè, Cotonou'), findsOneWidget);
+      for (final spec in ['5 places', 'Automatique', 'Hybride', 'Climatisée']) {
+        expect(find.text(spec), findsOneWidget);
+      }
+      expect(find.text('Awa'), findsOneWidget);
+      await scrollTo(tester, find.text('580 L'));
       await scrollTo(tester, find.text('Climatisation'));
       await scrollTo(tester, find.text('Siège enfant'));
       expect(find.text('${formatFcfa(2000)} par jour'), findsOneWidget);
       await scrollTo(tester, find.textContaining('Zone approximative'));
       expect(find.text('Remise et retour entre 08h00 et 19h00'), findsOneWidget);
+    });
+
+    testWidgets('« Bon à savoir » states the deposit, the mileage and the cancellation', (tester) async {
+      await pump(tester);
+
+      await scrollTo(tester, find.text('Réservation instantanée'));
+      expect(find.text('Caution de ${formatFcfa(100000)}'), findsOneWidget);
+      expect(find.text('200 km par jour inclus'), findsOneWidget);
+      expect(find.text('Au-delà : ${formatFcfa(150)} par km.'), findsOneWidget);
+      expect(find.text('Annulation gratuite'), findsOneWidget);
+      expect(find.text('Jusqu’à 24\u00a0h avant le départ.'), findsOneWidget);
+      // Nothing is insured yet (D-091).
+      expect(find.textContaining('Assurance'), findsNothing);
+    });
+
+    testWidgets('says nothing the API did not send', (tester) async {
+      final json = {
+        ...publicVehicleJson(instantBooking: false),
+        'cancellation': null,
+        'rating': {'average': null, 'count': 0},
+        'equipment': <String>[],
+        'pricing': {'dailyPrice': 45000, 'depositAmount': 0, 'includedKmPerDay': null},
+      };
+      when(() => harness.repository.vehicle(any()))
+          .thenAnswer((_) async => Success(CatalogVehicle.fromJson(json)));
+      await pump(tester);
+
+      expect(find.text('Pas encore d’avis · Fidjrossè, Cotonou'), findsOneWidget);
+      expect(find.text('Climatisée'), findsNothing);
+      expect(find.text('Demander à réserver'), findsOneWidget);
+      await scrollTo(tester, find.text('Kilométrage illimité'));
+      expect(find.text('Sans caution'), findsOneWidget);
+      expect(find.text('Annulation gratuite'), findsNothing);
+      expect(find.text('Réservation instantanée'), findsNothing);
+    });
+
+    testWidgets('writing to the owner and sharing are announced for later', (tester) async {
+      await pump(tester);
+
+      await tester.tap(find.byTooltip('Partager'));
+      await tester.pump();
+      expect(find.text(comingSoonMessage), findsOneWidget);
+      await tester.tap(find.text('Écrire'));
+      await tester.pumpAndSettle();
+      expect(find.text(comingSoonMessage), findsOneWidget);
     });
 
     testWidgets('opened directly, shows the approximate area sent by the API', (tester) async {
@@ -90,14 +144,15 @@ void main() {
       harness.pickedPeriod = RentalPeriod(DateTime.utc(2026, 11, 2, 8), DateTime.utc(2026, 11, 5, 8));
       await pump(tester);
 
-      expect(find.text('Choisissez vos dates pour connaître le prix total et la disponibilité.'), findsOneWidget);
-      await tester.tap(find.text('Choisir'));
-      await tester.pumpAndSettle();
+      await openDates(tester);
+      expect(find.text('Total ${formatFcfa(130000)}'), findsOneWidget);
 
+      await tester.tap(find.text('Total ${formatFcfa(130000)}'));
+      await tester.pumpAndSettle();
       expect(find.text('2 nov. 09h00 → 5 nov. 09h00'), findsOneWidget);
       expect(find.text('Promotion'), findsOneWidget);
       expect(find.text(formatFcfa(130000)), findsWidgets);
-      expect(find.text('au total'), findsOneWidget);
+      expect(find.text('Modifier les dates'), findsOneWidget);
     });
 
     testWidgets('the dates of the search are quoted at once', (tester) async {
@@ -109,7 +164,7 @@ void main() {
       container.invalidate(rentalPeriodProvider('v1'));
       await tester.pumpAndSettle();
 
-      expect(find.text('2 nov. 09h00 → 5 nov. 09h00'), findsOneWidget);
+      expect(find.text('Total ${formatFcfa(130000)}'), findsOneWidget);
     });
 
     testWidgets('a vehicle unavailable on the dates cannot be booked', (tester) async {
@@ -118,7 +173,8 @@ void main() {
           .thenAnswer((_) async => Success(VehicleQuote.fromJson(quoteJson(available: false, reasons: ['BOOKED']))));
       await pump(tester);
 
-      await tester.tap(find.text('Choisir'));
+      await openDates(tester);
+      await tester.tap(find.text('Indisponible à ces dates'));
       await tester.pumpAndSettle();
 
       expect(find.text('Non disponible sur ces dates : Déjà réservé sur ces dates.'), findsOneWidget);
@@ -172,7 +228,8 @@ void main() {
     testWidgets('can be added to the comparison', (tester) async {
       await pump(tester);
 
-      await tester.tap(find.text('Comparer').first);
+      await scrollTo(tester, find.text('Comparer'));
+      await tester.tap(find.text('Comparer'));
       await tester.pumpAndSettle();
 
       expect(harness.store.compareIds, ['v1']);

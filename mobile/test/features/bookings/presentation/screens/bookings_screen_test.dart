@@ -39,9 +39,9 @@ void main() {
     await harness.pump(tester, const BookingsScreen(), stubs: [AppRoutes.bookingPattern]);
 
     expect(find.text('Toyota Corolla'), findsOneWidget);
-    expect(find.text('En attente du propriétaire'), findsWidgets);
-    expect(find.text('Propriétaire : Koffi'), findsOneWidget);
-    expect(find.text(formatFcfa(170000)), findsOneWidget);
+    expect(find.text('En attente'), findsOneWidget);
+    expect(find.text('2 nov. 10:00 → 4 nov. 10:00'), findsOneWidget);
+    expect(find.text('À venir (1)'), findsOneWidget);
     expect(find.text('Locataire'), findsNothing, reason: 'no role filter for a renter only');
 
     await tester.tap(find.text('Toyota Corolla'));
@@ -55,15 +55,14 @@ void main() {
     await harness.pump(tester, const BookingsScreen());
 
     await tapChip(tester, 'Propriétaire');
-    await tapChip(tester, 'Demandes reçues');
 
     verify(() => harness.repository.list(
           role: BookingRole.owner,
-          statuses: [BookingStatus.pendingOwner, BookingStatus.pendingPayment],
+          statuses: BookingStatusGroup.upcoming.statuses,
           page: 1,
           pageSize: any(named: 'pageSize'),
         )).called(1);
-    expect(find.text('Locataire : Awa'), findsOneWidget);
+    expect(find.textContaining('Répondez à Awa'), findsOneWidget);
     expect(find.text('Revenu prévu ${formatFcfa(52500)}'), findsOneWidget);
   });
 
@@ -80,7 +79,7 @@ void main() {
   });
 
   testWidgets('offline: the last copy, with its date', (tester) async {
-    harness.store.lists['u1:ALL:all'] =
+    harness.store.lists['u1:ALL:upcoming'] =
         Cached([BookingSummary.fromJson(bookingSummaryJson(status: 'CONFIRMED'))], DateTime.utc(2026, 10, 19, 8));
     when(() => harness.repository.list(
           role: any(named: 'role'),
@@ -90,7 +89,7 @@ void main() {
         )).thenAnswer((_) async => const Failure(offlineFailure));
     await harness.pump(tester, const BookingsScreen(), online: false);
 
-    expect(find.textContaining('Données enregistrées le 19 oct. 2026'), findsOneWidget);
+    expect(find.textContaining('Hors connexion - données du 19 oct. 2026'), findsOneWidget);
     expect(find.text('Confirmée'), findsOneWidget);
   });
 
@@ -98,17 +97,41 @@ void main() {
     answer([]);
     await harness.pump(tester, const BookingsScreen());
 
-    expect(find.textContaining('Vous n’avez pas encore de réservation'), findsOneWidget);
+    expect(find.textContaining('Vous n’avez pas de réservation à venir'), findsOneWidget);
   });
 
-  testWidgets('each booking counts down its deadline or its dispute window', (tester) async {
-    answer([
-      bookingSummaryJson(deadlineKind: 'OWNER_RESPONSE', deadlineAt: '2026-10-20T12:00:00.000Z'),
-      bookingSummaryJson(id: 'b2', status: 'COMPLETED', disputeWindowEndsAt: '2026-10-21T10:00:00.000Z'),
-    ]);
+  testWidgets('a confirmed booking: message and cancellation', (tester) async {
+    answer([bookingSummaryJson(status: 'CONFIRMED')]);
+    await harness.pump(tester, const BookingsScreen(), stubs: [AppRoutes.bookingInspectionPattern, AppRoutes.conversationPattern]);
+
+    expect(find.text('Annuler la réservation'), findsOneWidget);
+    await tester.tap(find.text('Écrire à Koffi'));
+    await tester.pumpAndSettle();
+    expect(find.text(stubFor(AppRoutes.conversationPattern)), findsOneWidget);
+  });
+
+  testWidgets('a confirmed booking leads to the departure inspection', (tester) async {
+    answer([bookingSummaryJson(status: 'CONFIRMED')]);
+    await harness.pump(tester, const BookingsScreen(), stubs: [AppRoutes.bookingInspectionPattern]);
+
+    await tester.tap(find.text('État des lieux de départ'));
+    await tester.pumpAndSettle();
+    expect(find.text(stubFor(AppRoutes.bookingInspectionPattern)), findsOneWidget);
+  });
+
+  testWidgets('the tabs ask the API for their statuses', (tester) async {
+    answer([]);
     await harness.pump(tester, const BookingsScreen());
 
-    expect(find.text('Réponse du propriétaire sous : 2 h 00 min'), findsOneWidget);
-    expect(find.text('Signalement d’un problème possible encore : 1 j 0 h'), findsOneWidget);
+    await tester.tap(find.text('Passées'));
+    await tester.pumpAndSettle();
+
+    verify(() => harness.repository.list(
+          role: null,
+          statuses: BookingStatusGroup.past.statuses,
+          page: 1,
+          pageSize: any(named: 'pageSize'),
+        )).called(1);
+    expect(find.text('Aucune réservation passée.'), findsOneWidget);
   });
 }

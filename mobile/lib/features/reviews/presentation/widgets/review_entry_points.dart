@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../domain/review_rules.dart';
 import '../review_controllers.dart';
@@ -13,9 +15,12 @@ import 'review_widgets.dart';
 /// Figma 18 « Avis »: « Comment s’est passée la location ? » and five stars that open the review
 /// with the tapped rating. Hidden when the review cannot be written any more.
 class RateRentalPrompt extends ConsumerWidget {
-  const RateRentalPrompt({super.key, required this.bookingId});
+  const RateRentalPrompt({super.key, required this.bookingId, required this.counterpart});
 
   final String bookingId;
+
+  /// First name of the other party.
+  final String counterpart;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,6 +39,11 @@ class RateRentalPrompt extends ConsumerWidget {
           value: reviews.mine?.rating,
           label: 'Noter la location',
           onChanged: (rating) => context.push(AppRoutes.bookingReview(bookingId, rating: rating)),
+        ),
+        AppSpacing.gap24,
+        PrimaryButton(
+          label: 'Noter $counterpart',
+          onPressed: () => context.push(AppRoutes.bookingReview(bookingId)),
         ),
       ],
     );
@@ -96,10 +106,17 @@ class ProfileStats extends ConsumerWidget {
           for (var i = 0; i < tiles.length; i++) ...[
             if (i > 0) AppSpacing.gap8,
             Expanded(
-              child: SectionCard(
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.s12),
+                decoration: BoxDecoration(
+                  color: context.colors.surface,
+                  borderRadius: AppRadii.borderM,
+                  border: Border.all(color: context.tokens.divider),
+                ),
                 child: Column(
                   children: [
                     Text(tiles[i].$1, style: context.textStyles.titleLarge, maxLines: 1),
+                    AppSpacing.gap2,
                     Text(
                       tiles[i].$2,
                       style: context.textStyles.bodySmall,

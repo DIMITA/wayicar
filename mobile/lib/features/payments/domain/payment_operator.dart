@@ -8,6 +8,7 @@ class PaymentOperator {
 
   static const mtn = PaymentOperator('MTN', 'MTN Mobile Money');
   static const moov = PaymentOperator('MOOV', 'Moov Money');
+  static const wave = PaymentOperator('WAVE', 'Wave');
 
   /// Offered when the list was never loaded (first use offline).
   static const fallback = [mtn, moov];
@@ -22,6 +23,9 @@ class PaymentOperator {
 
   final String code;
   final String label;
+
+  /// Confirmed in the operator's app rather than by USSD (Figma 09).
+  bool get isApplication => this == wave;
 
   Map<String, String> toJson() => {'code': code, 'label': label};
 

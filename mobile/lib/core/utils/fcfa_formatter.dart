@@ -12,10 +12,11 @@ String formatShortFcfa(int amount) => _format(amount, 'F');
 
 String _format(int amount, String currency) {
   final sign = amount < 0 ? '-' : '';
-  return '$sign${_groupThousands(amount.abs())}$_currencySeparator$currency';
+  return '$sign${formatThousands(amount.abs())}$_currencySeparator$currency';
 }
 
-String _groupThousands(int value) {
+/// « 48 210 »
+String formatThousands(int value) {
   final digits = value.toString();
   final buffer = StringBuffer();
   for (var i = 0; i < digits.length; i++) {

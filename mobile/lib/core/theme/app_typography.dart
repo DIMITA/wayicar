@@ -122,6 +122,16 @@ abstract final class AppTypography {
     color: AppColors.neutre500,
   );
 
+  /// « WAY-4827 » (Figma 11).
+  static const code20 = TextStyle(
+    fontFamily: poppins,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 28 / 20,
+    letterSpacing: 20 * 0.04,
+    color: AppColors.nuit900,
+  );
+
   /// Banner texts (Figma 05 « Cards »): line heights « normal ».
   static const banniereTitre = TextStyle(
     fontFamily: workSans,

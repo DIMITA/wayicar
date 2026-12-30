@@ -13,6 +13,9 @@ import 'package:go_router/go_router.dart';
 import 'package:wayicar/core/theme/app_colors.dart';
 import 'package:wayicar/core/theme/app_theme.dart';
 import 'package:wayicar/core/theme/app_typography.dart';
+import 'package:wayicar/features/home/presentation/home_shell.dart';
+import 'package:wayicar/features/home/presentation/home_tab.dart';
+import 'package:wayicar/features/reviews/domain/reviews_repository.dart';
 
 import '../../helpers/pump_app.dart';
 import 'photos.dart';
@@ -26,6 +29,16 @@ const _homeIndicatorHeight = 34.0;
 const _homeIndicatorBottom = 8.0;
 const tabBarIndicatorBottom = 4.0;
 const _boundary = Key('pixel-perfect-frame');
+
+/// [screen] above the tab bar, as the signed-in shell lays it.
+Widget inTabBar(Widget screen, HomeTab current) => Scaffold(
+      body: screen,
+      bottomNavigationBar: AppTabBar(
+        tabs: HomeTab.visibleTo(isOwner: false),
+        current: current,
+        onSelected: (_) {},
+      ),
+    );
 
 /// Pumps [screen] on the Figma frame (393 × 852, iPhone safe areas) and writes
 /// `build/pixel_perfect/capture/<name>.png` at 2x.
@@ -42,6 +55,7 @@ Future<void> captureScreen(
   double homeIndicatorBottom = _homeIndicatorBottom,
   Color statusBarColor = AppColors.nuit900,
   Widget mapTiles = const SizedBox.shrink(),
+  ReviewsRepository? reviews,
   Future<void> Function()? prepare,
 }) async {
   await _loadFonts();
@@ -72,7 +86,7 @@ Future<void> captureScreen(
       child: ProviderScope(
         retry: (_, _) => null,
         overrides: [
-          ...baseOverrides(signedIn: signedIn, images: photoFromFile, mapTiles: mapTiles),
+          ...baseOverrides(signedIn: signedIn, images: photoFromFile, mapTiles: mapTiles, reviews: reviews),
           ...overrides,
         ],
         child: MaterialApp.router(

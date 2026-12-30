@@ -30,10 +30,10 @@ class CalendarState {
   final String timezone;
   final AsyncValue<VehicleCalendar> calendar;
 
-  CalendarState copyWith({int? year, int? month, AsyncValue<VehicleCalendar>? calendar}) => CalendarState(
+  CalendarState copyWith({int? year, int? month, String? timezone, AsyncValue<VehicleCalendar>? calendar}) => CalendarState(
         year: year ?? this.year,
         month: month ?? this.month,
-        timezone: timezone,
+        timezone: timezone ?? this.timezone,
         calendar: calendar ?? this.calendar,
       );
 }
@@ -47,6 +47,11 @@ class VehicleCalendarController extends Notifier<CalendarState> {
   @override
   CalendarState build() {
     final timezone = ref.read(vehicleTimezoneProvider(vehicleId));
+    // The zone is a guess until the vehicle is loaded: its days may move.
+    ref.listen(vehicleTimezoneProvider(vehicleId), (_, known) {
+      state = state.copyWith(timezone: known, calendar: const AsyncLoading());
+      unawaited(load());
+    });
     final today = localDateOf(ref.read(clockProvider)(), timezone);
     unawaited(Future.microtask(load));
     return CalendarState(year: today.year, month: today.month, timezone: timezone);

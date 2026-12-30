@@ -8,7 +8,6 @@ import '../../../../core/utils/clock.dart';
 import '../../../../core/utils/date_formats.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
 import '../../../../shared/widgets/app_buttons.dart';
-import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
@@ -17,14 +16,12 @@ import '../../../../shared/widgets/selectable_chip.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../kyc/domain/kyc_document.dart' show parseApiDate;
 import '../../../kyc/presentation/widgets/kyc_form_fields.dart';
-import '../../domain/availability_forms.dart';
-import '../../domain/field_errors.dart';
 import '../../domain/vehicle_codes.dart';
 import '../../domain/vehicle_records.dart';
 import '../price_rules_controller.dart';
 import '../vehicle_catalog_controller.dart';
 import '../vehicle_controller.dart';
-import '../widgets/vehicle_form_fields.dart';
+import '../widgets/price_rule_sheet.dart';
 
 /// MFC-03E · seasonal rates, promotions and a quote simulation.
 class VehiclePriceRulesScreen extends ConsumerWidget {
@@ -33,13 +30,9 @@ class VehiclePriceRulesScreen extends ConsumerWidget {
   final String vehicleId;
 
   Future<void> _add(BuildContext context) async {
-    final added = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _RuleSheet(vehicleId: vehicleId),
-    );
-    if ((added ?? false) && context.mounted) showMessage(context, 'Règle tarifaire ajoutée.');
+    if (await showPriceRuleSheet(context, vehicleId) && context.mounted) {
+      showMessage(context, 'Règle tarifaire ajoutée.');
+    }
   }
 
   @override
@@ -122,134 +115,6 @@ class _RuleCard extends StatelessWidget {
           ],
           TextButton(onPressed: onDelete, child: const Text('Supprimer')),
         ],
-      ),
-    );
-  }
-}
-
-class _RuleSheet extends ConsumerStatefulWidget {
-  const _RuleSheet({required this.vehicleId});
-
-  final String vehicleId;
-
-  @override
-  ConsumerState<_RuleSheet> createState() => _RuleSheetState();
-}
-
-class _RuleSheetState extends ConsumerState<_RuleSheet> {
-  PriceRuleKind _kind = PriceRuleKind.seasonal;
-  DateTime? _start;
-  DateTime? _end;
-  final _label = TextEditingController();
-  final _price = TextEditingController();
-  final _percent = TextEditingController();
-  Map<String, String> _errors = const {};
-  AppFailure? _failure;
-  bool _saving = false;
-
-  @override
-  void dispose() {
-    _label.dispose();
-    _price.dispose();
-    _percent.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    setState(() {
-      _saving = true;
-      _failure = null;
-      _errors = const {};
-    });
-    final failure = await ref.read(priceRulesProvider(widget.vehicleId).notifier).create(PriceRuleDraft(
-          kind: _kind,
-          startDate: _start,
-          endDate: _end,
-          dailyPrice: _price.text,
-          discountPercent: _percent.text,
-          label: _label.text,
-        ));
-    if (!mounted) return;
-    if (failure == null) return Navigator.of(context).pop(true);
-    setState(() {
-      _saving = false;
-      if (failure is FieldErrors) {
-        _errors = failure.fields;
-      } else {
-        _failure = failure;
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final today = dateOnly(ref.read(clockProvider)());
-    final lastDay = DateTime(today.year + 2, today.month, today.day);
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.screenMargin,
-          0,
-          AppSpacing.screenMargin,
-          AppSpacing.s16 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Ajouter une règle', style: context.textStyles.titleMedium),
-              AppSpacing.gap16,
-              Wrap(
-                spacing: AppSpacing.s8,
-                children: [
-                  for (final kind in PriceRuleKind.values)
-                    SelectableChip(label: kind.label, selected: kind == _kind, onTap: () => setState(() => _kind = kind)),
-                ],
-              ),
-              AppSpacing.gap16,
-              AppTextField(label: 'Nom (facultatif)', controller: _label, hint: 'Fêtes de fin d’année', errorText: _errors['label']),
-              AppSpacing.gap16,
-              KycDateField(
-                label: 'Du',
-                value: _start,
-                firstDate: today,
-                lastDate: lastDay,
-                errorText: _errors['startDate'],
-                onChanged: (date) => setState(() => _start = date),
-              ),
-              AppSpacing.gap16,
-              KycDateField(
-                label: 'Au (inclus)',
-                value: _end,
-                firstDate: _start ?? today,
-                lastDate: lastDay,
-                errorText: _errors['endDate'],
-                onChanged: (date) => setState(() => _end = date),
-              ),
-              AppSpacing.gap16,
-              if (_kind == PriceRuleKind.seasonal)
-                AppTextField(
-                  label: 'Prix par jour sur la période',
-                  controller: _price,
-                  keyboardType: TextInputType.number,
-                  errorText: _errors['dailyPrice'],
-                  suffix: const FieldUnit('FCFA'),
-                )
-              else
-                AppTextField(
-                  label: 'Réduction',
-                  controller: _percent,
-                  keyboardType: TextInputType.number,
-                  errorText: _errors['discountPercent'],
-                  suffix: const FieldUnit('%'),
-                ),
-              if (_failure case final failure?) ...[AppSpacing.gap8, FailureMessage(failure.message)],
-              AppSpacing.gap16,
-              PrimaryButton(label: 'Enregistrer la règle', isLoading: _saving, onPressed: _save),
-            ],
-          ),
-        ),
       ),
     );
   }

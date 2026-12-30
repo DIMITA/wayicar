@@ -22,6 +22,10 @@ String maskPhoneNumber(String e164) {
   return '${match[1]} ${match[2]} ** ** ${match[4]} ${match[5]}';
 }
 
+/// « 01 •• •• 00 02 » (Figma 20): the masked number without its country code.
+String nationalMaskedNumber(String masked) =>
+    masked.replaceFirst(RegExp(r'^\+\d{3} '), '').replaceAll('*', '•');
+
 /// Where the deposit stands (D-001), or null when none was collected.
 String? depositOutcomeLabel(DepositBalance deposit) {
   if (deposit.collected <= 0) return null;

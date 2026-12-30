@@ -69,3 +69,12 @@ String formatPhoneForDisplay(String e164) {
     return e164;
   }
 }
+
+/// « 01 97 12 34 56 »: without the dial code.
+String formatNationalPhone(String e164) {
+  try {
+    return PhoneNumber.parse(e164).formatNsn();
+  } on PhoneNumberException {
+    return e164;
+  }
+}

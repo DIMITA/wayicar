@@ -169,6 +169,7 @@ class VehiclePricing {
     this.maxRentalDays,
     this.includedKmPerDay,
     this.extraKmPrice,
+    this.depositAmount = 0,
   });
 
   factory VehiclePricing.fromJson(Map<String, dynamic>? json) => VehiclePricing(
@@ -179,6 +180,7 @@ class VehiclePricing {
         maxRentalDays: _int(json?['maxRentalDays']),
         includedKmPerDay: _int(json?['includedKmPerDay']),
         extraKmPrice: _int(json?['extraKmPrice']),
+        depositAmount: _int(json?['depositAmount']) ?? 0,
       );
 
   final int? dailyPrice;
@@ -190,6 +192,7 @@ class VehiclePricing {
   /// Null means unlimited mileage.
   final int? includedKmPerDay;
   final int? extraKmPrice;
+  final int depositAmount;
 }
 
 @immutable
@@ -450,6 +453,9 @@ class Vehicle {
 
   /// Photos counted for the minimum (in analysis or validated).
   List<VehiclePhoto> get countedPhotos => photos.where((photo) => photo.status.counts).toList();
+
+  /// Verified drivers book without waiting for an answer (MFC-05A).
+  bool get instantBooking => raw['instantBooking'] as bool? ?? false;
 
   Map<String, dynamic> toJson() => raw;
 

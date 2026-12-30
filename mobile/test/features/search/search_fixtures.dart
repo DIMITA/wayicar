@@ -72,6 +72,7 @@ Map<String, dynamic> publicVehicleJson({
   String id = 'v1',
   List<Map<String, dynamic>>? options,
   Map<String, dynamic>? approximate = const {'latitude': 6.35, 'longitude': 2.38},
+  bool instantBooking = true,
 }) => {
       'id': id,
       'brand': 'Toyota',
@@ -105,7 +106,7 @@ Map<String, dynamic> publicVehicleJson({
       },
       'handoverStartTime': '08:00',
       'handoverEndTime': '19:00',
-      'instantBooking': true,
+      'instantBooking': instantBooking,
       'rentalRules': 'Non-fumeur.',
       'pricing': {
         'currency': 'XOF',
@@ -116,6 +117,13 @@ Map<String, dynamic> publicVehicleJson({
         'maxRentalDays': 30,
         'includedKmPerDay': 200,
         'extraKmPrice': 150,
+        'depositAmount': 100000,
+      },
+      'cancellation': {
+        'policy': 'FLEXIBLE',
+        'tiers': [
+          {'minHoursBeforeStart': 24, 'refundPercent': 100},
+        ],
       },
       'mainPhotoUrl': null,
       'photos': [

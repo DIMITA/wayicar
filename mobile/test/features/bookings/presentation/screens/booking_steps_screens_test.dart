@@ -13,12 +13,16 @@ import 'package:wayicar/features/bookings/presentation/screens/dispute_screen.da
 import 'package:wayicar/shared/widgets/app_buttons.dart';
 
 import '../../../../helpers/pump_app.dart';
+import '../../../search/search_fakes.dart';
 import '../../booking_fakes.dart';
 import '../../booking_fixtures.dart';
 import '../../booking_screen_harness.dart';
 
 void main() {
-  setUpAll(registerBookingFallbacks);
+  setUpAll(() {
+    registerBookingFallbacks();
+    registerSearchFallbacks();
+  });
 
   late BookingHarness harness;
 
@@ -38,18 +42,44 @@ void main() {
           .thenAnswer((_) async => Success(Booking.fromJson(bookingJson(status: 'CANCELLED', actions: []))));
       await harness.pump(tester, screen);
 
-      expect(find.text('Location (50 %)'), findsOneWidget);
+      expect(find.text('Location (50\u00a0%)'), findsOneWidget);
       expect(find.text(formatFcfa(135000)), findsOneWidget);
-      final cancel = tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Annuler la réservation'));
-      expect(cancel.onPressed, isNull, reason: 'a reason is required');
+      expect(find.text('Votre cas'), findsOneWidget);
 
-      await tapVisible(tester, find.text('Changement de programme'));
+      await tapVisible(tester, find.text('Mes plans ont changé'));
       await tester.tap(find.widgetWithText(OutlinedButton, 'Annuler la réservation'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(DangerButton, 'Annuler la réservation').last);
       await tester.pumpAndSettle();
 
       verify(() => harness.repository.cancel(bookingId, reason: CancellationReason.changeOfPlans, message: '')).called(1);
+    });
+
+    testWidgets('the reason is optional for the renter, « Trop cher » goes in the message', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CANCEL'], paidAmount: 170000));
+      when(() => harness.repository.cancel(bookingId, reason: any(named: 'reason'), message: any(named: 'message')))
+          .thenAnswer((_) async => Success(Booking.fromJson(bookingJson(status: 'CANCELLED', actions: []))));
+      await harness.pump(tester, screen);
+
+      await tapVisible(tester, find.text('Trop cher'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Annuler la réservation'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(DangerButton, 'Annuler la réservation').last);
+      await tester.pumpAndSettle();
+
+      verify(() => harness.repository.cancel(bookingId, reason: CancellationReason.other, message: 'Trop cher'))
+          .called(1);
+    });
+
+    testWidgets('« Garder ma réservation » cancels nothing', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['CANCEL'], paidAmount: 170000));
+      await harness.pump(tester, screen);
+
+      await tester.tap(find.text('Garder ma réservation'));
+      await tester.pumpAndSettle();
+      verifyNever(
+          () => harness.repository.cancel(bookingId, reason: any(named: 'reason'), message: any(named: 'message')));
+      expect(find.text(stubFor(AppRoutes.bookingPattern)), findsOneWidget);
     });
 
     testWidgets('before payment, nothing to refund', (tester) async {
@@ -64,7 +94,9 @@ void main() {
       await harness.pump(tester, screen);
 
       await scrollTo(tester, find.text('Locataire injoignable'));
-      expect(find.text('Changement de programme'), findsNothing);
+      final cancel = tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Annuler la réservation'));
+      expect(cancel.onPressed, isNull, reason: 'an owner owes a reason');
+      expect(find.text('Mes plans ont changé'), findsNothing);
     });
   });
 
@@ -81,9 +113,9 @@ void main() {
         stubs: [AppRoutes.bookingPaymentPattern],
       );
 
-      await tester.tap(find.text('Choisir'));
+      await tester.tap(find.text('Autre date'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Envoyer la demande'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Demander la prolongation'));
       await tester.pumpAndSettle();
 
       verify(() => harness.repository.requestChange(bookingId,
@@ -95,7 +127,34 @@ void main() {
       harness.showBooking(bookingJson(role: 'OWNER', status: 'CONFIRMED', actions: ['REQUEST_CHANGE']));
       await harness.pump(tester, const BookingChangeScreen(bookingId: bookingId));
 
-      expect(find.text('Changer les dates'), findsNothing);
+      expect(find.text('Changer aussi le départ'), findsNothing);
+      expect(find.text('À payer après accord'), findsNothing, reason: 'the renter pays');
+    });
+
+    testWidgets('one more day is proposed, its price and the calendar follow the choice', (tester) async {
+      harness.showBooking(bookingJson(status: 'IN_PROGRESS', actions: ['REQUEST_CHANGE']));
+      harness.showExtension(busyFrom: DateTime.utc(2026, 11, 7, 8));
+      await harness.pump(tester, const BookingChangeScreen(bookingId: bookingId));
+
+      expect(find.text('Jeudi 5 novembre · 10:00'), findsOneWidget);
+      expect(find.text('Le véhicule est libre jusqu’au 6 novembre.'), findsOneWidget);
+      expect(find.text('À payer après accord'), findsOneWidget);
+      expect(find.textContaining('Caution'), findsNothing, reason: 'already held');
+
+      await tester.tap(find.text('+3\u00a0jours'));
+      await tester.pumpAndSettle();
+      expect(find.text('Samedi 7 novembre · 10:00'), findsOneWidget);
+      expect(find.text('Le véhicule est réservé à partir du 7 novembre.'), findsOneWidget);
+    });
+
+    testWidgets('before departure the renter may also move the start', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: ['REQUEST_CHANGE']));
+      await harness.pump(tester, const BookingChangeScreen(bookingId: bookingId));
+
+      await tapVisible(tester, find.text('Changer aussi le départ'));
+      expect(find.text('Nouvelles dates'), findsOneWidget);
+      final send = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Envoyer la demande'));
+      expect(send.onPressed, isNull, reason: 'no dates chosen yet');
     });
 
     testWidgets('an earlier return is refused on the phone', (tester) async {
@@ -103,7 +162,7 @@ void main() {
       harness.pickedReturn = DateTime.utc(2026, 11, 3, 9);
       await harness.pump(tester, const BookingChangeScreen(bookingId: bookingId));
 
-      await tester.tap(find.text('Choisir'));
+      await tester.tap(find.text('Autre date'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Choisissez un retour après le'), findsOneWidget);

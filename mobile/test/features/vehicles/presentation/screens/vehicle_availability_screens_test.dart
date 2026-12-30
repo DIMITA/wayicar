@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoSwitch;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -12,6 +13,7 @@ import 'package:wayicar/features/vehicles/presentation/screens/vehicle_calendar_
 import 'package:wayicar/features/vehicles/presentation/screens/vehicle_history_screen.dart';
 import 'package:wayicar/features/vehicles/presentation/screens/vehicle_maintenance_screen.dart';
 import 'package:wayicar/features/vehicles/presentation/screens/vehicle_price_rules_screen.dart';
+import 'package:wayicar/features/vehicles/presentation/widgets/price_rule_sheet.dart';
 import 'package:wayicar/shared/widgets/app_buttons.dart';
 
 import '../../vehicle_fakes.dart';
@@ -44,14 +46,56 @@ void main() {
       await pump(tester);
 
       expect(find.text('Octobre 2026'), findsOneWidget);
-      for (final type in CalendarEntryType.values) {
-        expect(find.text(type.label), findsWidgets);
+      for (final legend in ['Réservé', 'Demande en attente', 'Bloqué par vous', 'Disponible']) {
+        expect(find.text(legend), findsWidgets);
       }
       expect(find.bySemanticsLabel(RegExp('25 oct. 2026, Bloqué')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('28 oct. 2026, Réservé')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('21 oct. 2026, disponible')), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Du 25 oct. 2026 au 26 oct. 2026'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Voyage'), findsOneWidget);
+    });
+
+    testWidgets('opened before the vehicle is known, shows its days once it is', (tester) async {
+      harness.store.vehicles.clear();
+      await pump(tester);
+
+      expect(find.bySemanticsLabel(RegExp('24 oct. 2026, disponible')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('25 oct. 2026, Bloqué')), findsOneWidget);
+    });
+
+    testWidgets('a free day can get a special price', (tester) async {
+      await pump(tester);
+
+      await tapVisible(tester, find.bySemanticsLabel(RegExp('21 oct. 2026, disponible')));
+      await tapVisible(tester, find.text('Fixer un prix spécial'));
+
+      expect(find.byType(PriceRuleSheet), findsOneWidget);
+      expect(find.text('21/10/2026'), findsNWidgets(2));
+    });
+
+    testWidgets('saves the price and the instant booking', (tester) async {
+      when(() => harness.repository.updatePricing('v1', any())).thenAnswer((_) async => Success(harness.vehicle));
+      when(() => harness.repository.update('v1', any())).thenAnswer((_) async => Success(harness.vehicle));
+      await pump(tester);
+
+      final price = fieldLabelled('Prix par jour');
+      await tester.ensureVisible(price);
+      await tester.enterText(price, '42000');
+      await tapVisible(tester, find.byType(CupertinoSwitch).first);
+      await tapVisible(tester, find.text('Enregistrer'));
+
+      verify(() => harness.repository.updatePricing('v1', any(that: containsPair('dailyPrice', 42000)))).called(1);
+      verify(() => harness.repository.update('v1', {'instantBooking': true})).called(1);
+      expect(find.text('Calendrier et prix enregistrés.'), findsOneWidget);
+    });
+
+    testWidgets('driving the renter is announced as coming', (tester) async {
+      await pump(tester);
+
+      await tapVisible(tester, find.byType(CupertinoSwitch).last);
+
+      expect(find.textContaining('bientôt'), findsOneWidget);
     });
 
     testWidgets('cannot go before the current month', (tester) async {
