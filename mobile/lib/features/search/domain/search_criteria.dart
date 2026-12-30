@@ -322,6 +322,7 @@ class SearchCriteria {
   Map<String, String> toQuery() => {
         for (final MapEntry(:key, :value) in toJson().entries)
           key: value is List ? value.join(',') : _queryNumber(value),
+        if (city case final city? when city.isNotEmpty) 'city': _cityOf(city),
       };
 
   /// `criteria` of a saved search: every parameter except paging.
@@ -356,6 +357,9 @@ class SearchCriteria {
 Map<String, String> _comparable(Map<String, dynamic> json) => {
       for (final MapEntry(:key, :value) in json.entries) key: value is List ? value.join(',') : _queryNumber(value),
     };
+
+/// « Cotonou, Bénin » → « Cotonou »: the API knows cities only.
+String _cityOf(String place) => place.split(',').first.trim();
 
 /// `15.0` → « 15 »: integral values are sent without a decimal part.
 String _queryNumber(Object? value) {

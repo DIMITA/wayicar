@@ -9,6 +9,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/identifier.dart';
 import '../../core/utils/phone_number_validator.dart';
 import 'app_icon.dart';
+import 'country_flag.dart';
+import 'labelled_field.dart';
 
 /// Phone input with a UEMOA dial-code picker (Figma 03 « Champ téléphone »).
 class PhoneField extends StatelessWidget {
@@ -37,36 +39,31 @@ class PhoneField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(label, style: context.textStyles.labelMedium),
-        AppSpacing.gap8,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _DialCodeButton(country: country, onTap: enabled ? () => _pickCountry(context) : null),
-            AppSpacing.gap8,
-            Expanded(
-              child: TextField(
-                controller: controller,
-                enabled: enabled,
-                keyboardType: TextInputType.phone,
-                autofillHints: const [AutofillHints.telephoneNumberNational],
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]'))],
-                onChanged: onChanged,
-                onSubmitted: onSubmitted,
-                style: context.textStyles.bodyLarge,
-                decoration: InputDecoration(
-                  hintText: '01 97 12 34 56',
-                  helperText: helperText,
-                  errorText: errorText,
-                ),
-              ),
+    return LabelledField(
+      label: label,
+      helperText: helperText,
+      errorText: errorText,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _DialCodeButton(country: country, onTap: enabled ? () => _pickCountry(context) : null),
+          AppSpacing.gap8,
+          Expanded(
+            child: TextField(
+              controller: controller,
+              enabled: enabled,
+              keyboardType: TextInputType.phone,
+              autofillHints: const [AutofillHints.telephoneNumberNational],
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]'))],
+              onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              style: context.textStyles.bodyLarge,
+              decoration: const InputDecoration(hintText: '01 97 12 34 56')
+                  .withError(context, hasError: errorText != null),
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -80,7 +77,7 @@ class PhoneField extends StatelessWidget {
           children: [
             for (final option in UemoaCountry.values)
               ListTile(
-                leading: Text(option.flag, style: context.textStyles.titleLarge),
+                leading: CountryFlag(option),
                 title: Text(option.label),
                 trailing: Text(option.dialCode, style: context.textStyles.bodyMedium),
                 selected: option == country,
@@ -122,11 +119,11 @@ class _DialCodeButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(country.flag, style: context.textStyles.bodyLarge),
+                  CountryFlag(country),
                   AppSpacing.gap8,
                   Text(country.dialCode, style: context.textStyles.bodyLarge),
                   AppSpacing.gap8,
-                  const AppIcon(AppIcons.chevronDown, size: AppSizes.iconS),
+                  AppIcon(AppIcons.chevronDown, size: AppSizes.iconS, color: context.tokens.textMuted),
                 ],
               ),
             ),

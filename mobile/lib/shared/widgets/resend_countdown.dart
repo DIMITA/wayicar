@@ -69,7 +69,7 @@ class _ResendCountdownState extends State<ResendCountdown> {
       final seconds = (_remaining % 60).toString().padLeft(2, '0');
       return Row(
         children: [
-          AppIcon(AppIcons.clock, size: AppSizes.iconM, color: context.tokens.textMuted),
+          AppIcon(AppIcons.clock, size: AppSizes.iconLine, color: context.tokens.textMuted),
           AppSpacing.gap8,
           Flexible(
             child: Text(

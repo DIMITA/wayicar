@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/result.dart';
+import 'package:wayicar/shared/widgets/app_buttons.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
@@ -166,7 +167,7 @@ void main() {
 
       expect(find.text('Accepter la modification'), findsNothing);
       await tapVisible(tester, find.widgetWithText(OutlinedButton, 'Retirer la demande'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Retirer'));
+      await tester.tap(find.widgetWithText(DangerButton, 'Retirer'));
       await tester.pumpAndSettle();
 
       verify(() => harness.repository.withdrawChange(bookingId, 'c1')).called(1);

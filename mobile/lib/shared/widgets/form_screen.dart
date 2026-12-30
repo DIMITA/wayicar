@@ -7,7 +7,9 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 import 'app_icon.dart';
 
-/// Header with a back button and a centred title (Figma « En-tête »).
+/// Header with a back button and a centred title (Figma « En-tête »): 56 high,
+/// 44 × 44 buttons on the 16 margin. As drawn, the title is centred in the
+/// room the buttons leave.
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   const AppHeader({super.key, required this.title, this.showBack = true, this.actions});
 
@@ -24,15 +26,24 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       toolbarHeight: AppSizes.headerHeight,
       automaticallyImplyLeading: false,
-      leading: canPop
-          ? IconButton(
-              tooltip: 'Retour',
-              icon: const AppIcon(AppIcons.chevronLeft),
-              onPressed: context.pop,
-            )
-          : null,
-      title: Text(title),
-      actions: actions,
+      titleSpacing: AppSpacing.screenMargin,
+      title: Row(
+        children: [
+          if (canPop) ...[
+            SizedBox.square(
+              dimension: AppSizes.minTouchTarget,
+              child: IconButton(
+                tooltip: 'Retour',
+                icon: const AppIcon(AppIcons.chevronLeft),
+                onPressed: context.pop,
+              ),
+            ),
+            AppSpacing.gap8,
+          ],
+          Expanded(child: Text(title, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis)),
+          for (final action in actions ?? const <Widget>[]) ...[AppSpacing.gap8, action],
+        ],
+      ),
     );
   }
 }

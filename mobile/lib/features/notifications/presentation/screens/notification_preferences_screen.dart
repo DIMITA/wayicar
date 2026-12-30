@@ -8,6 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/feedback.dart';
+import '../../../../shared/widgets/time_picker.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../domain/notification_models.dart';
@@ -60,7 +61,11 @@ class _PreferencesState extends ConsumerState<_Preferences> {
 
   Future<String?> _pickTime(String current) async {
     final [hours, minutes] = current.split(':').map(int.parse).toList();
-    final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: hours, minute: minutes));
+    final picked = await pickTimeOfDay(
+      context,
+      initial: TimeOfDay(hour: hours, minute: minutes),
+      help: 'Ne pas déranger',
+    );
     if (picked == null) return null;
     String two(int value) => value.toString().padLeft(2, '0');
     return '${two(picked.hour)}:${two(picked.minute)}';

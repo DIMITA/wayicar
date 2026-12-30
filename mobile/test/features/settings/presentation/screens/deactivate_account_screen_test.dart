@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/core/network/result.dart';
+import 'package:wayicar/shared/widgets/app_buttons.dart';
 import 'package:wayicar/features/auth/data/auth_providers.dart';
 import 'package:wayicar/features/auth/presentation/session_controller.dart';
 import 'package:wayicar/features/settings/data/settings_providers.dart';
@@ -51,7 +52,7 @@ void main() {
     await tester.pump();
     await tester.tap(deactivateButton());
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Désactiver'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Désactiver'));
     await tester.pumpAndSettle();
 
     verify(() => settings.deactivate('secret')).called(1);
@@ -70,7 +71,7 @@ void main() {
     await tester.pump();
     await tester.tap(deactivateButton());
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Désactiver'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Désactiver'));
     await tester.pumpAndSettle();
 
     expect(find.text('Vous avez une réservation en cours.'), findsOneWidget);

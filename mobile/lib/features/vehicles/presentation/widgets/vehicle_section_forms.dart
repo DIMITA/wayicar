@@ -9,6 +9,7 @@ import '../../../../core/utils/fcfa_formatter.dart';
 import '../../../../core/utils/phone_number_validator.dart';
 import '../../../../shared/widgets/app_dropdown_field.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/time_picker.dart';
 import '../../../../shared/widgets/async_states.dart';
 import '../../../../shared/widgets/selectable_chip.dart';
 import '../../data/vehicle_location_service.dart';
@@ -695,13 +696,7 @@ class _TimeFieldState extends State<_TimeField> {
     final initial = parts.length == 2
         ? TimeOfDay(hour: int.tryParse(parts[0]) ?? 8, minute: int.tryParse(parts[1]) ?? 0)
         : const TimeOfDay(hour: 8, minute: 0);
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initial,
-      helpText: widget.label,
-      cancelText: 'Annuler',
-      confirmText: 'Valider',
-    );
+    final picked = await pickTimeOfDay(context, initial: initial, help: widget.label);
     if (picked == null) return;
     final value = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
     widget.onChanged(widget.form.withValue(widget.field, value));

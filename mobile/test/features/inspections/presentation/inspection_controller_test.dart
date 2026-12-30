@@ -77,6 +77,31 @@ void main() {
     expect(capture.deleted, ['/drafts/photo.jpg']);
   });
 
+  test('a sent photo never leaves an empty slot, and uploading ends on the re-read version', () async {
+    when(() => repository.overview('b1'))
+        .thenAnswer((_) async => Success(InspectionOverview.fromJson(overviewJson(checkIn: inspectionJson(photographed: const [])))));
+    when(() => repository.uploadPhoto('b1', InspectionPhase.checkIn, any(), any(), onProgress: any(named: 'onProgress')))
+        .thenAnswer((_) async => Success(InspectionMedia.fromJson(mediaJson())));
+    final c = container();
+    await loaded(c);
+    when(() => repository.overview('b1'))
+        .thenAnswer((_) async => Success(InspectionOverview.fromJson(overviewJson(checkIn: inspectionJson(photographed: const ['FRONT'])))));
+    final seen = <InspectionState>[];
+    c.listen(inspectionProvider(key), (_, next) => seen.add(next));
+
+    await c.read(inspectionProvider(key).notifier).capture(InspectionZone.front);
+    await c.read(inspectionProvider(key).notifier).uploadQueue();
+
+    bool onScreen(InspectionState s) =>
+        s.queue.any((photo) => photo.zone == InspectionZone.front) ||
+        s.inspection!.photosByZone.containsKey(InspectionZone.front);
+    // An empty slot invites the user to take the photo again.
+    expect(seen.where((s) => !onScreen(s)), isEmpty);
+    // Signing as soon as uploads end must use the version that holds the photo.
+    final ended = seen.skipWhile((s) => !s.uploading).firstWhere((s) => !s.uploading);
+    expect(ended.inspection!.photosByZone.keys, [InspectionZone.front]);
+  });
+
   test('a network cut keeps the photo on the phone, with the same key for later', () async {
     when(() => repository.overview('b1'))
         .thenAnswer((_) async => Success(InspectionOverview.fromJson(overviewJson(checkIn: inspectionJson(photographed: const [])))));

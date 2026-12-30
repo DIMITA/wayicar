@@ -14,6 +14,15 @@ abstract final class AppRadii {
   static const borderXl = BorderRadius.all(Radius.circular(xl));
   static const borderPlein = BorderRadius.all(Radius.circular(plein));
 
+  /// « Drapeau Bénin » (Figma 45:257).
+  static const borderDrapeau = BorderRadius.all(Radius.circular(3));
+
+  /// Page indicator (Figma 02 « Pagination »).
+  static const borderPagination = BorderRadius.all(Radius.circular(4));
+
+  /// Text cursor (Figma 04 « Curseur »).
+  static const borderCurseur = BorderRadius.all(Radius.circular(1));
+
   /// Chat bubbles (Figma 02 « Bulle reçue / envoyée »): 18 with a 4 tail.
   static const bulle = 18.0;
   static const bulleQueue = 4.0;

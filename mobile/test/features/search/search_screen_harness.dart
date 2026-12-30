@@ -48,6 +48,14 @@ class SearchHarness {
       when(() => repository.search(any(), page: pageNumber, pageSize: any(named: 'pageSize')))
           .thenAnswer((_) async => Success(SearchPage.fromJson(page)));
 
+  /// The vehicles of « Près de vous ».
+  void answerPreview(List<Map<String, dynamic>> results) =>
+      when(() => repository.preview(any(), size: any(named: 'size')))
+          .thenAnswer((_) async => Success(SearchPage.fromJson(pageJson(results: results))));
+
+  SearchCriteria lastPreview() =>
+      verify(() => repository.preview(captureAny(), size: any(named: 'size'))).captured.last as SearchCriteria;
+
   /// The criteria of the last GET /search/vehicles.
   SearchCriteria lastSearch() =>
       verify(() => repository.search(captureAny(), page: any(named: 'page'), pageSize: any(named: 'pageSize')))

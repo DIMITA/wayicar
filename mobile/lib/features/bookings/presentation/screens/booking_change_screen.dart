@@ -15,6 +15,7 @@ import '../../../../shared/widgets/choice_tile.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
+import '../../../../shared/widgets/time_picker.dart';
 import '../../../search/domain/search_period.dart';
 import '../../../search/presentation/catalog_vehicle_controller.dart';
 import '../../../search/presentation/widgets/period_picker.dart';
@@ -54,17 +55,7 @@ Future<DateTime?> _pickReturn(
     cancelText: 'Annuler',
   );
   if (day == null || !context.mounted) return null;
-  final time = await showTimePicker(
-    context: context,
-    initialTime: TimeOfDay.fromDateTime(local),
-    helpText: 'Heure de retour',
-    confirmText: 'Valider',
-    cancelText: 'Annuler',
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-      child: child!,
-    ),
-  );
+  final time = await pickTimeOfDay(context, initial: TimeOfDay.fromDateTime(local), help: 'Heure de retour');
   if (time == null) return null;
   return isKnownTimezone(timezone)
       ? localTimeUtc(day, time.hour, time.minute, timezone)

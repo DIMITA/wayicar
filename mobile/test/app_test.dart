@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/app.dart';
@@ -10,10 +11,13 @@ import 'package:wayicar/features/auth/data/auth_providers.dart';
 import 'package:wayicar/features/auth/presentation/screens/registration_done_screen.dart';
 import 'package:wayicar/features/auth/presentation/screens/welcome_screen.dart';
 import 'package:wayicar/features/auth/presentation/session_controller.dart';
+import 'package:wayicar/features/notifications/domain/push_messaging.dart';
 import 'package:wayicar/features/profile/data/profile_providers.dart';
 import 'package:wayicar/features/profile/presentation/screens/profile_screen.dart';
 import 'package:wayicar/shared/widgets/offline_banner.dart';
 
+import 'helpers/fake_notifications_repository.dart';
+import 'helpers/fake_push_messaging.dart';
 import 'helpers/fixtures.dart';
 import 'helpers/mocks.dart';
 import 'helpers/pump_app.dart';
@@ -29,14 +33,21 @@ void main() {
     when(() => profile.fetchMe()).thenAnswer((_) async => Success(sampleUser()));
   });
 
-  Future<ProviderContainer> pumpApp(WidgetTester tester, {bool signedIn = false, bool online = true}) async {
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    bool signedIn = false,
+    bool online = true,
+    FakeNotificationsRepository? notifications,
+    List<Override> overrides = const [],
+  }) async {
     usePhoneSurface(tester);
     await tester.pumpWidget(ProviderScope(
       retry: (_, _) => null,
       overrides: [
-        ...baseOverrides(signedIn: signedIn, online: online),
+        ...baseOverrides(signedIn: signedIn, online: online, notifications: notifications),
         authRepositoryProvider.overrideWithValue(auth),
         profileRepositoryProvider.overrideWithValue(profile),
+        ...overrides,
       ],
       child: const WayicarApp(),
     ));
@@ -61,6 +72,19 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
+  testWidgets('a signed-in user’s phone is registered for push notifications', (tester) async {
+    final notifications = FakeNotificationsRepository();
+
+    await pumpApp(
+      tester,
+      signedIn: true,
+      notifications: notifications,
+      overrides: [pushMessagingProvider.overrideWithValue(FakePushMessaging())],
+    );
+
+    expect(notifications.calls, contains('registerDevice:tok1:ANDROID'));
+  });
+
   testWidgets('the protected screens send a visitor back to the welcome screen', (tester) async {
     final container = await pumpApp(tester);
 
@@ -82,12 +106,12 @@ void main() {
   });
 
   testWidgets('a visitor browses Explorer without an account', (tester) async {
-    await pumpApp(tester);
+    final container = await pumpApp(tester);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Découvrir les véhicules'));
+    container.read(routerProvider).go(AppRoutes.explore);
     await tester.pumpAndSettle();
 
-    expect(find.text('Où souhaitez-vous louer ?'), findsOneWidget);
+    expect(find.text('Où allez-vous ?'), findsOneWidget);
     verifyNever(() => profile.fetchMe());
   });
 
@@ -96,7 +120,7 @@ void main() {
         .thenAnswer((_) async => Success(sampleUser()));
     await pumpApp(tester);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Se connecter'));
+    await tester.tap(find.widgetWithText(TextButton, 'J’ai déjà un compte'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'awa@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'secret');
@@ -104,7 +128,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Se connecter'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Où souhaitez-vous louer ?'), findsOneWidget);
+    expect(find.text('Où allez-vous ?'), findsOneWidget);
   });
 
   testWidgets('a sign-up that signs in shows the confirmation', (tester) async {
@@ -122,7 +146,7 @@ void main() {
     await pumpApp(tester, online: false);
 
     expect(find.text(OfflineBanner.message), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Se connecter'));
+    await tester.tap(find.widgetWithText(TextButton, 'J’ai déjà un compte'));
     await tester.pumpAndSettle();
     expect(find.text(OfflineBanner.message), findsOneWidget);
   });

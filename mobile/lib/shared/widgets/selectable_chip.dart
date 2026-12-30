@@ -5,7 +5,7 @@ import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Figma « Puce »: outlined when off, brand tint and check when on.
+/// Figma « Puce » (39:56): 40 high, outlined when off, night blue when on.
 class SelectableChip extends StatelessWidget {
   const SelectableChip({super.key, required this.label, required this.selected, required this.onTap});
 
@@ -16,31 +16,36 @@ class SelectableChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final foreground = selected ? colors.onPrimaryContainer : colors.onSurface;
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? context.tokens.brandSoft : colors.surface,
+        color: selected ? colors.inverseSurface : colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadii.borderPlein,
-          side: BorderSide(color: selected ? colors.primary : colors.outline),
+          side: selected ? BorderSide.none : BorderSide(color: context.tokens.divider),
         ),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+            constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+              // The outline adds to the width (Figma: strokes in layout).
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16 + (selected ? 0 : AppSizes.borderWidth),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (selected) ...[
-                    Icon(Icons.check, size: AppSizes.iconS, color: foreground),
-                    AppSpacing.gap4,
-                  ],
-                  Flexible(child: Text(label, style: context.textStyles.labelMedium?.copyWith(color: foreground))),
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: context.textStyles.labelMedium?.copyWith(
+                        color: selected ? colors.onInverseSurface : colors.onSurface,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

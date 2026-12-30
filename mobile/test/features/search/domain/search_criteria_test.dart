@@ -180,4 +180,11 @@ void main() {
       expect(bounds.contains(const GeoPoint(7, 2.5)), isFalse);
     });
   });
+
+  test('« Ville, Pays » is kept as typed and searched by city', () {
+    final criteria = const SearchCriteria().withCity('Cotonou, Bénin');
+
+    expect(criteria.placeLabel, 'Cotonou, Bénin');
+    expect(criteria.toQuery()['city'], 'Cotonou');
+  });
 }

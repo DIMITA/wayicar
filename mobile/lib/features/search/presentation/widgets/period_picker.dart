@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/clock.dart';
 import '../../../../shared/widgets/feedback.dart';
+import '../../../../shared/widgets/time_picker.dart';
 import '../../domain/search_period.dart';
 import '../catalog_vehicle_controller.dart';
 
@@ -53,14 +54,8 @@ Future<RentalPeriod?> _pickPeriod(BuildContext context, {required DateTime now, 
   return RentalPeriod(startAt.toUtc(), endAt.toUtc());
 }
 
-Future<TimeOfDay?> _pickTime(BuildContext context, {required String help, TimeOfDay? initial}) => showTimePicker(
-      context: context,
-      initialTime: initial ?? const TimeOfDay(hour: _defaultHour, minute: 0),
-      helpText: help,
-      confirmText: 'Valider',
-      cancelText: 'Annuler',
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
-    );
+Future<TimeOfDay?> _pickTime(BuildContext context, {required String help, TimeOfDay? initial}) => pickTimeOfDay(
+  context,
+  initial: initial ?? const TimeOfDay(hour: _defaultHour, minute: 0),
+  help: help,
+);

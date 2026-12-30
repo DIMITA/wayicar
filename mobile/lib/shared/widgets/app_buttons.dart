@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_sizes.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 
 /// The single main action of a screen (Figma « Bouton / Principal »).
@@ -57,6 +58,29 @@ class GhostButton extends StatelessWidget {
       child: button,
     );
   }
+}
+
+/// Green text action laid in a text block (Figma 04 « Modifier le numéro »).
+/// The 8 above and 16 below the 20 line belong to the touch target (44 high):
+/// lay the next block 8 further down to get the 24 of Figma.
+class InlineLink extends StatelessWidget {
+  const InlineLink({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s16),
+            child: Text(label, style: context.textStyles.labelMedium?.copyWith(color: context.colors.primary)),
+          ),
+        ),
+      );
 }
 
 /// Destructive action: never a filled button (Figma « Bouton / Danger »).

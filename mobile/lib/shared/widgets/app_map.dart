@@ -19,14 +19,17 @@ final mapTileLayerProvider = Provider<Widget>(
 
 /// The credit the tile licence requires, always visible on the map.
 class MapAttribution extends StatelessWidget {
-  const MapAttribution({super.key});
+  const MapAttribution({super.key, this.compact = false});
+
+  /// One bare line, for the strip left under a card.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Align(
         alignment: Alignment.bottomRight,
         child: Container(
-          margin: const EdgeInsets.all(AppSpacing.s4),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4, vertical: AppSpacing.s2),
+          margin: compact ? EdgeInsets.zero : const EdgeInsets.all(AppSpacing.s4),
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4, vertical: compact ? 0 : AppSpacing.s2),
           decoration: BoxDecoration(color: context.tokens.photoButton, borderRadius: AppRadii.borderS),
           child: Text(AppConfig.mapAttribution, style: context.textStyles.labelSmall),
         ),

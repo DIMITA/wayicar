@@ -33,6 +33,11 @@ abstract final class AppColors {
   // couleur/accent
   static const etoile = Color(0xFFF5A524);
 
+  /// « Drapeau Bénin » (Figma 45:257), raw values in the file.
+  static const beninVert = Color(0xFF008751);
+  static const beninJaune = Color(0xFFFCD116);
+  static const beninRouge = Color(0xFFE8112D);
+
   /// Shadow base colour: nuit-900 at the opacities used by `Ombre/*`.
   static const ombre4 = Color(0x0A06192B);
   static const ombre6 = Color(0x0F06192B);
@@ -40,6 +45,11 @@ abstract final class AppColors {
 
   /// White at 10 %: icon tile on the nuit-900 card (Figma 14).
   static const blanc10 = Color(0x1AFFFFFF);
+
+  /// Banner of Figma 05 « Cards »: raw values in the file.
+  static const vertBanniere = Color(0x9900803F);
+  static const blanc90 = Color(0xE6FFFFFF);
+  static const grisBanniere = Color(0xFF111827);
 
   /// White at 92 %: round buttons laid on a photo (favourite, back).
   static const blanc92 = Color(0xEBFFFFFF);

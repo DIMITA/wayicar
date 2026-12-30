@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
+import 'labelled_field.dart';
 
 /// Labelled text field (Figma « Champ »): label above, helper or error below.
 class AppTextField extends StatefulWidget {
@@ -66,39 +66,35 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(widget.label, style: context.textStyles.labelMedium),
-        AppSpacing.gap8,
-        TextField(
-          controller: widget.controller,
-          focusNode: widget.focusNode,
-          obscureText: _obscured,
-          enableSuggestions: !widget.isPassword,
-          autocorrect: !widget.isPassword,
-          keyboardType: widget.keyboardType,
-          textInputAction: widget.textInputAction,
-          autofillHints: widget.autofillHints,
-          onChanged: widget.onChanged,
-          onSubmitted: widget.onSubmitted,
-          onTap: widget.onTap,
-          readOnly: widget.readOnly,
-          enabled: widget.enabled,
-          inputFormatters: widget.inputFormatters,
-          textCapitalization: widget.textCapitalization,
-          maxLines: widget.isPassword ? 1 : widget.maxLines,
-          minLines: widget.isPassword ? null : widget.minLines,
-          maxLength: widget.maxLength,
-          style: context.textStyles.bodyLarge,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            helperText: widget.helperText,
-            errorText: widget.errorText,
-            suffixIcon: widget.isPassword ? _visibilityToggle() : widget.suffix,
-          ),
-        ),
-      ],
+    return LabelledField(
+      label: widget.label,
+      helperText: widget.helperText,
+      errorText: widget.errorText,
+      child: TextField(
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        obscureText: _obscured,
+        enableSuggestions: !widget.isPassword,
+        autocorrect: !widget.isPassword,
+        keyboardType: widget.keyboardType,
+        textInputAction: widget.textInputAction,
+        autofillHints: widget.autofillHints,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        onTap: widget.onTap,
+        readOnly: widget.readOnly,
+        enabled: widget.enabled,
+        inputFormatters: widget.inputFormatters,
+        textCapitalization: widget.textCapitalization,
+        maxLines: widget.isPassword ? 1 : widget.maxLines,
+        minLines: widget.isPassword ? null : widget.minLines,
+        maxLength: widget.maxLength,
+        style: context.textStyles.bodyLarge,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          suffixIcon: widget.isPassword ? _visibilityToggle() : widget.suffix,
+        ).withError(context, hasError: widget.errorText != null),
+      ),
     );
   }
 

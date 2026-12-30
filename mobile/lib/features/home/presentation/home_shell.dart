@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,10 +52,13 @@ class AppTabBar extends StatelessWidget {
         color: context.colors.surface,
         border: Border(top: BorderSide(color: context.tokens.divider)),
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s8, AppSpacing.s8, AppSpacing.s4),
+      child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.s8,
+            AppSpacing.s8 + AppSizes.borderWidth,
+            AppSpacing.s8,
+            math.max(AppSpacing.s4, MediaQuery.paddingOf(context).bottom - AppSizes.tabBarOverlap),
+          ),
           child: Row(
             children: [
               for (final tab in tabs)
@@ -63,7 +68,6 @@ class AppTabBar extends StatelessWidget {
             ],
           ),
         ),
-      ),
     );
   }
 }

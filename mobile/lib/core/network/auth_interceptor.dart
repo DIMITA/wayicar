@@ -16,6 +16,9 @@ class AuthInterceptor extends Interceptor {
     required this._onSessionExpired,
   });
 
+  /// `extra` of a request sent without the session (see [onRequest]).
+  static const anonymous = {'auth_anonymous': true};
+
   static const _authHeader = 'Authorization';
   static const _replayedKey = 'auth_replayed';
 
@@ -27,6 +30,7 @@ class AuthInterceptor extends Interceptor {
 
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    if (options.extra[anonymous.keys.single] == true) return handler.next(options);
     final token = await _storage.readAccessToken();
     if (token != null) options.headers[_authHeader] = 'Bearer $token';
     handler.next(options);

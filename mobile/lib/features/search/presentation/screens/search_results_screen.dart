@@ -16,15 +16,15 @@ import '../../../auth/presentation/widgets/sign_in_prompt.dart';
 import '../../data/search_providers.dart';
 import '../../domain/search_criteria.dart';
 import '../../domain/search_results.dart';
+import '../results_view.dart';
 import '../saved_searches_controller.dart';
 import '../search_labels.dart';
 import '../search_map_controller.dart';
 import '../search_results_controller.dart';
 import '../widgets/filters_sheet.dart';
+import '../widgets/results_header.dart';
 import '../widgets/search_map_view.dart';
 import '../widgets/search_widgets.dart';
-
-enum ResultsView { list, map }
 
 /// Figma 06a / 06b · Résultats (ECR-07): list with infinite scroll, or map.
 class SearchResultsScreen extends ConsumerStatefulWidget {
@@ -35,15 +35,13 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
 }
 
 class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
-  ResultsView _view = ResultsView.list;
-
   Future<void> _switchTo(ResultsView view) async {
-    setState(() => _view = view);
+    ref.read(resultsViewProvider.notifier).show(view);
     if (view == ResultsView.list) await ref.read(searchMapProvider.notifier).syncList();
   }
 
   Future<void> _openFilters(SearchCriteria criteria) async {
-    final filters = await showFiltersSheet(context, criteria);
+    final filters = await showFiltersSheet(context, criteria, onSave: () => _save(criteria));
     if (filters != null) await ref.read(searchResultsProvider.notifier).applyFilters(filters);
   }
 
@@ -75,179 +73,41 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   @override
   Widget build(BuildContext context) {
     final criteria = ref.watch(searchResultsProvider.select((state) => state.criteria)) ?? const SearchCriteria();
+    final total = ref.watch(
+      searchResultsProvider.select((state) => state.status == SearchStatus.ready ? state.total : null),
+    );
+    final view = ref.watch(resultsViewProvider);
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: AppSizes.headerHeight,
-        automaticallyImplyLeading: false,
-        titleSpacing: 0,
-        leading: IconButton(tooltip: 'Retour', icon: const AppIcon(AppIcons.chevronLeft), onPressed: context.pop),
-        title: _SummaryPill(criteria: criteria, onTap: context.pop),
-        actions: [
-          IconButton(
-            tooltip: 'Enregistrer cette recherche',
-            icon: const Icon(Icons.bookmark_border),
-            onPressed: () => _save(criteria),
-          ),
-        ],
-      ),
+      backgroundColor: context.tokens.surfaceMuted,
       bottomNavigationBar: const CompareBar(),
       body: Column(
         children: [
-          _Toolbar(
+          ResultsHeader(
             criteria: criteria,
-            view: _view,
+            total: total,
+            view: view,
+            onBack: context.pop,
             onFilters: () => _openFilters(criteria),
-            onSort: () => _openSort(criteria),
+            onQuickFilter: ref.read(searchResultsProvider.notifier).applyFilters,
             onView: _switchTo,
           ),
-          Expanded(child: _view == ResultsView.list ? const _ResultsList() : const SearchMapView()),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryPill extends StatelessWidget {
-  const _SummaryPill({required this.criteria, required this.onTap});
-
-  final SearchCriteria criteria;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: 'Modifier la recherche : ${describeCriteria(criteria)}',
-        excludeSemantics: true,
-        child: Material(
-          color: context.tokens.surfaceMuted,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.borderPlein),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-                child: Row(
-                  children: [
-                    AppIcon(AppIcons.search, size: AppSizes.iconS, color: context.tokens.textMuted),
-                    AppSpacing.gap8,
-                    Expanded(
-                      child: Text(
-                        describeCriteria(criteria),
-                        style: context.textStyles.labelMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-class _Toolbar extends StatelessWidget {
-  const _Toolbar({
-    required this.criteria,
-    required this.view,
-    required this.onFilters,
-    required this.onSort,
-    required this.onView,
-  });
-
-  final SearchCriteria criteria;
-  final ResultsView view;
-  final VoidCallback onFilters;
-  final VoidCallback onSort;
-  final ValueChanged<ResultsView> onView;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = criteria.filters.activeCount;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s4, AppSpacing.screenMargin, AppSpacing.s8),
-      child: Row(
-        children: [
           Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: _ToolButton(
-                    icon: Icons.tune,
-                    label: count == 0 ? 'Filtres' : 'Filtres ($count)',
-                    active: count > 0,
-                    onTap: onFilters,
-                  ),
-                ),
-                AppSpacing.gap8,
-                Flexible(
-                  child: _ToolButton(icon: Icons.swap_vert, label: criteria.sort.label, active: false, onTap: onSort),
-                ),
-              ],
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: view == ResultsView.list ? _ResultsList(onSort: () => _openSort(criteria)) : const SearchMapView(),
             ),
           ),
-          AppSpacing.gap8,
-          view == ResultsView.list
-              ? _ToolButton(icon: Icons.map_outlined, label: 'Carte', active: false, onTap: () => onView(ResultsView.map))
-              : _ToolButton(icon: Icons.view_agenda_outlined, label: 'Liste', active: false, onTap: () => onView(ResultsView.list)),
         ],
-      ),
-    );
-  }
-}
-
-class _ToolButton extends StatelessWidget {
-  const _ToolButton({required this.icon, required this.label, required this.active, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final foreground = active ? colors.onPrimaryContainer : colors.onSurface;
-    return Material(
-      color: active ? context.tokens.brandSoft : colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadii.borderPlein,
-        side: BorderSide(color: active ? colors.primary : colors.outline),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: AppSizes.iconS, color: foreground),
-                AppSpacing.gap4,
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textStyles.labelMedium?.copyWith(color: foreground),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
 }
 
 class _ResultsList extends ConsumerStatefulWidget {
-  const _ResultsList();
+  const _ResultsList({required this.onSort});
+
+  final VoidCallback onSort;
 
   @override
   ConsumerState<_ResultsList> createState() => _ResultsListState();
@@ -282,11 +142,16 @@ class _ResultsListState extends ConsumerState<_ResultsList> {
           child: RefreshIndicator(
             onRefresh: controller.refresh,
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, 0, AppSpacing.screenMargin, AppSpacing.s24),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenMargin,
+                AppSpacing.s16,
+                AppSpacing.screenMargin,
+                AppSpacing.s24,
+              ),
               itemCount: state.results.length + 2,
               separatorBuilder: (_, _) => AppSpacing.gap16,
               itemBuilder: (context, index) {
-                if (index == 0) return _ListHeader(state: state);
+                if (index == 0) return _ListHeader(state: state, onSort: widget.onSort);
                 if (index == state.results.length + 1) return _ListFooter(state: state, onRetry: controller.loadMore);
                 final result = state.results[index - 1];
                 return ResultCard(key: ValueKey(result.id), result: result, onTap: () => _open(result));
@@ -298,19 +163,37 @@ class _ResultsListState extends ConsumerState<_ResultsList> {
   }
 }
 
+/// « Tri » (46:431), under the note of an offline copy.
 class _ListHeader extends StatelessWidget {
-  const _ListHeader({required this.state});
+  const _ListHeader({required this.state, required this.onSort});
 
   final SearchState state;
+  final VoidCallback onSort;
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (state.cachedAt case final savedAt?) ...[OfflineCopyNote(label: offlineCopyLabel(savedAt)), AppSpacing.gap8],
-          Text(
-            '${state.total} véhicule${state.total > 1 ? 's' : ''} disponible${state.total > 1 ? 's' : ''}',
-            style: context.textStyles.labelMedium?.copyWith(color: context.tokens.textMuted),
+          if (state.cachedAt case final savedAt?) ...[OfflineCopyNote(label: offlineCopyLabel(savedAt)), AppSpacing.gap16],
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onSort,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Trier par', style: context.textStyles.bodyMedium?.copyWith(color: context.tokens.textMuted)),
+                  AppSpacing.gap6,
+                  Text(
+                    (state.criteria?.sort ?? SearchSort.relevance).label,
+                    style: context.textStyles.labelMedium?.copyWith(color: context.tokens.neutral),
+                  ),
+                  AppSpacing.gap4,
+                  AppIcon(AppIcons.chevronDown, size: AppSizes.iconS, color: context.tokens.neutral),
+                ],
+              ),
+            ),
           ),
         ],
       );
@@ -393,7 +276,7 @@ class _Skeleton extends StatelessWidget {
         label: 'Chargement des véhicules',
         child: ListView.separated(
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin),
+          padding: AppSpacing.screenPadding,
           itemCount: 3,
           separatorBuilder: (_, _) => AppSpacing.gap16,
           itemBuilder: (context, _) => Column(
@@ -401,14 +284,14 @@ class _Skeleton extends StatelessWidget {
             children: [
               Container(
                 height: AppSizes.vehiclePhotoHeight,
-                decoration: BoxDecoration(color: context.tokens.surfaceMuted, borderRadius: AppRadii.borderL),
+                decoration: BoxDecoration(color: context.tokens.divider, borderRadius: AppRadii.borderL),
               ),
               AppSpacing.gap12,
               FractionallySizedBox(
                 widthFactor: 0.6,
                 child: Container(
                   height: AppSizes.iconM,
-                  decoration: BoxDecoration(color: context.tokens.surfaceMuted, borderRadius: AppRadii.borderS),
+                  decoration: BoxDecoration(color: context.tokens.divider, borderRadius: AppRadii.borderS),
                 ),
               ),
               AppSpacing.gap8,
@@ -416,7 +299,7 @@ class _Skeleton extends StatelessWidget {
                 widthFactor: 0.4,
                 child: Container(
                   height: AppSizes.iconS,
-                  decoration: BoxDecoration(color: context.tokens.surfaceMuted, borderRadius: AppRadii.borderS),
+                  decoration: BoxDecoration(color: context.tokens.divider, borderRadius: AppRadii.borderS),
                 ),
               ),
             ],

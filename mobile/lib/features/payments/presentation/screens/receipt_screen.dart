@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/router/open_location.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
@@ -58,7 +58,7 @@ class ReceiptScreen extends ConsumerWidget {
                 if (receipt.items.isNotEmpty) ...[
                   PayoutItemsList(
                     items: receipt.items,
-                    onOpenBooking: (bookingId) => context.push(AppRoutes.booking(bookingId)),
+                    onOpenBooking: (bookingId) => context.openLocation(AppRoutes.booking(bookingId)),
                   ),
                   const Divider(),
                 ],

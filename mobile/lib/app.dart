@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/kyc/presentation/kyc_required_listener.dart';
+import 'features/notifications/presentation/push_controller.dart';
 import 'shared/widgets/offline_banner.dart';
 
 class WayicarApp extends ConsumerWidget {
@@ -15,6 +16,8 @@ class WayicarApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Keeps push registration alive for the whole app (MFC-09C).
+    ref.listen(pushControllerProvider, (_, _) {});
     return MaterialApp.router(
       title: 'Wayicar',
       debugShowCheckedModeBanner: false,

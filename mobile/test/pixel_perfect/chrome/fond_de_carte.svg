@@ -1,0 +1,22 @@
+<svg width="393" height="542" viewBox="0 0 393 542" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_0_200)">
+<path d="M0 472C120 458 260 484 393 468V542H0V472Z" fill="#CDE5EE"/>
+<path d="M300 0H393V84C368 96 338 74 318 54C300 38 290 18 300 0Z" fill="#CDE5EE"/>
+<path d="M330 50C302 140 300 220 284 300C268 380 262 412 268 480" stroke-width="26" stroke="#CDE5EE"/>
+<path d="M96 226H46C39.3726 226 34 231.373 34 238V262C34 268.627 39.3726 274 46 274H96C102.627 274 108 268.627 108 262V238C108 231.373 102.627 226 96 226Z" fill="#DDEEE0"/>
+<path d="M240 380H206C200.477 380 196 384.477 196 390V410C196 415.523 200.477 420 206 420H240C245.523 420 250 415.523 250 410V390C250 384.477 245.523 380 240 380Z" fill="#DDEEE0"/>
+<g>
+<path d="M60 0L72 442M230 0C235 120 230 260 238 442M0 240L280 228M0 440L393 428M352 110L362 442" stroke-width="5" stroke-linecap="round" stroke="#DCE1E7"/>
+<path d="M0 440C120 430 230 444 393 436M0 170C90 160 180 140 393 118M150 0C150 160 160 300 170 442M0 330C130 322 260 310 393 306" stroke-width="12" stroke-linecap="round" stroke="#DCE1E7"/>
+</g>
+<g>
+<path d="M60 0L72 442M230 0C235 120 230 260 238 442M0 240L280 228M0 440L393 428M352 110L362 442" stroke-width="3" stroke-linecap="round" stroke="white"/>
+<path d="M0 440C120 430 230 444 393 436M0 170C90 160 180 140 393 118M150 0C150 160 160 300 170 442M0 330C130 322 260 310 393 306" stroke-width="9" stroke-linecap="round" stroke="white"/>
+</g>
+</g>
+<defs>
+<clipPath>
+<rect width="393" height="542" fill="white"/>
+</clipPath>
+</defs>
+</svg>

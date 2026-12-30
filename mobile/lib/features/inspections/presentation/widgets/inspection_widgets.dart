@@ -521,7 +521,7 @@ class ComparisonTable extends StatelessWidget {
     final buffer = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
       final remaining = digits.length - i;
-      if (i > 0 && remaining % 3 == 0) buffer.write(' ');
+      if (i > 0 && remaining % 3 == 0) buffer.write(' ');
       buffer.write(digits[i]);
     }
     return buffer.toString();

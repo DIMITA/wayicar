@@ -32,6 +32,8 @@ List<Override> baseOverrides({
   bool online = true,
   NotificationsRepository? notifications,
   ReviewsRepository? reviews,
+  ImageProvider Function(String url) images = NetworkImage.new,
+  Widget mapTiles = const SizedBox.shrink(),
 }) =>
     [
       initialSessionProvider.overrideWithValue(
@@ -39,8 +41,8 @@ List<Override> baseOverrides({
       ),
       connectivityProvider.overrideWith((ref) => Stream.value(online)),
       // No disk cache nor tile server in widget tests.
-      networkImageFactoryProvider.overrideWithValue(NetworkImage.new),
-      mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
+      networkImageFactoryProvider.overrideWithValue(images),
+      mapTileLayerProvider.overrideWithValue(mapTiles),
       // The unread badge polls the API: no timer left pending.
       unreadPollIntervalProvider.overrideWithValue(null),
       notificationsRepositoryProvider.overrideWithValue(notifications ?? FakeNotificationsRepository()),

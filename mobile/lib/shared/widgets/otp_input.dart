@@ -151,7 +151,7 @@ class _Cell extends StatelessWidget {
               ? Container(
                   width: AppSizes.otpCursorWidth,
                   height: AppSizes.otpCursorHeight,
-                  color: colors.primary,
+                  decoration: BoxDecoration(color: colors.primary, borderRadius: AppRadii.borderCurseur),
                 )
               : null),
     );

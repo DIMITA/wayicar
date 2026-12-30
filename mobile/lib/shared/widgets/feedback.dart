@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_theme.dart';
+import 'app_buttons.dart';
+
 void showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 }
+
+const comingSoonMessage = 'Cette fonction sera bientôt disponible.';
+
+/// A control drawn in Figma whose feature does not exist yet (D-087).
+void showComingSoon(BuildContext context) => showMessage(context, comingSoonMessage);
 
 /// Two-button confirmation. The confirm button carries the action verb.
 Future<bool> confirmAction(
@@ -17,24 +26,28 @@ Future<bool> confirmAction(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) {
-      final colors = Theme.of(context).colorScheme;
-      return AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annuler')),
-          FilledButton(
-            style: isDestructive
-                ? FilledButton.styleFrom(
-                    backgroundColor: colors.error,
-                    foregroundColor: colors.onError,
-                    minimumSize: Size.zero,
-                  )
-                : FilledButton.styleFrom(minimumSize: Size.zero),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(confirmLabel),
+      void answer(bool value) => Navigator.of(context).pop(value);
+      return Dialog(
+        // A long message must stay reachable on a small phone.
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.s24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: context.textStyles.titleMedium),
+              AppSpacing.gap8,
+              Text(message, style: context.textStyles.bodyMedium),
+              AppSpacing.gap24,
+              if (isDestructive)
+                DangerButton(label: confirmLabel, onPressed: () => answer(true))
+              else
+                PrimaryButton(label: confirmLabel, onPressed: () => answer(true)),
+              AppSpacing.gap12,
+              SecondaryButton(label: 'Annuler', onPressed: () => answer(false)),
+            ],
           ),
-        ],
+        ),
       );
     },
   );

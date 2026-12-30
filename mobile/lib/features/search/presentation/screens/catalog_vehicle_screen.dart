@@ -125,7 +125,7 @@ class _Sheet extends ConsumerWidget {
                   children: [
                     RatingLabel(average: vehicle.ratingAverage, count: vehicle.ratingCount),
                     Text(vehicle.location.shortLabel, style: context.textStyles.bodySmall),
-                    if (vehicle.instantBooking) const BadgePill('Réservation instantanée', highlighted: true),
+                    if (vehicle.instantBooking) const BadgePill('Réservation instantanée'),
                   ],
                 ),
                 AppSpacing.gap8,

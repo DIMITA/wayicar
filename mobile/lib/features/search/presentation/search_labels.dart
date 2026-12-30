@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../../../core/utils/date_formats.dart';
 import '../../vehicles/domain/vehicle_codes.dart';
 import '../domain/search_criteria.dart';
@@ -12,6 +14,22 @@ String describeCriteria(SearchCriteria criteria) {
     if (count > 0) '$count filtre${count > 1 ? 's' : ''}',
   ].join(' · ');
 }
+
+/// « Sam. 24 oct. » (Figma 05), local time.
+String formatWeekday(DateTime date) => _capitalised(DateFormat('EEE d MMM', 'fr').format(date.toLocal()));
+
+/// « Sam. 24 – mar. 27 oct. · 3 jours » (Figma 06a), local time. A started
+/// day counts, as in the quote.
+String formatSearchDays(DateTime startAt, DateTime endAt) {
+  final (start, end) = (startAt.toLocal(), endAt.toLocal());
+  final sameMonth = start.year == end.year && start.month == end.month;
+  final first = DateFormat(sameMonth ? 'EEE d' : 'EEE d MMM', 'fr').format(start);
+  final last = DateFormat('EEE d MMM', 'fr').format(end);
+  final days = (endAt.difference(startAt).inMinutes / Duration.minutesPerDay).ceil();
+  return '${_capitalised(first)} – $last · $days jour${days > 1 ? 's' : ''}';
+}
+
+String _capitalised(String text) => '${text[0].toUpperCase()}${text.substring(1)}';
 
 const _renterReasons = {
   'BOOKED': 'Déjà réservé sur ces dates',

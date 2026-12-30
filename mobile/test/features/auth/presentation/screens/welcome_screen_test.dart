@@ -9,7 +9,7 @@ void main() {
   Future<void> pump(WidgetTester tester) => pumpScreen(
         tester,
         const WelcomeScreen(),
-        stubs: [AppRoutes.registerPhone, AppRoutes.login, AppRoutes.explore],
+        stubs: [AppRoutes.registerPhone, AppRoutes.login],
       );
 
   testWidgets('shows the Figma pitch', (tester) async {
@@ -22,7 +22,7 @@ void main() {
   testWidgets('starts the sign-up', (tester) async {
     await pump(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer un compte'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Commencer'));
     await tester.pumpAndSettle();
 
     expect(find.text(stubFor(AppRoutes.registerPhone)), findsOneWidget);
@@ -31,18 +31,9 @@ void main() {
   testWidgets('opens the login', (tester) async {
     await pump(tester);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Se connecter'));
+    await tester.tap(find.widgetWithText(TextButton, 'J’ai déjà un compte'));
     await tester.pumpAndSettle();
 
     expect(find.text(stubFor(AppRoutes.login)), findsOneWidget);
-  });
-
-  testWidgets('a visitor can browse the vehicles without an account', (tester) async {
-    await pump(tester);
-
-    await tester.tap(find.widgetWithText(TextButton, 'Découvrir les véhicules'));
-    await tester.pumpAndSettle();
-
-    expect(find.text(stubFor(AppRoutes.explore)), findsOneWidget);
   });
 }

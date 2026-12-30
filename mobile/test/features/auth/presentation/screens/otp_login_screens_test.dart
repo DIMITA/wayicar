@@ -11,6 +11,7 @@ import 'package:wayicar/features/auth/presentation/otp_login_controller.dart';
 import 'package:wayicar/features/auth/presentation/screens/otp_login_code_screen.dart';
 import 'package:wayicar/features/auth/presentation/screens/otp_login_phone_screen.dart';
 import 'package:wayicar/features/auth/presentation/session_controller.dart';
+import 'package:wayicar/shared/widgets/feedback.dart';
 
 import '../../../../helpers/fixtures.dart';
 import '../../../../helpers/mocks.dart';
@@ -81,6 +82,25 @@ void main() {
 
       expect(find.text('Ce code a expiré. Demandez-en un nouveau.'), findsOneWidget);
     });
+  });
+
+  testWidgets('phone step: WhatsApp is announced as coming soon', (tester) async {
+    await pumpScreen(tester, const OtpLoginPhoneScreen(), overrides: [authRepositoryProvider.overrideWithValue(auth)]);
+
+    await tester.tap(find.text('Recevoir le code sur WhatsApp'));
+    await tester.pump();
+
+    expect(find.text(comingSoonMessage), findsOneWidget);
+    verifyNever(() => auth.requestLoginOtp(any()));
+  });
+
+  testWidgets('code step: WhatsApp is announced as coming soon', (tester) async {
+    await pumpScreen(tester, const OtpLoginCodeScreen(), overrides: [authRepositoryProvider.overrideWithValue(auth)]);
+
+    await tester.tap(find.text('Recevoir plutôt sur WhatsApp'));
+    await tester.pump();
+
+    expect(find.text(comingSoonMessage), findsOneWidget);
   });
 
   const limited = AppFailure(

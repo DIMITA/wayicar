@@ -126,4 +126,12 @@ void main() {
     expect(refreshCalls, 0);
     expect(expiredCalls, 0);
   });
+
+  test('an anonymous request carries no session', () async {
+    adapter.enqueueJson(200, {});
+
+    await dio.get<void>('/search/vehicles', options: Options(extra: AuthInterceptor.anonymous));
+
+    expect(adapter.requests.single.headers.containsKey('Authorization'), isFalse);
+  });
 }

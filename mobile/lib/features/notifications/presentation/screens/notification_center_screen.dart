@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/app_failure.dart';
 import '../../../../core/network/connectivity.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/router/open_location.dart';
 import '../../../../shared/widgets/cached_views.dart';
 import '../../../../shared/widgets/chip_row.dart';
 import '../../../../shared/widgets/feedback.dart';
@@ -35,7 +36,7 @@ class NotificationCenterScreen extends ConsumerWidget {
       if (!context.mounted) return;
       if (failure != null) showMessage(context, failure.message);
       final route = routeForLink(notification.link);
-      if (route != null) await context.push(route);
+      if (route != null) await context.openLocation(route);
     }
 
     Future<void> act(AppNotification notification, NotificationAction action) async {

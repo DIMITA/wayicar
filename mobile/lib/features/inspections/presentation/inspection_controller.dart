@@ -214,7 +214,6 @@ class InspectionController extends Notifier<InspectionState> {
 
   Future<void> _drain() async {
     state = state.copyWith(uploading: true, progress: 0, failure: () => null);
-    var sent = false;
     while (ref.mounted && state.queue.isNotEmpty) {
       final item = state.queue.first;
       final file = await ref.read(inspectionPhotoProcessorProvider).prepare(item.path);
@@ -227,7 +226,10 @@ class InspectionController extends Notifier<InspectionState> {
       if (!ref.mounted) return;
       switch (result) {
         case Success():
-          sent = true;
+          // Re-read first: the photo goes from « waiting » to « sent » with no
+          // empty slot in between, and signing uses the version that holds it.
+          await refresh();
+          if (!ref.mounted) return;
           await _drop(item, null);
         case Failure(:final failure) when failure.isNetwork:
           state = state.copyWith(uploading: false, failure: () => failure);
@@ -238,7 +240,6 @@ class InspectionController extends Notifier<InspectionState> {
     }
     if (!ref.mounted) return;
     state = state.copyWith(uploading: false, progress: 0);
-    if (sent) await refresh();
   }
 
   Future<void> _drop(PendingInspectionPhoto item, AppFailure? failure) async {

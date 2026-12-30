@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,7 +36,10 @@ class NetworkPhoto extends ConsumerWidget {
     );
     final source = url;
     if (source == null || source.isEmpty) return placeholder;
-    final pixels = (height * MediaQuery.devicePixelRatioOf(context)).round();
+    // Decoded no larger than needed, yet tall enough to cover a wide box: the
+    // photos are 4:3 or wider.
+    final shownWidth = width ?? MediaQuery.sizeOf(context).width;
+    final pixels = (math.max(height, shownWidth * 3 / 4) * MediaQuery.devicePixelRatioOf(context)).round();
     return Image(
       image: ResizeImage.resizeIfNeeded(null, pixels, ref.watch(networkImageFactoryProvider)(source)),
       height: height,

@@ -128,7 +128,7 @@ class FakeNotificationsRepository implements NotificationsRepository {
   });
 
   @override
-  Future<Result<String>> registerDevice(String token, String platform) async => _answer('registerDevice', () => 'd1');
+  Future<Result<String>> registerDevice(String token, String platform) async => _answer('registerDevice:$token:$platform', () => 'd1');
 
   @override
   Future<Result<void>> removeDevice(String id) async => _answer('removeDevice:$id', () {});

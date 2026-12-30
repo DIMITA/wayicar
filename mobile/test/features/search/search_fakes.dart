@@ -51,6 +51,8 @@ MockSearchRepository emptySearchRepository() {
   final repository = MockSearchRepository();
   when(() => repository.search(any(), page: any(named: 'page'), pageSize: any(named: 'pageSize')))
       .thenAnswer((_) async => Success(SearchPage.fromJson(pageJson(results: []))));
+  when(() => repository.preview(any(), size: any(named: 'size')))
+      .thenAnswer((_) async => Success(SearchPage.fromJson(pageJson(results: []))));
   when(() => repository.facets(any())).thenAnswer((_) async => const Success(SearchFacets.empty));
   when(() => repository.mapPoints(any())).thenAnswer((_) async => const Success(MapPoints.empty));
   when(() => repository.history()).thenAnswer((_) async => const Success([]));

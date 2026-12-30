@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayicar/core/network/auth_interceptor.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/features/search/data/api_search_repository.dart';
 import 'package:wayicar/features/search/domain/search_criteria.dart';
@@ -131,5 +132,17 @@ void main() {
       'PUT /me/favorites/v3',
       'DELETE /me/favorites/v3',
     ]);
+  });
+
+  test('a preview stays out of the search history: it is sent without session', () async {
+    adapter.enqueueJson(200, pageJson());
+
+    final result = await repository.preview(criteria, size: 10);
+
+    final request = adapter.requests.single;
+    expect(request.path, '/search/vehicles');
+    expect(request.queryParameters, {'city': 'Cotonou', 'categories': 'SUV', 'page': '1', 'pageSize': '10'});
+    expect(request.extra, containsPair(AuthInterceptor.anonymous.keys.single, true));
+    expect((result as Success).value.results.single.id, 'v1');
   });
 }

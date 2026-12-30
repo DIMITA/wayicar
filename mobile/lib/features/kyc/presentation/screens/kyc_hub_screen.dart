@@ -22,17 +22,30 @@ import '../widgets/kyc_cards.dart';
 
 /// MFC-02 entry point: status of the file, documents to provide and the next
 /// step for every status of the contract.
-class KycHubScreen extends ConsumerWidget {
+class KycHubScreen extends ConsumerStatefulWidget {
   const KycHubScreen({super.key});
 
   static const title = 'Vérification d’identité';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<KycHubScreen> createState() => _KycHubScreenState();
+}
+
+class _KycHubScreenState extends ConsumerState<KycHubScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // The file outlives the screen: reopened, it shows the known file and
+    // fetches the decision taken meanwhile.
+    if (ref.read(kycControllerProvider).hasValue) ref.read(kycControllerProvider.notifier).refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final file = ref.watch(kycControllerProvider);
     return Scaffold(
       backgroundColor: context.tokens.surfaceMuted,
-      appBar: const AppHeader(title: title),
+      appBar: const AppHeader(title: KycHubScreen.title),
       body: SafeArea(
         top: false,
         child: switch (file) {

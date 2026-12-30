@@ -9,7 +9,7 @@ import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/clock.dart';
-import '../../../../shared/widgets/app_icon.dart';
+import '../../../../shared/widgets/round_icon_button.dart';
 import '../../domain/notification_models.dart';
 import '../../domain/notification_rules.dart';
 import '../notification_controllers.dart';
@@ -22,20 +22,31 @@ class NotificationBell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final unread = ref.watch(unreadCountProvider);
     final label = badgeLabel(unread);
-    return Semantics(
-      button: true,
-      label: label == null ? 'Notifications' : 'Notifications, $label non lues',
-      excludeSemantics: true,
-      child: IconButton(
-        tooltip: 'Notifications',
-        onPressed: () => context.push(AppRoutes.notifications),
-        icon: Badge(
-          isLabelVisible: label != null,
-          smallSize: AppSizes.unreadPastille,
-          backgroundColor: context.colors.error,
-          child: const AppIcon(AppIcons.bell),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        RoundIconButton(
+          label: label == null ? 'Notifications' : 'Notifications, $label non lue${unread > 1 ? 's' : ''}',
+          icon: AppIcons.bell,
+          onPressed: () => context.push(AppRoutes.notifications),
         ),
-      ),
+        if (label != null)
+          Positioned(
+            top: AppSpacing.s2,
+            right: AppSpacing.s4,
+            child: IgnorePointer(
+              child: Container(
+                width: AppSizes.unreadPastille,
+                height: AppSizes.unreadPastille,
+                decoration: BoxDecoration(
+                  color: context.colors.error,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: context.colors.surface, width: AppSizes.focusBorderWidth),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

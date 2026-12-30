@@ -43,7 +43,6 @@ void main() {
     expect(find.text('Code à 6 chiffres envoyé par SMS au +229 01 97 12 34 56.'), findsOneWidget);
     expect(find.text('Renvoyer le code dans 1:00'), findsOneWidget);
     expect(find.text('La vérification se lance dès que le 6ᵉ chiffre est saisi.'), findsOneWidget);
-    expect(find.text('Recevoir plutôt sur WhatsApp'), findsNothing);
   });
 
   testWidgets('verifies on the sixth digit and moves to the email step', (tester) async {

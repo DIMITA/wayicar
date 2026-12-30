@@ -25,13 +25,14 @@ final searchFacetsProvider = FutureProvider.autoDispose.family<SearchFacets, Sea
 });
 
 /// Opens the filters of MFC-04B; returns the filters to apply, or null.
-Future<SearchFilters?> showFiltersSheet(BuildContext context, SearchCriteria criteria) =>
+/// [onSave] offers to keep the current search, once the sheet is closed.
+Future<SearchFilters?> showFiltersSheet(BuildContext context, SearchCriteria criteria, {VoidCallback? onSave}) =>
     showModalBottomSheet<SearchFilters>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (_) => FiltersSheet(criteria: criteria),
+      builder: (_) => FiltersSheet(criteria: criteria, onSave: onSave),
     );
 
 const _seatOptions = [2, 4, 5, 7];
@@ -40,9 +41,10 @@ const _ratingOptions = [3.0, 4.0, 4.5];
 const _reviewOptions = [1, 5, 10];
 
 class FiltersSheet extends ConsumerStatefulWidget {
-  const FiltersSheet({super.key, required this.criteria});
+  const FiltersSheet({super.key, required this.criteria, this.onSave});
 
   final SearchCriteria criteria;
+  final VoidCallback? onSave;
 
   @override
   ConsumerState<FiltersSheet> createState() => _FiltersSheetState();
@@ -115,6 +117,16 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(AppSpacing.screenMargin, AppSpacing.s8, AppSpacing.screenMargin, AppSpacing.s24),
             children: [
+              if (widget.onSave case final save?)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.bookmark_border),
+                  title: const Text('Enregistrer cette recherche'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    save();
+                  },
+                ),
               _Section(
                 title: 'Prix par jour (FCFA)',
                 child: Column(

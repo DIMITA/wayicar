@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/router/open_location.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formats.dart';
@@ -92,7 +92,7 @@ class _Details extends StatelessWidget {
             title: coveredBookingsLabel(detail.items.length),
             child: PayoutItemsList(
               items: detail.items,
-              onOpenBooking: (id) => context.push(AppRoutes.booking(id)),
+              onOpenBooking: (id) => context.openLocation(AppRoutes.booking(id)),
             ),
           ),
         ],
@@ -105,7 +105,7 @@ class _Details extends StatelessWidget {
           AppSpacing.gap16,
           SecondaryButton(
             label: 'Voir la réservation',
-            onPressed: () => context.push(AppRoutes.booking(bookingId)),
+            onPressed: () => context.openLocation(AppRoutes.booking(bookingId)),
           ),
         ],
       ],

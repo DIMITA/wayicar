@@ -12,6 +12,7 @@ import 'package:wayicar/features/vehicles/presentation/screens/vehicle_media_scr
 import 'package:wayicar/features/vehicles/presentation/widgets/vehicle_photos_panel.dart';
 import 'package:wayicar/shared/media/photo_capture.dart';
 import 'package:wayicar/shared/widgets/network_photo.dart';
+import 'package:wayicar/shared/widgets/app_buttons.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../vehicle_fakes.dart';
@@ -88,7 +89,7 @@ void main() {
 
       await tapVisible(tester, find.byTooltip('Actions sur la photo').first);
       await tapVisible(tester, find.text('Supprimer'));
-      await tapVisible(tester, find.widgetWithText(FilledButton, 'Supprimer'));
+      await tapVisible(tester, find.widgetWithText(DangerButton, 'Supprimer'));
 
       verify(() => harness.repository.deletePhoto('v1', 'p0')).called(1);
     });
@@ -143,7 +144,7 @@ void main() {
 
       expect(find.text('Motif : Document illisible'), findsOneWidget);
       await tapVisible(tester, find.text('Retirer'));
-      await tapVisible(tester, find.widgetWithText(FilledButton, 'Retirer'));
+      await tapVisible(tester, find.widgetWithText(DangerButton, 'Retirer'));
 
       verify(() => harness.repository.withdrawDocument('v1', 'd1')).called(1);
     });

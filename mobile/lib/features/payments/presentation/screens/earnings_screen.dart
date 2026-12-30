@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/app_failure.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/router/open_location.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
@@ -168,7 +169,7 @@ class _Earnings extends StatelessWidget {
       children: [
         for (final earning in earnings)
           InkWell(
-            onTap: () => context.push(AppRoutes.booking(earning.bookingId)),
+            onTap: () => context.openLocation(AppRoutes.booking(earning.bookingId)),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
               child: Row(

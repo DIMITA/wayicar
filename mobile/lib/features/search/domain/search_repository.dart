@@ -12,6 +12,9 @@ import 'search_results.dart';
 abstract interface class SearchRepository {
   Future<Result<SearchPage>> search(SearchCriteria criteria, {int page = 1, int? pageSize});
 
+  /// The first [size] results of [criteria], kept out of the search history.
+  Future<Result<SearchPage>> preview(SearchCriteria criteria, {required int size});
+
   Future<Result<SearchFacets>> facets(SearchCriteria criteria);
 
   Future<Result<MapPoints>> mapPoints(SearchCriteria criteria);

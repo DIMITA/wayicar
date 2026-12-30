@@ -31,4 +31,25 @@ void main() {
       'Hors ligne : résultats de votre dernière recherche, du 20 oct. 2026 à 10h15.',
     );
   });
+
+  group('dates as drawn on screens 05 and 06', () {
+    // Durations, not wall clocks: the phone may change to winter time that week.
+    final start = DateTime(2026, 10, 24, 9);
+
+    test('a day carries its short weekday', () {
+      expect(formatWeekday(DateTime(2026, 10, 24, 9)), 'Sam. 24 oct.');
+    });
+
+    test('a period within a month says the month once', () {
+      expect(formatSearchDays(start, start.add(const Duration(days: 3))), 'Sam. 24 – mar. 27 oct. · 3 jours');
+    });
+
+    test('a period over two months says both, a started day counts', () {
+      expect(formatSearchDays(DateTime(2026, 10, 31, 9), DateTime(2026, 11, 1, 10)), 'Sam. 31 oct. – dim. 1 nov. · 2 jours');
+    });
+
+    test('a single day is singular', () {
+      expect(formatSearchDays(start, start.add(const Duration(days: 1))), 'Sam. 24 – dim. 25 oct. · 1 jour');
+    });
+  });
 }

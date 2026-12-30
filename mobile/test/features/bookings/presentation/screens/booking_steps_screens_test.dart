@@ -10,6 +10,7 @@ import 'package:wayicar/features/bookings/presentation/screens/booking_change_sc
 import 'package:wayicar/features/bookings/presentation/screens/booking_history_screen.dart';
 import 'package:wayicar/features/bookings/presentation/screens/cancel_booking_screen.dart';
 import 'package:wayicar/features/bookings/presentation/screens/dispute_screen.dart';
+import 'package:wayicar/shared/widgets/app_buttons.dart';
 
 import '../../../../helpers/pump_app.dart';
 import '../../booking_fakes.dart';
@@ -45,7 +46,7 @@ void main() {
       await tapVisible(tester, find.text('Changement de programme'));
       await tester.tap(find.widgetWithText(OutlinedButton, 'Annuler la réservation'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Annuler la réservation'));
+      await tester.tap(find.widgetWithText(DangerButton, 'Annuler la réservation').last);
       await tester.pumpAndSettle();
 
       verify(() => harness.repository.cancel(bookingId, reason: CancellationReason.changeOfPlans, message: '')).called(1);

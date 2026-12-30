@@ -8,11 +8,16 @@ import 'package:wayicar/core/utils/fcfa_formatter.dart';
 import 'package:wayicar/features/search/data/search_local_store.dart';
 import 'package:wayicar/features/search/domain/search_criteria.dart';
 import 'package:wayicar/features/search/domain/search_results.dart';
+import 'package:wayicar/features/search/presentation/compare_controller.dart';
+import 'package:wayicar/features/search/presentation/results_view.dart';
 import 'package:wayicar/features/search/presentation/search_results_controller.dart';
 import 'package:wayicar/features/search/presentation/screens/search_results_screen.dart';
+import 'package:wayicar/features/search/presentation/widgets/filters_sheet.dart';
+import 'package:wayicar/shared/widgets/feedback.dart';
 
 import '../../../../helpers/mocks.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../../bookings/booking_screen_harness.dart' show tapVisible;
 import '../../search_fakes.dart';
 import '../../search_fixtures.dart';
 import '../../search_screen_harness.dart';
@@ -49,8 +54,10 @@ void main() {
 
     expect(find.text('1 véhicule disponible'), findsOneWidget);
     expect(find.text('Toyota Corolla · 2019'), findsOneWidget);
-    expect(find.text('${formatFcfa(94500)} pour 3 jours'), findsOneWidget);
-    expect(find.text('4,6'), findsOneWidget);
+    expect(find.text('${formatFcfa(94500)} au total'), findsOneWidget);
+    expect(find.text('4,6 (9)'), findsOneWidget);
+    expect(find.text('Climatisée'), findsNWidgets(2), reason: 'the quick filter and the card');
+    expect(find.text('Propriétaire vérifié'), findsOneWidget);
     expect(find.text('Nouveau'), findsOneWidget);
     expect(find.text('Promotion'), findsOneWidget);
     expect(find.text('Fidjrossè, Cotonou · 1,4 km'), findsOneWidget);
@@ -125,10 +132,12 @@ void main() {
         .thenAnswer((_) async => Success(SearchFacets.fromJson(facetsJson())));
     await pump(tester);
 
-    await tester.tap(find.text('Filtres'));
+    await tester.tap(find.byTooltip('Filtres'));
     await tester.pumpAndSettle();
-    expect(find.text('SUV (2)'), findsOneWidget);
-    expect(find.text('Diesel (1)'), findsOneWidget);
+    final sheetList = find.descendant(of: find.byType(FiltersSheet), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('SUV (2)'), 100, scrollable: sheetList);
+    await tester.scrollUntilVisible(find.text('Diesel (1)'), 100, scrollable: sheetList);
+    await tester.scrollUntilVisible(find.text('SUV (2)'), -100, scrollable: sheetList);
 
     await tester.tap(find.text('SUV (2)'));
     await tester.pump(const Duration(milliseconds: 500));
@@ -136,14 +145,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(harness.lastSearch().filters.categories, {'SUV'});
-    expect(find.text('Filtres (1)'), findsOneWidget);
+    expect(find.byTooltip('Filtres, 1 actif'), findsOneWidget);
   });
 
   testWidgets('the filters refuse a minimum price above the maximum', (tester) async {
     harness.answerSearch(threeResults());
     await pump(tester);
 
-    await tester.tap(find.text('Filtres'));
+    await tester.tap(find.byTooltip('Filtres'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), '50000');
     await tester.enterText(find.byType(TextField).at(1), '10000');
@@ -170,7 +179,7 @@ void main() {
     harness.answerSearch(threeResults());
     await pump(tester, signedIn: false);
 
-    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await tester.tap(find.bySemanticsLabel('Ajouter aux favoris').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Connectez-vous'), findsOneWidget);
@@ -181,29 +190,60 @@ void main() {
     harness.answerSearch(threeResults());
     await pump(tester);
 
-    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await tester.tap(find.bySemanticsLabel('Ajouter aux favoris').first);
     await tester.pumpAndSettle();
 
     verify(() => harness.repository.addFavorite('v1')).called(1);
     expect(find.text('Ajouté à vos favoris.'), findsOneWidget);
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    expect(find.bySemanticsLabel('Retirer des favoris'), findsOneWidget);
   });
 
-  testWidgets('two vehicles added to the comparison open the comparator', (tester) async {
+  testWidgets('two vehicles waiting to be compared open the comparator', (tester) async {
     harness.answerSearch(threeResults());
     await pump(tester);
-
-    for (var i = 0; i < 2; i++) {
-      await tester.ensureVisible(find.text('Comparer').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Comparer').first);
-      await tester.pumpAndSettle();
-    }
+    ProviderScope.containerOf(tester.element(find.byType(SearchResultsScreen))).read(compareProvider.notifier)
+      ..toggle('v1')
+      ..toggle('v2');
+    await tester.pumpAndSettle();
 
     expect(find.text('2 véhicules à comparer'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Comparer'));
     await tester.pumpAndSettle();
     expect(find.text(stubFor(AppRoutes.compare)), findsOneWidget);
+  });
+
+  testWidgets('a quick filter applies at once and is counted', (tester) async {
+    harness.answerSearch(threeResults());
+    await pump(tester);
+
+    await tester.tap(find.text('Automatique').first);
+    await tester.pumpAndSettle();
+
+    expect(harness.lastSearch().filters.transmissions, {'AUTOMATIC'});
+    expect(find.byTooltip('Filtres, 1 actif'), findsOneWidget);
+  });
+
+  testWidgets('« Avec chauffeur » is not offered yet', (tester) async {
+    harness.answerSearch(threeResults());
+    await pump(tester);
+
+    await tapVisible(tester, find.text('Avec chauffeur'));
+
+    expect(find.text(comingSoonMessage), findsOneWidget);
+  });
+
+  testWidgets('the header sums up the place and the dates', (tester) async {
+    harness.answerSearch(threeResults());
+    await pump(
+      tester,
+      search: const SearchCriteria(city: 'Cotonou, Bénin').withPeriod(
+        DateTime(2026, 10, 24, 9),
+        DateTime(2026, 10, 24, 9).add(const Duration(days: 3)),
+      ),
+    );
+
+    expect(find.text('Cotonou, Bénin'), findsOneWidget);
+    expect(find.text('Sam. 24 – mar. 27 oct. · 3 jours'), findsOneWidget);
   });
 
   testWidgets('a signed-in user saves the search under a name', (tester) async {
@@ -212,7 +252,9 @@ void main() {
         .thenAnswer((_) async => Success(SavedSearch(id: 's1', name: 'Cotonou', criteria: criteria, createdAt: null)));
     await pump(tester);
 
-    await tester.tap(find.byTooltip('Enregistrer cette recherche'));
+    await tester.tap(find.byTooltip('Filtres'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer cette recherche'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
     await tester.pumpAndSettle();
@@ -243,6 +285,31 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Véhicule à ${formatFcfa(20000)} par jour'));
       await tester.pumpAndSettle();
       expect(find.text('Kia Rio · 2019'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('« Rechercher dans cette zone » brings the list to the area of the map', (tester) async {
+      harness.answerSearch(threeResults());
+      await pump(tester);
+      await tester.tap(find.text('Carte'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Rechercher dans cette zone'));
+      await tester.pumpAndSettle();
+
+      expect(harness.lastSearch().bounds, isNotNull);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('the chosen view is kept for the next search', (tester) async {
+      harness.answerSearch(threeResults());
+      await pump(tester);
+      await tester.tap(find.text('Carte'));
+      await tester.pump(const Duration(seconds: 1));
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(SearchResultsScreen)));
+      expect(container.read(resultsViewProvider), ResultsView.map);
       await tester.pump(const Duration(seconds: 1));
     });
 

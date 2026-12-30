@@ -8,6 +8,7 @@ import '../../../../core/utils/phone_number_validator.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/async_states.dart';
+import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/otp_input.dart';
 import '../../../../shared/widgets/resend_countdown.dart';
@@ -67,14 +68,15 @@ class _CodeStepViewState extends State<CodeStepView> {
                   ? 'Code à 6 chiffres envoyé par SMS.'
                   : 'Code à 6 chiffres envoyé par SMS au ${formatPhoneForDisplay(phone)}.',
             ),
-            GhostButton(label: 'Modifier le numéro', expand: false, onPressed: widget.onChangeNumber),
+            InlineLink(label: 'Modifier le numéro', onPressed: widget.onChangeNumber),
+            AppSpacing.gap8,
+            OtpInput(
+              controller: _code,
+              enabled: !widget.isSubmitting,
+              errorText: widget.errorMessage,
+              onCompleted: widget.onCompleted,
+            ),
           ],
-        ),
-        OtpInput(
-          controller: _code,
-          enabled: !widget.isSubmitting,
-          errorText: widget.errorMessage,
-          onCompleted: widget.onCompleted,
         ),
         if (widget.isSubmitting) const LinearProgressIndicator(semanticsLabel: 'Vérification en cours'),
         ResendCountdown(cooldown: AppConfig.otpResendCooldown, onResend: widget.onResend),
@@ -82,8 +84,8 @@ class _CodeStepViewState extends State<CodeStepView> {
           'La vérification se lance dès que le 6ᵉ chiffre est saisi.',
           icon: AppIcon(AppIcons.info, color: context.tokens.info),
         ),
-        AppSpacing.gap8,
       ],
+      actions: [GhostButton(label: 'Recevoir plutôt sur WhatsApp', onPressed: () => showComingSoon(context))],
     );
   }
 }

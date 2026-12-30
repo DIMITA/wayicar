@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/core/network/result.dart';
@@ -30,9 +31,9 @@ void main() {
     store = InMemoryKycLocalStore();
   });
 
-  Future<void> pump(WidgetTester tester, Map<String, dynamic> json) async {
+  Future<GoRouter> pump(WidgetTester tester, Map<String, dynamic> json) async {
     when(() => repository.fetch()).thenAnswer((_) async => Success(KycFile.fromJson(json)));
-    await pumpScreen(
+    return pumpScreen(
       tester,
       const KycHubScreen(),
       signedIn: true,
@@ -105,6 +106,30 @@ void main() {
     expect(find.textContaining('Transmis le 19 oct. 2026'), findsOneWidget);
     expect(find.text('Commencer'), findsNothing);
     expect(find.text('Continuer'), findsNothing);
+  });
+
+  testWidgets('reopened after the decision, shows the new status without a manual refresh', (tester) async {
+    final router = await pump(tester, kycFileJson(
+      status: 'MANUAL_REVIEW',
+      documents: [kycDocumentJson(status: 'IN_REVIEW')],
+      missing: [],
+      submittedAt: '2026-10-19T10:00:00.000Z',
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Dossier en cours d’examen'), findsOneWidget);
+    when(() => repository.fetch()).thenAnswer((_) async => Success(KycFile.fromJson(kycFileJson(
+          status: 'VERIFIED',
+          documents: [kycDocumentJson(status: 'ACCEPTED')],
+          missing: [],
+          expiresOn: '2032-02-28',
+        ))));
+
+    router.go(AppRoutes.kycReview);
+    await tester.pumpAndSettle();
+    router.go('/');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Identité vérifiée'), findsOneWidget);
   });
 
   testWidgets('complements requested: shows the reviewer message and the document to replace',

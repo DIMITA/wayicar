@@ -6,6 +6,14 @@ abstract final class AppSizes {
   /// Text fields (Figma 03 « Champ téléphone »).
   static const fieldHeight = 52.0;
 
+  /// Centres the 24 line of « Corps/L » in [fieldHeight].
+  static const fieldVerticalPadding = (fieldHeight - 24) / 2;
+
+  /// « Drapeau Bénin » (Figma 45:257).
+  static const flagWidth = 22.0;
+  static const flagHeight = 16.0;
+  static const flagBand = 9.0;
+
   /// OTP cells (Figma 04 « Code »).
   static const otpCellWidth = 52.0;
   static const otpCellHeight = 56.0;
@@ -18,6 +26,9 @@ abstract final class AppSizes {
 
   static const iconS = 16.0;
   static const iconM = 20.0;
+
+  /// Icon in front of a « Corps/M » line (Figma 04 « Renvoi »).
+  static const iconLine = 18.0;
   static const iconL = 24.0;
 
   static const borderWidth = 1.0;
@@ -25,6 +36,7 @@ abstract final class AppSizes {
   static const progressBarHeight = 8.0;
   static const pageIndicatorHeight = 8.0;
   static const pageIndicatorActiveWidth = 24.0;
+  static const pageIndicatorGap = 6.0;
   static const maxContentWidth = 560.0;
 
   /// Navigation header (Figma « En-tête »).
@@ -66,22 +78,68 @@ abstract final class AppSizes {
   /// Day cell of the owner calendar (touch target).
   static const calendarDay = 44.0;
 
-  // Search (MFC-04). The Figma screens 05 to 07 could not be read for this
-  // pass: sizes follow the 4-base grid and the « Carte véhicule » component.
+  /// « Puce » (Figma 39:56).
+  static const chipHeight = 40.0;
+
+  /// Icon of a « Label/S » line (Figma 40:215).
+  static const iconXs = 14.0;
+
+  /// The tab bar is 83 high on a 34 home indicator: its 44 items start 8 below
+  /// the border and overlap the indicator area by 4 (Figma 40:29).
+  static const tabBarOverlap = 4.0;
+
+  // Search (MFC-04), measured on the Figma screens 05, 06a and 06b.
+
+  /// « Carte véhicule compacte » (40:201).
+  static const compactCardWidth = 240.0;
+  static const compactCardPhoto = 150.0;
+
+  /// Banners of the Explorer screen (120:1648): 360 cards, one every 364. The
+  /// current card starts 17 from the edge of the 393 frame.
+  static const promoCardWidth = 360.0;
+  static const promoCardHeight = 181.0;
+  static const promoPitch = 364.0;
+  static const promoInsetLeft = 2.5;
+  static const promoInsetRight = 1.5;
+  static const promoContentInset = 24.0;
+  static const promoTitleHeight = 28.0;
+  static const promoTextHeight = 45.5;
+  static const promoTextWidth = 311.0;
+
+  /// Search summary of the results (46:409).
+  static const searchSummaryHeight = 48.0;
+
+  /// « Compteur filtres » (46:417), hung on the corner of its button.
+  static const filterCount = 20.0;
+  static const filterCountLeft = 28.0;
+  static const filterCountTop = -4.0;
 
   /// Photo gallery of the public vehicle sheet.
   static const galleryHeight = 280.0;
 
-  /// Round button laid on a photo (favourite, compare); the touch target
-  /// stays [minTouchTarget].
+  /// Round button laid on the gallery of the vehicle sheet.
   static const photoButton = 36.0;
 
-  /// Price marker of the map (the box the pill is centred in).
-  static const mapMarkerHeight = 32.0;
+  /// « Marqueur prix » (65:867): the box the pill is laid in, which is also
+  /// its touch target.
+  static const mapMarkerHeight = 44.0;
   static const mapMarkerWidth = 128.0;
+  static const mapMarkerPointerWidth = 10.3923;
+  static const mapMarkerPointerHeight = 5.25;
 
-  /// Photo of the card shown under the map.
-  static const mapCardPhoto = 88.0;
+  /// Room of the pointer under the selected marker.
+  static const mapMarkerPointerBox = 7.0;
+
+  /// « Groupe de véhicules » (66:967).
+  static const mapCluster = 40.0;
+
+  /// « Ma position » (66:943).
+  static const mapPositionHalo = 44.0;
+  static const mapPositionDot = 16.0;
+  static const mapPositionRing = 3.0;
+
+  /// Photo of « Aperçu véhicule » (66:975).
+  static const mapCardPhoto = 104.0;
 
   /// Static map of the approximate handover area.
   static const miniMapHeight = 160.0;
@@ -93,9 +151,6 @@ abstract final class AppSizes {
 
   /// Owner initial on the vehicle sheet.
   static const ownerAvatar = 48.0;
-
-  /// Category tile of the Explorer screen.
-  static const categoryTile = 88.0;
 
   /// Pastille of « Code validé » (screen 17) and of « Location terminée » (screen 18).
   static const statusPastilleSmall = 36.0;
@@ -114,6 +169,11 @@ abstract final class AppSizes {
   /// Unread dot over the bell of the Explorer header (screen 05) and of a
   /// notification.
   static const unreadPastille = 10.0;
+
+  /// « Logo vertical » and « Chargement » of the startup screen (Figma 01).
+  static const startupLogoWidth = 212.3;
+  static const startupLogoHeight = 196.9;
+  static const startupDot = 8.0;
 
   /// Category disc of a notification (ECR-14).
   static const notificationIcon = 40.0;

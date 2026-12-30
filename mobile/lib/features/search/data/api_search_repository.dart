@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/network/auth_interceptor.dart';
 import '../../../core/network/result.dart';
 import '../../vehicles/domain/vehicle_records.dart';
 import '../../vehicles/domain/vehicle_time.dart';
@@ -22,8 +23,13 @@ class ApiSearchRepository implements SearchRepository {
   static List<T> _list<T>(Object? data, T Function(Map<String, dynamic>) parse) =>
       ((data as List?) ?? const []).map((item) => parse(item as Map<String, dynamic>)).toList();
 
-  Future<Result<T>> _get<T>(String path, T Function(Object? data) parse, {Map<String, dynamic>? query}) =>
-      guardApi(() async => parse((await _dio.get<dynamic>(path, queryParameters: query)).data));
+  Future<Result<T>> _get<T>(
+    String path,
+    T Function(Object? data) parse, {
+    Map<String, dynamic>? query,
+    Options? options,
+  }) =>
+      guardApi(() async => parse((await _dio.get<dynamic>(path, queryParameters: query, options: options)).data));
 
   Future<Result<void>> _send(Future<Response<dynamic>> Function() request) => guardApi(() async {
         await request();
@@ -34,6 +40,15 @@ class ApiSearchRepository implements SearchRepository {
         '/search/vehicles',
         (data) => SearchPage.fromJson(_map(data)),
         query: {...criteria.toQuery(), 'page': '$page', 'pageSize': ?pageSize?.toString()},
+      );
+
+  /// The API records the searches of a session: this one has none.
+  @override
+  Future<Result<SearchPage>> preview(SearchCriteria criteria, {required int size}) => _get(
+        '/search/vehicles',
+        (data) => SearchPage.fromJson(_map(data)),
+        query: {...criteria.toQuery(), 'page': '1', 'pageSize': '$size'},
+        options: Options(extra: AuthInterceptor.anonymous),
       );
 
   @override

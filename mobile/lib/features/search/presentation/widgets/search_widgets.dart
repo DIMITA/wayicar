@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_sizes.dart';
@@ -10,8 +11,10 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/fcfa_formatter.dart';
 import '../../../../shared/widgets/app_buttons.dart';
+import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/network_photo.dart';
+import '../../../../shared/widgets/round_icon_button.dart';
 import '../../../auth/presentation/widgets/sign_in_prompt.dart';
 import '../../domain/search_results.dart';
 import '../compare_controller.dart';
@@ -32,7 +35,6 @@ class FavoriteButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final favorite = ref.watch(favoritesProvider.select((state) => state.contains(vehicleId)));
-    final color = favorite ? context.tokens.danger : context.colors.onSurface;
     Future<void> toggle() async {
       final feedback = await ref.read(favoritesProvider.notifier).toggle(vehicleId);
       if (!context.mounted) return;
@@ -40,29 +42,30 @@ class FavoriteButton extends ConsumerWidget {
       if (feedback.message case final message?) showMessage(context, message);
     }
 
-    final icon = Icon(favorite ? Icons.favorite : Icons.favorite_border, size: AppSizes.iconM, color: color);
+    final icon = favorite
+        ? Icon(Icons.favorite, size: AppSizes.iconM, color: context.tokens.danger)
+        : AppIcon(AppIcons.heart, color: context.colors.onSurface);
+    final label = favorite ? 'Retirer des favoris' : 'Ajouter aux favoris';
+    if (onPhoto) {
+      return RoundIconButton(
+        label: label,
+        icon: AppIcons.heart,
+        toggled: favorite,
+        floating: true,
+        onPressed: toggle,
+        child: icon,
+      );
+    }
     return Semantics(
       button: true,
       toggled: favorite,
-      label: favorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
+      label: label,
       excludeSemantics: true,
+      onTap: toggle,
       child: InkResponse(
         onTap: toggle,
         radius: AppSizes.minTouchTarget / 2,
-        child: SizedBox.square(
-          dimension: AppSizes.minTouchTarget,
-          child: Center(
-            child: onPhoto
-                ? Container(
-                    width: AppSizes.photoButton,
-                    height: AppSizes.photoButton,
-                    decoration: BoxDecoration(color: context.tokens.photoButton, shape: BoxShape.circle),
-                    alignment: Alignment.center,
-                    child: icon,
-                  )
-                : icon,
-          ),
-        ),
+        child: SizedBox.square(dimension: AppSizes.minTouchTarget, child: Center(child: icon)),
       ),
     );
   }
@@ -88,87 +91,63 @@ class CompareToggle extends ConsumerWidget {
   }
 }
 
-/// « ★ 4,6 (9) », or the absence of reviews said in words.
+/// « ★ 4,6 (9) », or the absence of reviews said in words. Without [count],
+/// the average alone.
 class RatingLabel extends StatelessWidget {
-  const RatingLabel({super.key, required this.average, required this.count});
+  const RatingLabel({super.key, required this.average, this.count, this.starSize = AppSizes.iconS});
 
   final double? average;
-  final int count;
+  final int? count;
+  final double starSize;
 
   @override
   Widget build(BuildContext context) {
     final rating = average;
     if (rating == null) return Text('Pas encore d’avis', style: context.textStyles.bodySmall);
+    final value = formatRating(rating);
     return Semantics(
-      label: 'Note ${formatRating(rating)} sur 5, $count avis',
+      label: ['Note $value sur 5', if (count != null) '$count avis'].join(', '),
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.star_rounded, size: AppSizes.iconS, color: context.tokens.star),
-          AppSpacing.gap2,
-          Text(formatRating(rating), style: context.textStyles.labelMedium),
-          AppSpacing.gap2,
-          Text('($count)', style: context.textStyles.bodySmall),
+          AppIcon(AppIcons.star, size: starSize, color: context.tokens.star),
+          AppSpacing.gap4,
+          Text(
+            count == null ? value : '$value ($count)',
+            style: context.textStyles.labelSmall?.copyWith(color: context.colors.onSurface),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Soft pill laid on the photo: « Nouveau », « Promotion »…
+/// White pill laid on the photo (Figma « Étiquette », 40:158).
 class BadgePill extends StatelessWidget {
-  const BadgePill(this.label, {super.key, this.highlighted = false});
+  const BadgePill(this.label, {super.key, this.icon});
 
   final String label;
-  final bool highlighted;
+  final String? icon;
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
-        decoration: BoxDecoration(
-          color: highlighted ? context.colors.primary : context.tokens.photoButton,
-          borderRadius: AppRadii.borderPlein,
-        ),
-        child: Text(
-          label,
-          style: context.textStyles.labelSmall?.copyWith(
-            color: highlighted ? context.colors.onPrimary : context.colors.onSurface,
-            fontWeight: FontWeight.w600,
-          ),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s4, AppSpacing.s10, AppSpacing.s4),
+        decoration: BoxDecoration(color: context.colors.surface, borderRadius: AppRadii.borderPlein),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon case final icon?) ...[
+              AppIcon(icon, size: AppSizes.iconXs, color: context.colors.primary),
+              AppSpacing.gap4,
+            ],
+            Text(label, style: context.textStyles.labelSmall?.copyWith(color: context.colors.onSurface)),
+          ],
         ),
       );
 }
 
-/// « 35 000 FCFA / jour » and, with dates, the total for the period.
-class PriceLine extends StatelessWidget {
-  const PriceLine({super.key, required this.dailyPrice, this.period});
-
-  final int dailyPrice;
-  final PeriodPrice? period;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = period;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(TextSpan(children: [
-          TextSpan(text: formatFcfa(dailyPrice), style: context.tokens.price),
-          TextSpan(text: ' / jour', style: context.textStyles.bodySmall),
-        ])),
-        if (total != null)
-          Text(
-            '${formatFcfa(total.totalAmount)} pour ${total.days} jour${total.days > 1 ? 's' : ''}',
-            style: context.textStyles.labelMedium?.copyWith(color: context.tokens.textMuted),
-          ),
-      ],
-    );
-  }
-}
-
-/// Figma « Carte véhicule » for a search result: photo, badges, heart,
-/// title, rating, place and distance, specs, price for the period.
+/// Figma « Carte véhicule » (40:147) for a search result.
 class ResultCard extends StatelessWidget {
   const ResultCard({super.key, required this.result, required this.onTap});
 
@@ -176,78 +155,137 @@ class ResultCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(borderRadius: AppRadii.borderL, boxShadow: context.tokens.cardShadow),
+        child: Material(
+          color: context.colors.surface,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: AppRadii.borderL,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Stack(
+                  children: [
+                    NetworkPhoto(url: result.mainPhotoUrl),
+                    Positioned(
+                      top: AppSpacing.s12,
+                      left: AppSpacing.s12,
+                      right: AppSizes.minTouchTarget + AppSpacing.s24,
+                      child: Wrap(
+                        spacing: AppSpacing.s4,
+                        runSpacing: AppSpacing.s4,
+                        children: [
+                          // The KYC is required to list a vehicle: always true.
+                          const BadgePill('Propriétaire vérifié', icon: AppIcons.shieldCheck),
+                          for (final badge in result.badges) BadgePill(badge.label),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      top: AppSpacing.s12,
+                      right: AppSpacing.s12,
+                      child: FavoriteButton(vehicleId: result.id),
+                    ),
+                  ],
+                ),
+                Padding(padding: const EdgeInsets.all(AppSpacing.s16), child: _ResultDetails(result: result)),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// « Contenu » (40:163).
+class _ResultDetails extends StatelessWidget {
+  const _ResultDetails({required this.result});
+
+  final VehicleResult result;
+
+  @override
   Widget build(BuildContext context) {
     final place = [
       if (result.placeLabel.isNotEmpty) result.placeLabel,
       if (result.distanceKm case final km?) formatDistanceKm(km),
     ].join(' · ');
-    return Material(
-      color: context.colors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: AppRadii.borderL, side: BorderSide(color: context.tokens.divider)),
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s8,
+      children: [
+        Row(
           children: [
-            Stack(
-              children: [
-                NetworkPhoto(url: result.mainPhotoUrl),
-                Positioned(
-                  top: AppSpacing.s12,
-                  left: AppSpacing.s12,
-                  right: AppSizes.minTouchTarget + AppSpacing.s12,
-                  child: Wrap(
-                    spacing: AppSpacing.s4,
-                    runSpacing: AppSpacing.s4,
-                    children: [
-                      for (final badge in result.badges)
-                        BadgePill(badge.label, highlighted: badge == ListingBadge.promotion),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  top: AppSpacing.s4,
-                  right: AppSpacing.s4,
-                  child: FavoriteButton(vehicleId: result.id),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s8, AppSpacing.s8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.s8),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(result.title, style: context.textStyles.titleMedium)),
-                        RatingLabel(average: result.ratingAverage, count: result.ratingCount),
-                      ],
-                    ),
-                  ),
-                  if (place.isNotEmpty) ...[AppSpacing.gap4, Text(place, style: context.textStyles.bodySmall)],
-                  if (result.specs.isNotEmpty) ...[
-                    AppSpacing.gap2,
-                    Text(result.specs, style: context.textStyles.bodySmall),
-                  ],
-                  AppSpacing.gap8,
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(child: PriceLine(dailyPrice: result.dailyPrice, period: result.period)),
-                      CompareToggle(vehicleId: result.id),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            Expanded(child: Text(result.title, style: context.textStyles.titleMedium)),
+            AppSpacing.gap8,
+            RatingLabel(average: result.ratingAverage, count: result.ratingCount),
           ],
         ),
-      ),
+        if (place.isNotEmpty)
+          Row(
+            children: [
+              AppIcon(AppIcons.mapPin, size: AppSizes.iconS, color: context.tokens.textMuted),
+              AppSpacing.gap4,
+              Flexible(child: Text(place, style: context.textStyles.bodySmall)),
+            ],
+          ),
+        Wrap(
+          spacing: AppSpacing.s16,
+          runSpacing: AppSpacing.s4,
+          children: [
+            if (result.seats case final seats?) _Spec(icon: AppIcons.places, label: '$seats places'),
+            if (result.transmission case final transmission?) _Spec(icon: AppIcons.boite, label: transmission.label),
+            if (result.airConditioned) const _Spec(icon: AppIcons.clim, label: 'Climatisée'),
+          ],
+        ),
+        const Divider(),
+        _ResultPrice(result: result),
+      ],
     );
   }
+}
+
+class _Spec extends StatelessWidget {
+  const _Spec({required this.icon, required this.label});
+
+  final String icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppIcon(icon, size: AppSizes.iconS, color: context.tokens.textMuted),
+          AppSpacing.gap4,
+          Text(label, style: context.textStyles.labelSmall?.copyWith(color: context.tokens.neutral)),
+        ],
+      );
+}
+
+/// « 35 000 FCFA / jour » and, with dates, the total of the stay.
+class _ResultPrice extends StatelessWidget {
+  const _ResultPrice({required this.result});
+
+  final VehicleResult result;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        spacing: AppSpacing.s4,
+        children: [
+          Text(formatFcfa(result.dailyPrice), style: context.tokens.price),
+          Text('/ jour', style: context.textStyles.bodySmall),
+          if (result.period case final period?)
+            Expanded(
+              child: Text(
+                '${formatFcfa(period.totalAmount)} au total',
+                style: context.textStyles.bodySmall,
+                textAlign: TextAlign.end,
+              ),
+            ),
+        ],
+      );
 }
 
 /// Pinned at the bottom while vehicles wait to be compared.

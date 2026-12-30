@@ -85,6 +85,7 @@ class VehicleResult {
     required this.ratingCount,
     required this.badges,
     required this.favorite,
+    this.airConditioned = false,
     this.raw = const {},
   });
 
@@ -119,6 +120,7 @@ class VehicleResult {
       ratingCount: _int(rating['count']) ?? 0,
       badges: _strings(json['badges']).map(ListingBadge.fromApi).whereType<ListingBadge>().toList(),
       favorite: json['favorite'] as bool?,
+      airConditioned: _strings(json['equipment']).contains('AIR_CONDITIONING'),
       raw: Map.unmodifiable(json),
     );
   }
@@ -154,9 +156,13 @@ class VehicleResult {
 
   /// Null for a visitor.
   final bool? favorite;
+  final bool airConditioned;
   final Map<String, dynamic> raw;
 
   String get title => vehicleTitle(brand, model, year);
+
+  /// Without the year (Figma « Carte véhicule compacte »).
+  String get shortTitle => vehicleTitle(brand, model, null);
 
   String get placeLabel => [?locationLabel, ?city].where((part) => part.isNotEmpty).join(', ');
 

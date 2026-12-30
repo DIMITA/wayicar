@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/router/open_location.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../shared/widgets/cached_views.dart';
 import '../../../../shared/widgets/form_screen.dart';
@@ -35,7 +35,7 @@ class PayoutDetailScreen extends ConsumerWidget {
               title: coveredBookingsLabel(payout.items.length),
               child: PayoutItemsList(
                 items: payout.items,
-                onOpenBooking: (id) => context.push(AppRoutes.booking(id)),
+                onOpenBooking: (id) => context.openLocation(AppRoutes.booking(id)),
               ),
             ),
           ],

@@ -219,7 +219,7 @@ abstract final class AppTheme {
         fillColor: AppColors.neutre0,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.s16,
-          vertical: AppSpacing.s12,
+          vertical: AppSizes.fieldVerticalPadding,
         ),
         hintStyle: AppTypography.corpsL.copyWith(color: AppColors.neutre500),
         labelStyle: AppTypography.labelM,

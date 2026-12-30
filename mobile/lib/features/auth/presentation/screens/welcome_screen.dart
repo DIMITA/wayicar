@@ -32,6 +32,8 @@ class WelcomeScreen extends ConsumerWidget {
                     children: [
                       const _Illustration(),
                       AppSpacing.gap24,
+                      const _Pagination(),
+                      AppSpacing.gap24,
                       Text(
                         'Louez la bonne voiture, près de chez vous',
                         style: context.textStyles.headlineMedium,
@@ -47,15 +49,15 @@ class WelcomeScreen extends ConsumerWidget {
                 ),
               ),
               PrimaryButton(
-                label: 'Créer un compte',
+                label: 'Commencer',
                 onPressed: () {
                   ref.read(registrationControllerProvider.notifier).reset();
                   context.push(AppRoutes.registerPhone);
                 },
               ),
               AppSpacing.gap8,
-              GhostButton(label: 'Se connecter', onPressed: () => context.push(AppRoutes.login)),
-              GhostButton(label: 'Découvrir les véhicules', onPressed: () => context.go(AppRoutes.explore)),
+              GhostButton(label: 'J’ai déjà un compte', onPressed: () => context.push(AppRoutes.login)),
+              AppSpacing.gap8,
             ],
           ),
         ),
@@ -83,7 +85,7 @@ class _Illustration extends StatelessWidget {
             ),
           ),
           const Positioned(
-            top: AppSpacing.s24,
+            top: AppSpacing.s16,
             left: AppSpacing.s16,
             right: AppSpacing.s16,
             child: ExcludeSemantics(
@@ -100,6 +102,31 @@ class _Illustration extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Drawn with three pages; Figma holds only the first one.
+class _Pagination extends StatelessWidget {
+  const _Pagination();
+
+  static const _pages = 3;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Row(
+          spacing: AppSizes.pageIndicatorGap,
+          children: [
+            for (var page = 0; page < _pages; page++)
+              Container(
+                width: page == 0 ? AppSizes.pageIndicatorActiveWidth : AppSizes.pageIndicatorHeight,
+                height: AppSizes.pageIndicatorHeight,
+                decoration: BoxDecoration(
+                  color: page == 0 ? context.colors.primary : context.colors.outline,
+                  borderRadius: AppRadii.borderPagination,
+                ),
+              ),
+          ],
+        ),
+      );
 }
 
 class _Bubble extends StatelessWidget {

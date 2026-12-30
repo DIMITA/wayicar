@@ -6,7 +6,7 @@ import '../../../../core/router/app_routes.dart';
 import '../otp_login_controller.dart';
 import '../widgets/phone_step_view.dart';
 
-/// Figma 03 · Connexion - numéro (SMS only: WhatsApp codes are not supported by the API).
+/// Figma 03 · Connexion - numéro.
 class OtpLoginPhoneScreen extends ConsumerWidget {
   const OtpLoginPhoneScreen({super.key});
 
@@ -15,6 +15,7 @@ class OtpLoginPhoneScreen extends ConsumerWidget {
     final state = ref.watch(otpLoginControllerProvider);
     return PhoneStepView(
       headerTitle: 'Connexion',
+      subtitle: 'Nous vous envoyons un code pour vérifier votre compte. Pas de mot de passe à retenir.',
       isSubmitting: state.isSubmitting,
       failure: state.failure,
       onSubmit: (rawPhone, country) async {

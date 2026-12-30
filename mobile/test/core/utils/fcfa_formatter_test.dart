@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
 
-const _thin = ' ';
+const _thin = ' ';
 const _nbsp = ' ';
 
 void main() {
@@ -26,5 +26,9 @@ void main() {
     test('never contains a breakable space', () {
       expect(formatFcfa(123456789).contains(' '), isFalse);
     });
+  });
+
+  test('the short price of the map markers says F', () {
+    expect(formatShortFcfa(35000), formatFcfa(35000).replaceAll('FCFA', 'F'));
   });
 }

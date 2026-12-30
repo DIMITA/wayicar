@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/features/notifications/presentation/screens/notification_center_screen.dart';
 import 'package:wayicar/features/notifications/presentation/widgets/notification_widgets.dart';
+import 'package:wayicar/shared/widgets/app_buttons.dart';
 
 import '../../../helpers/pump_app.dart';
 import '../../../helpers/small_phone.dart';
@@ -121,7 +122,7 @@ void main() {
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
     expect(find.text('Supprimer cette notification ?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Supprimer'));
     await tester.pumpAndSettle();
 
     expect(harness.repository.calls, contains('delete:n3'));

@@ -12,6 +12,7 @@ import 'package:wayicar/features/vehicles/presentation/screens/vehicle_calendar_
 import 'package:wayicar/features/vehicles/presentation/screens/vehicle_history_screen.dart';
 import 'package:wayicar/features/vehicles/presentation/screens/vehicle_maintenance_screen.dart';
 import 'package:wayicar/features/vehicles/presentation/screens/vehicle_price_rules_screen.dart';
+import 'package:wayicar/shared/widgets/app_buttons.dart';
 
 import '../../vehicle_fakes.dart';
 import '../../vehicle_fixtures.dart';
@@ -137,7 +138,7 @@ void main() {
       await pump(tester);
 
       await tapVisible(tester, find.text('Supprimer').first);
-      await tapVisible(tester, find.widgetWithText(FilledButton, 'Supprimer'));
+      await tapVisible(tester, find.widgetWithText(DangerButton, 'Supprimer'));
 
       verify(() => harness.repository.deletePriceRule('v1', 'r1')).called(1);
     });
