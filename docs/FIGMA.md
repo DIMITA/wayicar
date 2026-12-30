@@ -46,6 +46,15 @@ Générer dans `mobile/lib/core/theme/` :
 
 Aucune valeur en dur dans les widgets.
 
+## Relevés utiles pour le pixel perfect
+
+- **Écrans** : 01 `45:160`, 02 `45:188`, 03 `45:228`, 04 `45:277`, 05 `46:232`, 06a `46:390`, 06b `66:842`, 07 `46:571`, 07b `74:922`, 08 `74:992`, 08b `75:938`, 08c `75:1001`, 09 `47:620`, 10 `47:689`, 11 `47:747`, 12 `48:650`, 12b `94:1387`, 12c `94:1441`, 13a `116:1474`, 13b `48:749`, 13c `119:1516`, 13d `119:1610`, 13e `119:1709`, 13f `119:1804`, 14 `48:835`, 15 `49:813`, 16 `49:940`, 17 `78:985`, 18 `78:1096`, 19 `79:1067`, 20 `79:1233`, 21 `88:1135`, 22 `88:1221`, 23 `88:1316`, 24 `89:1232`, 25 `89:1307`, 26 `89:1383`, 26b `216:1643`, 27 `89:1474`, 27b `216:1710`, 28 `89:1547`.
+- **Police** : Figma utilise Inter 3.19. La version 4 a d'autres largeurs de lettres. Les bannières utilisent Work Sans.
+- **Interlettrage** : donné en pourcentage de la taille.
+- **Icônes** : trait de 1,75 px à toutes les tailles.
+- **Contours** : ils comptent dans la largeur (puce éteinte : 1 px de plus de chaque côté).
+- **Quota** : le plan Starter limite les appels MCP. Récupérer pour chaque écran, en une fois, `get_design_context` et l'image de référence en 2x.
+
 ## Commentaires Figma en cours (au 19 octobre 2026)
 
 Auteur : Sessou Boris.

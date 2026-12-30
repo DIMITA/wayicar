@@ -91,6 +91,7 @@ Conventions et détail dans `docs/ARCHITECTURE.md`.
 - Infra locale : `docker compose up -d` (PostGIS 127.0.0.1:5433, Redis 127.0.0.1:6380)
 - API (`cd api`) : `pnpm start:dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm build`, `pnpm migration:generate src/database/migrations/<Nom>`, `pnpm migration:run`
 - Mobile (`cd mobile`) : `flutter analyze`, `flutter test`, `flutter run --dart-define=API_BASE_URL=http://localhost:3000`
+- Parcours sur appareil : `cd api && pnpm device:server`, puis `cd mobile && flutter test integration_test/app_test.dart -d <appareil> --dart-define=API_BASE_URL=<http://127.0.0.1:3000 sur iOS, http://10.0.2.2:3000 sur Android>`. Obligatoire avant de clore un module (voir `mobile/integration_test/README.md`)
 
 ## Structure prévue
 
@@ -109,3 +110,31 @@ wayicar/
 ```
 
 il y a aussi les skill dans .claude/skills et tu dois faire du TDD
+
+# Règles de fidélité au design (Figma)
+
+## Objectif
+Toute UI est implémentée en pixel perfect à partir du frame Figma indiqué.
+Le design Figma est la source de vérité. Ne jamais inventer une valeur.
+
+## Process obligatoire pour chaque écran ou composant
+1. Récupérer le nœud Figma via le MCP (get_design_context, get_metadata, get_variable_defs).
+2. Lister les valeurs exactes (dimensions, marges, padding, gap, police, graisse,
+   line-height, letter-spacing, couleurs, rayons, ombres) avant d'écrire le code.
+3. Utiliser les variables Figma comme tokens CSS / Tailwind. Aucune couleur,
+   espacement ou taille en dur.
+4. Si une valeur manque dans Figma, le signaler au lieu de la deviner.
+5. Capturer le nœud Figma (get_screenshot) et la page rendue (Playwright, même
+   largeur et devicePixelRatio), puis comparer avec pixelmatch ou odiff.
+6. Itérer jusqu'à moins de 1 % de pixels différents. Ne pas déclarer la tâche
+   terminée sans ce rapport chiffré.
+
+## Interdits
+- Ne pas arrondir, ne pas « à peu près », ne pas remplacer une police par une voisine.
+- Ne pas recalculer une marge « au feeling ».
+- Ne pas considérer un état (hover, focus, erreur, vide) comme couvert s'il n'est
+  pas dessiné dans Figma : le signaler.
+
+## Rapport attendu à la fin
+Pour chaque écran : pourcentage de pixels différents, écarts restants, valeurs
+non trouvées dans Figma.

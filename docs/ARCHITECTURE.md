@@ -58,6 +58,16 @@ pnpm start:dev                       # http://localhost:3000, Swagger sur /docs
 pnpm lint && pnpm typecheck
 pnpm test                            # unitaires
 pnpm test:e2e                        # intégration, base wayicar_test
+pnpm device:server                   # API des tests sur appareil, base wayicar_device (voir plus bas)
 ```
 
 NestJS 12 est publié en ESM : Jest tourne avec `NODE_OPTIONS=--experimental-vm-modules` (déjà dans les scripts).
+
+## Tests sur appareil (`mobile/integration_test/`)
+
+Chaque parcours utilisateur, de MFC-01 à MFC-11, se joue sur un simulateur iOS et un émulateur Android, contre l'API locale complète. Mode d'emploi : `mobile/integration_test/README.md`.
+
+- **Démarrage :** `pnpm device:server` démarre l'application Nest réelle avec l'horloge et les messages des tests e2e. Un serveur de contrôle sur :3100 permet de lire un OTP, de créer les autres acteurs, de jouer l'administrateur et d'avancer l'horloge. Il vit dans `api/test/device/` et n'est jamais servi par l'API.
+- **Ce qui est simulé :** l'appareil photo et la galerie de l'OS (`FakeCamera`), seulement. Le reste est réel.
+- **Pour clore un module :** son parcours passe sur les deux plateformes.
+- **Émulateur Android :** utiliser une image `google_apis` sans Play Store (AVD `Wayicar_E2E_API_35`). L'image Play Store sature un Mac Intel. Le réseau de l'émulateur (10.0.2.2) n'est joignable que quelques secondes après le démarrage.

@@ -337,7 +337,11 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 
 - **Contexte** : MFC-09C §6 veut des fournisseurs interchangeables. Aucun n'est choisi.
 - **Implémenté en attendant** : interfaces `MessageSender` (SMS, e-mail) et `PushSender`, avec des transports « console » qui écrivent dans les journaux. La production refuse de démarrer avec `PUSH_SENDER=console`, comme avec `MESSAGE_SENDER=console`. Les accusés de réception arrivent par `POST /webhooks/notifications/receipts`, protégé par un secret partagé (`NOTIFICATIONS_WEBHOOK_SECRET`), en attendant le format signé du fournisseur retenu.
-- **Décision** : _à renseigner_ (FCM pour le push ? quel agrégateur SMS ?)
+- **Décision (2026-11-12, push)** : Firebase Cloud Messaging pour Android et iOS (APNs relayé par FCM), projet Firebase `carpool-1da16`, applis `app.wayicar.wayicar`. Validé par Wilfried.
+  - API : `PUSH_SENDER=fcm` et `FCM_SERVICE_ACCOUNT_FILE` (clé JSON du compte de service, hors du dépôt). Les jetons refusés par FCM sont oubliés ; une panne ou un quota FCM relance l'envoi.
+  - Mobile : `firebase_core` 3.6.0 et `firebase_messaging` 15.1.3, épinglés avec `FirebaseCoreInternal` 11.4.0 et iOS 15 minimum, tant que Xcode reste en 15.2. Options générées par `scripts/firebase-options.sh` depuis `google-services.json` et `GoogleService-Info.plist`.
+  - iOS : il faut encore une clé APNs (compte Apple Developer) déposée dans la console Firebase. Le simulateur avec Xcode 15.2 ne reçoit aucun jeton APNs, donc on teste le push sur un vrai iPhone.
+- **Décision SMS et e-mail** : _à renseigner_ (quel agrégateur SMS ?)
 
 ### D-062 · WhatsApp : canal principal ou phase 2
 
@@ -504,6 +508,30 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 
 - **Contexte** : MFC-11D §8 cite l'échec de paiement et la double exécution parmi les cas d'erreur.
 - **Implémenté en attendant** : l'exécution est réservée une seule fois (changement de statut conditionnel). Le dossier passe « paiement en cours » puis se clôt quand les opérations de MFC-06 (restitution de caution, remboursement) ont abouti. Un échec avant l'envoi remet la décision à exécuter au balayage suivant ; un échec chez le prestataire reste traité par les relances de MFC-06.
+- **Décision** : _à confirmer_
+
+### D-087 · Éléments dessinés dans Figma sans fonction derrière
+
+- **Contexte** : Figma dessine des éléments que l'API ne sait pas servir (bannières de l'écran 05, catégorie « 4×4 », filtre « Avec chauffeur ») et des écrans sans module (messagerie 13a à 13f, assistance 22, accident 23).
+- **Décision** : les éléments s'affichent comme dessinés et répondent « Cette fonction sera bientôt disponible. ». Les écrans se construisent en interface seule. Sur l'écran 02, « Commencer » ouvre l'inscription et l'entrée visiteur disparaît.
+- **Date** : 2026-12-30 (réponses de Wilfried)
+
+### D-088 · Étiquette « Propriétaire vérifié » sur les résultats
+
+- **Contexte** : Figma 06a la dessine sur la première carte et pas sur la deuxième. Or le KYC est obligatoire pour publier : tous les propriétaires sont vérifiés.
+- **Implémenté en attendant** : étiquette sur toutes les cartes. Cet écart fait à lui seul 0,75 % des pixels de 06a.
+- **Décision** : _à confirmer_ (la garder partout, ou l'enlever puisqu'elle ne distingue rien)
+
+### D-089 · Bannières publicitaires de l'écran 05
+
+- **Contexte** : les images sont de vraies publicités (MTN, A+ Bénin, « Hisse ton drapeau »). La première promet une assurance offerte, qui n'existe pas dans l'offre.
+- **Implémenté en attendant** : affichées comme dans Figma. À ne pas publier sans les droits d'usage ni sans offre réelle.
+- **Décision** : _à confirmer_
+
+### D-090 · Fonctions absentes du dessin 05, 06a et 06b
+
+- **Contexte** : favoris, recherches récentes et enregistrées, comparaison et mention OpenStreetMap ne sont pas dessinés.
+- **Implémenté en attendant** : favoris et recherches sous le dernier bloc de l'écran 05 ; « Enregistrer cette recherche » dans les filtres ; comparaison depuis la fiche véhicule ; mention OpenStreetMap (obligatoire, licence) sous la carte du véhicule.
 - **Décision** : _à confirmer_
 
 ## Tranchées
