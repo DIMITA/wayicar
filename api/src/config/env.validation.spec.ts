@@ -78,3 +78,24 @@ describe('secret des accusés de réception des notifications', () => {
     expect(error?.message).toContain('NOTIFICATIONS_WEBHOOK_SECRET');
   });
 });
+
+describe('push FCM (D-061)', () => {
+  it('exige le compte de service Firebase', () => {
+    const { error } = validate({ ...base, PUSH_SENDER: 'fcm' });
+    expect(error?.message).toContain('FCM_SERVICE_ACCOUNT_FILE');
+  });
+
+  it('accepte FCM avec son compte de service', () => {
+    const { error } = validate({
+      ...base,
+      PUSH_SENDER: 'fcm',
+      FCM_SERVICE_ACCOUNT_FILE: '/etc/wayicar/firebase-service-account.json',
+    });
+    expect(error).toBeUndefined();
+  });
+
+  it('refuse un transport push inconnu', () => {
+    const { error } = validate({ ...base, PUSH_SENDER: 'pigeon' });
+    expect(error?.message).toContain('PUSH_SENDER');
+  });
+});

@@ -30,9 +30,9 @@ export const envValidationSchema = Joi.object({
           'MESSAGE_SENDER=console écrit les OTP dans les journaux : interdit en production.',
       }),
     }),
-  /** console : écrit les notifications push dans les journaux, aucun fournisseur réel (D-061). */
+  /** fcm : Firebase Cloud Messaging (D-061). console : écrit les push dans les journaux. */
   PUSH_SENDER: Joi.string()
-    .valid('console')
+    .valid('console', 'fcm')
     .default('console')
     .when('NODE_ENV', {
       is: 'production',
@@ -40,6 +40,12 @@ export const envValidationSchema = Joi.object({
         'any.invalid': 'PUSH_SENDER=console ne remet aucun push : interdit en production.',
       }),
     }),
+  /** Clé JSON du compte de service Firebase, hors du dépôt. Exigée avec PUSH_SENDER=fcm. */
+  FCM_SERVICE_ACCOUNT_FILE: Joi.string().when('PUSH_SENDER', {
+    is: 'fcm',
+    then: Joi.required(),
+    otherwise: Joi.optional(),
+  }),
   /** Secret partagé des accusés de réception des fournisseurs (MFC-09F). Absent : route fermée. */
   NOTIFICATIONS_WEBHOOK_SECRET: Joi.string().empty('').min(32).optional(),
   /** File de tâches BullMQ (échéances des réservations). docker compose expose Redis sur 6380. */

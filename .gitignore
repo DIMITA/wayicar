@@ -60,3 +60,7 @@ api/storage/
 # Firebase configs (copies parasites à la racine)
 /google-services.json
 /GoogleService-Info.plist
+
+# Clé du compte de service Firebase (API) : jamais dans le dépôt
+*firebase-adminsdk*.json
+firebase-service-account*.json
