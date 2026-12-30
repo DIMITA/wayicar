@@ -70,7 +70,15 @@ describe('MFC-05G Historique et suivi des réservations', () => {
         ownerPayoutAmount: null,
         paidAmount: 70_000,
         refundedAmount: 0,
-        vehicle: { id: vehicleId, brand: 'Toyota' },
+        vehicle: {
+          id: vehicleId,
+          brand: 'Toyota',
+          year: expect.any(Number),
+          city: 'Cotonou',
+          timezone: 'Africa/Porto-Novo',
+        },
+        days: 2,
+        cancelledBy: null,
       });
     });
 

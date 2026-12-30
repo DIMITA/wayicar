@@ -92,6 +92,14 @@ describe('MFC-03G Publication, validation et modération', () => {
         timezone: 'Africa/Porto-Novo',
         approximate: { latitude: 6.35, longitude: 2.38 },
       });
+      // Sans choix du propriétaire : la politique par défaut, avec ses paliers.
+      expect(publicView.body.cancellation).toEqual({
+        policy: 'MODERATE',
+        tiers: [
+          { minHoursBeforeStart: 120, refundPercent: 100 },
+          { minHoursBeforeStart: 24, refundPercent: 50 },
+        ],
+      });
     });
 
     it('une annonce incomplète reste bloquée', async () => {

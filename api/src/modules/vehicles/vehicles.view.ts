@@ -1,3 +1,4 @@
+import { CancellationPolicy, RefundTier } from '../bookings/domain/cancellation';
 import { timezoneOf } from './domain/vehicle-details';
 import {
   DocumentValidity,
@@ -204,6 +205,7 @@ export function toPublicView(
   photos: VehiclePhoto[],
   owner: { firstName: string },
   approximate: { latitude: number; longitude: number } | null,
+  cancellation: { policy: CancellationPolicy; tiers: RefundTier[] },
 ) {
   return {
     id: vehicle.id,
@@ -221,6 +223,8 @@ export function toPublicView(
     instantBooking: vehicle.instantBooking,
     rentalRules: vehicle.rentalRules,
     pricing: pricing(vehicle),
+    /** Politique appliquée à une nouvelle réservation, figée ensuite (RG-BOOK-06). */
+    cancellation,
     mainPhotoUrl: photos[0]?.url ?? null,
     photos: photos.map((photo) => ({ id: photo.id, url: photo.url, angle: photo.angle })),
     owner: { firstName: owner.firstName },

@@ -1,9 +1,18 @@
 import { Global, Module } from '@nestjs/common';
-import { DefaultSettingsService, SettingsService } from './settings.service';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AdminSettingsController } from './admin-settings.controller';
+import { AdministrableSettingsService } from './administrable-settings.service';
+import { SettingChange } from './entities/setting-change.entity';
+import { SettingsService } from './settings.service';
 
 @Global()
 @Module({
-  providers: [{ provide: SettingsService, useClass: DefaultSettingsService }],
+  imports: [TypeOrmModule.forFeature([SettingChange])],
+  controllers: [AdminSettingsController],
+  providers: [
+    AdministrableSettingsService,
+    { provide: SettingsService, useExisting: AdministrableSettingsService },
+  ],
   exports: [SettingsService],
 })
 export class SettingsModule {}

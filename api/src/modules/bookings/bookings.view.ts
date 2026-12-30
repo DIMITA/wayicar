@@ -208,6 +208,7 @@ export function toBookingSummary(
     counterpart: Person;
     money: MoneySummary;
     disputeWindowHours: number;
+    defaultTimezone: string;
   },
 ) {
   const deadline = currentDeadline(booking);
@@ -220,11 +221,18 @@ export function toBookingSummary(
       id: context.vehicle.id,
       brand: context.vehicle.brand,
       model: context.vehicle.model,
+      year: context.vehicle.year,
+      city: context.vehicle.city,
+      timezone: timezoneOf(context.vehicle.countryCode, context.defaultTimezone),
+      locationLabel: context.vehicle.locationLabel,
       mainPhotoUrl: context.mainPhotoUrl,
     },
     counterpart: context.counterpart,
     startAt: booking.startAt,
     endAt: booking.endAt,
+    days: booking.quote.days,
+    includedKm: booking.quote.includedKm,
+    cancelledBy: booking.cancelledBy,
     currency: booking.currency,
     totalAmount: booking.totalAmount,
     ownerPayoutAmount: context.party === BookingParty.Renter ? null : booking.ownerPayoutAmount,

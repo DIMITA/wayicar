@@ -242,7 +242,8 @@ Remplace l'ensemble. Codes pris dans `/vehicles/catalog`. `price` obligatoire (0
   "location": { "countryCode": "BJ", "city": "Cotonou", "locationLabel": "Fidjrossè", "timezone": "Africa/Porto-Novo",
                 "approximate": { "latitude": 6.35, "longitude": 2.38 } },
   "handoverStartTime": "08:00", "handoverEndTime": "19:00", "instantBooking": false, "rentalRules": null,
-  "pricing": { "currency": "XOF", "dailyPrice": 35000, "…": "…" },
+  "pricing": { "currency": "XOF", "dailyPrice": 35000, "depositAmount": 100000, "…": "…" },
+  "cancellation": { "policy": "MODERATE", "tiers": [{ "minHoursBeforeStart": 120, "refundPercent": 100 }] },
   "mainPhotoUrl": "…", "photos": [{ "id": "uuid", "url": "…", "angle": "FRONT" }],
   "owner": { "firstName": "Awa" }, "publishedAt": "…"
 }

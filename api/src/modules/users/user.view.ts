@@ -20,6 +20,7 @@ export interface UserView {
   language: string;
   profileCompleteness: number;
   kycStatus: KycStatus;
+  createdAt: Date;
 }
 
 export function toUserView(user: User, preferences?: UserPreferences | null): UserView {
@@ -42,5 +43,6 @@ export function toUserView(user: User, preferences?: UserPreferences | null): Us
     language: preferences?.language ?? 'fr',
     profileCompleteness: profileCompleteness({ ...user, emailVerified }),
     kycStatus: user.kycStatus,
+    createdAt: user.createdAt,
   };
 }

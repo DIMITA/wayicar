@@ -240,6 +240,7 @@ export class BookingQueryService {
         counterpart: { id: counterpartId, firstName: people.get(counterpartId) ?? '' },
         money: money.get(booking.id)!,
         disputeWindowHours: this.settings.get('bookings.disputeWindowHours'),
+        defaultTimezone: this.settings.get('bookings.defaultTimezone'),
       });
     });
     return { items, total, page, pageSize };

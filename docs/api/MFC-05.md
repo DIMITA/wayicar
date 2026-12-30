@@ -230,9 +230,10 @@ Sans `role`, la liste mélange réservations comme locataire et comme propriéta
 ```json
 {
   "id": "uuid", "reference": "WC-7K3M9QXA", "status": "CONFIRMED", "role": "RENTER",
-  "vehicle": { "id": "uuid", "brand": "Toyota", "model": "Corolla", "mainPhotoUrl": "…" },
+  "vehicle": { "id": "uuid", "brand": "Toyota", "model": "Corolla", "year": 2019, "city": "Cotonou",
+               "timezone": "Africa/Porto-Novo", "locationLabel": "Fidjrossè", "mainPhotoUrl": "…" },
   "counterpart": { "id": "uuid", "firstName": "Awa" },
-  "startAt": "…", "endAt": "…", "currency": "XOF", "totalAmount": 70000,
+  "startAt": "…", "endAt": "…", "days": 2, "includedKm": 500, "cancelledBy": null, "currency": "XOF", "totalAmount": 70000,
   "ownerPayoutAmount": null, "paidAmount": 70000, "refundedAmount": 0,
   "deadlineKind": "OWNER_RESPONSE", "deadlineAt": "…", "disputeWindowEndsAt": null, "createdAt": "…"
 }

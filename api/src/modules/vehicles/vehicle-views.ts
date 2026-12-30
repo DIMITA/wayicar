@@ -71,7 +71,19 @@ export class VehicleViews {
       order: { position: 'ASC', createdAt: 'ASC' },
     });
     const owner = await this.users.findOneByOrFail({ id: vehicle.ownerId });
-    return toPublicView(vehicle, photos, owner, await this.approximateLocation(vehicle.id));
+    return toPublicView(
+      vehicle,
+      photos,
+      owner,
+      await this.approximateLocation(vehicle.id),
+      this.cancellation(vehicle),
+    );
+  }
+
+  private cancellation(vehicle: Vehicle) {
+    const policy =
+      vehicle.cancellationPolicy ?? this.settings.get('bookings.defaultCancellationPolicy');
+    return { policy, tiers: this.settings.get('bookings.cancellationPolicies')[policy] };
   }
 
   /** Même arrondi que la recherche (D-019) ; null sans position renseignée. */

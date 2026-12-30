@@ -340,7 +340,7 @@ Rôles `ADMIN` et `SUPPORT` sauf mention. Chaque action est journalisée (`secur
 | Clé | Défaut |
 |---|---|
 | `payments.mobileMoneyOperators` | `["MTN", "MOOV"]` |
-| `payments.payoutDelayHours` | 24 (WF-24) |
+| `payments.payoutDelayHours` | 24 (WF-24), modifiable par l'administration (MFC-16) |
 | `payments.minPayoutAmount` | 1 |
 | `payments.sweepIntervalMinutes` | 5 |
 | `payments.lateCaptureWatchHours` | 24 |

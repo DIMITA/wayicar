@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import { CancellationPolicy, RefundTier } from '../modules/bookings/domain/cancellation';
 import { KycDocumentType } from '../modules/kyc/domain/kyc-documents';
 import { VehicleDocumentType } from '../modules/vehicles/domain/vehicle-documents';
@@ -368,16 +367,9 @@ export type Settings = typeof DEFAULT_SETTINGS;
 export type SettingKey = keyof Settings;
 
 /**
- * Point d'accès unique aux paramètres configurables (MFC-16).
- * L'implémentation par défaut lit des constantes ; elle sera remplacée par une version administrable.
+ * Point d'accès unique aux paramètres configurables (MFC-16). Quelques-uns sont modifiables par
+ * l'administration (`administrable-settings.ts`), les autres gardent leur valeur par défaut.
  */
 export abstract class SettingsService {
   abstract get<K extends SettingKey>(key: K): Settings[K];
-}
-
-@Injectable()
-export class DefaultSettingsService extends SettingsService {
-  get<K extends SettingKey>(key: K): Settings[K] {
-    return DEFAULT_SETTINGS[key];
-  }
 }
