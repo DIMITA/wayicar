@@ -63,6 +63,15 @@ class VehicleController extends AsyncNotifier<Vehicle> {
     return failure;
   }
 
+  Future<AppFailure?> pause() => _apply(_repository.pause(vehicleId));
+
+  Future<AppFailure?> resume() async {
+    final failure = await _apply(_repository.resume(vehicleId));
+    // Something is missing: the checklist says what.
+    if (failure != null && !failure.isNetwork && ref.mounted) unawaited(refresh());
+    return failure;
+  }
+
   Future<AppFailure?> archive() => _apply(_repository.archive(vehicleId));
 
   Future<AppFailure?> restore() => _apply(_repository.restore(vehicleId));

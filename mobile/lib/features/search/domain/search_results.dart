@@ -137,7 +137,7 @@ class VehicleResult {
   final String? city;
   final String? locationLabel;
 
-  /// Position snapped to the public grid (≈ 1 km).
+  /// Position snapped to the public grid (≈ 100 m).
   final GeoPoint? approximate;
 
   /// Null without a position.

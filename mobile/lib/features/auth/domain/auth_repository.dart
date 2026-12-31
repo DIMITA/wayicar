@@ -11,7 +11,7 @@ abstract interface class AuthRepository {
 
   Future<Result<AppUser>> completeRegistration(RegistrationRequest request);
 
-  Future<Result<AppUser>> login({required String identifier, required String password});
+  Future<Result<AppUser>> login({required String identifier, required String password, String? mfaCode});
 
   Future<Result<void>> requestLoginOtp(String phone);
 

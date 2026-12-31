@@ -10,6 +10,7 @@ import 'journeys/mfc03_vehicles.dart';
 import 'journeys/mfc04_05_search_booking.dart';
 import 'journeys/mfc06_07_payment_contract.dart';
 import 'journeys/mfc08_11_after_handover.dart';
+import 'journeys/mfc12_16_tools.dart';
 import 'support/control.dart';
 
 /// Every user journey, on a simulator or emulator, against the local API
@@ -34,4 +35,5 @@ void main() {
   searchAndBookingJourneys(control);
   paymentAndContractJourneys(control);
   handoverAndAfterJourneys(control);
+  toolsJourneys(control);
 }

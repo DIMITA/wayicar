@@ -27,10 +27,12 @@ import '../../../contracts/presentation/widgets/contract_widgets.dart';
 import '../../../vehicles/domain/vehicle_codes.dart';
 import '../../domain/booking.dart';
 import '../../domain/booking_codes.dart';
+import '../../domain/booking_delivery.dart';
 import '../../domain/booking_rules.dart';
 import '../booking_detail_controller.dart';
 import '../widgets/booking_widgets.dart';
 import '../widgets/decision_sheets.dart';
+import '../../../vehicles/presentation/widgets/tracker_access_list.dart';
 
 /// ECR-09 · Suivi d'une réservation (MFC-05G): status, deadline, price,
 /// handover, changes, and the actions the API offers (`actions`).
@@ -168,6 +170,10 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ),
+        if (booking.delivery case final delivery?) ...[
+          AppSpacing.gap16,
+          _DeliverySection(booking: booking, delivery: delivery),
+        ],
         AppSpacing.gap16,
         SectionCard(
           title: owner ? 'Locataire : ${booking.renter.firstName}' : 'Propriétaire : ${booking.owner.firstName}',
@@ -183,6 +189,10 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ),
+        if (booking.trackerConsentAt != null) ...[
+          AppSpacing.gap16,
+          BookingTrackerCard(bookingId: booking.id),
+        ],
         if (booking.changes.isNotEmpty) ...[
           AppSpacing.gap16,
           SectionCard(
@@ -244,6 +254,82 @@ class _Body extends ConsumerWidget {
         AppSpacing.gap16,
         SectionCard(title: 'Annulation', child: CancellationPolicyView(policy: booking.cancellationPolicy)),
       ],
+    );
+  }
+}
+
+/// WF-35: the owner announces the arrival, the renter confirms the delivery.
+class _DeliverySection extends ConsumerWidget {
+  const _DeliverySection({required this.booking, required this.delivery});
+
+  final Booking booking;
+  final BookingDelivery delivery;
+
+  Future<void> _run(
+    BuildContext context,
+    Future<AppFailure?> Function() call, {
+    required String title,
+    required String message,
+    required String label,
+    required String done,
+  }) async {
+    if (!await confirmAction(context, title: title, message: message, confirmLabel: label) || !context.mounted) return;
+    final failure = await call();
+    if (context.mounted) showMessage(context, failure?.message ?? done);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final online = !ref.watch(isOfflineProvider);
+    final notifier = ref.read(bookingDetailProvider(booking.id).notifier);
+    final owner = booking.role == BookingRole.owner;
+    final confirmed = booking.status == BookingStatus.confirmed;
+    return SectionCard(
+      title: 'Livraison',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AmountRow('Lieu', delivery.kind.label),
+          if (delivery.address case final address?) AmountRow('Adresse', address),
+          AmountRow('Distance', '${delivery.distanceKm} km'),
+          AmountRow('Frais de livraison', formatFcfa(delivery.fee)),
+          AmountRow('Suivi', delivery.status.label),
+          if (owner && delivery.address == null)
+            Text('L’adresse vous est communiquée après le paiement.', style: context.textStyles.bodySmall),
+          if (confirmed && owner && delivery.status == DeliveryStatus.planned) ...[
+            AppSpacing.gap12,
+            PrimaryButton(
+              label: 'Je suis arrivé',
+              onPressed: online
+                  ? () => _run(
+                        context,
+                        notifier.announceDelivery,
+                        title: 'Annoncer votre arrivée',
+                        message: 'Le locataire est prévenu que le véhicule l’attend.',
+                        label: 'Prévenir le locataire',
+                        done: 'Le locataire est prévenu.',
+                      )
+                  : null,
+            ),
+          ],
+          if (confirmed && !owner && delivery.status == DeliveryStatus.arrived) ...[
+            AppSpacing.gap12,
+            PrimaryButton(
+              label: 'Confirmer la livraison',
+              onPressed: online
+                  ? () => _run(
+                        context,
+                        notifier.confirmDelivery,
+                        title: 'Confirmer la livraison',
+                        message: 'Le véhicule est devant vous. L’état des lieux de départ reste à faire.',
+                        label: 'Confirmer',
+                        done: 'Livraison confirmée.',
+                      )
+                  : null,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

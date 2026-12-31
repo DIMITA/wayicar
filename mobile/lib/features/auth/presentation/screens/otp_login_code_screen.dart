@@ -19,7 +19,12 @@ class OtpLoginCodeScreen extends ConsumerWidget {
     return CodeStepView(
       phone: state.phone,
       isSubmitting: state.isSubmitting,
-      errorMessage: failure == null ? null : loginFailureMessage(failure),
+      errorMessage: switch (failure) {
+        null => null,
+        // The code received by SMS is spent: only the password leads to the second code.
+        _ when asksForMfaCode(failure) => 'Connectez-vous avec votre mot de passe pour saisir votre code de sécurité.',
+        _ => loginFailureMessage(failure),
+      },
       onResend: () async {
         await controller.resendCode();
         return ref.read(otpLoginControllerProvider).failure?.retryAfter;

@@ -106,16 +106,26 @@ class DepositBalance {
 
 @immutable
 class OwnerShare {
-  const OwnerShare({required this.earned, required this.depositRetained, required this.paidOut, required this.balance});
+  const OwnerShare({
+    required this.earned,
+    required this.providerFee,
+    required this.depositRetained,
+    required this.paidOut,
+    required this.balance,
+  });
 
   factory OwnerShare.fromJson(Map<String, dynamic> json) => OwnerShare(
     earned: _int(json['earned']),
+    providerFee: (json['providerFee'] as num?)?.toInt() ?? 0,
     depositRetained: _int(json['depositRetained']),
     paidOut: _int(json['paidOut']),
     balance: _int(json['balance']),
   );
 
   final int earned;
+
+  /// Fee of the payment provider, taken from [earned].
+  final int providerFee;
   final int depositRetained;
   final int paidOut;
 

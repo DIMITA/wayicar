@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import '../../../core/network/result.dart';
 import '../../../shared/models/paged_result.dart';
 import '../../../shared/models/sms_code_ticket.dart';
+import 'payment_checkout.dart';
 import 'payment_codes.dart';
 import 'payment_models.dart';
 import 'payment_operator.dart';
+import '../../../shared/data/file_download.dart';
 
 /// Filters of `GET /me/payments/transactions`. `to` is exclusive.
 @immutable
@@ -24,6 +26,12 @@ abstract interface class PaymentsRepository {
   /// `GET /payments/operators`, in the order to offer them.
   Future<Result<List<PaymentOperator>>> operators();
 
+  /// Null when the provider has no payment window.
+  Future<Result<PaymentCheckout?>> checkout(String paymentId);
+
+  /// The API checks [transactionId] with the provider before confirming.
+  Future<Result<CheckoutOutcome>> confirmCheckout(String paymentId, String transactionId);
+
   Future<Result<PagedResult<PaymentTransaction>>> transactions(
     TransactionQuery query, {
     required int page,
@@ -38,6 +46,11 @@ abstract interface class PaymentsRepository {
   Future<Result<PagedResult<Receipt>>> receipts({required int page, required int pageSize});
 
   Future<Result<Receipt>> receipt(String id);
+
+  /// Invoices and credit notes (MFC-06G).
+  Future<Result<PagedResult<Receipt>>> invoices({required int page, required int pageSize});
+
+  Future<Result<DownloadedFile>> receiptPdf(String id);
 
   /// Null when the owner has not given one yet (`PAYOUT_ACCOUNT_NOT_FOUND`).
   Future<Result<PayoutAccount?>> payoutAccount();

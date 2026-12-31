@@ -166,9 +166,9 @@ class ApproximateAreaMap extends ConsumerWidget {
 
   final GeoPoint point;
 
-  /// Radius of the public grid cell (≈ 1,1 km).
-  static const _areaRadiusMeters = 1100.0;
-  static const _zoom = 13.0;
+  /// The vehicle is 100 m away from the centre at most.
+  static const _areaRadiusMeters = 100.0;
+  static const _zoom = 16.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ClipRRect(

@@ -11,19 +11,24 @@ import '../../../../core/utils/date_formats.dart';
 import '../../../../shared/widgets/app_icon.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../domain/conversation.dart';
+import '../chat_controller.dart';
+import 'chat_bubble.dart';
 
 /// « Fil » (Figma 13b to 13f): the last message above the composer.
 class ChatThread extends ConsumerWidget {
-  const ChatThread({super.key, required this.entries, required this.showsRelay});
+  const ChatThread({super.key, required this.bookingId, required this.entries, required this.onWhatsApp});
 
+  final String bookingId;
   final List<ChatEntry> entries;
 
-  /// « Continuer sur WhatsApp »
-  final bool showsRelay;
+  /// « Continuer sur WhatsApp », hidden when null.
+  final VoidCallback? onWhatsApp;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lines = _lines(ref.watch(clockProvider)().toLocal());
+    final hasMore = ref.watch(chatProvider(bookingId).select((chat) => chat.value?.page.hasMore ?? false));
+    final showsRelay = onWhatsApp != null;
     return ListView(
       reverse: true,
       padding: EdgeInsets.fromLTRB(
@@ -34,10 +39,11 @@ class ChatThread extends ConsumerWidget {
       ),
       children: [
         if (showsRelay) ...[
-          const Padding(padding: EdgeInsets.only(top: AppSpacing.s4), child: _WhatsAppRelay()),
+          Padding(padding: const EdgeInsets.only(top: AppSpacing.s4), child: _WhatsAppRelay(onTap: onWhatsApp!)),
           AppSpacing.gap12,
         ],
         for (final (index, line) in lines.reversed.indexed) ...[if (index > 0) AppSpacing.gap12, line],
+        if (hasMore) _OlderMessages(bookingId),
       ],
     );
   }
@@ -56,7 +62,7 @@ class ChatThread extends ConsumerWidget {
         hasNotice = true;
         lines.add(const _SafetyNotice());
       }
-      lines.add(switch (entry) { ChatMessage() => _Message(entry), ChatEvent() => _Event(entry) });
+      lines.add(switch (entry) { ChatMessage() => ChatBubble(bookingId: bookingId, message: entry), ChatEvent() => _Event(entry) });
     }
     if (!hasNotice) lines.add(const _SafetyNotice());
     return lines;
@@ -129,43 +135,36 @@ class _SafetyNotice extends StatelessWidget {
       );
 }
 
-class _Message extends StatelessWidget {
-  const _Message(this.message);
+class _OlderMessages extends ConsumerWidget {
+  const _OlderMessages(this.bookingId);
 
-  final ChatMessage message;
+  final String bookingId;
 
   @override
-  Widget build(BuildContext context) {
-    final isMine = message.isMine;
-    final time = formatClock(message.sentAt);
-    return Column(
-      crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: [
-        Container(
-          constraints: BoxConstraints(
-            maxWidth: AppSizes.bubbleMaxWidth - (isMine ? AppSizes.borderWidth * 2 : 0),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s10),
-          decoration: BoxDecoration(
-            color: isMine ? context.colors.primary : context.colors.surface,
-            borderRadius: isMine ? AppRadii.bulleEnvoyee : AppRadii.bulleRecue,
-            border: isMine ? null : Border.all(color: context.tokens.divider),
-          ),
-          child: Text(
-            message.text,
-            style: context.textStyles.bodyMedium?.copyWith(color: isMine ? context.colors.onPrimary : null),
-          ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isLoading = ref.watch(chatProvider(bookingId).select((chat) => chat.value?.loadingOlder ?? false));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+      child: Center(
+        child: TextButton(
+          onPressed: isLoading
+              ? null
+              : () async {
+                  final failure = await ref.read(chatProvider(bookingId).notifier).loadOlder();
+                  if (failure != null && context.mounted) showMessage(context, failure.message);
+                },
+          child: const Text('Afficher les messages précédents'),
         ),
-        AppSpacing.gap4,
-        Text(message.isRead ? '$time · Lu' : time, style: context.textStyles.labelSmall),
-      ],
+      ),
     );
   }
 }
 
 /// « Relais WhatsApp » (Figma 13b).
 class _WhatsAppRelay extends StatelessWidget {
-  const _WhatsAppRelay();
+  const _WhatsAppRelay({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -174,7 +173,7 @@ class _WhatsAppRelay extends StatelessWidget {
           shape: StadiumBorder(side: BorderSide(color: context.tokens.divider)),
           child: InkWell(
             customBorder: const StadiumBorder(),
-            onTap: () => showComingSoon(context),
+            onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s16 + AppSizes.borderWidth,

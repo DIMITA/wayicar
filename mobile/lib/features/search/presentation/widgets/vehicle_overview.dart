@@ -11,6 +11,7 @@ import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/initials_avatar.dart';
 import '../../../bookings/domain/booking_rules.dart';
 import '../../domain/catalog_vehicle.dart';
+import '../search_labels.dart';
 import '../../domain/search_results.dart';
 
 /// « Contenu » of Figma 07: title, characteristics, owner, « Bon à savoir ».
@@ -65,6 +66,14 @@ class VehicleOverview extends StatelessWidget {
                 : 'Au-delà : ${formatFcfa(extraKm)} par km.',
       ),
       if (freeUntil != null) _Fact(icon: AppIcons.calendar, title: 'Annulation gratuite', text: freeUntil),
+      if (pricing.delivery case final delivery?)
+        _Fact(icon: AppIcons.mapPin, title: 'Livraison possible', text: deliveryOfferLabel(delivery)),
+      if (pricing.halfDayPrice case final halfDay?)
+        _Fact(
+          icon: AppIcons.clock,
+          title: 'Demi-journée à ${formatFcfa(halfDay)}',
+          text: 'Pour une location de quelques heures.',
+        ),
       if (vehicle.instantBooking)
         const _Fact(
           icon: AppIcons.check,

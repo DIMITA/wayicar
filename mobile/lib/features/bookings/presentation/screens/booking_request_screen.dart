@@ -29,12 +29,19 @@ import '../../../search/presentation/catalog_vehicle_controller.dart';
 import '../../../search/presentation/search_labels.dart';
 import '../../../search/presentation/widgets/period_picker.dart';
 import '../../../search/presentation/widgets/search_widgets.dart';
+import '../../../vehicles/domain/vehicle.dart';
 import '../../../vehicles/domain/vehicle_codes.dart';
 import '../../domain/booking.dart';
 import '../../domain/booking_codes.dart';
+import '../../domain/booking_delivery.dart';
 import '../../domain/booking_rules.dart';
 import '../booking_request_controller.dart';
 import '../widgets/booking_widgets.dart';
+import 'delivery_place_screen.dart';
+import '../../../../core/config/public_config.dart';
+import '../../../../shared/widgets/async_body.dart';
+import '../../../companies/presentation/companies_providers.dart';
+import '../../../search/data/search_providers.dart';
 
 /// MFC-05A · Demande de réservation (ECR-09): dates, options, detailed price
 /// with fees and deposit, cancellation policy, message, terms.
@@ -103,6 +110,19 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
     if (period != null) _controller.choosePeriod(period.startAt, period.endAt);
   }
 
+  Future<void> _chooseDelivery() async {
+    final offer = widget.vehicle.pricing.delivery;
+    final position = widget.vehicle.location.approximate;
+    if (offer == null || position == null) return;
+    final chosen = await ref.read(deliveryPlacePickerProvider)(
+      context,
+      offer: offer,
+      vehicle: position,
+      initial: ref.read(bookingRequestProvider(widget.args)).delivery,
+    );
+    if (chosen != null) _controller.chooseDelivery(chosen);
+  }
+
   Future<void> _confirmNewPrice(int total) async {
     final send = await confirmAction(
       context,
@@ -117,8 +137,9 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
 
   /// The terms are under the drawn content: the button leads to them.
   Future<void> _send() async {
-    if (ref.read(bookingRequestProvider(widget.args)).acceptTerms) return _submit();
-    showMessage(context, termsMessage);
+    final state = ref.read(bookingRequestProvider(widget.args));
+    if (state.canSubmit) return _submit();
+    showMessage(context, state.acceptTerms ? trackerConsentMessage : termsMessage);
     await _scroll.animateTo(
       _scroll.position.maxScrollExtent,
       duration: Durations.medium2,
@@ -179,7 +200,16 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                     icon: AppIcon(AppIcons.info, color: context.tokens.info),
                   ),
                 ],
-                // Not drawn in Figma from here (D-090): options, policy, message, terms.
+                // Not drawn in Figma from here (D-090): delivery, options, policy, message, terms.
+                if (vehicle.pricing.delivery case final offer? when vehicle.location.approximate != null) ...[
+                  AppSpacing.gap16,
+                  _DeliveryCard(
+                    offer: offer,
+                    chosen: state.delivery,
+                    onChoose: _chooseDelivery,
+                    onRemove: () => _controller.chooseDelivery(null),
+                  ),
+                ],
                 if (vehicle.options.isNotEmpty) ...[
                   AppSpacing.gap16,
                   SectionCard(
@@ -204,6 +234,15 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                   AppSpacing.gap16,
                   SectionCard(title: 'Annulation', child: CancellationPolicyView(policy: quote.policy)),
                 ],
+                if (state.period != null && ref.watch(publicConfigProvider).isOpen('promoCodes')) ...[
+                  AppSpacing.gap16,
+                  _PromoCodeCard(
+                    applied: state.promoCode,
+                    onApply: _controller.applyPromoCode,
+                    onRemove: _controller.removePromoCode,
+                  ),
+                ],
+                _CompanyChoice(chosen: state.companyId, onChosen: _controller.chooseCompany),
                 AppSpacing.gap16,
                 AppTextField(
                   label: 'Message au propriétaire (facultatif)',
@@ -214,6 +253,14 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                   maxLength: 1000,
                   textCapitalization: TextCapitalization.sentences,
                 ),
+                if (quote?.trackerActive ?? false)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: state.trackerConsent,
+                    onChanged: (value) => _controller.setTrackerConsent(value ?? false),
+                    title: Text(trackerConsentText, style: context.textStyles.bodyMedium),
+                  ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
@@ -323,6 +370,131 @@ class _RentalCard extends StatelessWidget {
           ],
           AppSpacing.gap12,
           IconDetail(icon: AppIcons.mapPin, label: 'Remise des clés', value: vehicle.location.shortLabel),
+        ],
+      ),
+    );
+  }
+}
+
+const trackerConsentText = 'Ce véhicule porte un traceur. J’accepte que sa position puisse être consultée '
+    'en cas de retard, d’accident ou de vol. Chaque consultation est enregistrée.';
+const trackerConsentMessage = 'Acceptez la présence du traceur pour continuer.';
+
+/// WF-37: a code given by the owner.
+class _PromoCodeCard extends StatefulWidget {
+  const _PromoCodeCard({required this.applied, required this.onApply, required this.onRemove});
+
+  final String? applied;
+  final Future<String?> Function(String code) onApply;
+  final VoidCallback onRemove;
+
+  @override
+  State<_PromoCodeCard> createState() => _PromoCodeCardState();
+}
+
+class _PromoCodeCardState extends State<_PromoCodeCard> {
+  final _code = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<String?> _apply() async {
+    final code = _code.text.trim().toUpperCase();
+    final error = code.isEmpty ? 'Saisissez un code.' : await widget.onApply(code);
+    if (mounted) setState(() => _error = error);
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+        title: 'Code promo',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: widget.applied == null
+              ? [
+                  AppTextField(
+                    label: 'Votre code',
+                    controller: _code,
+                    errorText: _error,
+                    textCapitalization: TextCapitalization.characters,
+                  ),
+                  AppSpacing.gap12,
+                  ActionButton(label: 'Appliquer le code', onRun: _apply),
+                ]
+              : [
+                  Text('${widget.applied} est appliqué à votre prix.', style: context.textStyles.bodyMedium),
+                  GhostButton(label: 'Retirer le code', onPressed: widget.onRemove),
+                ],
+        ),
+      );
+}
+
+/// WF-40: shown only to the members of an active company.
+class _CompanyChoice extends ConsumerWidget {
+  const _CompanyChoice({required this.chosen, required this.onChosen});
+
+  final String? chosen;
+  final ValueChanged<String?> onChosen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(isSignedInProvider)) return const SizedBox.shrink();
+    final companies = (ref.watch(myCompaniesProvider).value ?? const []).where((company) => company.canBook).toList();
+    if (companies.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s16),
+      child: SectionCard(
+        title: 'Réserver pour',
+        child: Wrap(
+          spacing: AppSpacing.s8,
+          runSpacing: AppSpacing.s8,
+          children: [
+            SelectableChip(label: 'Moi', selected: chosen == null, onTap: () => onChosen(null)),
+            for (final company in companies)
+              SelectableChip(
+                label: company.companyName,
+                selected: chosen == company.companyId,
+                onTap: () => onChosen(company.companyId),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// WF-35: the vehicle is brought to the renter, for a fee added to the quote.
+class _DeliveryCard extends StatelessWidget {
+  const _DeliveryCard({required this.offer, required this.chosen, required this.onChoose, required this.onRemove});
+
+  final DeliveryOffer offer;
+  final DeliveryRequest? chosen;
+  final VoidCallback onChoose;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = this.chosen;
+    return SectionCard(
+      title: 'Livraison',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(deliveryOfferLabel(offer), style: context.textStyles.bodyMedium),
+          AppSpacing.gap12,
+          if (chosen == null)
+            SecondaryButton(label: 'Me faire livrer', onPressed: onChoose)
+          else ...[
+            IconDetail(icon: AppIcons.mapPin, label: chosen.kind.label, value: chosen.address),
+            AppSpacing.gap12,
+            SecondaryButton(label: 'Modifier le lieu', onPressed: onChoose),
+            AppSpacing.gap8,
+            GhostButton(label: 'Récupérer le véhicule sur place', onPressed: onRemove),
+          ],
         ],
       ),
     );

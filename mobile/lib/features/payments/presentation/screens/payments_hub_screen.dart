@@ -12,8 +12,7 @@ import '../../../../shared/widgets/section_card.dart';
 import '../../../profile/presentation/current_user_controller.dart';
 
 /// MFC-06 · « Paiements » of the profile: history and receipts for
-/// everyone, payouts and their Mobile Money number for owners. No wallet:
-/// phase 2 (MFC-06B).
+/// everyone, the wallet, payouts and their Mobile Money number for owners.
 class PaymentsHubScreen extends ConsumerWidget {
   const PaymentsHubScreen({super.key});
 
@@ -29,6 +28,11 @@ class PaymentsHubScreen extends ConsumerWidget {
           MenuCard(
             rows: [
               MenuRow(
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                label: 'Mon wallet',
+                onTap: () => context.push(AppRoutes.wallet),
+              ),
+              MenuRow(
                 leading: const MenuIcon(AppIcons.wallet),
                 label: 'Historique des transactions',
                 onTap: () => context.push(AppRoutes.transactions),
@@ -37,6 +41,11 @@ class PaymentsHubScreen extends ConsumerWidget {
                 leading: const Icon(Icons.receipt_long_outlined),
                 label: 'Reçus et justificatifs',
                 onTap: () => context.push(AppRoutes.receipts),
+              ),
+              MenuRow(
+                leading: const Icon(Icons.request_quote_outlined),
+                label: 'Factures',
+                onTap: () => context.push(AppRoutes.invoices),
               ),
             ],
           ),

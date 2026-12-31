@@ -1,5 +1,6 @@
 /// Payloads shaped like docs/api/MFC-03.md.
 Map<String, dynamic> vehicleJson({
+  int depositAmount = 100000,
   String id = 'v1',
   String status = 'DRAFT',
   Map<String, dynamic>? decision,
@@ -66,6 +67,7 @@ Map<String, dynamic> vehicleJson({
         'maxRentalDays': null,
         'includedKmPerDay': 200,
         'extraKmPrice': 150,
+        'depositAmount': depositAmount,
       },
       'mainPhotoUrl': 'https://cdn.test/p1.jpg',
       'photos': photos ?? [photoJson()],

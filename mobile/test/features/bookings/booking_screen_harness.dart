@@ -15,6 +15,7 @@ import 'package:wayicar/features/bookings/presentation/booking_detail_controller
 import 'package:wayicar/features/bookings/presentation/screens/booking_change_screen.dart';
 import 'package:wayicar/features/contracts/data/contracts_providers.dart';
 import 'package:wayicar/features/contracts/domain/contract_models.dart';
+import 'package:wayicar/features/payments/data/payments_providers.dart';
 import 'package:wayicar/features/payments/domain/payment_operator.dart';
 import 'package:wayicar/features/search/data/search_local_store.dart';
 import 'package:wayicar/features/search/data/search_providers.dart';
@@ -26,7 +27,9 @@ import 'package:wayicar/shared/models/app_user.dart';
 
 import '../../helpers/pump_app.dart';
 import '../contracts/contract_fakes.dart';
+import '../messaging/messaging_fakes.dart';
 import '../payments/payment_fakes.dart';
+import '../payments/wallet_fakes.dart';
 import '../search/search_fakes.dart';
 import '../search/search_fixtures.dart';
 import 'booking_fakes.dart';
@@ -38,6 +41,8 @@ class BookingHarness {
   BookingHarness() {
     when(() => search.vehicle(any())).thenAnswer((_) async => Success(CatalogVehicle.fromJson(publicVehicleJson())));
     when(search.favoriteIds).thenAnswer((_) async => const Success(<String>{}));
+    // The fake provider of the API has no payment window.
+    when(() => payments.checkout(any())).thenAnswer((_) async => const Success(null));
     // A confirmed booking shows its contract (MFC-07): none by default.
     when(() => contracts.bookingContract(any())).thenAnswer(
       (_) async => const Failure(AppFailure(code: 'CONTRACT_NOT_AVAILABLE', message: 'Pas encore de contrat.')),
@@ -48,6 +53,9 @@ class BookingHarness {
   final store = InMemoryBookingLocalStore();
   final search = MockSearchRepository();
   final contracts = MockContractsRepository();
+  MockPaymentsRepository payments = MockPaymentsRepository();
+  final wallet = unavailableWallet();
+  final messaging = MessagingFakes();
   AppUser user = verifiedUser();
   DateTime now = bookingNow;
   List<PaymentOperator> operators = PaymentOperator.fallback;
@@ -88,6 +96,9 @@ class BookingHarness {
         searchRepositoryProvider.overrideWithValue(search),
         searchLocalStoreProvider.overrideWithValue(MemorySearchLocalStore()),
         contractsRepositoryProvider.overrideWithValue(contracts),
+        paymentsRepositoryProvider.overrideWithValue(payments),
+        wallet.override,
+        ...messaging.overrides,
         contractsLocalStoreProvider.overrideWithValue(InMemoryOfflineCopyStore()),
         periodPickerProvider.overrideWithValue((context, {initial}) async => pickedPeriod),
         returnPickerProvider.overrideWithValue(

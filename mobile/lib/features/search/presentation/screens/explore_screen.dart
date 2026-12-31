@@ -218,6 +218,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       subtitle: 'Les véhicules que vous avez mis de côté',
                       onTap: () => context.push(AppRoutes.favorites),
                     ),
+                    _CriteriaRow(
+                      icon: Icons.auto_awesome_outlined,
+                      title: 'Véhicules pour vous',
+                      subtitle: 'Décrivez votre besoin ou suivez nos suggestions',
+                      onTap: () => context.push(AppRoutes.recommendations),
+                    ),
                   ]),
                   if (signedIn) ...[
                     _SavedSearches(onRun: _search),

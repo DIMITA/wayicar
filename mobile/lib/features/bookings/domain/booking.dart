@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'booking_codes.dart';
+import 'booking_delivery.dart';
 
 int _int(Object? value) => (value as num?)?.toInt() ?? 0;
 
@@ -125,6 +126,8 @@ class BookingQuote {
     required this.ownerResponseHours,
     required this.paymentDeadlineMinutes,
     this.uniformDailyPrice,
+    this.appliedPromoCode,
+    this.trackerActive = false,
   });
 
   factory BookingQuote.fromJson(Map<String, dynamic> json) {
@@ -144,6 +147,8 @@ class BookingQuote {
       ownerResponseHours: _int(json['ownerResponseHours']),
       paymentDeadlineMinutes: _int(json['paymentDeadlineMinutes']),
       uniformDailyPrice: _uniformDailyPrice(quote),
+      appliedPromoCode: _map(quote['promoCode'])['code'] as String?,
+      trackerActive: json['trackerActive'] as bool? ?? false,
     );
   }
 
@@ -153,6 +158,11 @@ class BookingQuote {
     return prices.length == 1 ? prices.single : null;
   }
 
+  /// Null when the price was already lower without the code.
+  final String? appliedPromoCode;
+
+  /// The renter must agree before booking (WF-38).
+  final bool trackerActive;
   final bool available;
   final List<String> unavailableReasons;
   final bool instantBooking;
@@ -482,9 +492,11 @@ class Booking {
     this.refusalReason,
     this.cancellationReason,
     this.disputeOpenedAt,
+    this.trackerConsentAt,
     this.checkedOutAt,
     this.checkInRequirements,
     this.checkOutRequirements,
+    this.delivery,
   });
 
   factory Booking.fromJson(Map<String, dynamic> json) {
@@ -523,7 +535,9 @@ class Booking {
       actions: _strings(json['actions']).map(BookingAction.fromApi).whereType<BookingAction>().toSet(),
       refusalReason: json['refusalReason'] as String?,
       disputeOpenedAt: _instant(_map(json['dispute'])['openedAt']),
+      trackerConsentAt: _instant(json['trackerConsentAt']),
       checkedOutAt: _instant(json['checkedOutAt']),
+      delivery: BookingDelivery.maybe(json['delivery']),
     );
   }
 
@@ -554,7 +568,13 @@ class Booking {
   final Set<BookingAction> actions;
   final String? refusalReason;
   final DateTime? disputeOpenedAt;
+
+  /// Null: the vehicle has no tracker.
+  final DateTime? trackerConsentAt;
   final DateTime? checkedOutAt;
+
+  /// Null when the renter collects the vehicle.
+  final BookingDelivery? delivery;
 
   /// `CONFIRMED` only; null otherwise.
   final List<HandoverRequirement>? checkInRequirements;

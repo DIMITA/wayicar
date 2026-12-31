@@ -84,6 +84,9 @@ class BookingDetailController extends AsyncNotifier<BookingDetail> {
   Future<AppFailure?> cancel(CancellationReason reason, {String? message}) =>
       _apply(() => _repository.cancel(bookingId, reason: reason, message: message));
 
+  Future<AppFailure?> announceDelivery() => _apply(() => _repository.announceDelivery(bookingId));
+
+  Future<AppFailure?> confirmDelivery() => _apply(() => _repository.confirmDelivery(bookingId));
 
   Future<AppFailure?> openDispute(DisputeReason reason, String description, {int? claimedAmount}) => _apply(
         () => _repository.openDispute(bookingId, reason: reason, description: description, claimedAmount: claimedAmount),

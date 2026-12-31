@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/utils/date_formats.dart';
-import '../../bookings/domain/booking.dart';
 import '../../bookings/domain/booking_codes.dart';
 import '../../bookings/domain/booking_rules.dart';
 
@@ -33,33 +32,47 @@ class Conversation {
     this.lastMessage,
     this.lastMessageAt,
     this.unreadCount = 0,
+    this.isPinned = false,
+    this.isArchived = false,
+    this.canWrite = true,
+    this.canBlock = false,
+    this.isBlocked = false,
+    this.canAttach = false,
+    this.phone,
   });
 
-  factory Conversation.ofSummary(BookingSummary summary) => Conversation(
-        bookingId: summary.id,
-        name: summary.counterpartName,
-        vehicleTitle: summary.vehicle.title,
-        vehiclePhotoUrl: summary.vehicle.mainPhotoUrl,
-        startAt: bookingWallClock(summary.startAt, summary.vehicle.timezone),
-        endAt: bookingWallClock(summary.endAt, summary.vehicle.timezone),
-        status: summary.status,
-        context: 'Référence ${summary.reference}',
-        presence: Presence(summary.role == BookingRole.owner ? 'Locataire' : 'Propriétaire'),
-      );
-
-  factory Conversation.ofBooking(Booking booking) {
-    final isOwner = booking.role == BookingRole.owner;
+  /// An entry of `GET /me/conversations`, or the header of a thread.
+  factory Conversation.fromJson(Map<String, dynamic> json) {
+    final vehicle = json['vehicle'] as Map<String, dynamic>;
+    final last = json['lastMessage'] as Map<String, dynamic>?;
+    final timezone = vehicle['timezone'] as String?;
+    DateTime wallClockOf(String key) => bookingWallClock(DateTime.parse(json[key] as String), timezone);
     return Conversation(
-      bookingId: booking.id,
-      name: isOwner ? booking.renter.firstName : booking.owner.firstName,
-      vehicleTitle: booking.vehicle.title,
-      vehiclePhotoUrl: booking.vehicle.mainPhotoUrl,
-      startAt: bookingWallClock(booking.startAt, booking.vehicle.timezone),
-      endAt: bookingWallClock(booking.endAt, booking.vehicle.timezone),
-      status: booking.status,
-      context: 'Référence ${booking.reference}',
-      presence: Presence(isOwner ? 'Locataire' : 'Propriétaire'),
+      bookingId: json['bookingId'] as String,
+      name: (json['counterpart'] as Map<String, dynamic>)['firstName'] as String,
+      vehicleTitle: vehicle['title'] as String,
+      vehiclePhotoUrl: vehicle['mainPhotoUrl'] as String?,
+      startAt: wallClockOf('startAt'),
+      endAt: wallClockOf('endAt'),
+      status: BookingStatus.fromApi(json['status'] as String),
+      context: 'Référence ${json['reference']}',
+      presence: Presence(json['role'] == 'OWNER' ? 'Locataire' : 'Propriétaire'),
+      lastMessage: last == null ? null : _excerpt(last),
+      lastMessageAt: last == null ? null : DateTime.parse(last['createdAt'] as String).toLocal(),
+      unreadCount: json['unreadCount'] as int? ?? 0,
+      isPinned: json['pinned'] as bool? ?? false,
+      isArchived: json['archived'] as bool? ?? false,
+      canWrite: json['canWrite'] as bool? ?? true,
+      canBlock: json['canBlock'] as bool? ?? false,
+      isBlocked: json['blockedByMe'] as bool? ?? false,
+      canAttach: json['contactsAllowed'] as bool? ?? false,
+      phone: json['phone'] as String?,
     );
+  }
+
+  static String _excerpt(Map<String, dynamic> message) {
+    final text = message['body'] as String? ?? 'Pièce jointe';
+    return message['isMine'] == true ? 'Vous : $text' : text;
   }
 
   final String bookingId;
@@ -81,6 +94,19 @@ class Conversation {
   final String? lastMessage;
   final DateTime? lastMessageAt;
   final int unreadCount;
+  final bool isPinned;
+  final bool isArchived;
+
+  /// False once the conversation is closed or one of the two blocked the other.
+  final bool canWrite;
+  final bool canBlock;
+  final bool isBlocked;
+
+  /// Files are allowed once the booking is paid.
+  final bool canAttach;
+
+  /// E.164, between the payment and the return only.
+  final String? phone;
 
   bool get isUnread => unreadCount > 0;
 
@@ -93,11 +119,6 @@ class Conversation {
     final words = name.trim().split(RegExp(r'\s+')).where((word) => word.isNotEmpty);
     return words.take(2).map((word) => word[0].toUpperCase()).join();
   }
-
-  bool matches(String query) {
-    final needle = query.trim().toLowerCase();
-    return needle.isEmpty || name.toLowerCase().contains(needle) || vehicleTitle.toLowerCase().contains(needle);
-  }
 }
 
 @immutable
@@ -107,19 +128,71 @@ sealed class ChatEntry {
   final DateTime sentAt;
 }
 
-class ChatMessage extends ChatEntry {
-  const ChatMessage(this.text, super.sentAt, {this.isMine = false, this.isRead = false});
+enum ChatDelivery { sent, sending, failed }
 
+class ChatMessage extends ChatEntry {
+  const ChatMessage(
+    this.text,
+    super.sentAt, {
+    this.id = '',
+    this.sequence,
+    this.isMine = false,
+    this.isRead = false,
+    this.isMasked = false,
+    this.isHidden = false,
+    this.isReported = false,
+    this.attachmentMime,
+    this.delivery = ChatDelivery.sent,
+  });
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
+        json['body'] as String? ?? '',
+        DateTime.parse(json['createdAt'] as String).toLocal(),
+        id: json['id'] as String,
+        sequence: json['sequence'] as String,
+        isMine: json['isMine'] as bool,
+        isRead: json['isMine'] == true && json['readAt'] != null,
+        isMasked: json['masked'] as bool? ?? false,
+        isHidden: json['hidden'] as bool? ?? false,
+        isReported: json['reported'] as bool? ?? false,
+        attachmentMime: (json['attachment'] as Map<String, dynamic>?)?['mime'] as String?,
+      );
+
+  /// Of the API; the sending key while the message is not sent yet.
+  final String id;
+  final String? sequence;
   final String text;
   final bool isMine;
   final bool isRead;
+
+  /// Contact details were hidden by the API.
+  final bool isMasked;
+  final bool isHidden;
+  final bool isReported;
+  final String? attachmentMime;
+  final ChatDelivery delivery;
+
+  bool get canReport => !isMine && !isHidden && !isReported;
 }
 
-enum ChatEventKind { success, done, information, warning }
+enum ChatEventKind {
+  success,
+  done,
+  information,
+  warning;
+
+  static ChatEventKind fromApi(String tone) => values.asNameMap()[tone.toLowerCase()] ?? information;
+}
 
 /// « Paiement reçu · réservation confirmée »: written by Wayicar.
 class ChatEvent extends ChatEntry {
   const ChatEvent(this.text, super.sentAt, {required this.kind});
+
+  factory ChatEvent.fromJson(Map<String, dynamic> json) => ChatEvent(
+        json['text'] as String,
+        DateTime.parse(json['createdAt'] as String).toLocal(),
+        kind: ChatEventKind.fromApi(json['tone'] as String),
+      );
 
   final String text;
   final ChatEventKind kind;

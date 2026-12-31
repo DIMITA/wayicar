@@ -205,6 +205,15 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
                 ),
               ),
               _Section(
+                title: 'Livraison',
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Uniquement les véhicules livrés'),
+                  value: _draft.delivery ?? false,
+                  onChanged: (value) => _update(_draft.copyWith(delivery: value ? true : null)),
+                ),
+              ),
+              _Section(
                 title: 'Places',
                 child: _OneOf<int>(
                   values: _seatOptions,

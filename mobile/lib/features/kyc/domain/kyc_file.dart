@@ -149,7 +149,13 @@ class KycFile {
 
   bool isLockedAt(DateTime now) => lockedUntil != null && lockedUntil!.isAfter(now);
 
-  bool canUploadAt(DateTime now) => status.acceptsDocuments && !isLockedAt(now);
+  /// A verified user can add the document a new role needs; the account stays
+  /// verified meanwhile.
+  bool get canSupplement =>
+      status == KycStatus.verified &&
+      (canSubmit || gaps.missing.isNotEmpty || gaps.expired.isNotEmpty || gaps.toReplace.isNotEmpty);
+
+  bool canUploadAt(DateTime now) => (status.acceptsDocuments || canSupplement) && !isLockedAt(now);
 }
 
 DateTime? _timestamp(Object? value) => value == null ? null : DateTime.tryParse(value.toString());

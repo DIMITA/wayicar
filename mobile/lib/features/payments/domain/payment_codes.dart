@@ -144,11 +144,17 @@ const _waitLabels = {
 /// `wait` of an earning: null when it can be paid out.
 String earningWaitLabel(String? wait) => wait == null ? 'Prêt à être versé' : _waitLabels[wait] ?? humanizeCode(wait);
 
-/// Documents of MFC-06G, numbered by series (D-032: no PDF yet).
+/// Documents of MFC-06G, numbered by series (no PDF yet).
 enum ReceiptType {
   payment('PAYMENT_RECEIPT', 'RP', 'Reçu de paiement'),
   refund('REFUND_RECEIPT', 'RR', 'Reçu de remboursement'),
   payoutStatement('PAYOUT_STATEMENT', 'JV', 'Justificatif de versement'),
+  topUp('TOP_UP_RECEIPT', 'RW', 'Reçu de rechargement'),
+  withdrawal('WITHDRAWAL_RECEIPT', 'JR', 'Justificatif de retrait'),
+  clientInvoice('CLIENT_INVOICE', 'FA', 'Facture de location'),
+  clientCreditNote('CLIENT_CREDIT_NOTE', 'AV', 'Avoir'),
+  commissionInvoice('COMMISSION_INVOICE', 'FC', 'Facture de commission'),
+  commissionCreditNote('COMMISSION_CREDIT_NOTE', 'AC', 'Avoir de commission'),
   unknown('', '', 'Justificatif');
 
   const ReceiptType(this.apiName, this.series, this.label);
@@ -184,7 +190,7 @@ String transactionStatusLabel(TransactionType type, String status) {
 /// loaded), else from the default operators; an unknown code shows as is.
 String operatorLabel(String? code, [List<PaymentOperator> known = PaymentOperator.fallback]) {
   if (code == null) return 'Mobile Money';
-  for (final operator in [...known, ...PaymentOperator.fallback]) {
+  for (final operator in [...known, ...PaymentOperator.fallback, PaymentOperator.wallet]) {
     if (operator.code == code) return operator.label;
   }
   return code;

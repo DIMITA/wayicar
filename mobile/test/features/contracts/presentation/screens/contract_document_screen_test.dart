@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +16,9 @@ import '../../../bookings/booking_screen_harness.dart';
 import '../../contract_fakes.dart';
 import '../../contract_fixtures.dart';
 import '../../contract_screen_harness.dart';
+import 'package:flutter/services.dart';
+import 'package:wayicar/features/contracts/data/contracts_providers.dart';
+import 'package:wayicar/features/contracts/presentation/widgets/contract_shares_sheet.dart';
 
 void main() {
   setUpAll(registerContractFallbacks);
@@ -310,5 +312,36 @@ void main() {
       await scrollTo(tester, find.text('Trop de codes demandés. Nouvel envoi possible dans 40 s.'));
       expect(find.text('Trop de codes demandés. Nouvel envoi possible dans 40 s.'), findsOneWidget);
     });
+  });
+
+  testWidgets('a share link is created, copied and switched off (MFC-07E)', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    final repository = MockContractsRepository();
+    final share = ContractShare(id: 's1', expiresAt: DateTime(2027, 1, 2, 9), openings: 3, url: 'https://x/s/1');
+    when(() => repository.shares('d1')).thenAnswer((_) async => Success([share]));
+    when(() => repository.share('d1')).thenAnswer((_) async => Success(share));
+    when(() => repository.revokeShare('d1', 's1')).thenAnswer((_) async => const Success(null));
+    await pumpScreen(
+      tester,
+      Builder(
+        builder: (context) =>
+            Scaffold(body: TextButton(onPressed: () => showContractShares(context, 'd1'), child: const Text('go'))),
+      ),
+      signedIn: true,
+      overrides: [contractsRepositoryProvider.overrideWithValue(repository)],
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ouvert 3 fois'), findsOneWidget);
+    await tester.tap(find.text('Créer un lien'));
+    await tester.pumpAndSettle();
+    expect(copied, 'https://x/s/1');
+    await tester.tap(find.text('Désactiver ce lien'));
+    await tester.pumpAndSettle();
+    verify(() => repository.revokeShare('d1', 's1')).called(1);
   });
 }

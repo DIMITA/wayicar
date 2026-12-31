@@ -12,6 +12,7 @@ import 'package:wayicar/shared/models/paged_result.dart';
 import '../../helpers/pump_app.dart';
 import 'payment_fakes.dart';
 import 'payment_fixtures.dart';
+import 'wallet_fakes.dart';
 
 /// Everything a payment screen needs: the API, the offline store and a
 /// verified owner `u1` (or the [user] set before pumping).
@@ -21,6 +22,8 @@ class PaymentHarness {
   }
 
   final repository = MockPaymentsRepository();
+  final wallet = unavailableWallet();
+  List<Override> extraOverrides = const [];
   final store = InMemoryOfflineCopyStore();
   AppUser user = verifiedOwner();
 
@@ -48,7 +51,11 @@ class PaymentHarness {
   }
 
   /// Connectivity comes from `pumpScreen`.
-  List<Override> get overrides => paymentOverrides(repository: repository, store: store, user: user);
+  List<Override> get overrides => [
+        ...paymentOverrides(repository: repository, store: store, user: user),
+        wallet.override,
+        ...extraOverrides,
+      ];
 
   Future<GoRouter> pump(WidgetTester tester, Widget screen, {List<String> stubs = const [], bool online = true}) =>
       pumpScreen(tester, screen, signedIn: true, online: online, stubs: stubs, overrides: overrides);

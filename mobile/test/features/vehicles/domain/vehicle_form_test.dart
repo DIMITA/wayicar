@@ -115,7 +115,13 @@ void main() {
     test('bounds the daily price with the catalog limits', () {
       expect(errors(VehicleSection.pricing, form({'dailyPrice': '4000'}))['dailyPrice'],
           'Le prix journalier doit être compris entre ${formatFcfa(5000)} et ${formatFcfa(500000)}.');
-      expect(errors(VehicleSection.pricing, form({'dailyPrice': '35000'})), isEmpty);
+      expect(errors(VehicleSection.pricing, form({'dailyPrice': '35000', 'depositAmount': '100000'})), isEmpty);
+    });
+
+    test('requires a deposit within the catalog limits', () {
+      final message = 'La caution doit être comprise entre ${formatFcfa(5000)} et ${formatFcfa(1000000)}.';
+      expect(errors(VehicleSection.pricing, form({'dailyPrice': '35000'}))['depositAmount'], message);
+      expect(errors(VehicleSection.pricing, form({'dailyPrice': '35000', 'depositAmount': '100'}))['depositAmount'], message);
     });
 
     test('bounds discounts and durations', () {
@@ -142,9 +148,43 @@ void main() {
       );
     });
 
+    test('the half day costs a day at most', () {
+      final base = {'dailyPrice': '35000', 'depositAmount': '100000'};
+      expect(errors(VehicleSection.pricing, form({...base, 'halfDayPrice': '36000'}))['halfDayPrice'],
+          'Le prix de la demi-journée ne peut pas dépasser celui de la journée.');
+      expect(errors(VehicleSection.pricing, form({...base, 'halfDayPrice': '20000'})), isEmpty);
+    });
+
+    test('a delivery needs a distance and a bounded fee (WF-35)', () {
+      final base = {'dailyPrice': '35000', 'depositAmount': '100000', 'deliveryOffered': 'true'};
+      expect(errors(VehicleSection.pricing, form(base))['deliveryRadiusKm'], 'Indiquez une distance entre 1 et 50 km.');
+      final tooHigh = form({...base, 'deliveryRadiusKm': '50', 'deliveryBaseFee': '1000', 'deliveryFeePerKm': '1000'});
+      expect(errors(VehicleSection.pricing, tooHigh)['deliveryBaseFee'],
+          'La livraison la plus lointaine ne peut pas dépasser ${formatFcfa(50000)}.');
+      expect(errors(VehicleSection.pricing, form({...base, 'deliveryRadiusKm': '15', 'deliveryBaseFee': '2000'})), isEmpty);
+      expect(errors(VehicleSection.pricing, form({...base, 'deliveryOffered': 'false'})), isEmpty);
+    });
+
+    test('sends the delivery, and null once it is switched off', () {
+      final offered = form({
+        'dailyPrice': '35000',
+        'halfDayPrice': '20 000',
+        'deliveryOffered': 'true',
+        'deliveryRadiusKm': '15',
+        'deliveryBaseFee': '2000',
+        'deliveryFeePerKm': '300',
+      });
+      expect(pricingPayload(offered)['halfDayPrice'], 20000);
+      expect(pricingPayload(offered)['delivery'], {'radiusKm': 15, 'baseFee': 2000, 'feePerKm': 300});
+      final off = pricingPayload(offered.withValue('deliveryOffered', 'false').withValue('halfDayPrice', ''));
+      expect(off.containsKey('delivery') && off['delivery'] == null, isTrue);
+      expect(off.containsKey('halfDayPrice') && off['halfDayPrice'] == null, isTrue);
+    });
+
     test('builds the PUT /pricing body with defaults', () {
-      expect(pricingPayload(form({'dailyPrice': '35 000', 'weeklyDiscountPercent': '10'})), {
+      expect(pricingPayload(form({'dailyPrice': '35 000', 'depositAmount': '100 000', 'weeklyDiscountPercent': '10'})), {
         'dailyPrice': 35000,
+        'depositAmount': 100000,
         'weeklyDiscountPercent': 10,
         'monthlyDiscountPercent': 0,
         'minRentalDays': 1,

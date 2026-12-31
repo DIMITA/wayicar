@@ -126,7 +126,7 @@ class _HubContent extends ConsumerWidget {
           icon: Icons.schedule,
           message: 'Transmis le ${formatDateTime(submittedAt.toLocal())}.',
         ),
-      if (file.status == KycStatus.infoRequired && file.userMessage != null)
+      if ((file.status == KycStatus.infoRequired || file.canSupplement) && file.userMessage != null)
         KycNote(
           tone: KycTone.warning,
           icon: Icons.chat_bubble_outline,

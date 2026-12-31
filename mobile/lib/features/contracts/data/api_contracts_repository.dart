@@ -1,15 +1,13 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 
-import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
 import '../../../shared/models/paged_result.dart';
 import '../domain/contract_codes.dart';
 import '../domain/contract_models.dart';
 import '../domain/contract_rules.dart';
 import '../domain/contracts_repository.dart';
+import '../../../shared/data/file_download.dart';
+import '../../../shared/data/json_api.dart';
 
 class ApiContractsRepository implements ContractsRepository {
   ApiContractsRepository({required this._dio});
@@ -75,46 +73,24 @@ class ApiContractsRepository implements ContractsRepository {
       _get('${_documentPath(documentId)}/proof', ContractProof.fromJson);
 
   @override
-  Future<Result<ContractPdf>> pdf(String documentId, PdfVariant variant) async {
-    try {
-      final response = await _dio.get<List<int>>(
+  Future<Result<ContractPdf>> pdf(String documentId, PdfVariant variant) => downloadFile(
+        _dio,
         '${_documentPath(documentId)}/pdf',
-        queryParameters: {'variant': variant.apiName},
-        options: Options(responseType: ResponseType.bytes),
+        query: {'variant': variant.apiName},
+        fallbackName: 'contrat-$documentId.pdf',
       );
-      return Success(
-        ContractPdf(
-          bytes: Uint8List.fromList(response.data ?? const []),
-          filename: _filename(response.headers.value('content-disposition')) ?? 'contrat-$documentId.pdf',
-        ),
+
+  @override
+  Future<Result<ContractShare>> share(String documentId) =>
+      _post('${_documentPath(documentId)}/shares', ContractShare.fromJson);
+
+  @override
+  Future<Result<List<ContractShare>>> shares(String documentId) => callJson(
+        () => _dio.get<Object?>('${_documentPath(documentId)}/shares'),
+        (data) => jsonList((data! as Json)['items']).map(ContractShare.fromJson).toList(),
       );
-    } on DioException catch (error) {
-      return Failure(AppFailure.fromDioException(_withJsonBody(error)));
-    }
-  }
 
-  static final _filenamePattern = RegExp(r'filename="?([^";]+)"?');
-
-  static String? _filename(String? disposition) =>
-      disposition == null ? null : _filenamePattern.firstMatch(disposition)?.group(1);
-
-  /// A bytes request also gets its error body as bytes: decoded so the
-  /// French message of the API reaches the screen.
-  static DioException _withJsonBody(DioException error) {
-    final response = error.response;
-    final data = response?.data;
-    if (response == null || data is! List<int>) return error;
-    try {
-      return error.copyWith(
-        response: Response(
-          requestOptions: response.requestOptions,
-          statusCode: response.statusCode,
-          headers: response.headers,
-          data: jsonDecode(utf8.decode(data)),
-        ),
-      );
-    } on FormatException {
-      return error;
-    }
-  }
+  @override
+  Future<Result<void>> revokeShare(String documentId, String shareId) =>
+      callVoid(() => _dio.delete<Object?>('${_documentPath(documentId)}/shares/$shareId'));
 }

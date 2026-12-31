@@ -150,7 +150,7 @@ class VehicleLocation {
   final double? longitude;
   final String timezone;
 
-  /// Public position on the search grid (~1,1 km, D-019), never the exact one.
+  /// Public position on the search grid (100 m at most), never the exact one.
   final GeoPoint? approximate;
 
   bool get hasCoordinates => latitude != null && longitude != null;
@@ -159,10 +159,32 @@ class VehicleLocation {
   String get shortLabel => [?locationLabel, ?city].where((part) => part.isNotEmpty).join(', ');
 }
 
+/// Delivery offered by the owner (WF-35): a radius and a fee in whole XOF.
+@immutable
+class DeliveryOffer {
+  const DeliveryOffer({required this.radiusKm, required this.baseFee, required this.feePerKm});
+
+  static DeliveryOffer? fromJson(Object? json) => json is Map
+      ? DeliveryOffer(
+          radiusKm: _int(json['radiusKm']) ?? 0,
+          baseFee: _int(json['baseFee']) ?? 0,
+          feePerKm: _int(json['feePerKm']) ?? 0,
+        )
+      : null;
+
+  final int radiusKm;
+  final int baseFee;
+  final int feePerKm;
+
+  Map<String, Object?> toJson() => {'radiusKm': radiusKm, 'baseFee': baseFee, 'feePerKm': feePerKm};
+}
+
 @immutable
 class VehiclePricing {
   const VehiclePricing({
     this.dailyPrice,
+    this.halfDayPrice,
+    this.delivery,
     this.weeklyDiscountPercent = 0,
     this.monthlyDiscountPercent = 0,
     this.minRentalDays = 1,
@@ -174,6 +196,8 @@ class VehiclePricing {
 
   factory VehiclePricing.fromJson(Map<String, dynamic>? json) => VehiclePricing(
         dailyPrice: _int(json?['dailyPrice']),
+        halfDayPrice: _int(json?['halfDayPrice']),
+        delivery: DeliveryOffer.fromJson(json?['delivery']),
         weeklyDiscountPercent: _int(json?['weeklyDiscountPercent']) ?? 0,
         monthlyDiscountPercent: _int(json?['monthlyDiscountPercent']) ?? 0,
         minRentalDays: _int(json?['minRentalDays']) ?? 1,
@@ -184,6 +208,12 @@ class VehiclePricing {
       );
 
   final int? dailyPrice;
+
+  /// Null: a short rental is billed as a whole day.
+  final int? halfDayPrice;
+
+  /// Null: the owner does not deliver.
+  final DeliveryOffer? delivery;
   final int weeklyDiscountPercent;
   final int monthlyDiscountPercent;
   final int minRentalDays;

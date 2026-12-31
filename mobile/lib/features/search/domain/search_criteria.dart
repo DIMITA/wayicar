@@ -68,8 +68,8 @@ class GeoBounds {
 const _unset = Object();
 
 /// The filters of MFC-04B, exactly those the API accepts (docs/api/MFC-04.md).
-/// « Livraison » and « Annulation gratuite » are not filters yet: the API
-/// refuses unknown parameters.
+/// « Annulation gratuite » is not a filter yet: the API refuses unknown
+/// parameters.
 @immutable
 class SearchFilters {
   const SearchFilters({
@@ -86,6 +86,7 @@ class SearchFilters {
     this.minReviews,
     this.equipment = const {},
     this.instantBooking,
+    this.delivery,
   });
 
   factory SearchFilters.fromJson(Map<String, dynamic> json) => SearchFilters(
@@ -102,6 +103,7 @@ class SearchFilters {
         minReviews: _int(json['minReviews']),
         equipment: _codes(json['equipment']),
         instantBooking: _bool(json['instantBooking']),
+        delivery: _bool(json['delivery']),
       );
 
   final int? minPrice;
@@ -120,6 +122,9 @@ class SearchFilters {
   /// Null: no preference.
   final bool? instantBooking;
 
+  /// Only vehicles the owner delivers (WF-35). Null: no preference.
+  final bool? delivery;
+
   /// Number of filter groups in use, for the « Filtres (3) » button.
   int get activeCount => [
         minPrice != null || maxPrice != null,
@@ -134,6 +139,7 @@ class SearchFilters {
         minReviews != null,
         equipment.isNotEmpty,
         instantBooking != null,
+        delivery != null,
       ].where((active) => active).length;
 
   bool get isEmpty => activeCount == 0;
@@ -152,6 +158,7 @@ class SearchFilters {
     Object? minReviews = _unset,
     Set<String>? equipment,
     Object? instantBooking = _unset,
+    Object? delivery = _unset,
   }) =>
       SearchFilters(
         minPrice: minPrice == _unset ? this.minPrice : minPrice as int?,
@@ -167,6 +174,7 @@ class SearchFilters {
         minReviews: minReviews == _unset ? this.minReviews : minReviews as int?,
         equipment: equipment ?? this.equipment,
         instantBooking: instantBooking == _unset ? this.instantBooking : instantBooking as bool?,
+        delivery: delivery == _unset ? this.delivery : delivery as bool?,
       );
 
   SearchFilters toggleCategory(String code) => copyWith(categories: _toggle(categories, code));
@@ -198,6 +206,7 @@ class SearchFilters {
         'minReviews': ?minReviews,
         if (equipment.isNotEmpty) 'equipment': _sorted(equipment),
         'instantBooking': ?instantBooking,
+        'delivery': ?delivery,
       };
 
   @override

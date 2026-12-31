@@ -4,6 +4,7 @@ import '../../../core/network/result.dart';
 import '../../payments/domain/payment_operator.dart';
 import 'booking.dart';
 import 'booking_codes.dart';
+import 'booking_delivery.dart';
 
 /// `POST /bookings`. The terms are accepted by sending the request.
 @immutable
@@ -15,6 +16,10 @@ class BookingDraft {
     required this.options,
     required this.expectedTotalAmount,
     this.message,
+    this.delivery,
+    this.promoCode,
+    this.companyId,
+    this.trackerConsent = false,
     this.idempotencyKey,
   });
 
@@ -24,6 +29,16 @@ class BookingDraft {
   final Set<String> options;
   final int expectedTotalAmount;
   final String? message;
+
+  /// Null: the renter collects the vehicle.
+  final DeliveryRequest? delivery;
+  final String? promoCode;
+
+  /// Booked for a company (WF-40). Null: for oneself.
+  final String? companyId;
+
+  /// The renter knows the vehicle carries a tracker (WF-38).
+  final bool trackerConsent;
 
   /// The same for every resend of one request (`Idempotency-Key`); a new
   /// one is generated when null.
@@ -36,6 +51,10 @@ class BookingDraft {
     options: options,
     expectedTotalAmount: expectedTotalAmount,
     message: message,
+    promoCode: promoCode,
+    companyId: companyId,
+    trackerConsent: trackerConsent,
+    delivery: delivery,
     idempotencyKey: key,
   );
 
@@ -47,6 +66,10 @@ class BookingDraft {
     (options.toList()..sort()).join(','),
     expectedTotalAmount,
     message?.trim() ?? '',
+    ...?delivery?.toJson().values,
+    promoCode ?? '',
+    companyId ?? '',
+    trackerConsent,
   ].join('|');
 }
 
@@ -68,6 +91,8 @@ abstract interface class BookingRepository {
     required DateTime startAt,
     required DateTime endAt,
     Set<String> options = const {},
+    DeliveryRequest? delivery,
+    String? promoCode,
   });
 
   Future<Result<Booking>> create(BookingDraft draft);
@@ -93,6 +118,12 @@ abstract interface class BookingRepository {
   Future<Result<CancellationEstimate>> cancellationEstimate(String id);
 
   Future<Result<Booking>> cancel(String id, {required CancellationReason reason, String? message});
+
+  /// The owner is there with the vehicle (WF-35).
+  Future<Result<Booking>> announceDelivery(String id);
+
+  /// The renter has the vehicle.
+  Future<Result<Booking>> confirmDelivery(String id);
 
   Future<Result<BookingChange>> requestChange(String id, {DateTime? startAt, DateTime? endAt, String? message});
 

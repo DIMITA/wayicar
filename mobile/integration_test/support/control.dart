@@ -19,9 +19,18 @@ class E2eControl {
 
   Future<void> reset() => _http.post<void>('/reset');
 
+  /// Waits for the code: the first request to a cold API can take seconds.
   Future<String> otpFor(String destination) async {
-    final response = await _http.get<Map<String, dynamic>>('/otp/${Uri.encodeComponent(destination)}');
-    return response.data!['code'] as String;
+    final deadline = DateTime.now().add(const Duration(seconds: 20));
+    while (true) {
+      try {
+        final response = await _http.get<Map<String, dynamic>>('/otp/${Uri.encodeComponent(destination)}');
+        return response.data!['code'] as String;
+      } on DioException catch (error) {
+        if (error.response?.statusCode != 404 || DateTime.now().isAfter(deadline)) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    }
   }
 
   Future<E2eAccount> admin() async => E2eAccount.fromJson((await _http.post<Map<String, dynamic>>('/fixtures/admin')).data!);
@@ -44,6 +53,9 @@ class E2eControl {
 
   /// The Mobile Money operator confirms the pending payment of [bookingId].
   Future<void> confirmPayment(String bookingId) => _http.post<void>('/admin/payments/succeed', data: {'bookingId': bookingId});
+
+  /// The operator confirms the last wallet top-up of [userId].
+  Future<void> confirmTopUp(String userId) => _http.post<void>('/admin/wallet/top-up/succeed', data: {'userId': userId});
 
   /// Push devices the API registered for [userId]: `{platform, token}`.
   Future<List<Map<String, dynamic>>> pushDevices(String userId) async =>

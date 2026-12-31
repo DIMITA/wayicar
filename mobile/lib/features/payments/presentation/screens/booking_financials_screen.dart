@@ -109,6 +109,7 @@ class _OwnerCard extends StatelessWidget {
       children: [
         if (commission case final value? when value > 0) AmountRow('Commission Wayicar', '-${formatFcfa(value)}'),
         AmountRow('Revenu net', formatFcfa(owner.earned)),
+        if (owner.providerFee > 0) AmountRow('Frais Mobile Money', '-${formatFcfa(owner.providerFee)}'),
         if (owner.depositRetained > 0) AmountRow('Caution retenue en votre faveur', formatFcfa(owner.depositRetained)),
         if (owner.paidOut > 0) AmountRow('Déjà versé', formatFcfa(owner.paidOut)),
         const Divider(),

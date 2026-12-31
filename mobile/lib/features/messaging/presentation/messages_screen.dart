@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,25 +18,48 @@ import '../../../shared/widgets/async_states.dart';
 import '../../../shared/widgets/chip_row.dart';
 import '../../../shared/widgets/selectable_chip.dart';
 import '../domain/conversation.dart';
+import '../domain/messaging_repository.dart';
 import 'messaging_providers.dart';
 import 'widgets/conversation_avatar.dart';
+import 'widgets/conversation_options.dart';
+
+const _searchDelay = Duration(milliseconds: 300);
 
 /// Figma 13a · Messages.
 class MessagesScreen extends ConsumerStatefulWidget {
-  const MessagesScreen({super.key});
+  const MessagesScreen({super.key, this.archived = false});
+
+  /// The archive, opened from the bottom of the list.
+  final bool archived;
 
   @override
   ConsumerState<MessagesScreen> createState() => _MessagesScreenState();
 }
 
 class _MessagesScreenState extends ConsumerState<MessagesScreen> {
-  String _query = '';
-  bool _unreadOnly = false;
+  late var _query = ConversationQuery(archived: widget.archived);
+  ConversationInbox? _shown;
+  Timer? _typing;
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    super.dispose();
+  }
+
+  void _search(String text) {
+    _typing?.cancel();
+    _typing = Timer(_searchDelay, () => setState(() => _query = _query.copyWith(text: text.trim())));
+  }
+
+  void _show({required bool unreadOnly}) => setState(() => _query = _query.copyWith(unreadOnly: unreadOnly));
 
   @override
   Widget build(BuildContext context) {
-    final conversations = ref.watch(conversationsProvider);
-    final unread = conversations.value?.where((conversation) => conversation.isUnread).length ?? 0;
+    final inbox = ref.watch(conversationsProvider(_query));
+    // The list stays while a search or a next page loads.
+    final shown = _shown = inbox.value ?? (inbox.hasError ? null : _shown);
+    final unread = shown?.unreadTotal ?? 0;
     return Scaffold(
       backgroundColor: context.tokens.surfaceMuted,
       body: SafeArea(
@@ -44,37 +69,39 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s16),
-              child: Semantics(header: true, child: Text('Messages', style: context.textStyles.headlineMedium)),
+              child: Semantics(header: true, child: Text(widget.archived ? 'Archives' : 'Messages', style: context.textStyles.headlineMedium)),
             ),
             Padding(
               padding: AppSpacing.screenHorizontal,
-              child: _SearchField(onChanged: (query) => setState(() => _query = query)),
+              child: _SearchField(onChanged: _search),
             ),
             AppSpacing.gap8,
-            ChipRow(children: [
-              SelectableChip(
-                label: 'Toutes',
-                selected: !_unreadOnly,
-                onTap: () => setState(() => _unreadOnly = false),
-              ),
-              SelectableChip(
-                label: unread > 0 ? 'Non lues ($unread)' : 'Non lues',
-                selected: _unreadOnly,
-                onTap: () => setState(() => _unreadOnly = true),
-              ),
-            ]),
+            if (!widget.archived)
+              ChipRow(children: [
+                SelectableChip(
+                  label: 'Toutes',
+                  selected: !_query.unreadOnly,
+                  onTap: () => _show(unreadOnly: false),
+                ),
+                SelectableChip(
+                  label: unread > 0 ? 'Non lues ($unread)' : 'Non lues',
+                  selected: _query.unreadOnly,
+                  onTap: () => _show(unreadOnly: true),
+                ),
+              ]),
             Expanded(
-              child: switch (conversations) {
-                AsyncValue(:final value?) => RefreshIndicator(
-                    onRefresh: () => ref.refresh(conversationsProvider.future),
-                    child: _ConversationList([
-                      for (final conversation in value)
-                        if (conversation.matches(_query) && (!_unreadOnly || conversation.isUnread)) conversation,
-                    ], isFiltered: value.isNotEmpty),
+              child: switch ((shown, inbox.error)) {
+                (final value?, _) => RefreshIndicator(
+                    onRefresh: () => ref.refresh(conversationsProvider(_query).future),
+                    child: _ConversationList(
+                      value,
+                      query: _query,
+                      onMore: () => setState(() => _query = _query.copyWith(pages: _query.pages + 1)),
+                    ),
                   ),
-                AsyncValue(:final error?) => ErrorView(
+                (_, final error?) => ErrorView(
                     message: error is AppFailure ? error.message : AppFailure.unknownMessage,
-                    onRetry: () => ref.invalidate(conversationsProvider),
+                    onRetry: () => ref.invalidate(conversationsProvider(_query)),
                   ),
                 _ => const LoadingView(),
               },
@@ -117,12 +144,18 @@ class _SearchField extends StatelessWidget {
 }
 
 class _ConversationList extends StatelessWidget {
-  const _ConversationList(this.conversations, {required this.isFiltered});
+  const _ConversationList(this.inbox, {required this.query, required this.onMore});
 
-  final List<Conversation> conversations;
+  final ConversationInbox inbox;
+  final ConversationQuery query;
+  final VoidCallback onMore;
 
-  /// Some conversations exist, the search or the filter hides them.
-  final bool isFiltered;
+  List<Conversation> get conversations => inbox.items;
+
+  String get _emptyText {
+    if (query.isFiltered) return 'Aucune conversation ne correspond.';
+    return query.archived ? 'Aucune conversation archivée.' : 'Vos conversations apparaîtront ici.';
+  }
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -133,9 +166,7 @@ class _ConversationList extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.s32),
               child: Text(
-                isFiltered
-                    ? 'Aucune conversation ne correspond.'
-                    : 'Vos conversations avec les propriétaires apparaîtront ici.',
+                _emptyText,
                 textAlign: TextAlign.center,
                 style: context.textStyles.bodyLarge,
               ),
@@ -160,6 +191,12 @@ class _ConversationList extends StatelessWidget {
                 ),
               ),
             ),
+          if (inbox.hasMore) TextButton(onPressed: onMore, child: const Text('Afficher plus de conversations')),
+          if (!query.archived && inbox.archivedTotal > 0)
+            TextButton(
+              onPressed: () => context.push(AppRoutes.archivedMessages),
+              child: Text('Conversations archivées (${inbox.archivedTotal})'),
+            ),
         ],
       );
 }
@@ -174,6 +211,7 @@ class _ConversationTile extends ConsumerWidget {
     final lastAt = conversation.lastMessageAt;
     return InkWell(
       onTap: () => context.push(AppRoutes.conversation(conversation.bookingId)),
+      onLongPress: () => showConversationOptions(context, ref, conversation),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s14),
         child: Row(
@@ -189,6 +227,7 @@ class _ConversationTile extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           conversation.name,
+                          semanticsLabel: conversation.isPinned ? '${conversation.name}, épinglée' : null,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.textStyles.titleSmall,

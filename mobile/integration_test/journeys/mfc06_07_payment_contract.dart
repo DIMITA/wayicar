@@ -23,6 +23,42 @@ void paymentAndContractJourneys(E2eControl control) {
     });
   });
 
+  group('MFC-06B', () {
+    testWidgets('06B : recharger son wallet, payer avec, puis retirer le reste', (tester) async {
+      final parties = await control.booking('accepted');
+      await launchFreshApp(tester);
+      await signIn(tester, parties.renter);
+
+      await _openWallet(tester);
+      await tester.tapText('Recharger');
+      await tester.fill('Montant (FCFA)', '500000');
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Recharger'), last: true);
+      await tester.waitFor(find.text('Validez sur votre téléphone'));
+      await control.confirmTopUp(parties.renter.id);
+      await tester.waitFor(find.text('Wallet rechargé'), timeout: const Duration(seconds: 30));
+      await tester.tapText('Revenir au wallet');
+      await tester.waitFor(find.text('Rechargement'));
+
+      await launchFreshApp(tester);
+      await signIn(tester, parties.renter);
+      await tester.tapText('Réservations');
+      await tester.tapTextContaining('Toyota Corolla');
+      await tester.tapOn(find.textContaining('Payer '), last: true);
+      await tester.tapText('Mon wallet');
+      await tester.tapOn(find.textContaining('Payer '), last: true);
+      await tester.waitFor(find.text('Réservation confirmée'), timeout: const Duration(seconds: 60));
+
+      await launchFreshApp(tester);
+      await signIn(tester, parties.renter);
+      await _openWallet(tester);
+      await tester.waitFor(find.text('Paiement d’une réservation'));
+      await tester.tapText('Retirer');
+      await tester.fill('Montant (FCFA)', '500');
+      await tester.tapOn(find.widgetWithText(FilledButton, 'Retirer'), last: true);
+      await tester.waitFor(find.text('Retrait en route'));
+    });
+  });
+
   group('MFC-07', () {
     testWidgets('07B : les deux parties signent le contrat avec un code SMS', (tester) async {
       final parties = await control.booking('paid');
@@ -42,6 +78,13 @@ void paymentAndContractJourneys(E2eControl control) {
       expect(find.text('Document signé par les deux parties.'), findsOneWidget);
     });
   });
+}
+
+Future<void> _openWallet(WidgetTester tester) async {
+  await tester.tapText('Profil');
+  await tester.tapText('Moyens de paiement');
+  await tester.tapText('Mon wallet');
+  await tester.waitFor(find.text('Solde disponible'));
 }
 
 final _signatureRecorded = find.byWidgetPredicate(

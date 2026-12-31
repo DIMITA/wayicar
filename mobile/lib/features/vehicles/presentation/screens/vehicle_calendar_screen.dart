@@ -134,7 +134,9 @@ class _VehicleCalendarScreenState extends ConsumerState<VehicleCalendarScreen> {
       _saving = false;
       if (saved is FieldErrors) _errors = saved.fields;
     });
-    showMessage(context, saved?.message ?? 'Calendrier et prix enregistrés.');
+    // The deposit is not on this screen: say what blocks the save.
+    final hidden = saved is FieldErrors ? saved.fields[VehicleFields.depositAmount] : null;
+    showMessage(context, hidden ?? saved?.message ?? 'Calendrier et prix enregistrés.');
   }
 
   @override

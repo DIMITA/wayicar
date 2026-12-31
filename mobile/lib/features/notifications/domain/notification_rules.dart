@@ -24,8 +24,12 @@ String? routeForLink(NotificationLink? link) => switch (link?.type) {
   'VEHICLE' => AppRoutes.vehicle(link!.id),
   'KYC' => AppRoutes.kyc,
   'PAYOUT' => AppRoutes.payout(link!.id),
+  'WALLET' => AppRoutes.wallet,
+  'CONVERSATION' => AppRoutes.conversation(link!.id),
   'CONTRACT' => AppRoutes.contractDocument(link!.id),
   'DISPUTE' => AppRoutes.dispute(link!.id),
+  'REPORT' => AppRoutes.ownerReports,
+  'INVITATION' => AppRoutes.invitations,
   _ => null,
 };
 

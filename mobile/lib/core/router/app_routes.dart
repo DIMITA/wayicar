@@ -45,6 +45,8 @@ abstract final class AppRoutes {
   static const bookingHistoryPattern = '/booking/:id/history';
   static const bookingFinancesPattern = '/booking/:id/finances';
   static const messages = '/messages';
+  static const archivedMessages = '/conversations/archives';
+  static const quickReplies = '/conversations/reponses-rapides';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
   static const profileEmail = '/profile/email';
@@ -60,6 +62,29 @@ abstract final class AppRoutes {
   static const kycAppeal = '/kyc/appeal';
 
   static const ownerDashboard = '/profile/owner';
+
+  /// Tools of the owner (MFC-12) and fleets managed for someone (WF-36).
+  static const ownerTools = '/owner-tools';
+  static const ownerStatistics = '/owner-tools/statistics';
+  static const ownerAdvice = '/owner-tools/advice';
+  static const fleetCalendar = '/owner-tools/calendar';
+  static const promoCodes = '/owner-tools/promo-codes';
+  static const ownerReports = '/owner-tools/reports';
+  static const fleetManagers = '/owner-tools/managers';
+  static const fleetMemberships = '/fleets';
+
+  /// Company accounts (WF-40).
+  static const companies = '/companies';
+  static const companyPattern = '/companies/:id';
+  static String company(String id) => '/companies/$id';
+
+  /// An invitation comes from a fleet or a company.
+  static const invitations = '/invitations';
+
+  static const recommendations = '/explore/for-you';
+  static const invoices = '/payments/invoices';
+  static const dataExport = '/settings/data-export';
+  static const deleteAccount = '/settings/delete';
   static const vehicles = '/vehicles';
   static const vehicleNew = '/vehicles/new';
   static const vehiclePattern = '/vehicles/:id';
@@ -71,6 +96,12 @@ abstract final class AppRoutes {
   static const vehiclePriceRulesPattern = '/vehicles/:id/price-rules';
   static const vehicleMaintenancePattern = '/vehicles/:id/maintenance';
   static const vehicleHistoryPattern = '/vehicles/:id/history';
+  static const vehicleServicePlansPattern = '/vehicles/:id/service-plans';
+  static String vehicleServicePlans(String id) => '/vehicles/$id/service-plans';
+  static const vehicleCalendarLinkPattern = '/vehicles/:id/calendar-link';
+  static String vehicleCalendarLink(String id) => '/vehicles/$id/calendar-link';
+  static const vehicleTrackerPattern = '/vehicles/:id/tracker';
+  static String vehicleTracker(String id) => '/vehicles/$id/tracker';
 
   static String vehicle(String id) => '$vehicles/$id';
   static String vehicleSection(String id, String section) => '${vehicle(id)}/edit/$section';
@@ -120,6 +151,10 @@ abstract final class AppRoutes {
   static const payments = '/payments';
   static const transactions = '/payments/transactions';
   static const receipts = '/payments/receipts';
+  static const wallet = '/payments/wallet';
+  static const referral = '/payments/referral';
+  static const walletTopUp = '/payments/wallet/top-up';
+  static const walletWithdrawal = '/payments/wallet/withdrawal';
   static const receiptPattern = '/payments/receipts/:id';
   static const earnings = '/payments/earnings';
   static const payoutAccount = '/payments/payout-account';

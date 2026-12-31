@@ -113,6 +113,23 @@ void main() {
     expect(find.text('Calendrier'), findsNothing);
   });
 
+  testWidgets('pauses an online listing, then puts it back online', (tester) async {
+    when(() => harness.repository.pause('v1'))
+        .thenAnswer((_) async => Success(Vehicle.fromJson(vehicleJson(status: 'PAUSED'))));
+    when(() => harness.repository.resume('v1'))
+        .thenAnswer((_) async => Success(Vehicle.fromJson(vehicleJson(status: 'PUBLISHED'))));
+    await pump(tester, vehicleJson(status: 'PUBLISHED'));
+
+    await tapVisible(tester, find.text('Mettre en pause'));
+    expect(find.text('Mettre l’annonce en pause ?'), findsOneWidget);
+    await tapVisible(tester, find.text('Mettre en pause').last);
+    verify(() => harness.repository.pause('v1')).called(1);
+
+    await tapVisible(tester, find.text('Remettre en ligne'));
+    verify(() => harness.repository.resume('v1')).called(1);
+    expect(find.text('Mettre en pause'), findsOneWidget);
+  });
+
   testWidgets('shows the refusal of the API', (tester) async {
     when(() => harness.repository.archive('v1')).thenAnswer((_) async => Failure(apiFailure(
           'VEHICLE_HAS_ACTIVE_BOOKINGS',

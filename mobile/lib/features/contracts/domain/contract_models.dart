@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../shared/models/sms_code_ticket.dart';
 import 'contract_codes.dart';
+import '../../../shared/data/file_download.dart';
 
 int _int(Object? value) => (value as num?)?.toInt() ?? 0;
 
@@ -406,11 +407,24 @@ class ContractProof {
   final DateTime? retentionUntil;
 }
 
-/// A downloaded PDF and the name the API gives it.
-@immutable
-class ContractPdf {
-  const ContractPdf({required this.bytes, required this.filename});
+typedef ContractPdf = DownloadedFile;
 
-  final Uint8List bytes;
-  final String filename;
+/// A link that opens one document without an account.
+@immutable
+class ContractShare {
+  const ContractShare({required this.id, required this.expiresAt, required this.openings, this.url});
+
+  factory ContractShare.fromJson(Map<String, dynamic> json) => ContractShare(
+        id: json['id'] as String,
+        expiresAt: DateTime.parse(json['expiresAt'] as String),
+        openings: (json['openings'] as num?)?.toInt() ?? 0,
+        url: json['url'] as String?,
+      );
+
+  final String id;
+  final DateTime expiresAt;
+  final int openings;
+
+  /// Null in the list: the API does not keep it.
+  final String? url;
 }

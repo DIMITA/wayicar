@@ -61,8 +61,13 @@ void main() {
 
     test('offers nothing while waiting, verified or closed', () {
       for (final status in ['MANUAL_REVIEW', 'APPEAL_PENDING', 'VERIFIED', 'SUSPENDED', 'REJECTED_FINAL']) {
-        expect(primaryActionOf(_file(status: status), kycNow), KycHubAction.none, reason: status);
+        expect(primaryActionOf(_file(status: status, missing: []), kycNow), KycHubAction.none, reason: status);
       }
+    });
+
+    test('a verified user adds the document of a new role', () {
+      final file = _file(status: 'VERIFIED', missing: ['DRIVING_LICENCE'], documents: [kycDocumentJson(status: 'ACCEPTED')]);
+      expect(primaryActionOf(file, kycNow), KycHubAction.resume);
     });
 
     test('offers nothing while the journey is locked', () {

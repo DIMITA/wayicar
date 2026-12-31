@@ -33,4 +33,12 @@ abstract interface class ContractsRepository {
   Future<Result<ContractProof>> proof(String documentId);
 
   Future<Result<ContractPdf>> pdf(String documentId, PdfVariant variant);
+
+  /// Read-only links given to someone else (MFC-07E). The address of a link
+  /// is known only when it is created.
+  Future<Result<ContractShare>> share(String documentId);
+
+  Future<Result<List<ContractShare>>> shares(String documentId);
+
+  Future<Result<void>> revokeShare(String documentId, String shareId);
 }

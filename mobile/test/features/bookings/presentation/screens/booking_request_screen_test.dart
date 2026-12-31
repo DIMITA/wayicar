@@ -5,16 +5,23 @@ import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
+import 'package:wayicar/features/bookings/domain/booking_delivery.dart';
 import 'package:wayicar/features/bookings/domain/booking_repository.dart';
 import 'package:wayicar/features/bookings/presentation/booking_request_controller.dart';
 import 'package:wayicar/features/bookings/presentation/screens/booking_request_screen.dart';
+import 'package:wayicar/features/bookings/presentation/screens/delivery_place_screen.dart';
+import 'package:wayicar/features/search/domain/catalog_vehicle.dart';
 import 'package:wayicar/shared/models/app_user.dart';
+import 'package:wayicar/shared/models/geo_point.dart';
 
 import '../../../../helpers/fixtures.dart';
 import '../../../../helpers/pump_app.dart';
 import '../../booking_fakes.dart';
 import '../../booking_fixtures.dart';
 import '../../booking_screen_harness.dart';
+import '../../../search/search_fixtures.dart';
+import 'package:wayicar/features/companies/domain/company.dart';
+import 'package:wayicar/features/companies/presentation/companies_providers.dart';
 
 void main() {
   setUpAll(registerBookingFallbacks);
@@ -80,8 +87,8 @@ void main() {
     when(() => harness.repository.create(any())).thenAnswer((_) async => Success(sampleBooking()));
     await harness.pump(tester, screen, stubs: stubs);
 
-    await scrollTo(tester, find.byType(TextField));
-    await tester.enterText(find.byType(TextField), 'J’arrive de l’aéroport.');
+    await scrollTo(tester, find.byType(TextField).last);
+    await tester.enterText(find.byType(TextField).last, 'J’arrive de l’aéroport.');
     await acceptTerms(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Envoyer la demande'));
     await tester.pumpAndSettle();
@@ -169,5 +176,159 @@ void main() {
           endAt: any(named: 'endAt'),
           options: any(named: 'options'),
         ));
+  });
+
+  group('delivery (WF-35)', () {
+    const place = DeliveryRequest(kind: DeliveryPlace.airport, address: 'Hall B', position: GeoPoint(6.36, 2.38));
+
+    void offerDelivery() => when(() => harness.search.vehicle(any())).thenAnswer((_) async => Success(
+          CatalogVehicle.fromJson(publicVehicleJson(delivery: {'radiusKm': 15, 'baseFee': 2000, 'feePerKm': 300})),
+        ));
+
+    void quoteWithDelivery() => when(() => harness.repository.quote(
+          vehicleId: any(named: 'vehicleId'),
+          startAt: any(named: 'startAt'),
+          endAt: any(named: 'endAt'),
+          options: any(named: 'options'),
+          delivery: place,
+        )).thenAnswer((_) async => Success(BookingQuote.fromJson(bookingQuoteJson(rental: 73200))));
+
+    testWidgets('is not proposed when the owner does not deliver', (tester) async {
+      await harness.pump(tester, screen, stubs: stubs);
+      expect(find.text('Me faire livrer'), findsNothing);
+    });
+
+    testWidgets('adds the fee to the price, then can be removed', (tester) async {
+      offerDelivery();
+      quoteWithDelivery();
+      harness.extraOverrides = [
+        deliveryPlacePickerProvider.overrideWithValue(
+          (context, {required offer, required vehicle, initial}) async => place,
+        ),
+      ];
+      await harness.pump(tester, screen, stubs: stubs);
+
+      expect(find.text('Jusqu’à 15 km. ${formatFcfa(2000)}, puis ${formatFcfa(300)} par km.'), findsOneWidget);
+      await tapVisible(tester, find.text('Me faire livrer'));
+      expect(find.text('Hall B'), findsOneWidget);
+      expect(find.text(formatFcfa(173200)), findsOneWidget);
+
+      await tapVisible(tester, find.text('Récupérer le véhicule sur place'));
+      expect(find.text('Hall B'), findsNothing);
+      expect(find.text(formatFcfa(170000)), findsOneWidget);
+    });
+
+    testWidgets('the request carries the place', (tester) async {
+      offerDelivery();
+      quoteWithDelivery();
+      when(() => harness.repository.create(any())).thenAnswer((_) async => Success(sampleBooking()));
+      harness.extraOverrides = [
+        deliveryPlacePickerProvider.overrideWithValue(
+          (context, {required offer, required vehicle, initial}) async => place,
+        ),
+      ];
+      await harness.pump(tester, screen, stubs: stubs);
+      await tapVisible(tester, find.text('Me faire livrer'));
+      await acceptTerms(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Envoyer la demande'));
+      await tester.pumpAndSettle();
+
+      final draft = verify(() => harness.repository.create(captureAny())).captured.single as BookingDraft;
+      expect(draft.delivery, place);
+      expect(draft.expectedTotalAmount, 173200);
+    });
+  });
+
+  group('promo code, company, tracker', () {
+    void quoteWith(String? code, Result<BookingQuote> result) => when(() => harness.repository.quote(
+          vehicleId: any(named: 'vehicleId'),
+          startAt: any(named: 'startAt'),
+          endAt: any(named: 'endAt'),
+          options: any(named: 'options'),
+          promoCode: code,
+        )).thenAnswer((_) async => result);
+
+    Map<String, dynamic> quoted({String? code, int rental = 70000, bool tracker = false}) {
+      final json = bookingQuoteJson(rental: rental);
+      return {
+        ...json,
+        'trackerActive': tracker,
+        'quote': {
+          ...json['quote'] as Map<String, dynamic>,
+          if (code != null) 'promoCode': {'code': code, 'percent': 10},
+        },
+      };
+    }
+
+    Future<BookingDraft> sent(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Envoyer la demande'));
+      await tester.pumpAndSettle();
+      return verify(() => harness.repository.create(captureAny())).captured.single as BookingDraft;
+    }
+
+    testWidgets('a code lowers the price and leaves with the request', (tester) async {
+      when(() => harness.repository.create(any())).thenAnswer((_) async => Success(sampleBooking()));
+      quoteWith('ETE10', Success(BookingQuote.fromJson(quoted(code: 'ETE10', rental: 63000))));
+      await harness.pump(tester, screen, stubs: stubs);
+      await scrollTo(tester, find.text('Appliquer le code'));
+      await tester.enterText(find.widgetWithText(TextField, '').first, 'ete10');
+      await tapVisible(tester, find.text('Appliquer le code'));
+      expect(find.text('ETE10 est appliqué à votre prix.'), findsOneWidget);
+      await acceptTerms(tester);
+      final draft = await sent(tester);
+      expect((draft.promoCode, draft.expectedTotalAmount), ('ETE10', 163000));
+    });
+
+    testWidgets('a refused or useless code changes nothing', (tester) async {
+      quoteWith('FAUX', Failure(bookingFailure(promoCodeInvalidCode, 'Ce code promo n’est pas valable.')));
+      quoteWith('PETIT', Success(BookingQuote.fromJson(quoted())));
+      await harness.pump(tester, screen, stubs: stubs);
+      await scrollTo(tester, find.text('Appliquer le code'));
+      await tester.enterText(find.widgetWithText(TextField, '').first, 'FAUX');
+      await tapVisible(tester, find.text('Appliquer le code'));
+      expect(find.text('Ce code promo n’est pas valable.'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'FAUX'), 'PETIT');
+      await tapVisible(tester, find.text('Appliquer le code'));
+      expect(find.text(promoCodeUselessMessage), findsOneWidget);
+    });
+
+    testWidgets('the tracker is accepted before anything leaves', (tester) async {
+      when(() => harness.repository.create(any())).thenAnswer((_) async => Success(sampleBooking()));
+      quote(quoted(tracker: true));
+      await harness.pump(tester, screen, stubs: stubs);
+      await acceptTerms(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Envoyer la demande'));
+      await tester.pumpAndSettle();
+      verifyNever(() => harness.repository.create(any()));
+      expect(find.text(trackerConsentMessage), findsOneWidget);
+      await tapVisible(tester, find.text(trackerConsentText));
+      // The message leaves the button.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect((await sent(tester)).trackerConsent, isTrue);
+    });
+
+    testWidgets('books for an active company only', (tester) async {
+      when(() => harness.repository.create(any())).thenAnswer((_) async => Success(sampleBooking()));
+      CompanyMembership member(String id, CompanyStatus status) => CompanyMembership(
+            memberId: 'm$id',
+            companyId: id,
+            companyName: 'Société $id',
+            companyStatus: status,
+            role: CompanyRole.driver,
+            isActive: true,
+          );
+      harness.extraOverrides = [
+        myCompaniesProvider.overrideWith((ref) async => [
+              member('A', CompanyStatus.active),
+              member('B', CompanyStatus.pending),
+            ]),
+      ];
+      await harness.pump(tester, screen, stubs: stubs);
+      await tapVisible(tester, find.text('Société A'));
+      expect(find.text('Société B'), findsNothing);
+      await acceptTerms(tester);
+      expect((await sent(tester)).companyId, 'A');
+    });
   });
 }

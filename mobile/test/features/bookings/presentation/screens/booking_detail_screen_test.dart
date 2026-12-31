@@ -14,6 +14,8 @@ import '../../../../helpers/pump_app.dart';
 import '../../booking_fakes.dart';
 import '../../booking_fixtures.dart';
 import '../../booking_screen_harness.dart';
+import 'package:wayicar/features/vehicles/domain/vehicle_tools.dart';
+import 'package:wayicar/features/vehicles/presentation/vehicle_tools_providers.dart';
 
 void main() {
   setUpAll(registerBookingFallbacks);
@@ -212,5 +214,58 @@ void main() {
     await harness.pump(tester, screen);
 
     expect(find.textContaining('heure locale du véhicule'), findsNothing);
+  });
+
+  group('delivery (WF-35)', () {
+    testWidgets('the owner announces the arrival', (tester) async {
+      harness.showBooking(bookingJson(role: 'OWNER', status: 'CONFIRMED', actions: [], delivery: deliveryJson()));
+      when(() => harness.repository.announceDelivery(bookingId)).thenAnswer((_) async => Success(Booking.fromJson(
+          bookingJson(role: 'OWNER', status: 'CONFIRMED', actions: [], delivery: deliveryJson(status: 'ARRIVED')))));
+      await harness.pump(tester, screen);
+
+      await tapVisible(tester, find.text('Je suis arrivé'));
+      await tester.tap(find.text('Prévenir le locataire'));
+      await tester.pumpAndSettle();
+
+      verify(() => harness.repository.announceDelivery(bookingId)).called(1);
+      expect(find.text('Le locataire est prévenu.'), findsOneWidget);
+      expect(find.text('Véhicule sur place'), findsOneWidget);
+      expect(find.text('Je suis arrivé'), findsNothing);
+    });
+
+    testWidgets('the renter confirms once the vehicle is there', (tester) async {
+      harness.showBooking(bookingJson(status: 'CONFIRMED', actions: [], delivery: deliveryJson(status: 'ARRIVED')));
+      when(() => harness.repository.confirmDelivery(bookingId)).thenAnswer((_) async => Success(
+          Booking.fromJson(bookingJson(status: 'CONFIRMED', actions: [], delivery: deliveryJson(status: 'RECEIVED')))));
+      await harness.pump(tester, screen);
+
+      await tapVisible(tester, find.text('Confirmer la livraison'));
+      await tester.tap(find.text('Confirmer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Livraison confirmée.'), findsOneWidget);
+      expect(find.text('Véhicule reçu'), findsOneWidget);
+    });
+
+    testWidgets('no action before the payment, and the address is hidden from the owner', (tester) async {
+      harness.showBooking(bookingJson(role: 'OWNER', delivery: deliveryJson(address: null)));
+      await harness.pump(tester, screen);
+      await scrollTo(tester, find.text('Livraison prévue'));
+      expect(find.text('L’adresse vous est communiquée après le paiement.'), findsOneWidget);
+      expect(find.text('Je suis arrivé'), findsNothing);
+    });
+  });
+
+  testWidgets('the readings of the tracker are shown when the vehicle has one (WF-38)', (tester) async {
+    harness.showBooking({...bookingJson(), 'trackerConsentAt': '2026-11-01T09:00:00.000Z'});
+    harness.extraOverrides = [
+      bookingTrackerProvider(bookingId).overrideWith((ref) async => [
+            TrackerAccess(occurredAt: DateTime(2026, 11, 4, 12), purpose: 'LATE_RETURN', byStaff: false),
+          ]),
+    ];
+    await harness.pump(tester, screen);
+
+    await scrollTo(tester, find.text('Traceur du véhicule'));
+    expect(find.textContaining('Retour en retard'), findsOneWidget);
   });
 }

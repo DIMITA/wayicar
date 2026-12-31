@@ -50,7 +50,7 @@ void main() {
   test('reads the financial summary of a booking', () async {
     adapter.enqueueJson(200, ownerFinancialsJson());
     final financials = valueOf(await repository.bookingFinancials('b1'));
-    expect(financials.owner!.balance, 26250);
+    expect(financials.owner!.balance, 24920);
     expect(last().path, '/payments/bookings/b1');
   });
 

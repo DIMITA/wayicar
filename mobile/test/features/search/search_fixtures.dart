@@ -73,6 +73,8 @@ Map<String, dynamic> publicVehicleJson({
   List<Map<String, dynamic>>? options,
   Map<String, dynamic>? approximate = const {'latitude': 6.35, 'longitude': 2.38},
   bool instantBooking = true,
+  Map<String, dynamic>? delivery,
+  int? halfDayPrice,
 }) => {
       'id': id,
       'brand': 'Toyota',
@@ -111,6 +113,8 @@ Map<String, dynamic> publicVehicleJson({
       'pricing': {
         'currency': 'XOF',
         'dailyPrice': 45000,
+        'halfDayPrice': halfDayPrice,
+        'delivery': delivery,
         'weeklyDiscountPercent': 10,
         'monthlyDiscountPercent': 20,
         'minRentalDays': 1,

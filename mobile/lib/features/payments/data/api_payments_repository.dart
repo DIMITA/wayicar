@@ -3,9 +3,11 @@ import 'package:dio/dio.dart';
 import '../../../core/network/result.dart';
 import '../../../shared/models/paged_result.dart';
 import '../../../shared/models/sms_code_ticket.dart';
+import '../domain/payment_checkout.dart';
 import '../domain/payment_models.dart';
 import '../domain/payment_operator.dart';
 import '../domain/payments_repository.dart';
+import '../../../shared/data/file_download.dart';
 
 class ApiPaymentsRepository implements PaymentsRepository {
   ApiPaymentsRepository({required this._dio});
@@ -26,6 +28,19 @@ class ApiPaymentsRepository implements PaymentsRepository {
   @override
   Future<Result<List<PaymentOperator>>> operators() =>
       guardApi(() async => PaymentOperator.listFromJson((await _dio.get('/payments/operators')).data));
+
+  @override
+  Future<Result<PaymentCheckout?>> checkout(String paymentId) =>
+      _get('/me/payments/checkout/$paymentId', PaymentCheckout.fromJson);
+
+  @override
+  Future<Result<CheckoutOutcome>> confirmCheckout(String paymentId, String transactionId) => guardApi(() async {
+    final response = await _dio.post(
+      '/me/payments/checkout/$paymentId/confirm',
+      data: {'transactionId': transactionId},
+    );
+    return CheckoutOutcome.fromApi(_map(response.data)['outcome']);
+  });
 
   @override
   Future<Result<PagedResult<PaymentTransaction>>> transactions(
@@ -55,6 +70,14 @@ class ApiPaymentsRepository implements PaymentsRepository {
   @override
   Future<Result<PagedResult<Receipt>>> receipts({required int page, required int pageSize}) =>
       _get('/me/receipts', (json) => PagedResult.fromJson(json, Receipt.fromJson), query: _page(page, pageSize));
+
+  @override
+  Future<Result<PagedResult<Receipt>>> invoices({required int page, required int pageSize}) =>
+      _get('/me/invoices', (json) => PagedResult.fromJson(json, Receipt.fromJson), query: _page(page, pageSize));
+
+  @override
+  Future<Result<DownloadedFile>> receiptPdf(String id) =>
+      downloadFile(_dio, '/me/receipts/$id/pdf', fallbackName: 'recu-$id.pdf');
 
   @override
   Future<Result<Receipt>> receipt(String id) => _get('/me/receipts/$id', Receipt.fromJson);

@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 
 import '../../../core/utils/date_formats.dart';
+import '../../../core/utils/fcfa_formatter.dart';
+import '../../vehicles/domain/vehicle.dart';
 import '../../vehicles/domain/vehicle_codes.dart';
 import '../domain/search_criteria.dart';
 import '../domain/search_period.dart';
@@ -47,3 +49,14 @@ String renterUnavailableReason(String code) => _renterReasons[code] ?? humanizeC
 
 String offlineCopyLabel(DateTime savedAt) =>
     'Hors ligne : résultats de votre dernière recherche, du ${formatDateTime(savedAt.toLocal())}.';
+
+/// « Jusqu’à 15 km. 2 000 FCFA, puis 300 FCFA par km. »
+String deliveryOfferLabel(DeliveryOffer offer) {
+  final fee = switch ((offer.baseFee, offer.feePerKm)) {
+    (0, 0) => 'Offerte',
+    (final base, 0) => formatFcfa(base),
+    (0, final perKm) => '${formatFcfa(perKm)} par km',
+    (final base, final perKm) => '${formatFcfa(base)}, puis ${formatFcfa(perKm)} par km',
+  };
+  return 'Jusqu’à ${offer.radiusKm} km. $fee.';
+}

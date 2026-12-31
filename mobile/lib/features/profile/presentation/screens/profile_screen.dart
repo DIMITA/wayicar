@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/app_failure.dart';
+import '../../../../core/config/public_config.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_radii.dart';
@@ -184,13 +185,15 @@ class _Identity extends StatelessWidget {
 }
 
 /// What the frame 14 does not draw, under it: the profile and the records.
-class _AccountMenu extends StatelessWidget {
+class _AccountMenu extends ConsumerWidget {
   const _AccountMenu({required this.user});
 
   final AppUser user;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final config = ref.watch(publicConfigProvider);
+    return Column(
         children: [
           _CompletenessCard(percent: user.profileCompleteness),
           AppSpacing.gap16,
@@ -206,7 +209,24 @@ class _AccountMenu extends StatelessWidget {
                 label: 'Mes véhicules',
                 onTap: () => context.go(AppRoutes.vehicles),
               ),
+              MenuRow(
+                leading: const Icon(Icons.insights_outlined),
+                label: 'Outils du propriétaire',
+                onTap: () => context.push(AppRoutes.ownerTools),
+              ),
             ],
+            if (config.isOpen('fleet'))
+              MenuRow(
+                leading: const Icon(Icons.group_outlined),
+                label: 'Parcs que je gère',
+                onTap: () => context.push(AppRoutes.fleetMemberships),
+              ),
+            if (config.isOpen('companies'))
+              MenuRow(
+                leading: const Icon(Icons.business_outlined),
+                label: 'Comptes entreprise',
+                onTap: () => context.push(AppRoutes.companies),
+              ),
             MenuRow(
               leading: const MenuIcon(AppIcons.user),
               label: 'Informations personnelles',
@@ -241,6 +261,7 @@ class _AccountMenu extends StatelessWidget {
           ]),
         ],
       );
+  }
 }
 
 class _CompletenessCard extends StatelessWidget {

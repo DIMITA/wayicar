@@ -72,7 +72,7 @@ class TransactionFilter {
   int get hashCode => key.hashCode;
 }
 
-/// The receipt as plain text, to copy or paste in a message (no PDF, D-032).
+/// The receipt as plain text, to copy or paste in a message (no PDF).
 String receiptAsText(Receipt receipt) {
   final lines = <String>[
     receipt.issuer,

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
 import 'package:wayicar/features/home/presentation/home_tab.dart';
 import 'package:wayicar/features/messaging/domain/conversation.dart';
+import 'package:wayicar/features/messaging/domain/messaging_repository.dart';
+import 'package:wayicar/features/messaging/presentation/chat_controller.dart';
 import 'package:wayicar/features/messaging/presentation/conversation_screen.dart';
 import 'package:wayicar/features/messaging/presentation/messages_screen.dart';
 import 'package:wayicar/features/messaging/presentation/messaging_providers.dart';
@@ -119,7 +123,9 @@ void main() {
       homeIndicatorBottom: tabBarIndicatorBottom,
       overrides: [
         ...harness.overrides,
-        conversationsProvider.overrideWith((ref) async => [_senan, _support, _dispute, _koffi, _afi]),
+        conversationsProvider.overrideWith(
+          (ref, query) async => ConversationInbox([_senan, _support, _dispute, _koffi, _afi], unreadTotal: 3),
+        ),
       ],
     );
   });
@@ -136,6 +142,7 @@ void main() {
             ...harness.overrides,
             conversationProvider('b1').overrideWithValue(AsyncData(conversation)),
             chatEntriesProvider('b1').overrideWithValue(entries),
+            chatProvider('b1').overrideWithBuild((ref, _) => Completer<ChatState>().future),
           ],
         );
       });

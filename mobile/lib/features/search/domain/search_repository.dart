@@ -6,6 +6,7 @@ import 'comparison.dart';
 import 'favorites.dart';
 import 'search_criteria.dart';
 import 'search_results.dart';
+import 'recommendation.dart';
 
 /// Renter routes of MFC-04 (docs/api/MFC-04.md) and the public routes of
 /// MFC-03 (sheet, quote, availability).
@@ -44,4 +45,12 @@ abstract interface class SearchRepository {
   Future<Result<void>> addFavorite(String vehicleId);
 
   Future<Result<void>> removeFavorite(String vehicleId);
+
+  /// « Véhicules pour vous » (MFC-15).
+  Future<Result<List<Recommendation>>> recommendations();
+
+  Future<Result<void>> dismissRecommendation(String vehicleId);
+
+  /// « suv à calavi moins de 40 000 » → criteria.
+  Future<Result<InterpretedSearch>> interpret(String text);
 }

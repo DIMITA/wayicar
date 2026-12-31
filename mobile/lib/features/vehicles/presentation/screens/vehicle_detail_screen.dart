@@ -18,6 +18,9 @@ import '../../domain/vehicle.dart';
 import '../../domain/vehicle_codes.dart';
 import '../vehicle_controller.dart';
 import '../widgets/vehicle_widgets.dart';
+import '../../../../core/config/public_config.dart';
+import '../../../../shared/state/acting_for.dart';
+import '../widgets/duplicate_vehicle_sheet.dart';
 
 /// ECR-12 · owner view of one listing.
 class VehicleDetailScreen extends ConsumerWidget {
@@ -74,6 +77,18 @@ class _ContentState extends ConsumerState<_Content> {
   }
 
   Future<void> _submit() => _run('submit', _controller.submit, 'Votre annonce est envoyée à l’équipe Wayicar pour validation.');
+
+  Future<void> _pause() async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Mettre l’annonce en pause ?',
+      message: 'Elle n’apparaîtra plus dans les recherches. Vos réservations en cours ne changent pas.',
+      confirmLabel: 'Mettre en pause',
+    );
+    if (confirmed) await _run('pause', _controller.pause, 'Annonce en pause.');
+  }
+
+  Future<void> _resume() => _run('resume', _controller.resume, 'Annonce remise en ligne.');
 
   Future<void> _archive() async {
     final confirmed = await confirmAction(
@@ -174,6 +189,23 @@ class _ContentState extends ConsumerState<_Content> {
                 label: 'Maintenances et incidents',
                 onTap: () => context.push(AppRoutes.vehicleMaintenance(vehicle.id)),
               ),
+              MenuRow(
+                leading: const Icon(Icons.event_repeat_outlined),
+                label: 'Entretiens planifiés',
+                onTap: () => context.push(AppRoutes.vehicleServicePlans(vehicle.id)),
+              ),
+              MenuRow(
+                leading: const Icon(Icons.link_outlined),
+                label: 'Lien du calendrier',
+                onTap: () => context.push(AppRoutes.vehicleCalendarLink(vehicle.id)),
+              ),
+              // The position of a vehicle stays with its owner.
+              if (ref.watch(actingForProvider) == null && ref.watch(publicConfigProvider).isOpen('trackers'))
+                MenuRow(
+                  leading: const Icon(Icons.my_location_outlined),
+                  label: 'Traceur',
+                  onTap: () => context.push(AppRoutes.vehicleTracker(vehicle.id)),
+                ),
             ]),
           ],
           AppSpacing.gap24,
@@ -183,10 +215,27 @@ class _ContentState extends ConsumerState<_Content> {
               label: 'Historique des modifications',
               onTap: () => context.push(AppRoutes.vehicleHistory(vehicle.id)),
             ),
+            MenuRow(
+              leading: const Icon(Icons.copy_outlined),
+              label: 'Dupliquer l’annonce',
+              onTap: () => duplicateVehicle(context, vehicle.id),
+            ),
           ]),
           AppSpacing.gap24,
           if (status.canRestore)
             PrimaryButton(label: 'Restaurer le véhicule', isLoading: _busy == 'restore', onPressed: _busy == null ? _restore : null),
+          if (status.canPause) ...[
+            SecondaryButton(label: 'Mettre en pause', isLoading: _busy == 'pause', onPressed: _busy == null ? _pause : null),
+            AppSpacing.gap8,
+          ],
+          if (status.canResume) ...[
+            if (!vehicle.readiness.ready) ...[
+              SectionCard(title: 'Ce qu’il reste à faire', child: ReadinessChecklist(readiness: vehicle.readiness, onOpen: _openSection)),
+              AppSpacing.gap12,
+            ],
+            PrimaryButton(label: 'Remettre en ligne', isLoading: _busy == 'resume', onPressed: _busy == null ? _resume : null),
+            AppSpacing.gap8,
+          ],
           if (status.canArchive) ...[
             SecondaryButton(label: 'Archiver le véhicule', isLoading: _busy == 'archive', onPressed: _busy == null ? _archive : null),
             AppSpacing.gap8,

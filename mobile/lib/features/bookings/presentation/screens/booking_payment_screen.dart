@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/app_failure.dart';
+import '../../../../core/network/result.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_radii.dart';
@@ -27,9 +28,13 @@ import '../../../../shared/widgets/feedback.dart';
 import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/step_list.dart';
 import '../../../../shared/widgets/summary_rows.dart';
+import '../../../payments/data/payments_providers.dart';
+import '../../../payments/domain/payment_checkout.dart';
 import '../../../payments/domain/payment_operator.dart';
 import '../../../payments/presentation/last_operator_controller.dart';
 import '../../../payments/presentation/payment_operators_controller.dart';
+import '../../../payments/presentation/payment_window.dart';
+import '../../../payments/presentation/wallet_controllers.dart';
 import '../../../payments/presentation/widgets/payment_form_view.dart';
 import '../../../profile/presentation/current_user_controller.dart';
 import '../../domain/booking.dart';
@@ -58,6 +63,7 @@ class _BookingPaymentScreenState extends ConsumerState<BookingPaymentScreen> {
 
   /// The one just paid with; unknown when the screen is reopened.
   PaymentOperator? _operator;
+  String? _phone;
 
   BookingDetailController get _controller => ref.read(bookingDetailProvider(widget.bookingId).notifier);
 
@@ -90,7 +96,11 @@ class _BookingPaymentScreenState extends ConsumerState<BookingPaymentScreen> {
             booking: value.booking,
             changeId: widget.changeId,
             operator: _operator,
-            onOperator: (operator) => setState(() => _operator = operator),
+            phone: _phone,
+            onPaying: (operator, phone) => setState(() {
+              _operator = operator;
+              _phone = phone;
+            }),
           ),
         AsyncError(:final error) => ErrorView(
             message: error is AppFailure ? error.message : AppFailure.unknownMessage,
@@ -107,20 +117,22 @@ class _PaymentBody extends StatelessWidget {
     required this.booking,
     required this.changeId,
     required this.operator,
-    required this.onOperator,
+    required this.phone,
+    required this.onPaying,
   });
 
   final Booking booking;
   final String? changeId;
   final PaymentOperator? operator;
-  final ValueChanged<PaymentOperator> onOperator;
+  final String? phone;
+  final void Function(PaymentOperator operator, String? phone) onPaying;
 
   @override
   Widget build(BuildContext context) {
     final phase = paymentPhaseOf(booking, changeId: changeId);
     return switch (phase) {
-      PaymentPhase.toPay || PaymentPhase.failed => _PaymentForm(booking: booking, changeId: changeId, phase: phase, onPaying: onOperator),
-      PaymentPhase.awaitingConfirmation => _Waiting(booking: booking, changeId: changeId, operator: operator),
+      PaymentPhase.toPay || PaymentPhase.failed => _PaymentForm(booking: booking, changeId: changeId, phase: phase, onPaying: onPaying),
+      PaymentPhase.awaitingConfirmation => _Waiting(booking: booking, changeId: changeId, operator: operator, phone: phone),
       PaymentPhase.confirmed => _Confirmed(booking: booking, changeId: changeId, operator: operator),
       PaymentPhase.notExpected => const _Outcome(
           icon: Icons.hourglass_empty,
@@ -143,7 +155,7 @@ class _PaymentForm extends ConsumerStatefulWidget {
   final Booking booking;
   final String? changeId;
   final PaymentPhase phase;
-  final ValueChanged<PaymentOperator> onPaying;
+  final void Function(PaymentOperator operator, String? phone) onPaying;
 
   @override
   ConsumerState<_PaymentForm> createState() => _PaymentFormState();
@@ -174,6 +186,8 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
   }
 
   Future<void> _pay() async {
+    final operator = _operatorAmong(_offered());
+    if (operator == PaymentOperator.wallet) return _send(operator, null);
     final accountPhone = ref.read(currentUserProvider).value?.phone;
     final country = accountPhone == null ? defaultCountry : UemoaCountry.fromE164(accountPhone) ?? defaultCountry;
     final phone = _validator.normalize(_phone.text, country: country);
@@ -181,14 +195,17 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
       setState(() => _phoneError = _validator.validate(_phone.text, country: country));
       return;
     }
+    ref.read(lastOperatorProvider.notifier).remember(operator);
+    await _send(operator, phone, accountPhone: accountPhone);
+  }
+
+  Future<void> _send(PaymentOperator operator, String? phone, {String? accountPhone}) async {
     setState(() {
       _sending = true;
       _phoneError = null;
       _failure = null;
     });
-    final operator = _operatorAmong(_operators());
-    widget.onPaying(operator);
-    ref.read(lastOperatorProvider.notifier).remember(operator);
+    widget.onPaying(operator, phone);
     final failure = await ref.read(bookingDetailProvider(widget.booking.id).notifier).pay(
           PaymentRequest(operator: operator, phone: phone == accountPhone ? null : phone),
           changeId: widget.changeId,
@@ -200,7 +217,15 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
     });
   }
 
-  List<PaymentOperator> _operators() => ref.read(paymentOperatorsProvider).value ?? PaymentOperator.fallback;
+  /// The operators, then the wallet when its balance is enough.
+  List<PaymentOperator> _offered() {
+    final wallet = ref.read(walletProvider).value?.value;
+    final amount = amountToPay(widget.booking, changeId: widget.changeId);
+    return [
+      ...ref.read(paymentOperatorsProvider).value ?? PaymentOperator.fallback,
+      if (wallet != null && wallet.canPay(amount)) PaymentOperator.wallet,
+    ];
+  }
 
   /// The operator chosen, or the first offered.
   PaymentOperator _operatorAmong(List<PaymentOperator> operators) =>
@@ -216,7 +241,10 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
   @override
   Widget build(BuildContext context) {
     final booking = widget.booking;
-    final operators = ref.watch(paymentOperatorsProvider).value ?? PaymentOperator.fallback;
+    ref
+      ..watch(paymentOperatorsProvider)
+      ..watch(walletProvider);
+    final operators = _offered();
     final selected = _operatorAmong(operators);
     final amount = amountToPay(booking, changeId: widget.changeId);
     final lastFailure = latestCharge(booking, changeId: widget.changeId)?.failureReason;
@@ -279,11 +307,14 @@ class _AmountDetails extends StatelessWidget {
 
 /// Figma 10 · The request is on the phone of the renter.
 class _Waiting extends ConsumerStatefulWidget {
-  const _Waiting({required this.booking, required this.changeId, required this.operator});
+  const _Waiting({required this.booking, required this.changeId, required this.operator, required this.phone});
 
   final Booking booking;
   final String? changeId;
+
+  /// Null when the screen is reopened on a payment already started.
   final PaymentOperator? operator;
+  final String? phone;
 
   @override
   ConsumerState<_Waiting> createState() => _WaitingState();
@@ -291,6 +322,12 @@ class _Waiting extends ConsumerStatefulWidget {
 
 class _WaitingState extends ConsumerState<_Waiting> {
   late final Timer _tick;
+  bool _windowOpen = false;
+
+  /// Payment started here: the window opens by itself, once.
+  late bool _autoOpen = widget.operator != null;
+
+  String? get _paymentId => latestCharge(widget.booking, changeId: widget.changeId)?.id;
 
   @override
   void initState() {
@@ -302,6 +339,30 @@ class _WaitingState extends ConsumerState<_Waiting> {
   void dispose() {
     _tick.cancel();
     super.dispose();
+  }
+
+  Future<void> _openWindow(PaymentCheckout checkout) async {
+    if (_windowOpen) return;
+    _autoOpen = false;
+    setState(() => _windowOpen = true);
+    // The screen may be gone when the renter comes back: a payment made is still sent to the API.
+    final payments = ref.read(paymentsRepositoryProvider);
+    final booking = ref.read(bookingDetailProvider(widget.booking.id).notifier);
+    final transactionId = await ref.read(paymentWindowProvider)(context, checkout, phone: widget.phone);
+    final result = transactionId == null ? null : await payments.confirmCheckout(checkout.paymentId, transactionId);
+    if (!mounted) return;
+    setState(() => _windowOpen = false);
+    switch (result) {
+      case null:
+        showMessage(context, 'Paiement non terminé. Vous pouvez le reprendre avant la fin du délai.');
+      case Success(value: CheckoutOutcome.failed):
+        showMessage(context, 'Le paiement n’a pas abouti. Vous pouvez réessayer.');
+      case Success():
+        await booking.refresh();
+      case Failure():
+        // The provider also tells the API by itself.
+        showMessage(context, 'Paiement envoyé. Nous le vérifions, la confirmation arrive dans un instant.');
+    }
   }
 
   Future<void> _refresh() async {
@@ -320,6 +381,9 @@ class _WaitingState extends ConsumerState<_Waiting> {
 
   String _message(String amount) {
     final operator = widget.operator;
+    if (_byWallet) {
+      return 'Nous débitons $amount de votre wallet. La confirmation arrive dans un instant.';
+    }
     if (operator != null && operator.isApplication) {
       return 'Une demande de $amount a été envoyée à votre application ${operator.label} par notre partenaire '
           'de paiement. Ouvrez-la et confirmez avec votre code secret.';
@@ -328,8 +392,18 @@ class _WaitingState extends ConsumerState<_Waiting> {
         'Confirmez avec votre code secret ${operator?.label ?? 'Mobile Money'}.';
   }
 
+  bool get _byWallet => widget.operator == PaymentOperator.wallet;
+
   @override
   Widget build(BuildContext context) {
+    final paymentId = _paymentId;
+    final checkout = paymentId == null ? null : ref.watch(paymentCheckoutProvider(paymentId)).value;
+    if (checkout != null && _autoOpen) {
+      _autoOpen = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openWindow(checkout);
+      });
+    }
     final deadline = paymentDeadlineOf(widget.booking, changeId: widget.changeId);
     final remaining = deadline?.difference(ref.read(clockProvider)());
     final sentAt = latestCharge(widget.booking, changeId: widget.changeId)?.createdAt;
@@ -348,15 +422,29 @@ class _WaitingState extends ConsumerState<_Waiting> {
         ),
         AppSpacing.gap24,
         CentredHeading(
-          title: 'Validez sur votre téléphone',
-          message: _message(formatFcfa(amountToPay(widget.booking, changeId: widget.changeId))),
+          title: switch (checkout) {
+            _ when _byWallet => 'Paiement en cours',
+            null => 'Validez sur votre téléphone',
+            _ => 'Terminez votre paiement',
+          },
+          message: checkout == null
+              ? _message(formatFcfa(amountToPay(widget.booking, changeId: widget.changeId)))
+              : 'Payez ${formatFcfa(checkout.amount)} dans la fenêtre sécurisée de KKiaPay, notre partenaire de paiement.',
         ),
         AppSpacing.gap24,
         StepList(
           alignment: CrossAxisAlignment.center,
           [
-            StepItem('Demande envoyée${widget.operator == null ? '' : ' à ${widget.operator!.label}'}', StepProgress.done),
-            const StepItem('En attente de votre validation', StepProgress.current),
+            StepItem(
+              switch (widget.operator) {
+                _ when checkout != null => 'Paiement prêt',
+                PaymentOperator.wallet => 'Débit demandé',
+                null => 'Demande envoyée',
+                final operator => 'Demande envoyée à ${operator.label}',
+              },
+              StepProgress.done,
+            ),
+            StepItem(_byWallet ? 'Vérification' : 'En attente de votre validation', StepProgress.current),
             StepItem(
               widget.changeId == null ? 'Réservation confirmée' : 'Réservation mise à jour',
               StepProgress.todo,
@@ -367,7 +455,18 @@ class _WaitingState extends ConsumerState<_Waiting> {
         if (remaining != null) _Expiry(remaining: remaining),
         // « Espace flexible » of the frame, reduced to 1 between two gaps.
         const SizedBox(height: AppSpacing.s48 + AppSizes.borderWidth),
-        SecondaryButton(label: 'Je n’ai rien reçu', onPressed: _refresh),
+        if (checkout != null) ...[
+          PrimaryButton(label: 'Ouvrir le paiement', isLoading: _windowOpen, onPressed: () => _openWindow(checkout)),
+          AppSpacing.gap8,
+        ],
+        SecondaryButton(
+          label: switch (checkout) {
+            _ when _byWallet => 'Actualiser',
+            null => 'Je n’ai rien reçu',
+            _ => 'J’ai déjà payé',
+          },
+          onPressed: _refresh,
+        ),
         AppSpacing.gap8,
         GhostButton(label: 'Changer de moyen de paiement', onPressed: _changeMethod),
       ],

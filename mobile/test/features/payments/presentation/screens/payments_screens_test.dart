@@ -143,6 +143,8 @@ void main() {
 
       await scrollTo(tester, find.text('Reste à vous verser'));
       expect(find.text('Commission Wayicar'), findsOneWidget);
+      expect(find.text('Frais Mobile Money'), findsOneWidget);
+      expect(find.text('-${formatFcfa(1330)}'), findsOneWidget);
       expect(find.text('-${formatFcfa(8750)}'), findsOneWidget);
       expect(find.text(formatFcfa(26250)), findsWidgets);
       expect(find.text('+229 01 ** ** 00 01'), findsNothing);

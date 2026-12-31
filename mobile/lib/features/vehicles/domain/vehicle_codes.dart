@@ -28,6 +28,7 @@ enum VehicleStatus {
   pendingReview('PENDING_REVIEW', 'En validation', StatusTone.info),
   changesRequested('CHANGES_REQUESTED', 'Corrections demandées', StatusTone.warning),
   published('PUBLISHED', 'En ligne', StatusTone.success),
+  paused('PAUSED', 'En pause', StatusTone.neutral),
   suspended('SUSPENDED', 'Suspendue', StatusTone.danger),
   rejected('REJECTED', 'Refusée', StatusTone.danger),
   archived('ARCHIVED', 'Archivée', StatusTone.neutral),
@@ -44,9 +45,13 @@ enum VehicleStatus {
   bool get canSubmit => this == draft || this == changesRequested || this == rejected;
 
   bool get canArchive => switch (this) {
-        draft || pendingReview || changesRequested || published || rejected => true,
+        draft || pendingReview || changesRequested || published || paused || rejected => true,
         _ => false,
       };
+
+  bool get canPause => this == published;
+
+  bool get canResume => this == paused;
 
   bool get canDelete => canArchive || this == archived;
 
@@ -355,6 +360,7 @@ const _missingFieldLabels = {
   'address': ('Adresse', VehicleSection.location),
   'location': ('Position du lieu de remise', VehicleSection.location),
   'dailyPrice': ('Prix journalier', VehicleSection.pricing),
+  'depositAmount': ('Caution', VehicleSection.pricing),
 };
 
 (String, VehicleSection) missingFieldInfo(String field) =>
@@ -408,6 +414,7 @@ const _optionLabels = {
   'ADDITIONAL_DRIVER': 'Conducteur supplémentaire',
   'FULL_TANK': 'Plein effectué',
   'PREMIUM_CLEANING': 'Nettoyage premium',
+  'DELIVERY': 'Livraison',
 };
 
 const _groupLabels = {

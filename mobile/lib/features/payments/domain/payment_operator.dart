@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// A Mobile Money operator offered by `GET /payments/operators` (D-030,
-/// `payments.mobileMoneyOperators`). Equal by [code].
+/// A Mobile Money operator offered by `GET /payments/operators` (`payments.mobileMoneyOperators`). Equal by [code].
 @immutable
 class PaymentOperator {
   const PaymentOperator(this.code, this.label);
@@ -9,6 +8,9 @@ class PaymentOperator {
   static const mtn = PaymentOperator('MTN', 'MTN Mobile Money');
   static const moov = PaymentOperator('MOOV', 'Moov Money');
   static const wave = PaymentOperator('WAVE', 'Wave');
+
+  /// The user's own balance (MFC-06B), offered next to the operators.
+  static const wallet = PaymentOperator('WALLET', 'Mon wallet');
 
   /// Offered when the list was never loaded (first use offline).
   static const fallback = [mtn, moov];

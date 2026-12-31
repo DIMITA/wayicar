@@ -76,6 +76,12 @@ class ApiVehicleRepository implements VehicleRepository {
   Future<Result<Vehicle>> submit(String id) => _vehicleCall(() => _dio.post('${_vehicle(id)}/submit'));
 
   @override
+  Future<Result<Vehicle>> pause(String id) => _vehicleCall(() => _dio.post('${_vehicle(id)}/pause'));
+
+  @override
+  Future<Result<Vehicle>> resume(String id) => _vehicleCall(() => _dio.post('${_vehicle(id)}/resume'));
+
+  @override
   Future<Result<Vehicle>> archive(String id) => _vehicleCall(() => _dio.post('${_vehicle(id)}/archive'));
 
   @override

@@ -151,6 +151,7 @@ Map<String, dynamic> bookingJson({
   List<Map<String, dynamic>>? checkInRequirements,
   List<Map<String, dynamic>>? checkOutRequirements,
   String? checkedOutAt,
+  Map<String, dynamic>? delivery,
 }) =>
     {
       'id': id,
@@ -176,6 +177,7 @@ Map<String, dynamic> bookingJson({
       'startAt': '2026-11-02T09:00:00.000Z',
       'endAt': '2026-11-04T09:00:00.000Z',
       'days': 2,
+      'delivery': delivery,
       'options': [],
       'instantBooking': instantBooking,
       'renterMessage': 'Bonjour, j’arrive de l’aéroport.',
@@ -285,4 +287,16 @@ Map<String, dynamic> eventJson({String id = 'e1', String type = 'CREATED', Strin
       'actorId': 'u1',
       'details': <String, dynamic>{},
       'occurredAt': '2026-10-20T10:00:00.000Z',
+    };
+
+Map<String, dynamic> deliveryJson({String status = 'PLANNED', String? address = 'Aéroport, vol AF 804'}) => {
+      'kind': 'AIRPORT',
+      'status': status,
+      'distanceKm': 4,
+      'fee': 3200,
+      'address': address,
+      'latitude': null,
+      'longitude': null,
+      'arrivedAt': null,
+      'receivedAt': null,
     };

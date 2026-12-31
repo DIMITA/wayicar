@@ -1,7 +1,7 @@
 import 'email_validator.dart';
 import 'phone_number_validator.dart';
 
-// TODO(D-004): default country follows the launch city decision.
+// The launch city is Cotonou: Benin is the default country.
 const defaultCountry = UemoaCountry.bj;
 
 /// Login/reset identifier: a lower-cased email, or a phone in E.164 when it

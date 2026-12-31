@@ -118,4 +118,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(stubFor(AppRoutes.loginSms)), findsOneWidget);
   });
+
+  testWidgets('asks for the second code, then sends it', (tester) async {
+    stubLogin(const Failure(AppFailure(code: 'MFA_REQUIRED', message: 'x')));
+    when(() => auth.login(identifier: any(named: 'identifier'), password: any(named: 'password'), mfaCode: '123456'))
+        .thenAnswer((_) async => Success(sampleUser()));
+    await pump(tester);
+    expect(find.text('Code de sécurité'), findsNothing);
+    await fillIn(tester);
+    await tester.tap(loginButton());
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(loginButton()).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).at(2), '123456');
+    await tester.pumpAndSettle();
+    await tester.tap(loginButton());
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(LoginScreen)));
+    expect(container.read(sessionControllerProvider), SessionStatus.authenticated);
+  });
 }

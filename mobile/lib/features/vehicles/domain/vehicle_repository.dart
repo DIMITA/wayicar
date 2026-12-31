@@ -29,6 +29,11 @@ abstract interface class VehicleRepository {
 
   Future<Result<Vehicle>> submit(String id);
 
+  /// Out of the catalogue, back without a new review.
+  Future<Result<Vehicle>> pause(String id);
+
+  Future<Result<Vehicle>> resume(String id);
+
   Future<Result<Vehicle>> archive(String id);
 
   Future<Result<Vehicle>> restore(String id);

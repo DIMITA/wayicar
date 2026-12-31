@@ -4,6 +4,8 @@ import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/network/retry_interceptor.dart';
 import 'package:wayicar/features/bookings/data/api_booking_repository.dart';
 import 'package:wayicar/features/bookings/domain/booking_codes.dart';
+import 'package:wayicar/features/bookings/domain/booking_delivery.dart';
+import 'package:wayicar/shared/models/geo_point.dart';
 import 'package:wayicar/features/bookings/domain/booking_repository.dart';
 import 'package:wayicar/features/payments/domain/payment_operator.dart';
 
@@ -37,6 +39,37 @@ void main() {
       'endAt': '2026-11-04T09:00:00.000Z',
       'options': ['CHILD_SEAT'],
     });
+  });
+
+  test('asks for a delivery in the quote and the request (WF-35)', () async {
+    const delivery = DeliveryRequest(kind: DeliveryPlace.airport, address: ' Hall B ', position: GeoPoint(6.36, 2.38));
+    const body = {'kind': 'AIRPORT', 'address': 'Hall B', 'latitude': 6.36, 'longitude': 2.38};
+    adapter
+      ..enqueueJson(200, bookingQuoteJson())
+      ..enqueueJson(201, bookingJson(delivery: deliveryJson()));
+    await repository.quote(vehicleId: 'v1', startAt: start, endAt: end, delivery: delivery);
+    expect((last().data as Map)['delivery'], body);
+    final booking = valueOf(await repository.create(BookingDraft(
+      vehicleId: 'v1',
+      startAt: start,
+      endAt: end,
+      options: const {},
+      delivery: delivery,
+      expectedTotalAmount: 170000,
+    )));
+    expect((last().data as Map)['delivery'], body);
+    expect(booking.delivery?.status, DeliveryStatus.planned);
+    expect(booking.delivery?.fee, 3200);
+  });
+
+  test('announces and confirms a delivery', () async {
+    adapter
+      ..enqueueJson(200, bookingJson(role: 'OWNER', delivery: deliveryJson(status: 'ARRIVED')))
+      ..enqueueJson(200, bookingJson(delivery: deliveryJson(status: 'RECEIVED')));
+    expect(valueOf(await repository.announceDelivery('b1')).delivery?.status, DeliveryStatus.arrived);
+    expect([last().method, last().path], ['POST', '/bookings/b1/delivery/arrived']);
+    expect(valueOf(await repository.confirmDelivery('b1')).delivery?.status, DeliveryStatus.received);
+    expect([last().method, last().path], ['POST', '/bookings/b1/delivery/confirm']);
   });
 
   test('sends a request with the total shown to the renter', () async {

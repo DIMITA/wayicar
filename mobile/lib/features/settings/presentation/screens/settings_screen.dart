@@ -106,9 +106,19 @@ class _SettingsList extends ConsumerWidget {
           onTap: () => _reset(context, ref),
         ),
         ListTile(
+          leading: const Icon(Icons.download_outlined),
+          title: const Text('Télécharger mes données'),
+          onTap: () => context.push(AppRoutes.dataExport),
+        ),
+        ListTile(
           leading: Icon(Icons.person_off_outlined, color: context.tokens.danger),
           title: Text('Désactiver mon compte', style: TextStyle(color: context.tokens.danger)),
           onTap: () => context.push(AppRoutes.deactivate),
+        ),
+        ListTile(
+          leading: Icon(Icons.delete_forever_outlined, color: context.tokens.danger),
+          title: Text('Supprimer mon compte', style: TextStyle(color: context.tokens.danger)),
+          onTap: () => context.push(AppRoutes.deleteAccount),
         ),
       ],
     );

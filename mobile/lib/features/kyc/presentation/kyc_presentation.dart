@@ -79,7 +79,9 @@ KycStatusPresentation presentStatus(KycFile file, {KycRequirements requirements 
           tone: KycTone.success,
           icon: Icons.verified_outlined,
           title: 'Identité vérifiée',
-          message: file.expiresOn == null
+          message: file.canSupplement
+              ? 'Votre identité reste vérifiée. Ajoutez le document manquant pour profiter de tout Wayicar.'
+              : file.expiresOn == null
               ? 'Vous pouvez réserver et publier des véhicules.'
               : 'Vous pouvez réserver et publier des véhicules. '
                   'Vos documents sont valables jusqu’au ${formatShortDate(file.expiresOn!)}.',

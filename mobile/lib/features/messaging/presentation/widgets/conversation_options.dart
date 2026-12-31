@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/network/app_failure.dart';
+import '../../../../core/network/connectivity.dart';
+import '../../../../core/network/result.dart';
+import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/state/offline_guard.dart';
+import '../../../../shared/widgets/app_buttons.dart';
+import '../../../../shared/widgets/feedback.dart';
+import '../../data/messaging_data_providers.dart';
+import '../../domain/conversation.dart';
+import '../chat_controller.dart';
+import '../messaging_providers.dart';
+
+enum _Option { pin, archive, block, quickReplies }
+
+/// Not drawn in Figma: opened from the name of the person, or by a long press
+/// in the list.
+Future<void> showConversationOptions(BuildContext context, WidgetRef ref, Conversation conversation) async {
+  final option = await showModalBottomSheet<_Option>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _OptionsSheet(conversation),
+  );
+  if (option == null || !context.mounted) return;
+  if (option == _Option.quickReplies) {
+    await context.push(AppRoutes.quickReplies);
+    return;
+  }
+  if (option == _Option.block && !conversation.isBlocked && !await _confirmBlock(context, conversation)) return;
+  if (!context.mounted) return;
+  final failure = await _apply(ref, conversation, option);
+  if (failure != null && context.mounted) showMessage(context, failure.message);
+}
+
+Future<bool> _confirmBlock(BuildContext context, Conversation conversation) => confirmAction(
+      context,
+      title: 'Bloquer ${conversation.name} ?',
+      message: 'Vous ne pourrez plus vous écrire, sauf pendant une location en cours entre vous.',
+      confirmLabel: 'Bloquer',
+      isDestructive: true,
+    );
+
+Future<AppFailure?> _apply(WidgetRef ref, Conversation conversation, _Option option) async {
+  if (ref.read(isOfflineProvider)) return offlineActionFailure;
+  final repository = ref.read(messagingRepositoryProvider);
+  final id = conversation.bookingId;
+  final result = await switch (option) {
+    _Option.pin => repository.arrange(id, pinned: !conversation.isPinned),
+    _Option.archive => repository.arrange(id, archived: !conversation.isArchived),
+    _ => repository.setBlocked(id, blocked: !conversation.isBlocked),
+  };
+  if (result case Failure(:final failure)) return failure;
+  if (!ref.context.mounted) return null;
+  ref.invalidate(conversationsProvider);
+  ref.invalidate(chatProvider(id));
+  return null;
+}
+
+class _OptionsSheet extends StatelessWidget {
+  const _OptionsSheet(this.conversation);
+
+  final Conversation conversation;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(String label, _Option option) => Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.s12),
+          child: SecondaryButton(label: label, onPressed: () => Navigator.of(context).pop(option)),
+        );
+    return SafeArea(
+      child: Padding(
+        padding: AppSpacing.screenPadding,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(conversation.name, style: context.textStyles.titleMedium),
+            button(conversation.isPinned ? 'Ne plus épingler' : 'Épingler en haut de la liste', _Option.pin),
+            button(conversation.isArchived ? 'Sortir des archives' : 'Archiver', _Option.archive),
+            button('Réponses rapides', _Option.quickReplies),
+            if (conversation.isBlocked)
+              button('Débloquer cette personne', _Option.block)
+            else if (conversation.canBlock)
+              button('Bloquer cette personne', _Option.block),
+          ],
+        ),
+      ),
+    );
+  }
+}

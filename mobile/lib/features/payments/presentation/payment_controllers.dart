@@ -89,6 +89,18 @@ class ReceiptsController extends PaymentsPagedController<Receipt> {
 
 final receiptsProvider = NotifierProvider.autoDispose<ReceiptsController, PagedState<Receipt>>(ReceiptsController.new);
 
+/// MFC-06G · invoices and credit notes of the user.
+class InvoicesController extends ReceiptsController {
+  @override
+  String get cacheKey => 'invoices';
+
+  @override
+  Future<Result<PagedResult<Receipt>>> fetchPage(int page) =>
+      _repository(ref).invoices(page: page, pageSize: paymentsPageSize);
+}
+
+final invoicesProvider = NotifierProvider.autoDispose<InvoicesController, PagedState<Receipt>>(InvoicesController.new);
+
 /// MFC-06E · payouts of the owner.
 class PayoutsController extends PaymentsPagedController<Payout> {
   @override

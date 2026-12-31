@@ -38,6 +38,7 @@ import '../../features/contracts/presentation/screens/my_contracts_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
 import '../../features/messaging/presentation/conversation_screen.dart';
 import '../../features/messaging/presentation/messages_screen.dart';
+import '../../features/messaging/presentation/quick_replies_screen.dart';
 import '../../features/inspections/domain/inspection.dart';
 import '../../features/inspections/presentation/screens/fees_payment_screen.dart';
 import '../../features/inspections/presentation/screens/inspection_screen.dart';
@@ -52,9 +53,18 @@ import '../../features/kyc/presentation/screens/kyc_review_screen.dart';
 import '../../features/kyc/presentation/screens/kyc_selfie_screen.dart';
 import '../../features/kyc/presentation/screens/licence_details_screen.dart';
 import '../../features/notifications/presentation/screens/notification_center_screen.dart';
+import '../../features/referral/presentation/referral_screen.dart';
 import '../../features/reviews/presentation/screens/my_reviews_screen.dart';
 import '../../features/reviews/presentation/screens/review_screen.dart';
 import '../../features/notifications/presentation/screens/notification_preferences_screen.dart';
+import '../../features/owner_tools/presentation/fleet_calendar_screen.dart';
+import '../../features/owner_tools/presentation/fleet_managers_screen.dart';
+import '../../features/owner_tools/presentation/fleet_memberships_screen.dart';
+import '../../features/owner_tools/presentation/owner_advice_screen.dart';
+import '../../features/owner_tools/presentation/owner_reports_screen.dart';
+import '../../features/owner_tools/presentation/owner_statistics_screen.dart';
+import '../../features/owner_tools/presentation/owner_tools_screen.dart';
+import '../../features/owner_tools/presentation/promo_codes_screen.dart';
 import '../../features/payments/presentation/screens/booking_financials_screen.dart';
 import '../../features/owner/presentation/screens/owner_dashboard_screen.dart';
 import '../../features/payments/presentation/screens/earnings_screen.dart';
@@ -65,6 +75,8 @@ import '../../features/payments/presentation/screens/receipt_screen.dart';
 import '../../features/payments/presentation/screens/receipts_screen.dart';
 import '../../features/payments/presentation/screens/transaction_detail_screen.dart';
 import '../../features/payments/presentation/screens/transactions_screen.dart';
+import '../../features/payments/presentation/screens/wallet_screen.dart';
+import '../../features/payments/presentation/screens/wallet_transfer_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/email_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
@@ -89,6 +101,15 @@ import '../../features/vehicles/presentation/screens/vehicle_price_rules_screen.
 import '../../features/vehicles/presentation/screens/vehicle_section_edit_screen.dart';
 import '../../features/vehicles/presentation/screens/vehicle_wizard_screen.dart';
 import 'app_routes.dart';
+import '../../features/companies/presentation/companies_screen.dart';
+import '../../features/companies/presentation/company_screen.dart';
+import '../../features/companies/presentation/invitations_screen.dart';
+import '../../features/search/presentation/screens/recommendations_screen.dart';
+import '../../features/settings/presentation/screens/data_export_screen.dart';
+import '../../features/settings/presentation/screens/delete_account_screen.dart';
+import '../../features/vehicles/presentation/screens/service_plans_screen.dart';
+import '../../features/vehicles/presentation/screens/calendar_link_screen.dart';
+import '../../features/vehicles/presentation/screens/vehicle_tracker_screen.dart';
 
 /// Where the session state sends [location], or null to stay.
 String? sessionRedirect(SessionStatus status, String location) => switch (status) {
@@ -146,6 +167,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   path: 'vehicle/:id',
                   builder: (_, state) => CatalogVehicleScreen(vehicleId: state.pathParameters['id']!),
                 ),
+                GoRoute(path: 'for-you', builder: (_, _) => const RecommendationsScreen()),
                 GoRoute(path: 'compare', builder: (_, _) => const CompareScreen()),
                 GoRoute(path: 'favorites', builder: (_, _) => const FavoritesScreen()),
               ],
@@ -210,6 +232,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.payments, const PaymentsHubScreen()),
       _route(AppRoutes.transactions, const TransactionsScreen()),
       _route(AppRoutes.receipts, const ReceiptsScreen()),
+      _route(AppRoutes.invoices, const ReceiptsScreen.invoices()),
+      _route(AppRoutes.wallet, const WalletScreen()),
+      _route(AppRoutes.archivedMessages, const MessagesScreen(archived: true)),
+      _route(AppRoutes.quickReplies, const QuickRepliesScreen()),
+      _route(AppRoutes.referral, const ReferralScreen()),
+      _route(AppRoutes.ownerTools, const OwnerToolsScreen()),
+      _route(AppRoutes.ownerStatistics, const OwnerStatisticsScreen()),
+      _route(AppRoutes.ownerAdvice, const OwnerAdviceScreen()),
+      _route(AppRoutes.fleetCalendar, const FleetCalendarScreen()),
+      _route(AppRoutes.promoCodes, const PromoCodesScreen()),
+      _route(AppRoutes.ownerReports, const OwnerReportsScreen()),
+      _route(AppRoutes.fleetManagers, const FleetManagersScreen()),
+      _route(AppRoutes.fleetMemberships, const FleetMembershipsScreen()),
+      _route(AppRoutes.companies, const CompaniesScreen()),
+      GoRoute(path: AppRoutes.companyPattern, builder: (_, state) => CompanyScreen(companyId: state.pathParameters['id']!)),
+      _route(AppRoutes.invitations, const InvitationsScreen()),
+      _route(AppRoutes.walletTopUp, const WalletTransferScreen.topUp()),
+      _route(AppRoutes.walletWithdrawal, const WalletTransferScreen.withdrawal()),
       GoRoute(
         path: AppRoutes.receiptPattern,
         builder: (_, state) => ReceiptScreen(receiptId: state.pathParameters['id']!),
@@ -255,6 +295,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       _vehicleRoute(AppRoutes.vehiclePriceRulesPattern, (id, _) => VehiclePriceRulesScreen(vehicleId: id)),
       _vehicleRoute(AppRoutes.vehicleMaintenancePattern, (id, _) => VehicleMaintenanceScreen(vehicleId: id)),
       _vehicleRoute(AppRoutes.vehicleHistoryPattern, (id, _) => VehicleHistoryScreen(vehicleId: id)),
+      _vehicleRoute(AppRoutes.vehicleServicePlansPattern, (id, _) => ServicePlansScreen(vehicleId: id)),
+      _vehicleRoute(AppRoutes.vehicleCalendarLinkPattern, (id, _) => CalendarLinkScreen(vehicleId: id)),
+      _vehicleRoute(AppRoutes.vehicleTrackerPattern, (id, _) => VehicleTrackerScreen(vehicleId: id)),
       _route(AppRoutes.profileEdit, const EditProfileScreen()),
       _route(AppRoutes.profileEmail, const EmailScreen()),
       _route(AppRoutes.kyc, const KycHubScreen()),
@@ -281,6 +324,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.changePassword, const ChangePasswordScreen()),
       _route(AppRoutes.securityHistory, const SecurityHistoryScreen()),
       _route(AppRoutes.deactivate, const DeactivateAccountScreen()),
+      _route(AppRoutes.dataExport, const DataExportScreen()),
+      _route(AppRoutes.deleteAccount, const DeleteAccountScreen()),
     ],
   );
   ref.onDispose(() {

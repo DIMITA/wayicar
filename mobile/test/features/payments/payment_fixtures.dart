@@ -123,7 +123,7 @@ Map<String, dynamic> ownerFinancialsJson() => {
       'refunded': {'rental': 35000, 'serviceFee': 0, 'deposit': 50000, 'total': 85000},
       'deposit': {'collected': 50000, 'released': 50000, 'retained': 0, 'held': 0},
       'platform': {'commission': 8750, 'serviceFee': 0},
-      'owner': {'earned': 26250, 'depositRetained': 0, 'paidOut': 0, 'balance': 26250},
+      'owner': {'earned': 26250, 'providerFee': 1330, 'depositRetained': 0, 'paidOut': 0, 'balance': 24920},
     };
 
 Map<String, dynamic> receiptJson({

@@ -12,11 +12,16 @@ class VehicleLimits {
     this.documentMaxBytes = 8 * 1024 * 1024,
     this.minDailyPrice = 5000,
     this.maxDailyPrice = 500000,
+    this.minDepositAmount = 5000,
+    this.maxDepositAmount = 1000000,
     this.maxDiscountPercent = 50,
     this.weeklyDiscountMinDays = 7,
     this.monthlyDiscountMinDays = 30,
     this.descriptionMinLength = 30,
     this.calendarHorizonDays = 365,
+    this.halfDayMaxHours = 6,
+    this.maxDeliveryRadiusKm = 50,
+    this.maxDeliveryFee = 50000,
   });
 
   factory VehicleLimits.fromJson(Map<String, dynamic>? json) {
@@ -29,11 +34,16 @@ class VehicleLimits {
       documentMaxBytes: read('documentMaxBytes', defaults.documentMaxBytes),
       minDailyPrice: read('minDailyPrice', defaults.minDailyPrice),
       maxDailyPrice: read('maxDailyPrice', defaults.maxDailyPrice),
+      minDepositAmount: read('minDepositAmount', defaults.minDepositAmount),
+      maxDepositAmount: read('maxDepositAmount', defaults.maxDepositAmount),
       maxDiscountPercent: read('maxDiscountPercent', defaults.maxDiscountPercent),
       weeklyDiscountMinDays: read('weeklyDiscountMinDays', defaults.weeklyDiscountMinDays),
       monthlyDiscountMinDays: read('monthlyDiscountMinDays', defaults.monthlyDiscountMinDays),
       descriptionMinLength: read('descriptionMinLength', defaults.descriptionMinLength),
       calendarHorizonDays: read('calendarHorizonDays', defaults.calendarHorizonDays),
+      halfDayMaxHours: read('halfDayMaxHours', defaults.halfDayMaxHours),
+      maxDeliveryRadiusKm: read('maxDeliveryRadiusKm', defaults.maxDeliveryRadiusKm),
+      maxDeliveryFee: read('maxDeliveryFee', defaults.maxDeliveryFee),
     );
   }
 
@@ -43,11 +53,18 @@ class VehicleLimits {
   final int documentMaxBytes;
   final int minDailyPrice;
   final int maxDailyPrice;
+  final int minDepositAmount;
+  final int maxDepositAmount;
   final int maxDiscountPercent;
   final int weeklyDiscountMinDays;
   final int monthlyDiscountMinDays;
   final int descriptionMinLength;
   final int calendarHorizonDays;
+  final int halfDayMaxHours;
+  final int maxDeliveryRadiusKm;
+
+  /// Highest fee at the edge of the zone.
+  final int maxDeliveryFee;
 }
 
 /// Reference data of GET /vehicles/catalog. Kept as received for the

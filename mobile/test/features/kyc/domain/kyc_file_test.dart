@@ -138,6 +138,9 @@ void main() {
     final now = DateTime.utc(2026, 10, 20);
     expect(KycFile.fromJson(kycFileJson()).canUploadAt(now), isTrue);
     expect(KycFile.fromJson(kycFileJson(status: 'MANUAL_REVIEW')).canUploadAt(now), isFalse);
+    // A verified owner who becomes a driver adds the licence only.
+    expect(KycFile.fromJson(kycFileJson(status: 'VERIFIED', missing: ['DRIVING_LICENCE'])).canUploadAt(now), isTrue);
+    expect(KycFile.fromJson(kycFileJson(status: 'VERIFIED', missing: [])).canUploadAt(now), isFalse);
     expect(
       KycFile.fromJson(kycFileJson(lockedUntil: '2026-10-21T00:00:00.000Z')).canUploadAt(now),
       isFalse,

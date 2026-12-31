@@ -204,6 +204,13 @@ class VehicleSectionForm extends StatelessWidget {
           ),
         ],
       ),
+      _number(
+        VehicleFields.depositAmount,
+        'Caution',
+        hint: '100000',
+        helper: 'Payée avec la location, rendue au locataire après le retour s’il n’y a pas de dommage.',
+        unit: 'FCFA',
+      ),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -231,6 +238,40 @@ class VehicleSectionForm extends StatelessWidget {
             Expanded(child: _number(VehicleFields.extraKmPrice, 'Km supplémentaire', hint: '150', unit: 'FCFA')),
           ],
         ),
+      _number(
+        VehicleFields.halfDayPrice,
+        'Prix de la demi-journée (facultatif)',
+        helper: 'Pour une location de ${limits.halfDayMaxHours} heures ou moins. Vide : la journée entière est due.',
+        unit: 'FCFA',
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Livrer le véhicule'),
+        subtitle: Text(
+          form.deliveryOffered
+              ? 'Le locataire choisit le lieu et paie les frais avec la location.'
+              : 'Le locataire vient chercher le véhicule.',
+        ),
+        value: form.deliveryOffered,
+        onChanged: (value) => onChanged(form.withValue(VehicleFields.deliveryOffered, value.toString())),
+      ),
+      if (form.deliveryOffered) ...[
+        _number(
+          VehicleFields.deliveryRadiusKm,
+          'Distance maximale',
+          hint: '15',
+          helper: 'Jusqu’à ${limits.maxDeliveryRadiusKm} km, à vol d’oiseau.',
+          unit: 'km',
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _number(VehicleFields.deliveryBaseFee, 'Forfait', hint: '2000', unit: 'FCFA')),
+            AppSpacing.gap12,
+            Expanded(child: _number(VehicleFields.deliveryFeePerKm, 'Prix par km', hint: '300', unit: 'FCFA')),
+          ],
+        ),
+      ],
       QuotePreview(form: form, limits: limits),
     ];
   }

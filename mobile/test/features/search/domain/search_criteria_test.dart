@@ -26,6 +26,7 @@ void main() {
             minRating: 4,
             minReviews: 3,
             instantBooking: true,
+            delivery: true,
             brand: 'Toyota',
             model: 'RAV4',
           ));
@@ -47,6 +48,7 @@ void main() {
         'minReviews': '3',
         'equipment': 'GPS',
         'instantBooking': 'true',
+        'delivery': 'true',
         'sort': 'PRICE_ASC',
       });
     });

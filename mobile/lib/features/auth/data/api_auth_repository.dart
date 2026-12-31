@@ -48,8 +48,8 @@ class ApiAuthRepository implements AuthRepository {
       _authenticate('/auth/registration/complete', request.toJson());
 
   @override
-  Future<Result<AppUser>> login({required String identifier, required String password}) =>
-      _authenticate('/auth/login', {'identifier': identifier, 'password': password});
+  Future<Result<AppUser>> login({required String identifier, required String password, String? mfaCode}) =>
+      _authenticate('/auth/login', {'identifier': identifier, 'password': password, 'mfaCode': ?mfaCode});
 
   @override
   Future<Result<void>> requestLoginOtp(String phone) =>

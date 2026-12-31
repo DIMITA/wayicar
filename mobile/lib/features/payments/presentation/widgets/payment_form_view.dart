@@ -80,17 +80,19 @@ class PaymentFormView extends StatelessWidget {
                   ),
                 ],
                 AppSpacing.gap16,
-                LabelledField(
-                  label: 'Numéro ${selected.label}',
-                  helperText: helperText,
-                  errorText: phoneError,
-                  child: _PayingNumberField(
-                    controller: phone,
-                    hasError: phoneError != null,
-                    onChanged: onPhoneChanged,
+                if (selected != PaymentOperator.wallet) ...[
+                  LabelledField(
+                    label: 'Numéro ${selected.label}',
+                    helperText: helperText,
+                    errorText: phoneError,
+                    child: _PayingNumberField(
+                      controller: phone,
+                      hasError: phoneError != null,
+                      onChanged: onPhoneChanged,
+                    ),
                   ),
-                ),
-                AppSpacing.gap16,
+                  AppSpacing.gap16,
+                ],
                 IconNote(
                   'Paiement traité par notre partenaire de paiement agréé. '
                   'Personne ne vous demandera votre code secret.',

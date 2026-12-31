@@ -46,6 +46,7 @@ void vehicleJourneys(E2eControl control) {
       await tester.tapText('Continuer');
 
       await tester.fill('Prix par jour', '35000');
+      await tester.fill('Caution', '100000');
       await tester.tapText('Continuer');
 
       await tester.tapText('Ajouter d’autres photos');

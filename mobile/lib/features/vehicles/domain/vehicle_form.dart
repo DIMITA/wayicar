@@ -39,12 +39,21 @@ abstract final class VehicleFields {
   static const rentalRules = 'rentalRules';
 
   static const dailyPrice = 'dailyPrice';
+  static const depositAmount = 'depositAmount';
   static const weeklyDiscountPercent = 'weeklyDiscountPercent';
   static const monthlyDiscountPercent = 'monthlyDiscountPercent';
   static const minRentalDays = 'minRentalDays';
   static const maxRentalDays = 'maxRentalDays';
   static const includedKmPerDay = 'includedKmPerDay';
   static const extraKmPrice = 'extraKmPrice';
+
+  static const halfDayPrice = 'halfDayPrice';
+  static const deliveryRadiusKm = 'deliveryRadiusKm';
+  static const deliveryBaseFee = 'deliveryBaseFee';
+  static const deliveryFeePerKm = 'deliveryFeePerKm';
+
+  /// UI switch « livraison » (`'true'`), never sent as such.
+  static const deliveryOffered = 'deliveryOffered';
 
   /// UI switch « kilométrage limité » (`'true'`), never sent as such.
   static const kmLimited = 'kmLimited';
@@ -97,6 +106,13 @@ class VehicleForm {
         VehicleFields.handoverEndTime: text(vehicle.handoverEndTime),
         VehicleFields.rentalRules: text(vehicle.rentalRules),
         VehicleFields.dailyPrice: text(pricing.dailyPrice),
+        VehicleFields.halfDayPrice: text(pricing.halfDayPrice),
+        VehicleFields.deliveryOffered: (pricing.delivery != null).toString(),
+        VehicleFields.deliveryRadiusKm: text(pricing.delivery?.radiusKm),
+        VehicleFields.deliveryBaseFee: text(pricing.delivery?.baseFee),
+        VehicleFields.deliveryFeePerKm: text(pricing.delivery?.feePerKm),
+        // 0: not set yet, the API asks for a deposit before publishing.
+        VehicleFields.depositAmount: pricing.depositAmount == 0 ? '' : text(pricing.depositAmount),
         VehicleFields.weeklyDiscountPercent: text(pricing.weeklyDiscountPercent),
         VehicleFields.monthlyDiscountPercent: text(pricing.monthlyDiscountPercent),
         VehicleFields.minRentalDays: text(pricing.minRentalDays),
@@ -131,6 +147,8 @@ class VehicleForm {
 
   /// The owner limits the daily mileage (else unlimited).
   bool get kmLimited => this[VehicleFields.kmLimited] == 'true' || this[VehicleFields.includedKmPerDay].isNotEmpty;
+
+  bool get deliveryOffered => this[VehicleFields.deliveryOffered] == 'true';
 
   bool get hasCoordinates =>
       _decimal(this[VehicleFields.latitude]) != null && _decimal(this[VehicleFields.longitude]) != null;
@@ -279,6 +297,11 @@ Map<String, String> _validatePricing(VehicleForm form, VehicleLimits limits) {
     errors[VehicleFields.dailyPrice] = 'Le prix journalier doit être compris entre '
         '${formatFcfa(limits.minDailyPrice)} et ${formatFcfa(limits.maxDailyPrice)}.';
   }
+  final deposit = parseWhole(form[VehicleFields.depositAmount]);
+  if (deposit == null || deposit < limits.minDepositAmount || deposit > limits.maxDepositAmount) {
+    errors[VehicleFields.depositAmount] = 'La caution doit être comprise entre '
+        '${formatFcfa(limits.minDepositAmount)} et ${formatFcfa(limits.maxDepositAmount)}.';
+  }
   final discountMessage = 'La réduction doit être comprise entre 0 et ${limits.maxDiscountPercent} %.';
   for (final key in [VehicleFields.weeklyDiscountPercent, VehicleFields.monthlyDiscountPercent]) {
     _optionalRange(errors, form, key, 0, limits.maxDiscountPercent, discountMessage);
@@ -298,7 +321,22 @@ Map<String, String> _validatePricing(VehicleForm form, VehicleLimits limits) {
   if (limited) {
     _requireRange(errors, form, VehicleFields.extraKmPrice, 0, 100000, 'Indiquez le prix du kilomètre supplémentaire.');
   }
+  _optionalRange(errors, form, VehicleFields.halfDayPrice, 1, daily ?? limits.maxDailyPrice,
+      'Le prix de la demi-journée ne peut pas dépasser celui de la journée.');
+  if (form.deliveryOffered) _validateDelivery(errors, form, limits);
   return errors;
+}
+
+void _validateDelivery(Map<String, String> errors, VehicleForm form, VehicleLimits limits) {
+  _requireRange(errors, form, VehicleFields.deliveryRadiusKm, 1, limits.maxDeliveryRadiusKm,
+      'Indiquez une distance entre 1 et ${limits.maxDeliveryRadiusKm} km.');
+  final base = _wholeOrNull(form, VehicleFields.deliveryBaseFee) ?? 0;
+  final perKm = _wholeOrNull(form, VehicleFields.deliveryFeePerKm) ?? 0;
+  final radius = _wholeOrNull(form, VehicleFields.deliveryRadiusKm) ?? 0;
+  if (base < 0 || perKm < 0 || base + radius * perKm > limits.maxDeliveryFee) {
+    errors[VehicleFields.deliveryBaseFee] =
+        'La livraison la plus lointaine ne peut pas dépasser ${formatFcfa(limits.maxDeliveryFee)}.';
+  }
 }
 
 void _requireText(Map<String, String> errors, VehicleForm form, String key, int max, String message) {
@@ -392,16 +430,30 @@ Map<String, Object?> featuresPayload(VehicleForm form) => {
       'options': [for (final option in form.options) option.toJson()],
     };
 
+Map<String, Object?>? _deliveryPayload(VehicleForm form) => form.deliveryOffered
+    ? DeliveryOffer(
+        radiusKm: _wholeOrNull(form, VehicleFields.deliveryRadiusKm) ?? 0,
+        baseFee: _wholeOrNull(form, VehicleFields.deliveryBaseFee) ?? 0,
+        feePerKm: _wholeOrNull(form, VehicleFields.deliveryFeePerKm) ?? 0,
+      ).toJson()
+    : null;
+
 /// PUT /me/vehicles/:id/pricing: replaces the whole set.
 Map<String, Object?> pricingPayload(VehicleForm form) {
   final limited = form.kmLimited && form[VehicleFields.includedKmPerDay].trim().isNotEmpty;
   return {
     'dailyPrice': parseWhole(form[VehicleFields.dailyPrice]),
+    'depositAmount': parseWhole(form[VehicleFields.depositAmount]),
     'weeklyDiscountPercent': _wholeOrNull(form, VehicleFields.weeklyDiscountPercent) ?? 0,
     'monthlyDiscountPercent': _wholeOrNull(form, VehicleFields.monthlyDiscountPercent) ?? 0,
     'minRentalDays': _wholeOrNull(form, VehicleFields.minRentalDays) ?? 1,
     'maxRentalDays': _wholeOrNull(form, VehicleFields.maxRentalDays),
     'includedKmPerDay': limited ? _wholeOrNull(form, VehicleFields.includedKmPerDay) : null,
     'extraKmPrice': limited ? _wholeOrNull(form, VehicleFields.extraKmPrice) : null,
+    // A draft kept before these fields existed must not erase the saved offer:
+    // absent means unchanged for the API, null means removed.
+    if (form.values.containsKey(VehicleFields.halfDayPrice))
+      'halfDayPrice': _wholeOrNull(form, VehicleFields.halfDayPrice),
+    if (form.values.containsKey(VehicleFields.deliveryOffered)) 'delivery': _deliveryPayload(form),
   };
 }

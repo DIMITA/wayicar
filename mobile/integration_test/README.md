@@ -1,6 +1,6 @@
 # Parcours sur appareil (simulateur iOS, émulateur Android)
 
-Chaque parcours utilisateur des modules MFC-01 à MFC-11 se joue sur un vrai périphérique virtuel. Le test tape sur les écrans par leurs textes, contre l'API locale complète.
+Chaque parcours utilisateur des modules MFC-01 à MFC-16 se joue sur un vrai périphérique virtuel. Le test tape sur les écrans par leurs textes, contre l'API locale complète.
 
 ## Lancer
 

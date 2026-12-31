@@ -150,7 +150,7 @@ class PublicCalendarController extends Notifier<PublicCalendarState> {
 final publicCalendarProvider = NotifierProvider.autoDispose
     .family<PublicCalendarController, PublicCalendarState, CalendarKey>(PublicCalendarController.new);
 
-/// Public position (≈ 1 km grid) seen in the results or on the map: the
+/// Public position (≈ 100 m grid) seen in the results or on the map: the
 /// sheet itself never carries coordinates.
 final approximatePositionProvider = Provider.autoDispose.family<GeoPoint?, String>((ref, vehicleId) {
   final search = ref.watch(searchResultsProvider);

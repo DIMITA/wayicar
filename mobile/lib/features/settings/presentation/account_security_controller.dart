@@ -20,6 +20,13 @@ class AccountSecurityController extends Notifier<SubmissionState> {
     return done;
   }
 
+  /// The API has already closed every session.
+  Future<bool> deleteAccount(String password) async {
+    final done = await _run(() => ref.read(settingsRepositoryProvider).deleteAccount(password));
+    if (done) ref.read(sessionControllerProvider.notifier).ended();
+    return done;
+  }
+
   Future<bool> logoutAll() async {
     final done = await _run(() => ref.read(authRepositoryProvider).logoutAll());
     if (done) ref.read(sessionControllerProvider.notifier).ended();

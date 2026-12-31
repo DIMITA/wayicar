@@ -51,7 +51,8 @@ void main() {
     test('the owner sees his share, never the renter payment data', () {
       final financials = BookingFinancials.fromJson(ownerFinancialsJson());
       expect(financials.platformCommission, 8750);
-      expect(financials.owner!.balance, 26250);
+      expect(financials.owner!.balance, 24920);
+      expect(financials.owner!.providerFee, 1330);
       expect(financials.charges, isNull);
       expect(financials.refunds, isNull);
     });

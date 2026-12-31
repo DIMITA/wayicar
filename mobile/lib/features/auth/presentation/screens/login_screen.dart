@@ -21,24 +21,32 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
+  final _mfaCode = TextEditingController();
+
+  /// Stays once asked: another refusal must not hide the field.
+  bool _needsMfa = false;
 
   @override
   void dispose() {
     _identifier.dispose();
     _password.dispose();
+    _mfaCode.dispose();
     super.dispose();
   }
 
-  bool get _isComplete => _identifier.text.trim().isNotEmpty && _password.text.isNotEmpty;
+  bool get _isComplete => _identifier.text.trim().isNotEmpty && _password.text.isNotEmpty && (!_needsMfa || _mfaCode.text.isNotEmpty);
 
   void _submit() => ref
       .read(loginControllerProvider.notifier)
-      .login(identifier: _identifier.text, password: _password.text);
+      .login(identifier: _identifier.text, password: _password.text, mfaCode: _needsMfa ? _mfaCode.text.trim() : null);
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(loginControllerProvider);
     final failure = state.failure;
+    ref.listen(loginControllerProvider, (_, next) {
+      if (!_needsMfa && asksForMfaCode(next.failure)) setState(() => _needsMfa = true);
+    });
     return FormScreen(
       title: 'Connexion',
       content: [
@@ -80,6 +88,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ],
           ),
         ),
+        if (_needsMfa)
+          AppTextField(
+            label: 'Code de sécurité',
+            controller: _mfaCode,
+            helperText: 'Le code à 6 chiffres de votre application, ou un code de secours.',
+            autofillHints: const [AutofillHints.oneTimeCode],
+            onChanged: (_) => setState(() {}),
+          ),
         if (failure != null) FailureMessage(loginFailureMessage(failure)),
       ],
       actions: [

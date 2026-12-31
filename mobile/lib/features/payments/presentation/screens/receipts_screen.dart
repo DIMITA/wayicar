@@ -14,17 +14,24 @@ import '../payment_controllers.dart';
 /// MFC-06G · Reçus et justificatifs: RP- (paiement), RR- (remboursement),
 /// JV- (versement). Readable offline.
 class ReceiptsScreen extends ConsumerWidget {
-  const ReceiptsScreen({super.key});
+  const ReceiptsScreen({super.key}) : invoices = false;
+
+  const ReceiptsScreen.invoices({super.key}) : invoices = true;
+
+  final bool invoices;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(receiptsProvider.notifier);
+    final provider = invoices ? invoicesProvider : receiptsProvider;
+    final controller = ref.read(provider.notifier);
     return Scaffold(
-      appBar: const AppHeader(title: 'Reçus et justificatifs'),
+      appBar: AppHeader(title: invoices ? 'Factures' : 'Reçus et justificatifs'),
       body: PagedListBody(
-        state: ref.watch(receiptsProvider),
-        emptyMessage: 'Vos reçus apparaîtront ici après votre premier paiement ou versement.',
-        loadMoreLabel: 'Afficher plus de reçus',
+        state: ref.watch(provider),
+        emptyMessage: invoices
+            ? 'Vos factures apparaîtront ici après votre première location.'
+            : 'Vos reçus apparaîtront ici après votre premier paiement ou versement.',
+        loadMoreLabel: invoices ? 'Afficher plus de factures' : 'Afficher plus de reçus',
         onRefresh: () => reportFailure(context, controller.refresh()),
         onRetry: controller.refresh,
         onLoadMore: () => reportFailure(context, controller.loadMore()),

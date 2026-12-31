@@ -10,6 +10,7 @@ import '../domain/favorites.dart';
 import '../domain/search_criteria.dart';
 import '../domain/search_repository.dart';
 import '../domain/search_results.dart';
+import '../domain/recommendation.dart';
 
 class ApiSearchRepository implements SearchRepository {
   ApiSearchRepository({required this._dio});
@@ -128,4 +129,16 @@ class ApiSearchRepository implements SearchRepository {
   @override
   Future<Result<void>> removeFavorite(String vehicleId) =>
       _send(() => _dio.delete<dynamic>('/me/favorites/$vehicleId'));
+
+  @override
+  Future<Result<List<Recommendation>>> recommendations() =>
+      _get('/me/recommendations', (data) => _list(_map(data)['items'], Recommendation.fromJson));
+
+  @override
+  Future<Result<void>> dismissRecommendation(String vehicleId) =>
+      _send(() => _dio.post<dynamic>('/me/recommendations/$vehicleId/dismiss'));
+
+  @override
+  Future<Result<InterpretedSearch>> interpret(String text) =>
+      _get('/search/interpret', (data) => InterpretedSearch.fromJson(_map(data)), query: {'q': text});
 }

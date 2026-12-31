@@ -19,9 +19,12 @@ import '../../domain/payment_models.dart';
 import '../../domain/payment_rules.dart';
 import '../payment_controllers.dart';
 import '../widgets/payment_widgets.dart';
+import '../../../../shared/data/file_download.dart';
+import '../../../../shared/widgets/async_body.dart';
+import '../../data/payments_providers.dart';
 
-/// One receipt, laid out as the document it is. No PDF yet (D-032): it can
-/// be copied as text and pasted in a message.
+/// One receipt or invoice, laid out as the document it is. It is saved as a
+/// PDF, or copied as text and pasted in a message.
 class ReceiptScreen extends ConsumerWidget {
   const ReceiptScreen({super.key, required this.receiptId});
 
@@ -74,6 +77,14 @@ class ReceiptScreen extends ConsumerWidget {
             ),
           ),
           AppSpacing.gap16,
+          ActionButton(
+            label: 'Télécharger le PDF',
+            onRun: () async => savedFileMessage(
+              await ref.read(paymentsRepositoryProvider).receiptPdf(receiptId),
+              ref.read(fileSaverProvider),
+            ),
+          ),
+          AppSpacing.gap8,
           SecondaryButton(label: 'Copier le reçu', onPressed: () => _copy(context, receipt)),
         ],
       ),

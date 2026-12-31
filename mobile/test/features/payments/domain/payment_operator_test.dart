@@ -22,7 +22,7 @@ void main() {
     expect(operators, [const PaymentOperator('ORANGE', 'ORANGE')]);
   });
 
-  test('MTN and Moov are the fallback (D-030) when nothing was ever loaded', () {
+  test('MTN and Moov are the fallback when nothing was ever loaded', () {
     expect(PaymentOperator.fallback, [PaymentOperator.mtn, PaymentOperator.moov]);
     expect(PaymentOperator.mtn.label, 'MTN Mobile Money');
   });

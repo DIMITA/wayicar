@@ -4,6 +4,7 @@ import '../../../core/network/idempotency.dart';
 import '../../../core/network/result.dart';
 import '../domain/booking.dart';
 import '../domain/booking_codes.dart';
+import '../domain/booking_delivery.dart';
 import '../domain/booking_repository.dart';
 
 class ApiBookingRepository implements BookingRepository {
@@ -38,6 +39,8 @@ class ApiBookingRepository implements BookingRepository {
     required DateTime startAt,
     required DateTime endAt,
     Set<String> options = const {},
+    DeliveryRequest? delivery,
+    String? promoCode,
   }) =>
       _call(
         () => _dio.post('/bookings/quote', data: {
@@ -45,6 +48,8 @@ class ApiBookingRepository implements BookingRepository {
           'startAt': _iso(startAt),
           'endAt': _iso(endAt),
           'options': options.toList(),
+          'delivery': ?delivery?.toJson(),
+            'promoCode': ?promoCode,
         }),
         (data) => BookingQuote.fromJson(_map(data)),
       );
@@ -56,6 +61,10 @@ class ApiBookingRepository implements BookingRepository {
         'startAt': _iso(draft.startAt),
         'endAt': _iso(draft.endAt),
         'options': draft.options.toList(),
+        'delivery': ?draft.delivery?.toJson(),
+        'promoCode': ?draft.promoCode,
+        'companyId': ?draft.companyId,
+        if (draft.trackerConsent) 'trackerConsent': true,
         ..._text('message', draft.message),
         'acceptRentalTerms': true,
         'expectedTotalAmount': draft.expectedTotalAmount,
@@ -117,6 +126,14 @@ class ApiBookingRepository implements BookingRepository {
             'reason': reason.apiName,
             ..._text('message', message),
           }));
+
+  @override
+  Future<Result<Booking>> announceDelivery(String id) =>
+      _bookingCall(() => _dio.post('${_booking(id)}/delivery/arrived'));
+
+  @override
+  Future<Result<Booking>> confirmDelivery(String id) =>
+      _bookingCall(() => _dio.post('${_booking(id)}/delivery/confirm'));
 
   @override
   Future<Result<BookingChange>> requestChange(String id, {DateTime? startAt, DateTime? endAt, String? message}) =>

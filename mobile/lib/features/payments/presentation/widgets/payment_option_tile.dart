@@ -47,9 +47,11 @@ class PaymentOptionTile extends StatelessWidget {
                       children: [
                         Text(operator.label, style: context.textStyles.titleSmall),
                         Text(
-                          operator.isApplication
-                              ? 'Validation dans l’application ${operator.label}'
-                              : 'Validation par code USSD',
+                          switch (operator) {
+                            PaymentOperator.wallet => 'Débit immédiat de votre solde',
+                            _ when operator.isApplication => 'Validation dans l’application ${operator.label}',
+                            _ => 'Validation par code USSD',
+                          },
                           style: context.textStyles.bodySmall,
                         ),
                       ],
@@ -89,7 +91,7 @@ class OperatorLogo extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(color: background, borderRadius: AppRadii.borderLogo),
         child: Text(
-          operator.label.isEmpty ? '' : operator.label[0].toUpperCase(),
+          operator == PaymentOperator.wallet ? 'W' : operator.label.isEmpty ? '' : operator.label[0].toUpperCase(),
           style: context.textStyles.titleSmall?.copyWith(color: foreground),
         ),
       ),

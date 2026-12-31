@@ -5,7 +5,6 @@ import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
 import 'package:wayicar/features/home/presentation/home_tab.dart';
 import 'package:wayicar/features/owner/presentation/screens/owner_dashboard_screen.dart';
-import 'package:wayicar/features/payments/data/payments_providers.dart';
 import 'package:wayicar/features/payments/domain/payment_models.dart';
 import 'package:wayicar/features/payments/domain/payment_operator.dart';
 import 'package:wayicar/features/payments/presentation/screens/earnings_screen.dart';
@@ -156,8 +155,8 @@ void main() {
       ..extraOverrides = [
         vehicleRepositoryProvider.overrideWithValue(vehicles),
         vehicleLocalStoreProvider.overrideWithValue(store),
-        if (payments != null) paymentsRepositoryProvider.overrideWithValue(payments),
       ];
+    if (payments != null) harness.payments = payments;
     when(() => harness.repository.list(
           role: any(named: 'role'),
           statuses: any(named: 'statuses'),

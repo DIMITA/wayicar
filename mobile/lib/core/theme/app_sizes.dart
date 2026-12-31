@@ -240,6 +240,7 @@ abstract final class AppSizes {
   static const thumbnailChat = Size(56, 40);
   static const unreadBadge = 20.0;
   static const bubbleMaxWidth = 290.0;
+  static const chatPhoto = 200.0;
   static const chatIcon = 16.0;
 
   /// « Repère » of a step and its dot.

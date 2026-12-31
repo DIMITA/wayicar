@@ -1,29 +1,50 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/result.dart';
+import '../../../core/utils/clock.dart';
 import '../../../shared/state/current_user_id.dart';
-import '../../bookings/data/booking_providers.dart';
-import '../../bookings/presentation/booking_detail_controller.dart';
+import '../data/messaging_data_providers.dart';
 import '../domain/conversation.dart';
+import '../domain/messaging_repository.dart';
 
-const _conversationsShown = 20;
+const _copyKey = 'conversations';
 
-// TODO(messagerie): the API has no messages yet. One conversation per booking,
-// without any message, until the module exists (D-087).
-final conversationsProvider = FutureProvider.autoDispose<List<Conversation>>((ref) async {
-  if (ref.watch(currentUserIdProvider) == null) return const [];
-  final result = await ref
-      .watch(bookingRepositoryProvider)
-      .list(statuses: const [], page: 1, pageSize: _conversationsShown);
-  return switch (result) {
-    Success(:final value) => value.items.map(Conversation.ofSummary).toList(),
+/// Without network, the first page kept on the phone answers the default list.
+final conversationsProvider =
+    FutureProvider.autoDispose.family<ConversationInbox, ConversationQuery>((ref, query) async {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return const ConversationInbox([]);
+  final repository = ref.watch(messagingRepositoryProvider);
+  final store = ref.watch(messagingLocalStoreProvider);
+  final now = ref.read(clockProvider);
+  final items = <Conversation>[];
+  for (var page = 1;; page++) {
+    switch (await repository.conversations(query, page: page)) {
+      case Success(value: final json):
+        if (query.isDefault) unawaited(store.write(userId, _copyKey, json, now()));
+        final inbox = ConversationInbox.fromJson(json);
+        items.addAll(inbox.items);
+        if (page < query.pages && inbox.hasMore) continue;
+        return ConversationInbox(
+          items,
+          unreadTotal: inbox.unreadTotal,
+          archivedTotal: inbox.archivedTotal,
+          hasMore: inbox.hasMore,
+        );
+      case Failure(:final failure):
+        final copy = query.isDefault && failure.isNetwork ? store.read(userId, _copyKey)?.value : null;
+        if (copy is Map<String, dynamic>) return ConversationInbox.fromJson(copy);
+        throw failure;
+    }
+  }
+});
+
+/// Empty while loading or unreachable: the composer works without them.
+final messagingPreferencesProvider = FutureProvider.autoDispose<MessagingPreferences>((ref) async {
+  return switch (await ref.watch(messagingRepositoryProvider).preferences()) {
+    Success(:final value) => value,
     Failure(:final failure) => throw failure,
   };
 });
-
-final conversationProvider = Provider.autoDispose.family<AsyncValue<Conversation>, String>(
-  (ref, bookingId) =>
-      ref.watch(bookingDetailProvider(bookingId)).whenData((detail) => Conversation.ofBooking(detail.booking)),
-);
-
-final chatEntriesProvider = Provider.autoDispose.family<List<ChatEntry>, String>((ref, bookingId) => const []);

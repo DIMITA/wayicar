@@ -20,6 +20,7 @@ import '../../domain/contract_rules.dart';
 import '../contract_controllers.dart';
 import '../widgets/contract_widgets.dart';
 import '../widgets/signature_panel.dart';
+import '../widgets/contract_shares_sheet.dart';
 
 /// MFC-07A/B/E · a contract or an amendment: its exact text (the PDF's),
 /// where the signatures stand, the PDF, and, at the end of the text, the
@@ -190,6 +191,10 @@ class _FilesState extends ConsumerState<_Files> {
               AppSpacing.gap8,
               Text('Le téléchargement nécessite une connexion.', style: context.textStyles.bodySmall),
             ],
+            AppSpacing.gap8,
+          ],
+          if (downloadable) ...[
+            SecondaryButton(label: 'Partager un lien', onPressed: online ? () => showContractShares(context, document.id) : null),
             AppSpacing.gap8,
           ],
           GhostButton(

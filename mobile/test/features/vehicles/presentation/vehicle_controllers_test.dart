@@ -112,7 +112,7 @@ void main() {
 
       final failure = await controller().saveSection(
         VehicleSection.pricing,
-        const VehicleForm(values: {'dailyPrice': '10'}),
+        const VehicleForm(values: {'dailyPrice': '10', 'depositAmount': '100000'}),
       );
 
       expect(failure, isA<FieldErrors>());
@@ -128,7 +128,7 @@ void main() {
       await container.read(myVehiclesProvider.future);
       await container.read(vehicleProvider('v1').future);
 
-      expect(await controller().saveSection(VehicleSection.pricing, const VehicleForm(values: {'dailyPrice': '40000'})), isNull);
+      expect(await controller().saveSection(VehicleSection.pricing, const VehicleForm(values: {'dailyPrice': '40000', 'depositAmount': '100000'})), isNull);
       expect(container.read(vehicleProvider('v1')).value!.pricing.dailyPrice, 40000);
       expect(container.read(myVehiclesProvider).value!.single.dailyPrice, 40000);
       verify(() => repository.updatePricing('v1', any(that: containsPair('dailyPrice', 40000)))).called(1);

@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../../../core/network/result.dart';
 import '../domain/security_event.dart';
 import '../domain/settings_repository.dart';
 import '../domain/user_settings.dart';
+import '../../../shared/data/file_download.dart';
 
 class ApiSettingsRepository implements SettingsRepository {
   ApiSettingsRepository(this._dio);
@@ -30,6 +33,17 @@ class ApiSettingsRepository implements SettingsRepository {
   @override
   Future<Result<void>> deactivate(String password) =>
       guardApi(() => _dio.post<void>('/me/deactivate', data: {'password': password}));
+
+  @override
+  Future<Result<DownloadedFile>> exportData(String password) => guardApi(() async {
+        final response = await _dio.post<Object?>('/me/data-export', data: {'password': password});
+        final text = const JsonEncoder.withIndent('  ').convert(response.data);
+        return DownloadedFile(bytes: utf8.encode(text), filename: 'mes-donnees-wayicar.json');
+      });
+
+  @override
+  Future<Result<void>> deleteAccount(String password) =>
+      guardApi(() => _dio.delete<void>('/me', data: {'password': password}));
 
   @override
   Future<Result<List<SecurityEvent>>> securityEvents() => guardApi(() async {
