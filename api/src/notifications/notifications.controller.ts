@@ -19,7 +19,7 @@ import {
   InboxQueryDto,
   ReadAllDto,
   RegisterDeviceDto,
-  UpdatePreferencesDto,
+  NotificationUpdatePreferencesDto,
 } from './notifications.dto';
 import { NotificationPreferencesService } from './preferences.service';
 import { PushDevicesService } from './push-devices.service';
@@ -93,7 +93,10 @@ export class NotificationsController {
   }
 
   @Patch('me/notification-preferences')
-  async updatePreferences(@CurrentUser() user: AuthUser, @Body() dto: UpdatePreferencesDto) {
+  async updatePreferences(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: NotificationUpdatePreferencesDto,
+  ) {
     const { version, ...update } = dto;
     await this.preferences.update(user.id, update, { id: user.id, role: 'USER' }, version);
     return this.preferencesOf(user);

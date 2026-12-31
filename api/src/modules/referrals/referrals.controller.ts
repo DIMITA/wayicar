@@ -17,7 +17,12 @@ import { UserRole } from '../users/entities/user.entity';
 import { PageQueryDto } from '../payments/payments.dto';
 import { CouponsService } from './coupons.service';
 import { ReferralStatus } from './domain/referral';
-import { CodeDto, CreateCouponDto, ReferralDecisionDto, ReferralQueryDto } from './referrals.dto';
+import {
+  ReferralCodeDto,
+  CreateCouponDto,
+  ReferralDecisionDto,
+  ReferralQueryDto,
+} from './referrals.dto';
 import { ReferralsService } from './referrals.service';
 import { Feature } from '../../settings/feature.guard';
 
@@ -40,7 +45,7 @@ export class MeReferralsController {
   @Feature('features.referrals')
   @Throttle(CODE_ATTEMPTS)
   @HttpCode(HttpStatus.OK)
-  async claim(@CurrentUser() user: AuthUser, @Body() { code }: CodeDto) {
+  async claim(@CurrentUser() user: AuthUser, @Body() { code }: ReferralCodeDto) {
     await this.referrals.claim(user.id, code);
     return this.referrals.overview(user.id);
   }
@@ -48,7 +53,7 @@ export class MeReferralsController {
   @Post('coupons/redeem')
   @Throttle(CODE_ATTEMPTS)
   @HttpCode(HttpStatus.OK)
-  redeem(@CurrentUser() user: AuthUser, @Body() { code }: CodeDto) {
+  redeem(@CurrentUser() user: AuthUser, @Body() { code }: ReferralCodeDto) {
     return this.coupons.redeem(user.id, code);
   }
 }

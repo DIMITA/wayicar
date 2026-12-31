@@ -180,6 +180,8 @@ export function toBookingView(booking: Booking, context: BookingContext) {
     renterMessage: booking.renterMessage,
     ownerMessage: booking.ownerMessage,
     trackerConsentAt: booking.trackerConsentAt,
+    // Le propriétaire n’a pas à savoir quelle entreprise paie.
+    companyId: party === BookingParty.Owner ? null : booking.companyId,
     price: priceView(priceOf(booking), party),
     quote: booking.quote,
     cancellation: {

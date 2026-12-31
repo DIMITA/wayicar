@@ -87,6 +87,60 @@ describe('MFC-06E Versements aux propriétaires', () => {
       openPayout: { id: string; status: string; amount: number } | null;
     };
 
+  describe('contrôle du risque avant de verser (D-099)', () => {
+    const payouts = async () =>
+      ctx.dataSource.query<{ status: string; blockers: string[]; amount: number }[]>(
+        'SELECT status, blockers, amount FROM payouts',
+      );
+    const compliance = (path: string, body: object) =>
+      ctx
+        .http()
+        .post(`/admin/compliance/alerts/${path}`)
+        .set(bearer(admin.accessToken))
+        .send(body)
+        .expect(200);
+
+    it('refuse de verser à un propriétaire à risque, une seule alerte, puis verse une fois le doute levé', async () => {
+      await setPayoutAccount(ctx, owner);
+      await completed();
+      await setting('risk.unusualAmount', 10_000);
+      await setting('risk.blockScore', 45);
+      ctx.clock.advance(25 * 3_600_000);
+      await sweepPayments(ctx);
+      await sweepPayments(ctx);
+      expect(await payouts()).toEqual([
+        { status: 'HELD', blockers: ['RISK_REFUSED'], amount: 52_500 },
+      ]);
+      const alerts = await ctx.dataSource.query<{ id: string; blockedAmount: number }[]>(
+        `SELECT id, "blockedAmount" FROM compliance_alerts WHERE operation = 'OWNER_PAYOUT'`,
+      );
+      expect(alerts).toEqual([{ id: expect.any(String), blockedAmount: 52_500 }]);
+      expect(subjectsOf(ctx, owner).filter((s) => s === 'Versement en attente')).toHaveLength(1);
+
+      const note = 'Contrôle du dossier';
+      await compliance(`${alerts[0].id}/status`, { note, status: 'IN_REVIEW' });
+      await sweepPayments(ctx);
+      expect((await payouts())[0].status).toBe('HELD');
+      await compliance(`${alerts[0].id}/status`, { note, status: 'CLOSED', decision: 'CLEARED' });
+      await sweepPayments(ctx);
+      expect(await payouts()).toEqual([{ status: 'IN_PROGRESS', blockers: [], amount: 52_500 }]);
+    });
+
+    it('un versement demandé par l’équipe est refusé aussi', async () => {
+      await setPayoutAccount(ctx, owner);
+      await completed();
+      await setting('risk.unusualAmount', 10_000);
+      await setting('risk.blockScore', 45);
+      ctx.clock.advance(25 * 3_600_000);
+      await ctx
+        .http()
+        .post('/admin/payments/payouts/run')
+        .set(bearer(admin.accessToken))
+        .send({ ownerId: owner.id });
+      expect((await payouts())[0]).toMatchObject({ status: 'HELD', blockers: ['RISK_REFUSED'] });
+    });
+  });
+
   describe('coordonnées de versement Mobile Money (WF-05, MFC-06E §9)', () => {
     it('enregistrées chiffrées, affichées masquées, changement journalisé et notifié', async () => {
       const { body } = await setPayoutAccount(ctx, owner);

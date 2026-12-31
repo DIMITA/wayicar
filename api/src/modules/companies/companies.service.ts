@@ -16,6 +16,7 @@ import {
   CompanyStatus,
 } from './entities/company.entity';
 import {
+  CompanyBillingDto,
   CompanyDecisionDto,
   CompanyMemberDto,
   CompanyPolicyDto,
@@ -202,7 +203,11 @@ export class CompaniesService {
   }
 
   adminList(status?: CompanyStatus) {
-    return this.companies.find({ where: { status }, order: { createdAt: 'DESC' }, take: 200 });
+    return this.companies.find({
+      where: status && { status },
+      order: { createdAt: 'DESC' },
+      take: 200,
+    });
   }
 
   async decide(actorId: string, companyId: string, { status, reason }: CompanyDecisionDto) {
@@ -227,6 +232,17 @@ export class CompaniesService {
       params: { company: company.name, decision: DECISIONS[status], reason: reason ?? '' },
     });
     return { ...company, status, decisionReason };
+  }
+
+  async setBilling(actorId: string, companyId: string, billing: CompanyBillingDto) {
+    const { creditLimit, paymentTermDays } = billing;
+    const changed = await this.companies.update(
+      { id: companyId },
+      { creditLimit, paymentTermDays },
+    );
+    if (!changed.affected) throw companyNotFound();
+    await this.record(companyId, actorId, 'BILLING_UPDATED', { creditLimit, paymentTermDays });
+    return this.companies.findOneByOrFail({ id: companyId });
   }
 
   /** Réservé aux gestionnaires actifs de l'entreprise. */

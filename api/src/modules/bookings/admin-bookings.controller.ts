@@ -21,7 +21,12 @@ import { BookingDecisionService } from './booking-decision.service';
 import { BookingDisputeService } from './booking-dispute.service';
 import { BookingJobRunner } from './booking-jobs';
 import { BookingQueryService } from './booking-query.service';
-import { AdminBookingListQueryDto, AdminCancelDto, DecisionDto, RefuseDto } from './bookings.dto';
+import {
+  AdminBookingListQueryDto,
+  AdminCancelDto,
+  BookingDecisionDto,
+  RefuseDto,
+} from './bookings.dto';
 import { toChangeView } from './bookings.view';
 
 const Id = () => Param('id', ParseUUIDPipe);
@@ -73,7 +78,7 @@ export class AdminBookingsController {
   async accept(
     @CurrentUser() actor: AuthUser,
     @Id() id: string,
-    @Body() dto: DecisionDto,
+    @Body() dto: BookingDecisionDto,
     @Client() client: ClientContext,
   ) {
     const result = await this.decisions.forceAccept(actor.id, id, dto);

@@ -22,9 +22,9 @@ import { NotificationAdminService } from './notification-admin.service';
 import {
   AdminNotificationQueryDto,
   ResendDto,
-  StatsQueryDto,
+  NotificationStatsQueryDto,
   TemplateVersionDto,
-  UpdatePreferencesDto,
+  NotificationUpdatePreferencesDto,
 } from './notifications.dto';
 import { NotificationPreferencesService } from './preferences.service';
 import { TemplateCatalogService } from './template-catalog.service';
@@ -61,7 +61,7 @@ export class AdminNotificationsController {
   }
 
   @Get('notifications/stats')
-  stats(@Query() query: StatsQueryDto) {
+  stats(@Query() query: NotificationStatsQueryDto) {
     return this.admin.stats(query);
   }
 
@@ -132,7 +132,7 @@ export class AdminNotificationsController {
   async updateUserPreferences(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: UpdatePreferencesDto,
+    @Body() dto: NotificationUpdatePreferencesDto,
   ) {
     const target = await this.user(id);
     const { version, ...update } = dto;

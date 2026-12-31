@@ -66,4 +66,21 @@ Codes promo : `GET` · `POST /me/promo-codes`, `POST /me/promo-codes/:id/disable
 
 ## Comptes entreprise (WF-40)
 
-`/me/companies` : création (validée par l'équipe), membres, règles (durée, prix, catégories, budget), usage du mois et relevé. `companyId` s'ajoute à la demande de réservation. Le conducteur paie lui-même : paiement central ouvert (D-105).
+`/me/companies` : création (validée par l'équipe), membres, règles (durée, prix, catégories, budget), usage du mois et relevé. `companyId` s'ajoute à la demande de réservation. Le conducteur paie lui-même, ou fait payer l'entreprise à échéance.
+
+### Facture à échéance (D-105)
+
+Le conducteur envoie `POST /bookings/:id/payment { "operator": "COMPANY" }` : il ne débourse rien, le montant s'ajoute à l'encours de l'entreprise. Refus `422` : `COMPANY_BILLING_OFF`, `COMPANY_INVOICE_OVERDUE`, `COMPANY_CREDIT_LIMIT`. Une annulation ou une caution rendue réduit l'encours.
+
+Au début de chaque mois, une facture `FE-AAAA-NNNNNN` regroupe les écritures du mois écoulé. Les gestionnaires sont prévenus à l'émission et au retard. États : `ISSUED`, `OVERDUE`, `PAID`.
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/me/companies/:id/billing` | Encours, plafond, délai, factures |
+| GET | `/me/companies/:id/invoices/:invoiceId/document` | PDF |
+| POST | `/me/companies/:id/invoices/:invoiceId/pay` | Payer avec le wallet du gestionnaire |
+| GET | `/admin/companies/invoices?companyId=&state=` | Factures de toutes les entreprises |
+| POST | `/admin/companies/invoices/:id/paid` | `{ reference }` : virement ou chèque reçu |
+| PUT | `/admin/companies/:id/billing` | `{ creditLimit, paymentTermDays }`, `null` : réglage général |
+
+Réglages : `companies.creditLimit` (1 000 000 FCFA, critique) et `companies.paymentTermDays` (30). **Risque** : le propriétaire est payé avant l'entreprise ; Wayicar avance donc l'argent et doit garder un solde suffisant chez KKiaPay.

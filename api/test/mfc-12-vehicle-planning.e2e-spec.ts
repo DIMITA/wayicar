@@ -42,8 +42,10 @@ describe('MFC-12 B, C, D, E, I Gestion du parc', () => {
   const get = async (path: string, who = owner): Promise<Response['body']> =>
     (await ctx.http().get(path).set(bearer(who.accessToken)).expect(200)).body;
   const mine = () => `/me/vehicles/${vehicleId}`;
-  const blocks = async (): Promise<{ id: string; startAt: string; note: string | null }[]> =>
-    (await get(`${mine()}/calendar?from=${isoIn(-1)}&to=${isoIn(200)}`)).entries;
+  const blocks = async () => {
+    const { entries } = await get(`${mine()}/calendar?from=${isoIn(-1)}&to=${isoIn(200)}`);
+    return entries as { id: string; startAt: string; note: string | null }[];
+  };
   /** Prochain samedi à plus de 7 jours, en jours. */
   const saturday = () =>
     Array.from({ length: 7 }, (_, i) => i + 8).find(

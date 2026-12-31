@@ -130,6 +130,10 @@ export class VehiclePricingService {
 
   async listRules(ownerId: string, vehicleId: string): Promise<PriceRuleView[]> {
     await this.store.getOwned(ownerId, vehicleId);
+    return this.rulesOf(vehicleId);
+  }
+
+  async rulesOf(vehicleId: string): Promise<PriceRuleView[]> {
     const today = isoDate(new Date());
     const rules = await this.rules.find({ where: { vehicleId }, order: { startDate: 'ASC' } });
     return rules.map((rule) => toPriceRuleView(rule, today));

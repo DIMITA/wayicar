@@ -57,6 +57,18 @@ class ApiCompaniesRepository implements CompaniesRepository {
         query: {'month': month, 'format': 'PDF'},
         fallbackName: 'releve-$month.pdf',
       );
+
+  @override
+  Future<Result<CompanyBilling>> billing(String id) =>
+      callJson(() => _dio.get<Object?>('$_root/$id/billing'), (data) => CompanyBilling.fromJson(data! as Json));
+
+  @override
+  Future<Result<DownloadedFile>> invoiceDocument(String id, CompanyInvoice invoice) =>
+      downloadFile(_dio, '$_root/$id/invoices/${invoice.id}/document', fallbackName: '${invoice.number}.pdf');
+
+  @override
+  Future<Result<void>> payInvoice(String id, String invoiceId) =>
+      callVoid(() => _dio.post<Object?>('$_root/$id/invoices/$invoiceId/pay'));
 }
 
 final companiesRepositoryProvider = Provider<CompaniesRepository>(

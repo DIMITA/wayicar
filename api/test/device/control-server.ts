@@ -10,6 +10,7 @@ import {
   requestBooking,
   simulate,
 } from '../support/bookings';
+import { backOffice } from '../support/back-office';
 import { contractParties, ContractParties } from '../support/contracts';
 import { decide, staff } from '../support/kyc';
 import { resetDatabase, TestContext } from '../support/test-app';
@@ -123,6 +124,15 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ['POST', /^\/fixtures\/driver$/, (ctx) => registerAccount(ctx, { roles: ['DRIVER'] })],
   ['POST', /^\/fixtures\/owner$/, (ctx) => registerAccount(ctx, { roles: ['OWNER'] })],
   ['POST', /^\/fixtures\/marketplace$/, (ctx) => marketplace(ctx)],
+  [
+    'POST',
+    /^\/fixtures\/back-office$/,
+    async (ctx) => {
+      const fixtures = await backOffice(ctx);
+      admins.set(ctx, fixtures.admin);
+      return fixtures;
+    },
+  ],
   ['POST', /^\/fixtures\/booking$/, (ctx, _, body) => bookingAt(ctx, body.stage as BookingStage)],
   [
     'POST',

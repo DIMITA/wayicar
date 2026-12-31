@@ -41,25 +41,42 @@ export class ComplianceScreening {
 
   /** Lève COMPLIANCE_HOLD si l'opération doit attendre une décision humaine. */
   async screen(request: ScreeningRequest): Promise<void> {
+    const { held, firstHold } = await this.evaluate(request);
+    if (!held) return;
+    if (firstHold) await this.notifyHold(request);
+    throw operationOnHold();
+  }
+
+  /**
+   * Versement au propriétaire (D-099) : refusé tant que le risque n'est pas levé. Le balayage le
+   * repropose sans cesse : un refus déjà enregistré n'alourdit pas l'alerte.
+   */
+  async refusesPayout(ownerId: string, amount: number, alreadyRefused: boolean): Promise<boolean> {
+    const pending = { userId: ownerId, status: Not(AlertStatus.Closed) };
+    if (alreadyRefused && (await this.alerts.existsBy(pending))) return true;
+    const operation = ScreenedOperation.OwnerPayout;
+    return (await this.evaluate({ userId: ownerId, operation, amount })).held;
+  }
+
+  private async evaluate(
+    request: ScreeningRequest,
+  ): Promise<{ held: boolean; firstHold: boolean }> {
     const user = await this.users.findOneByOrFail({ id: request.userId });
     const facts = await this.facts.collect(user, request.operation, request.amount);
     const assessment = assessRisk(facts, this.rules());
     const cleared = await this.recentlyCleared(user.id, assessment);
     const critical = assessment.level === RiskLevel.Critical && !cleared;
-    const { held, firstHold } = await this.alerts.manager.transaction(async (manager) => {
+    return this.alerts.manager.transaction(async (manager) => {
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`compliance:${user.id}`]);
       const open = await manager.findOneBy(ComplianceAlert, {
         userId: user.id,
         status: Not(AlertStatus.Closed),
       });
-      const blocked = critical || (open !== null && HOLDING.includes(open.status));
+      const held = critical || (open !== null && HOLDING.includes(open.status));
       const raised = assessment.level !== RiskLevel.None && !cleared;
-      if (raised || blocked) await this.record(manager, open, request, assessment, blocked);
-      return { held: blocked, firstHold: !open?.blockedAmount };
+      if (raised || held) await this.record(manager, open, request, assessment, held);
+      return { held, firstHold: !open?.blockedAmount };
     });
-    if (!held) return;
-    if (firstHold) await this.notifyHold(request);
-    throw operationOnHold();
   }
 
   private async record(

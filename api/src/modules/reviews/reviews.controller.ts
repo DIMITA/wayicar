@@ -17,7 +17,7 @@ import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.int
 import { ReviewModerationService } from './review-moderation.service';
 import { ReviewQueryService } from './review-query.service';
 import {
-  ReportDto,
+  ReviewReportDto,
   ResponseDto,
   ReviewDto,
   PublicReviewsQueryDto,
@@ -110,7 +110,7 @@ export class ReviewsController {
   report(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: ReportDto,
+    @Body() dto: ReviewReportDto,
     @Client() client: ClientContext,
   ) {
     return this.moderation.report(user, id, dto, client);

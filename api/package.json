@@ -23,6 +23,7 @@
     "migration:generate": "pnpm typeorm migration:generate",
     "migration:run": "pnpm typeorm migration:run",
     "migration:revert": "pnpm typeorm migration:revert",
+    "openapi": "nest build && node dist/openapi ../admin/test/openapi.json",
     "device:server": "ts-node -T test/device/server.ts"
   },
   "dependencies": {

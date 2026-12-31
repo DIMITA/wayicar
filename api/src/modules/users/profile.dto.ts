@@ -55,7 +55,7 @@ export class ChangeEmailDto {
   email: string;
 }
 
-export class CodeDto {
+export class ProfileCodeDto {
   @Matches(/^\d{6}$/, { message: 'Le code doit contenir 6 chiffres.' })
   code: string;
 }
@@ -85,7 +85,7 @@ class SearchPreferencesDto {
   defaultCity: string | null;
 }
 
-export class UpdatePreferencesDto {
+export class ProfileUpdatePreferencesDto {
   @IsOptional()
   @IsIn(['fr', 'en'])
   language?: 'fr' | 'en';

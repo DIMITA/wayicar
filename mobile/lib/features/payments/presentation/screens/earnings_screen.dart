@@ -251,6 +251,6 @@ class _BlockerAction extends StatelessWidget {
       label: 'Vérifier mon identité',
       onPressed: () => context.push(AppRoutes.kyc),
     ),
-    PayoutBlocker.unknown => const SizedBox.shrink(),
+    PayoutBlocker.riskRefused || PayoutBlocker.unknown => const SizedBox.shrink(),
   };
 }

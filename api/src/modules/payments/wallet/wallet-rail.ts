@@ -3,6 +3,7 @@ import { ObservedTransaction, ProviderStatus } from '../domain/charge-status';
 import { assertUsable, WalletMovement, WalletStatus } from '../domain/wallet';
 import { applyPaymentRule } from '../payments.errors';
 import { PaymentProvider, ProviderOperation } from '../providers/payment-provider';
+import { CompanyRail } from '../company/company-rail';
 import { WalletCreditsService } from './wallet-credits.service';
 import { WalletNotifier } from './wallet-notifier';
 import { WalletMove, WalletStore } from './wallet-store';
@@ -105,9 +106,11 @@ export class PaymentVerifier {
   constructor(
     private readonly provider: PaymentProvider,
     private readonly wallet: WalletRail,
+    private readonly company: CompanyRail,
   ) {}
 
   fetch(operation: ProviderOperation, reference: string): Promise<ObservedTransaction> {
+    if (this.company.handles(reference)) return this.company.fetch(reference);
     return this.wallet.handles(reference)
       ? this.wallet.fetch(reference)
       : this.provider.fetch(operation, reference);

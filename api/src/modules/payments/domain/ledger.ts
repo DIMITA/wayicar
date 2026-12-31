@@ -20,6 +20,8 @@ export enum LedgerAccount {
   PayoutsInTransit = 'PAYOUTS_IN_TRANSIT',
   /** Soldes des portefeuilles, dus aux utilisateurs (MFC-06B). */
   UserWallet = 'USER_WALLET',
+  /** Dû par les entreprises facturées à échéance (D-105), actif. */
+  CompanyReceivable = 'COMPANY_RECEIVABLE',
   /** Contrepartie des ajustements décidés par l'administration. */
   PlatformAdjustments = 'PLATFORM_ADJUSTMENTS',
 }
@@ -45,6 +47,9 @@ export enum LedgerMovement {
   WalletAdjustment = 'WALLET_ADJUSTMENT',
   WalletCredit = 'WALLET_CREDIT',
   WalletCreditExpired = 'WALLET_CREDIT_EXPIRED',
+  CompanyCharge = 'COMPANY_CHARGE',
+  CompanyRefund = 'COMPANY_REFUND',
+  CompanyInvoicePaid = 'COMPANY_INVOICE_PAID',
 }
 
 export interface LedgerLine {
@@ -206,6 +211,19 @@ export function payoutPosting(
       line(A.PayoutsInTransit, movement, -sign * total, ownerId, null),
     ]),
   );
+}
+
+/** `amount` : ce qui s'ajoute à la dette de l'entreprise (négatif : ce qui en sort). */
+export function companyPosting(
+  movement: LedgerMovement,
+  companyId: string,
+  amount: number,
+  bookingId: string | null,
+): LedgerLine[] {
+  return checked([
+    line(LedgerAccount.CompanyReceivable, movement, amount, companyId, bookingId),
+    line(LedgerAccount.PspClearing, movement, -amount, null, bookingId),
+  ]);
 }
 
 type Entry = Pick<LedgerLine, 'account' | 'movement' | 'amount'>;

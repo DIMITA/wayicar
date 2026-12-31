@@ -187,7 +187,7 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
 
   Future<void> _pay() async {
     final operator = _operatorAmong(_offered());
-    if (operator == PaymentOperator.wallet) return _send(operator, null);
+    if (operator.isInternal) return _send(operator, null);
     final accountPhone = ref.read(currentUserProvider).value?.phone;
     final country = accountPhone == null ? defaultCountry : UemoaCountry.fromE164(accountPhone) ?? defaultCountry;
     final phone = _validator.normalize(_phone.text, country: country);
@@ -217,11 +217,13 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
     });
   }
 
-  /// The operators, then the wallet when its balance is enough.
+  /// The company of the booking first, the operators, then the wallet when its
+  /// balance is enough.
   List<PaymentOperator> _offered() {
     final wallet = ref.read(walletProvider).value?.value;
     final amount = amountToPay(widget.booking, changeId: widget.changeId);
     return [
+      if (widget.booking.companyId != null) PaymentOperator.company,
       ...ref.read(paymentOperatorsProvider).value ?? PaymentOperator.fallback,
       if (wallet != null && wallet.canPay(amount)) PaymentOperator.wallet,
     ];
@@ -381,7 +383,10 @@ class _WaitingState extends ConsumerState<_Waiting> {
 
   String _message(String amount) {
     final operator = widget.operator;
-    if (_byWallet) {
+    if (operator == PaymentOperator.company) {
+      return 'Nous ajoutons $amount à la facture de votre entreprise. La confirmation arrive dans un instant.';
+    }
+    if (_isInternal) {
       return 'Nous débitons $amount de votre wallet. La confirmation arrive dans un instant.';
     }
     if (operator != null && operator.isApplication) {
@@ -392,7 +397,7 @@ class _WaitingState extends ConsumerState<_Waiting> {
         'Confirmez avec votre code secret ${operator?.label ?? 'Mobile Money'}.';
   }
 
-  bool get _byWallet => widget.operator == PaymentOperator.wallet;
+  bool get _isInternal => widget.operator?.isInternal ?? false;
 
   @override
   Widget build(BuildContext context) {
@@ -423,7 +428,7 @@ class _WaitingState extends ConsumerState<_Waiting> {
         AppSpacing.gap24,
         CentredHeading(
           title: switch (checkout) {
-            _ when _byWallet => 'Paiement en cours',
+            _ when _isInternal => 'Paiement en cours',
             null => 'Validez sur votre téléphone',
             _ => 'Terminez votre paiement',
           },
@@ -439,12 +444,13 @@ class _WaitingState extends ConsumerState<_Waiting> {
               switch (widget.operator) {
                 _ when checkout != null => 'Paiement prêt',
                 PaymentOperator.wallet => 'Débit demandé',
+                PaymentOperator.company => 'Facturation demandée',
                 null => 'Demande envoyée',
                 final operator => 'Demande envoyée à ${operator.label}',
               },
               StepProgress.done,
             ),
-            StepItem(_byWallet ? 'Vérification' : 'En attente de votre validation', StepProgress.current),
+            StepItem(_isInternal ? 'Vérification' : 'En attente de votre validation', StepProgress.current),
             StepItem(
               widget.changeId == null ? 'Réservation confirmée' : 'Réservation mise à jour',
               StepProgress.todo,
@@ -461,7 +467,7 @@ class _WaitingState extends ConsumerState<_Waiting> {
         ],
         SecondaryButton(
           label: switch (checkout) {
-            _ when _byWallet => 'Actualiser',
+            _ when _isInternal => 'Actualiser',
             null => 'Je n’ai rien reçu',
             _ => 'J’ai déjà payé',
           },

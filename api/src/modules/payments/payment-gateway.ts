@@ -29,8 +29,14 @@ import { applyPaymentRule, paymentDeclined, paymentSessionExpired } from './paym
 import { PaymentJob, PaymentScheduler } from './ports/payment-scheduler';
 import { PaymentProvider, ProviderChargeResult } from './providers/payment-provider';
 import { RefundAllocator } from './refund-allocator';
+import { COMPANY_OPERATOR, COMPANY_PROVIDER, CompanyRail } from './company/company-rail';
 import { WALLET_OPERATOR, WALLET_PROVIDER, WalletRail } from './wallet/wallet-rail';
 
+/** Moyens tenus par Wayicar : rien ne passe par le prestataire externe. */
+const INTERNAL_PROVIDERS = new Map([
+  [WALLET_OPERATOR, WALLET_PROVIDER],
+  [COMPANY_OPERATOR, COMPANY_PROVIDER],
+]);
 const OPEN = [ChargeStatus.Initiated, ChargeStatus.Pending];
 
 /**
@@ -50,6 +56,7 @@ export class PaymentGateway extends BookingPayments {
     private readonly scheduler: PaymentScheduler,
     private readonly allocator: RefundAllocator,
     private readonly wallet: WalletRail,
+    private readonly company: CompanyRail,
     private readonly compliance: ComplianceScreening,
     private readonly notifications: NotificationService,
     private readonly settings: SettingsService,
@@ -60,9 +67,8 @@ export class PaymentGateway extends BookingPayments {
 
   async resolvePayer(payerId: string, input: PayerInput): Promise<PayerDetails> {
     const user = await this.users.findOneBy({ id: payerId });
-    if (input.operator.trim().toUpperCase() === WALLET_OPERATOR) {
-      return { operator: WALLET_OPERATOR, phone: user?.phone ?? '' };
-    }
+    const operator = input.operator.trim().toUpperCase();
+    if (INTERNAL_PROVIDERS.has(operator)) return { operator, phone: user?.phone ?? '' };
     return applyPaymentRule(() =>
       resolvePayer(input, user?.phone ?? null, {
         operators: this.settings.get('payments.mobileMoneyOperators'),
@@ -90,7 +96,7 @@ export class PaymentGateway extends BookingPayments {
       targetId: transaction.id,
       runAt: result.status === ProviderStatus.Pending ? request.expiresAt : this.clock.now(),
     });
-    if (transaction.provider !== WALLET_PROVIDER) await this.notifyPending(request);
+    if (!INTERNAL_PROVIDERS.has(transaction.operator)) await this.notifyPending(request);
     return { providerReference: result.providerReference };
   }
 
@@ -151,7 +157,7 @@ export class PaymentGateway extends BookingPayments {
   }
 
   private async initiate(request: PaymentRequest): Promise<PaymentTransaction | null> {
-    const byWallet = request.payer.operator === WALLET_OPERATOR;
+    const internal = INTERNAL_PROVIDERS.get(request.payer.operator);
     try {
       return await this.transactions.save(
         this.transactions.create({
@@ -164,9 +170,9 @@ export class PaymentGateway extends BookingPayments {
           currency: request.currency,
           lines: request.lines,
           operator: request.payer.operator,
-          payerPhoneMasked: byWallet ? '' : maskPhone(request.payer.phone),
-          provider: byWallet ? WALLET_PROVIDER : this.provider.name,
-          ...(byWallet && { method: WALLET_OPERATOR }),
+          payerPhoneMasked: internal ? '' : maskPhone(request.payer.phone),
+          provider: internal ?? this.provider.name,
+          ...(internal && { method: request.payer.operator }),
           expiresAt: request.expiresAt,
         }),
       );
@@ -177,16 +183,25 @@ export class PaymentGateway extends BookingPayments {
   }
 
   /** Débit immédiat. Référence enregistrée d'abord : un débit n'est jamais orphelin après une panne. */
-  private async payByWallet(transaction: PaymentTransaction): Promise<ProviderChargeResult> {
-    const providerReference = this.wallet.chargeReference(transaction.id);
+  private async payInternally(transaction: PaymentTransaction): Promise<ProviderChargeResult> {
+    const byCompany = transaction.provider === COMPANY_PROVIDER;
+    const providerReference = (byCompany ? this.company : this.wallet).chargeReference(
+      transaction.id,
+    );
     await this.transactions.update(
       { id: transaction.id, status: ChargeStatus.Initiated },
       { status: submitCharge(ChargeStatus.Initiated, true), providerReference },
     );
     try {
-      await this.wallet.charge({ ...transaction, userId: transaction.payerId });
+      if (byCompany) await this.company.charge(transaction);
+      else await this.wallet.charge({ ...transaction, userId: transaction.payerId });
     } catch (error) {
-      await this.close(transaction.id, providerReference, 'WALLET_DECLINED', ChargeStatus.Pending);
+      await this.close(
+        transaction.id,
+        providerReference,
+        `${transaction.operator}_DECLINED`,
+        ChargeStatus.Pending,
+      );
       throw error;
     }
     return { providerReference, status: ProviderStatus.Succeeded };
@@ -197,7 +212,7 @@ export class PaymentGateway extends BookingPayments {
     transaction: PaymentTransaction,
     request: PaymentRequest,
   ): Promise<ProviderChargeResult> {
-    if (transaction.provider === WALLET_PROVIDER) return this.payByWallet(transaction);
+    if (INTERNAL_PROVIDERS.has(transaction.operator)) return this.payInternally(transaction);
     let result: ProviderChargeResult;
     try {
       result = await this.provider.createCharge({

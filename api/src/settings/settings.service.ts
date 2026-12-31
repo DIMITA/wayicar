@@ -209,6 +209,9 @@ export const DEFAULT_SETTINGS = {
   'insights.reportRetentionDays': 30,
   'insights.reportMaxRows': 5000,
   'insights.maxReportsPerDay': 30,
+  /** Facture à échéance des entreprises (D-105) ; chaque entreprise peut avoir les siens. */
+  'companies.creditLimit': 1_000_000,
+  'companies.paymentTermDays': 30,
   'messaging.openDaysAfterEnd': 30,
   'messaging.maxPerHour': 60,
   'messaging.attachmentMaxBytes': 8 * 1024 * 1024,

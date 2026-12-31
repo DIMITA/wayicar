@@ -12,7 +12,7 @@ import { DisputeStatus } from './domain/dispute-status';
 import { staffActor, viewerOf } from './dispute-access';
 import { DisputeJournal } from './dispute-journal';
 import { DisputeStore } from './dispute.store';
-import { AdminDisputesQueryDto, PeriodQueryDto } from './disputes.dto';
+import { AdminDisputesQueryDto, DisputePeriodQueryDto } from './disputes.dto';
 import { DisputeViewer, toDisputeSummary, toDisputeView } from './disputes.view';
 import { Dispute } from './entities/dispute.entity';
 
@@ -27,7 +27,7 @@ const average = (values: number[]) =>
     : null;
 const hoursBetween = (from: Date, to: Date) => (to.getTime() - from.getTime()) / HOUR_MS;
 
-function periodOf(query: PeriodQueryDto, now: Date) {
+function periodOf(query: DisputePeriodQueryDto, now: Date) {
   const to = query.to ? new Date(query.to) : now;
   const from = query.from ? new Date(query.from) : new Date(to.getTime() - 90 * DAY_MS);
   return { from, to };
@@ -148,7 +148,7 @@ export class DisputeQueryService {
   }
 
   /** Indicateurs de MFC-11 §10 et des sous-modules A à E sur la période. */
-  async stats(query: PeriodQueryDto) {
+  async stats(query: DisputePeriodQueryDto) {
     const range = periodOf(query, this.clock.now());
     const disputes = await this.store.disputes.findBy({ createdAt: Between(range.from, range.to) });
     const ids = disputes.map((dispute) => dispute.id);
@@ -220,7 +220,7 @@ export class DisputeQueryService {
   }
 
   /** Export CSV (MFC-11E §3), tracé au journal de chaque dossier exporté. */
-  async exportCsv(user: AuthUser, client: ClientContext, query: PeriodQueryDto) {
+  async exportCsv(user: AuthUser, client: ClientContext, query: DisputePeriodQueryDto) {
     const range = periodOf(query, this.clock.now());
     const rows = await this.store.disputes.find({
       where: { createdAt: Between(range.from, range.to) },

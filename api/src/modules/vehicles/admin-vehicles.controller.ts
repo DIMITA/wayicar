@@ -29,7 +29,7 @@ import {
   ApproveVehicleDto,
   ExtendMaintenanceDto,
   MaintenanceDto,
-  MessageDto,
+  VehicleMessageDto,
   RejectDocumentDto,
   ResolveMaintenanceDto,
   VehicleDecisionDto,
@@ -106,7 +106,7 @@ export class AdminVehiclesController {
   requestReplacement(
     @CurrentUser() actor: AuthUser,
     @Param('documentId', ParseUUIDPipe) documentId: string,
-    @Body() dto: MessageDto,
+    @Body() dto: VehicleMessageDto,
   ) {
     return this.documents.requestReplacement(actor.id, documentId, dto.message);
   }
@@ -124,7 +124,7 @@ export class AdminVehiclesController {
   rejectPhoto(
     @CurrentUser() actor: AuthUser,
     @Param('photoId', ParseUUIDPipe) photoId: string,
-    @Body() dto: MessageDto,
+    @Body() dto: VehicleMessageDto,
   ) {
     return this.photos.reject(actor.id, photoId, dto.message);
   }
@@ -139,6 +139,11 @@ export class AdminVehiclesController {
   @Get(':id')
   detail(@Id() id: string) {
     return this.moderation.detail(id);
+  }
+
+  @Get(':id/price-rules')
+  priceRules(@Id() id: string) {
+    return this.pricing.rulesOf(id);
   }
 
   @Get(':id/history')

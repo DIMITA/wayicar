@@ -92,7 +92,7 @@ class QuietHoursDto {
   end: string;
 }
 
-export class UpdatePreferencesDto {
+export class NotificationUpdatePreferencesDto {
   @IsOptional()
   @IsObject()
   channels?: Record<string, boolean>;
@@ -164,7 +164,7 @@ export class AdminNotificationQueryDto extends PageDto {
   to?: string;
 }
 
-export class StatsQueryDto {
+export class NotificationStatsQueryDto {
   @IsOptional()
   @IsISO8601()
   from?: string;

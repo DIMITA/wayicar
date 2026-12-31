@@ -11,7 +11,7 @@ import { VehicleCalendarService } from './vehicle-calendar.service';
 import { VehiclePricingService } from './vehicle-pricing.service';
 import { VehicleStore } from './vehicle.store';
 import { VehicleViews } from './vehicle-views';
-import { PeriodQueryDto, QuoteQueryDto } from './vehicles.dto';
+import { VehiclePeriodQueryDto, QuoteQueryDto } from './vehicles.dto';
 import { vehicleNotFound } from './vehicles.errors';
 
 const Id = () => Param('id', ParseUUIDPipe);
@@ -76,7 +76,7 @@ export class PublicVehiclesController {
   }
 
   @Get(':id/availability')
-  availability(@Id() id: string, @Query() query: PeriodQueryDto) {
+  availability(@Id() id: string, @Query() query: VehiclePeriodQueryDto) {
     return this.calendar.publicAvailability(id, query);
   }
 

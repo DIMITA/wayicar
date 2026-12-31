@@ -172,10 +172,12 @@ describe('MFC-12 Tableau de bord propriétaire', () => {
     });
 
     it('ne repropose pas un conseil ignoré avant un mois', async () => {
-      const keysOf = async () =>
-        (await get('/me/owner/advice')).items.map((item: { key: string }) => item.key);
+      const keysOf = async () => {
+        const { items } = await get('/me/owner/advice');
+        return (items as { key: string }[]).map(({ key }) => key);
+      };
       const [first] = await keysOf();
-      await post(`/me/owner/advice/${first as string}/decision`, { apply: false }).expect(200);
+      await post(`/me/owner/advice/${first}/decision`, { apply: false }).expect(200);
       expect(await keysOf()).not.toContain(first);
       ctx.clock.advance(31 * DAY);
       expect(await keysOf()).toContain(first);

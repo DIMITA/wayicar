@@ -114,7 +114,7 @@ export class CreateBookingDto extends BookingQuoteDto {
   expectedTotalAmount?: number;
 }
 
-export class DecisionDto {
+export class BookingDecisionDto {
   @IsOptional()
   @Transform(trimmed)
   @IsString()
@@ -129,7 +129,7 @@ export const REFUSAL_REASONS = [
   'OTHER',
 ];
 
-export class RefuseDto extends DecisionDto {
+export class RefuseDto extends BookingDecisionDto {
   @IsOptional()
   @IsIn(REFUSAL_REASONS, { message: `Motif inconnu : ${REFUSAL_REASONS.join(', ')}.` })
   reason?: string;

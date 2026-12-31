@@ -5,6 +5,7 @@ import { Clock } from '../../common/clock/clock';
 import { ReportFormat } from '../insights/domain/owner-report';
 import { monthEnd } from '../insights/domain/owner-stats';
 import { REPORT_MIME, renderReport } from '../insights/report-file';
+import { CompanyInvoicesService } from '../payments/company/company-invoices.service';
 import { CompaniesService } from './companies.service';
 
 interface SpendingRow {
@@ -43,6 +44,7 @@ export class CompanySpendingService {
   constructor(
     @InjectDataSource() private readonly db: DataSource,
     private readonly companies: CompaniesService,
+    private readonly invoices: CompanyInvoicesService,
     private readonly clock: Clock,
   ) {}
 
@@ -108,6 +110,38 @@ export class CompanySpendingService {
       mime: REPORT_MIME[format],
       filename: `releve-${month}.${format.toLowerCase()}`,
     };
+  }
+
+  async invoice(userId: string, companyId: string, invoiceId: string) {
+    const company = await this.companies.managed(userId, companyId);
+    const invoice = await this.invoices.get(invoiceId, companyId);
+    const day = (date: Date) => date.toISOString().slice(0, 10);
+    const content = await renderReport(
+      ReportFormat.Pdf,
+      {
+        title: `Facture ${invoice.number}`,
+        columns: ['Réservation', 'Date', 'Conducteur', 'Montant'],
+        rows: invoice.lines.map((line) => [
+          line.bookingReference,
+          new Date(line.at),
+          line.driver,
+          line.amount,
+        ]),
+        summary: [
+          ['Client', company.name],
+          ['Adresse', company.address],
+          ['RCCM', company.registrationNumber],
+          ['Numéro fiscal', company.taxNumber],
+          ['Émise le', day(invoice.issuedAt)],
+          ['À payer avant le', day(invoice.dueAt)],
+          ['Réglée le', invoice.paidAt && day(invoice.paidAt)],
+          ['Total à payer', invoice.amount],
+        ],
+      },
+      { from: invoice.lines[0].at.slice(0, 10), to: day(invoice.issuedAt) },
+      this.clock.now(),
+    );
+    return { content, mime: REPORT_MIME.PDF, filename: `${invoice.number}.pdf` };
   }
 
   private rows(companyId: string, month: string): Promise<SpendingRow[]> {

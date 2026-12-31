@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   SetMetadata,
 } from '@nestjs/common';
+import { ApiExtension } from '@nestjs/swagger';
 import { Request } from 'express';
 import { UserRole } from '../../modules/users/entities/user.entity';
 
@@ -36,7 +37,9 @@ export const OptionalAuth = () =>
   applyDecorators(SetMetadata(IS_PUBLIC, true), SetMetadata(OPTIONAL_AUTH, true));
 
 export const ROLES = 'roles';
-export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES, roles);
+/** Les rôles figurent aussi au contrat OpenAPI : l'administration masque ce qui n'est pas permis. */
+export const Roles = (...roles: UserRole[]) =>
+  applyDecorators(SetMetadata(ROLES, roles), ApiExtension('x-roles', roles));
 
 export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthUser => {
   const user = ctx.switchToHttp().getRequest<AuthenticatedRequest>().user;

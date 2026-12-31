@@ -16,6 +16,7 @@ export enum ScreenedOperation {
   BookingPayment = 'BOOKING_PAYMENT',
   WalletTopUp = 'WALLET_TOP_UP',
   WalletWithdrawal = 'WALLET_WITHDRAWAL',
+  OwnerPayout = 'OWNER_PAYOUT',
 }
 
 export enum AlertDecision {

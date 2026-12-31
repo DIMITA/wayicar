@@ -16,7 +16,7 @@ import {
 import { AuthUser, Client, ClientContext, CurrentUser, Roles } from '../../common/auth/auth-user';
 import { UserRole } from '../users/entities/user.entity';
 import {
-  AlertQueryDto,
+  AdministrationAlertQueryDto,
   AlertRuleDto,
   ApprovalQueryDto,
   AuditExportDto,
@@ -27,7 +27,7 @@ import {
   HoldQueryDto,
   PlaceHoldDto,
   ReasonDto,
-  SearchDto,
+  AdminSearchDto,
   UserQueryDto,
 } from './administration.dto';
 import { ApprovalsService } from './approvals.service';
@@ -152,7 +152,7 @@ export class AdminDeskController {
   }
 
   @Get('search')
-  search(@Query() { q }: SearchDto) {
+  search(@Query() { q }: AdminSearchDto) {
     return this.directory.search(q);
   }
 
@@ -168,7 +168,7 @@ export class AdminDeskController {
   }
 
   @Get('alerts')
-  listAlerts(@Query() query: AlertQueryDto) {
+  listAlerts(@Query() query: AdministrationAlertQueryDto) {
     return this.alerts.list(query);
   }
 

@@ -5,6 +5,10 @@ import { BookingPayments } from '../bookings/ports/booking-payments.port';
 import { ComplianceCoreModule } from '../compliance/compliance-core.module';
 import { User } from '../users/entities/user.entity';
 import { BullPaymentScheduler } from './bull-payment-scheduler';
+import { Company, CompanyMember } from '../companies/entities/company.entity';
+import { CompanyInvoicesService } from './company/company-invoices.service';
+import { CompanyRail } from './company/company-rail';
+import { CompanyInvoice } from './entities/company-invoice.entity';
 import { ManualTransfer } from './entities/manual-transfer.entity';
 import { LedgerEntry } from './entities/ledger.entity';
 import { Wallet, WalletCredit } from './entities/wallet.entity';
@@ -64,6 +68,9 @@ export function paymentProviderFor(
       LedgerEntry,
       Wallet,
       WalletCredit,
+      Company,
+      CompanyMember,
+      CompanyInvoice,
       User,
     ]),
   ],
@@ -82,6 +89,8 @@ export function paymentProviderFor(
     WalletNotifier,
     WalletCreditsService,
     WalletRail,
+    CompanyRail,
+    CompanyInvoicesService,
     PaymentVerifier,
     PaymentGateway,
     { provide: BookingPayments, useExisting: PaymentGateway },
@@ -98,6 +107,8 @@ export function paymentProviderFor(
     WalletNotifier,
     WalletCreditsService,
     WalletRail,
+    CompanyRail,
+    CompanyInvoicesService,
     PaymentVerifier,
   ],
 })

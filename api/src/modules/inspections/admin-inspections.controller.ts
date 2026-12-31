@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from
 import { AuthUser, Client, ClientContext, CurrentUser, Roles } from '../../common/auth/auth-user';
 import { UserRole } from '../users/entities/user.entity';
 import { InspectionAdminService } from './inspection-admin.service';
-import { AdminInspectionQueryDto, CorrectionDto, ReasonDto } from './inspections.dto';
+import { AdminInspectionQueryDto, CorrectionDto, InspectionReasonDto } from './inspections.dto';
 
 const Id = () => Param('id', ParseUUIDPipe);
 const MediaId = () => Param('mediaId', ParseUUIDPipe);
@@ -39,7 +39,7 @@ export class AdminInspectionsController {
     @CurrentUser() user: AuthUser,
     @Client() client: ClientContext,
     @Id() id: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: InspectionReasonDto,
   ) {
     return this.admin.validate(user, client, id, dto);
   }
@@ -51,7 +51,7 @@ export class AdminInspectionsController {
     @Client() client: ClientContext,
     @Id() id: string,
     @MediaId() mediaId: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: InspectionReasonDto,
   ) {
     return this.admin.deleteMedia(user, client, id, mediaId, dto);
   }
@@ -62,7 +62,7 @@ export class AdminInspectionsController {
     @Client() client: ClientContext,
     @Id() id: string,
     @MediaId() mediaId: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: InspectionReasonDto,
   ) {
     return this.admin.restoreMedia(user, client, id, mediaId, dto);
   }

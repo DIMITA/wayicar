@@ -27,7 +27,7 @@ import {
   AppealDecisionDto,
   AssignDto,
   QualifyDto,
-  ReasonDto,
+  DisputeReasonDto,
   RecommendDto,
   RequestInfoDto,
 } from './disputes.dto';
@@ -144,7 +144,7 @@ export class DisputeInstructionService {
   async reject(
     user: AuthUser,
     id: string,
-    dto: ReasonDto,
+    dto: DisputeReasonDto,
     client: ClientContext | null,
   ): Promise<Dispute> {
     const dispute = await this.store.get(id);
@@ -196,7 +196,7 @@ export class DisputeInstructionService {
   async suspend(
     user: AuthUser,
     id: string,
-    dto: ReasonDto,
+    dto: DisputeReasonDto,
     client: ClientContext | null,
   ): Promise<Dispute> {
     const dispute = await this.store.get(id);
@@ -266,7 +266,7 @@ export class DisputeInstructionService {
   async sendBack(
     user: AuthUser,
     id: string,
-    dto: ReasonDto,
+    dto: DisputeReasonDto,
     client: ClientContext | null,
   ): Promise<Dispute> {
     this.assertReason(dto.reason);
@@ -318,7 +318,12 @@ export class DisputeInstructionService {
   }
 
   /** Annulation d'une décision avant son exécution : administration seulement (MFC-11D §9). */
-  async cancelDecision(user: AuthUser, id: string, dto: ReasonDto, client: ClientContext | null) {
+  async cancelDecision(
+    user: AuthUser,
+    id: string,
+    dto: DisputeReasonDto,
+    client: ClientContext | null,
+  ) {
     if (!isAdminUser(user)) throw adminOnly();
     this.assertReason(dto.reason);
     const dispute = await this.store.get(id);

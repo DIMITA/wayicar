@@ -75,7 +75,7 @@ export class UserQueryDto extends PageDto {
   kycStatus?: KycStatus;
 }
 
-export class SearchDto {
+export class AdminSearchDto {
   @IsString()
   @Length(2, 100, { message: 'Saisissez au moins 2 caractères.' })
   q: string;
@@ -139,7 +139,7 @@ export class HoldQueryDto {
   active?: 'true' | 'false';
 }
 
-export class AlertQueryDto extends PageDto {
+export class AdministrationAlertQueryDto extends PageDto {
   @IsOptional()
   @IsEnum(PlatformAlertStatus)
   status?: PlatformAlertStatus;

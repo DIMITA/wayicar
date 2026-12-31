@@ -8,6 +8,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   Matches,
   Max,
@@ -15,6 +16,7 @@ import {
   Min,
 } from 'class-validator';
 import { ReportFormat } from '../insights/domain/owner-report';
+import type { CompanyInvoiceState } from '../payments/domain/company-credit';
 import { CompanyRole, CompanyStatus } from './entities/company.entity';
 
 const trimmed = ({ value }: { value: unknown }) =>
@@ -107,4 +109,36 @@ export class CompanyDecisionDto {
   @IsString()
   @MaxLength(500)
   reason?: string;
+}
+
+export class CompanyBillingDto {
+  /** null : valeur par défaut des réglages ; 0 : pas de facture à échéance. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT)
+  creditLimit?: number | null = null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(120)
+  paymentTermDays?: number | null = null;
+}
+
+export class CompanyInvoicesQueryDto {
+  @IsOptional()
+  @IsUUID()
+  companyId?: string;
+
+  @IsOptional()
+  @IsIn(['ISSUED', 'OVERDUE', 'PAID'])
+  state?: CompanyInvoiceState;
+}
+
+export class CompanyInvoicePaidDto {
+  @Transform(trimmed)
+  @IsString()
+  @Length(3, 100, { message: 'Indiquez la référence du virement ou du chèque.' })
+  reference: string;
 }

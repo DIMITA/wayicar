@@ -5,6 +5,8 @@ export enum NotificationTemplate {
   FleetAccessRemoved = 'FLEET_ACCESS_REMOVED',
   CompanyInvitation = 'COMPANY_INVITATION',
   CompanyDecision = 'COMPANY_DECISION',
+  CompanyInvoiceIssued = 'COMPANY_INVOICE_ISSUED',
+  CompanyInvoiceOverdue = 'COMPANY_INVOICE_OVERDUE',
   AdminApprovalRequested = 'ADMIN_APPROVAL_REQUESTED',
   StaffRoleChanged = 'STAFF_ROLE_CHANGED',
   StaffMfaReset = 'STAFF_MFA_RESET',
@@ -672,6 +674,14 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   [NotificationTemplate.CompanyInvitation]: {
     subject: 'Invitation de {company}',
     body: 'Bonjour {firstName}, {company} vous invite à réserver en son nom sur Wayicar. Acceptez ou refusez dans l’application.',
+  },
+  [NotificationTemplate.CompanyInvoiceIssued]: {
+    subject: 'Facture {number}',
+    body: 'Bonjour {firstName}, la facture {number} de {company} est disponible : {amount}, à payer avant le {due}. Ouvrez votre compte entreprise pour la régler.',
+  },
+  [NotificationTemplate.CompanyInvoiceOverdue]: {
+    subject: 'Facture {number} en retard',
+    body: 'Bonjour {firstName}, la facture {number} de {company}, {amount}, devait être payée avant le {due}. Les nouvelles locations facturées sont bloquées jusqu’au règlement.',
   },
   [NotificationTemplate.CompanyDecision]: {
     subject: 'Compte entreprise {company}',

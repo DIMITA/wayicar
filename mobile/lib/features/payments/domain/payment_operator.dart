@@ -12,6 +12,9 @@ class PaymentOperator {
   /// The user's own balance (MFC-06B), offered next to the operators.
   static const wallet = PaymentOperator('WALLET', 'Mon wallet');
 
+  /// The monthly invoice of the company the booking is made for (D-105).
+  static const company = PaymentOperator('COMPANY', 'Facturer à l’entreprise');
+
   /// Offered when the list was never loaded (first use offline).
   static const fallback = [mtn, moov];
 
@@ -28,6 +31,9 @@ class PaymentOperator {
 
   /// Confirmed in the operator's app rather than by USSD (Figma 09).
   bool get isApplication => this == wave;
+
+  /// Settled inside Wayicar: no number, no confirmation on the phone.
+  bool get isInternal => this == wallet || this == company;
 
   Map<String, String> toJson() => {'code': code, 'label': label};
 

@@ -28,7 +28,7 @@ import {
   fileMissing,
   formatUnsupported,
 } from './disputes.errors';
-import { EvidenceDto, ReasonDto } from './disputes.dto';
+import { EvidenceDto, DisputeReasonDto } from './disputes.dto';
 import { DisputeEvidence } from './entities/dispute-evidence.entity';
 import { Dispute } from './entities/dispute.entity';
 
@@ -184,7 +184,7 @@ export class DisputeEvidenceService {
     user: AuthUser,
     id: string,
     evidenceId: string,
-    dto: ReasonDto,
+    dto: DisputeReasonDto,
     client: ClientContext | null,
   ) {
     if (!isAdminUser(user)) throw adminOnly();

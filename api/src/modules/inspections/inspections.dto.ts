@@ -130,7 +130,7 @@ export class SignDto extends PositionDto {
   version: number;
 }
 
-export class ReasonDto {
+export class InspectionReasonDto {
   @Transform(trimmed)
   @IsString()
   @MinLength(3, { message: 'Indiquez la raison en quelques mots.' })
@@ -138,7 +138,7 @@ export class ReasonDto {
   reason: string;
 }
 
-export class CorrectionDto extends ReasonDto {
+export class CorrectionDto extends InspectionReasonDto {
   @IsOptional()
   @IsInt()
   @Min(0)

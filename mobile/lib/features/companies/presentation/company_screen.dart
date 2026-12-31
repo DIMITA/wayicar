@@ -22,6 +22,7 @@ import '../../../shared/widgets/phone_field.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/selectable_chip.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../payments/presentation/wallet_controllers.dart';
 import '../../vehicles/domain/vehicle_codes.dart';
 import '../../vehicles/presentation/vehicle_catalog_controller.dart';
 import '../data/api_companies_repository.dart';
@@ -159,6 +160,8 @@ class CompanyScreen extends ConsumerWidget {
           ],
           _Usage(companyId: companyId),
           AppSpacing.gap16,
+          _Billing(companyId: companyId),
+          AppSpacing.gap16,
           _Policy(policy: company.policy, onEdit: () => _editPolicy(context, ref, company.policy)),
           AppSpacing.gap24,
           const SectionLabel('Collaborateurs'),
@@ -207,6 +210,94 @@ class _Policy extends StatelessWidget {
             SecondaryButton(label: 'Modifier les règles', onPressed: onEdit),
           ],
         ),
+      );
+}
+
+/// What the company owes, and its monthly invoices (D-105).
+class _Billing extends ConsumerWidget {
+  const _Billing({required this.companyId});
+
+  final String companyId;
+
+  Future<void> _pay(BuildContext context, WidgetRef ref, CompanyInvoice invoice) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Payer la facture ${invoice.number} ?',
+      message: '${formatFcfa(invoice.amount)} seront débités de votre wallet.',
+      confirmLabel: 'Payer',
+    );
+    if (!confirmed) return;
+    final result = await ref.read(companiesRepositoryProvider).payInvoice(companyId, invoice.id);
+    ref
+      ..invalidate(companyBillingProvider(companyId))
+      ..invalidate(walletProvider);
+    if (context.mounted) showMessage(context, failureOf(result) ?? 'Facture payée.');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SectionCard(
+        title: 'Factures',
+        child: switch (ref.watch(companyBillingProvider(companyId))) {
+          AsyncValue(:final value?) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AmountRow('Reste à payer', formatFcfa(value.outstanding), emphasised: true),
+                if (value.isEnabled) ...[
+                  AmountRow('Encore disponible', formatFcfa(value.available)),
+                  AmountRow('Délai de paiement', '${value.paymentTermDays} jours'),
+                ],
+                if (value.isOverdue) ...[
+                  AppSpacing.gap12,
+                  const InfoNote('Une facture est en retard. Réglez-la pour réserver de nouveau sur facture.'),
+                ],
+                for (final invoice in value.invoices) ...[
+                  AppSpacing.gap16,
+                  _InvoiceRow(
+                    invoice,
+                    onPay: () => _pay(context, ref, invoice),
+                    onDownload: () async => savedFileMessage(
+                      await ref.read(companiesRepositoryProvider).invoiceDocument(companyId, invoice),
+                      ref.read(fileSaverProvider),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          AsyncValue(hasError: true) => const Text('Les factures ne sont pas disponibles.'),
+          _ => const LoadingView(),
+        },
+      );
+}
+
+class _InvoiceRow extends StatelessWidget {
+  const _InvoiceRow(this.invoice, {required this.onPay, required this.onDownload});
+
+  final CompanyInvoice invoice;
+  final VoidCallback onPay;
+  final Future<String?> Function() onDownload;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(invoice.number, style: context.textStyles.titleSmall)),
+              StatusBadge(label: invoice.state.label, tone: invoice.state.tone),
+            ],
+          ),
+          AppSpacing.gap4,
+          Text(
+            '${formatFcfa(invoice.amount)} · échéance le ${formatDay(invoice.dueAt)}',
+            style: context.textStyles.bodyMedium,
+          ),
+          AppSpacing.gap8,
+          ActionButton(label: 'Télécharger la facture', onRun: onDownload),
+          if (invoice.state != CompanyInvoiceState.paid) ...[
+            AppSpacing.gap8,
+            SecondaryButton(label: 'Payer avec mon wallet', onPressed: onPay),
+          ],
+        ],
       );
 }
 

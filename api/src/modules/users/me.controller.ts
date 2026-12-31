@@ -23,9 +23,9 @@ import { AccountStatusService } from './account-status.service';
 import {
   AddRoleDto,
   ChangeEmailDto,
-  CodeDto,
+  ProfileCodeDto,
   DeactivateDto,
-  UpdatePreferencesDto,
+  ProfileUpdatePreferencesDto,
   UpdateProfileDto,
 } from './profile.dto';
 import { ProfileService } from './profile.service';
@@ -90,7 +90,7 @@ export class MeController {
   @HttpCode(HttpStatus.OK)
   confirmEmail(
     @CurrentUser() user: AuthUser,
-    @Body() dto: CodeDto,
+    @Body() dto: ProfileCodeDto,
     @Client() client: ClientContext,
   ) {
     return this.profile.confirmEmail(user.id, dto.code, client);
@@ -118,7 +118,7 @@ export class MeController {
   }
 
   @Patch('settings')
-  updatePreferences(@CurrentUser() user: AuthUser, @Body() dto: UpdatePreferencesDto) {
+  updatePreferences(@CurrentUser() user: AuthUser, @Body() dto: ProfileUpdatePreferencesDto) {
     return this.profile.updatePreferences(user.id, dto);
   }
 

@@ -573,7 +573,7 @@ export class PhotoOrderDto {
   photoIds: string[];
 }
 
-export class PeriodQueryDto {
+export class VehiclePeriodQueryDto {
   @IsISO8601({ strict: true }, DATETIME)
   from: string;
 
@@ -672,7 +672,7 @@ export class RejectDocumentDto {
   message: string;
 }
 
-export class MessageDto {
+export class VehicleMessageDto {
   @Transform(trimmed)
   @IsString()
   @Length(3, 1000, { message: 'Le message est obligatoire (3 à 1 000 caractères).' })

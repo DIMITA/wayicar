@@ -25,7 +25,7 @@ import { InspectionParty } from './domain/inspection-signing';
 import { InspectionPhase } from './entities/inspection.entity';
 import { InspectionQueryService } from './inspection-query.service';
 import { InspectionsService } from './inspections.service';
-import { DamageDto, MediaDto, ReadingsDto, ReasonDto, SignDto } from './inspections.dto';
+import { DamageDto, MediaDto, ReadingsDto, InspectionReasonDto, SignDto } from './inspections.dto';
 import { PHASE_SEGMENTS, toDamageView, toMediaView, toReportView } from './inspections.view';
 import { ReturnClaimService } from './return-claim.service';
 
@@ -191,7 +191,7 @@ export class InspectionsController {
     @CurrentUser() user: AuthUser,
     @Id() id: string,
     @Phase() phase: InspectionPhase,
-    @Body() dto: ReasonDto,
+    @Body() dto: InspectionReasonDto,
     @Client() client: ClientContext,
   ) {
     const ctx = await this.inspections.partyOf(user, id, client);
@@ -226,7 +226,7 @@ export class InspectionsController {
   async contestClaim(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: InspectionReasonDto,
     @Client() client: ClientContext,
   ) {
     const ctx = await this.inspections.partyOf(user, id, client);

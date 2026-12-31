@@ -14,7 +14,7 @@ import { DisputeJournal } from './dispute-journal';
 import { DisputeNotifier } from './dispute-notifier';
 import { DisputeStore } from './dispute.store';
 import { applyDisputeRule, infoNotExpected, notDecisionParty } from './disputes.errors';
-import { CreateDisputeDto, MessageDto, ReasonDto } from './disputes.dto';
+import { CreateDisputeDto, DisputeMessageDto, DisputeReasonDto } from './disputes.dto';
 import { infoExpectedFrom } from './disputes.view';
 import { DisputeMessage } from './entities/dispute-message.entity';
 import { Dispute, DisputeParty } from './entities/dispute.entity';
@@ -59,7 +59,7 @@ export class DisputesService {
   async postMessage(
     user: AuthUser,
     id: string,
-    dto: MessageDto,
+    dto: DisputeMessageDto,
     client: ClientContext | null,
     answersInfo = false,
   ): Promise<DisputeMessage> {
@@ -168,7 +168,7 @@ export class DisputesService {
   async appeal(
     user: AuthUser,
     id: string,
-    dto: ReasonDto,
+    dto: DisputeReasonDto,
     client: ClientContext | null,
   ): Promise<Dispute> {
     const dispute = await this.store.get(id);

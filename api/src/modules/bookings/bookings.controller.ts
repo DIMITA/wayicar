@@ -35,7 +35,7 @@ import {
   CancelDto,
   ChangeRequestDto,
   CreateBookingDto,
-  DecisionDto,
+  BookingDecisionDto,
   OpenDisputeDto,
   PayDto,
   RefuseDto,
@@ -89,7 +89,7 @@ export class BookingsController {
   @Post(':id/accept')
   @HttpCode(HttpStatus.OK)
   @Delegable(FleetPermission.Bookings)
-  async accept(@CurrentUser() user: AuthUser, @Id() id: string, @Body() dto: DecisionDto) {
+  async accept(@CurrentUser() user: AuthUser, @Id() id: string, @Body() dto: BookingDecisionDto) {
     return this.asOwner(await this.decisions.accept(user, id, dto));
   }
 

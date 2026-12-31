@@ -20,9 +20,9 @@ import {
   DashboardPreferencesDto,
   FleetCalendarQueryDto,
   ForecastQueryDto,
-  ReportDto,
+  InsightReportDto,
   ReportScheduleDto,
-  SearchDto,
+  InsightSearchDto,
   SimulationDto,
   StatisticsQueryDto,
 } from './insights.dto';
@@ -76,7 +76,7 @@ export class OwnerInsightsController {
   }
 
   @Get('search')
-  search(@CurrentUser() user: AuthUser, @Query() { q }: SearchDto) {
+  search(@CurrentUser() user: AuthUser, @Query() { q }: InsightSearchDto) {
     return this.dashboards.search(user.id, q);
   }
 
@@ -124,7 +124,7 @@ export class OwnerInsightsController {
   }
 
   @Post('reports')
-  createReport(@CurrentUser() user: AuthUser, @Body() dto: ReportDto) {
+  createReport(@CurrentUser() user: AuthUser, @Body() dto: InsightReportDto) {
     return this.reports.create(user.id, dto);
   }
 

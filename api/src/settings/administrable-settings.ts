@@ -175,6 +175,19 @@ export const ADMINISTRABLE_SETTINGS = {
     min: 1,
     max: 1825,
   },
+  'companies.creditLimit': {
+    label: 'Entreprises : montant dû au plus, par défaut (0 : pas de facture à échéance)',
+    unit: 'FCFA',
+    min: 0,
+    max: 100_000_000,
+    critical: true,
+  },
+  'companies.paymentTermDays': {
+    label: 'Entreprises : délai de paiement d’une facture, par défaut',
+    unit: 'j',
+    min: 1,
+    max: 120,
+  },
   'messaging.openDaysAfterEnd': {
     label: 'Messagerie : jours pour encore écrire après la fin d’une location',
     unit: 'j',

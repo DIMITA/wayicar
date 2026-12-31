@@ -13,7 +13,7 @@ import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
 import { DEFAULT_PREFERENCES, UserPreferences } from './entities/user-preferences.entity';
 import { UserRole } from './entities/user.entity';
-import { UpdatePreferencesDto, UpdateProfileDto } from './profile.dto';
+import { ProfileUpdatePreferencesDto, UpdateProfileDto } from './profile.dto';
 import { toUserView, UserView } from './user.view';
 import { UsersService } from './users.service';
 import { isIdentityLocked } from '../kyc/domain/kyc-status';
@@ -179,7 +179,10 @@ export class ProfileService {
    * Les canaux push, SMS et e-mail sont ceux des préférences de notification (MFC-09B), source
    * unique du moteur ; WhatsApp reste ici en attendant D-062.
    */
-  async updatePreferences(userId: string, changes: UpdatePreferencesDto): Promise<PreferencesView> {
+  async updatePreferences(
+    userId: string,
+    changes: ProfileUpdatePreferencesDto,
+  ): Promise<PreferencesView> {
     if (changes.notificationChannels) {
       const { push, sms, email } = changes.notificationChannels;
       await this.notificationPreferences.update(

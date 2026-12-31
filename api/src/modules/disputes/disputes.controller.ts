@@ -23,9 +23,9 @@ import { DisputeQueryService } from './dispute-query.service';
 import {
   CreateDisputeDto,
   EvidenceDto,
-  MessageDto,
+  DisputeMessageDto,
   MyDisputesQueryDto,
-  ReasonDto,
+  DisputeReasonDto,
 } from './disputes.dto';
 import { DisputesService } from './disputes.service';
 import { toEvidenceView, toMessageView } from './disputes.view';
@@ -106,7 +106,7 @@ export class DisputesController {
   async message(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: MessageDto,
+    @Body() dto: DisputeMessageDto,
     @Client() client: ClientContext,
   ) {
     return toMessageView(await this.disputes.postMessage(user, id, dto, client), user.id);
@@ -118,7 +118,7 @@ export class DisputesController {
   async answerInfo(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: MessageDto,
+    @Body() dto: DisputeMessageDto,
     @Client() client: ClientContext,
   ) {
     await this.disputes.answerInfo(user, id, { message: dto.body }, client);
@@ -137,7 +137,7 @@ export class DisputesController {
   async appeal(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: DisputeReasonDto,
     @Client() client: ClientContext,
   ) {
     await this.disputes.appeal(user, id, dto, client);

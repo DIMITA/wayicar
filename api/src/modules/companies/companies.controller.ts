@@ -18,7 +18,10 @@ import { UserRole } from '../users/entities/user.entity';
 import { CompaniesService } from './companies.service';
 import { CompanySpendingService } from './company-spending.service';
 import {
+  CompanyBillingDto,
   CompanyDecisionDto,
+  CompanyInvoicePaidDto,
+  CompanyInvoicesQueryDto,
   CompanyMemberDto,
   CompanyMonthDto,
   CompanyPolicyDto,
@@ -26,10 +29,12 @@ import {
   CreateCompanyDto,
   InviteCompanyMemberDto,
 } from './companies.dto';
+import { CompanyInvoicesService } from '../payments/company/company-invoices.service';
 import { CompanyStatus } from './entities/company.entity';
 import { Feature } from '../../settings/feature.guard';
 
 const Id = () => Param('id', ParseUUIDPipe);
+const InvoiceId = () => Param('invoiceId', ParseUUIDPipe);
 const MemberId = () => Param('memberId', ParseUUIDPipe);
 
 /** Compte entreprise (WF-40). Les droits viennent du rôle dans l'entreprise. */
@@ -38,6 +43,7 @@ export class CompaniesController {
   constructor(
     private readonly companies: CompaniesService,
     private readonly spending: CompanySpendingService,
+    private readonly invoices: CompanyInvoicesService,
   ) {}
 
   @Get()
@@ -104,6 +110,35 @@ export class CompaniesController {
     return this.spending.usage(user.id, id, month);
   }
 
+  @Get(':id/billing')
+  async billing(@CurrentUser() user: AuthUser, @Id() id: string) {
+    return this.invoices.billing(await this.companies.managed(user.id, id));
+  }
+
+  @Get(':id/invoices/:invoiceId/document')
+  async invoiceDocument(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @InvoiceId() invoiceId: string,
+  ) {
+    const { content, mime, filename } = await this.spending.invoice(user.id, id, invoiceId);
+    return new StreamableFile(content, {
+      type: mime,
+      disposition: `attachment; filename="${filename}"`,
+    });
+  }
+
+  @Post(':id/invoices/:invoiceId/pay')
+  @HttpCode(HttpStatus.OK)
+  async payInvoice(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @InvoiceId() invoiceId: string,
+  ) {
+    const company = await this.companies.managed(user.id, id);
+    return this.invoices.payFromWallet(user.id, company, invoiceId);
+  }
+
   @Get(':id/statement')
   async statement(
     @CurrentUser() user: AuthUser,
@@ -121,13 +156,36 @@ export class CompaniesController {
 @Controller('admin/companies')
 @Roles(UserRole.Admin)
 export class AdminCompaniesController {
-  constructor(private readonly companies: CompaniesService) {}
+  constructor(
+    private readonly companies: CompaniesService,
+    private readonly invoices: CompanyInvoicesService,
+  ) {}
 
   @Get()
   list(
     @Query('status', new ParseEnumPipe(CompanyStatus, { optional: true })) status?: CompanyStatus,
   ) {
     return this.companies.adminList(status);
+  }
+
+  @Get('invoices')
+  listInvoices(@Query() query: CompanyInvoicesQueryDto) {
+    return this.invoices.list(query);
+  }
+
+  @Post('invoices/:id/paid')
+  @HttpCode(HttpStatus.OK)
+  invoicePaid(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @Body() { reference }: CompanyInvoicePaidDto,
+  ) {
+    return this.invoices.markPaid(user.id, id, reference);
+  }
+
+  @Put(':id/billing')
+  setBilling(@CurrentUser() user: AuthUser, @Id() id: string, @Body() dto: CompanyBillingDto) {
+    return this.companies.setBilling(user.id, id, dto);
   }
 
   @Post(':id/decision')

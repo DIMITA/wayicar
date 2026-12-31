@@ -16,7 +16,7 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
   - README, phase 1 : livraison et demi-journée présentées comme standard, pas de contrat électronique, pas de réservation instantanée.
 - **Impact** : le volume de travail du MVP. Le cahier a 16 modules, dont contrats, wallet, AML, administration et reporting. Le plan de 10 semaines du README ne le couvre pas.
 - **Décision** : on veut plus de mvp et on doit tout mettre dedans aujourd'hui on peut
-- **Construit** : les 16 modules, phases 2 et 3 comprises (API et application). Le back-office n'a que son API, le site web vient plus tard.
+- **Construit** : les 16 modules, phases 2 et 3 comprises (API et application). Le site d'administration est dans `admin/`, sans maquette Figma : il reprend les couleurs et les polices de l'application. Le site web public vient plus tard.
 - **Reste à faire** : PDF/A (D-042), contrats en plusieurs langues, modération des avis par IA, purge automatique des données anciennes (D-106), envoi des sinistres à un assureur, virement bancaire et paiement international, badge « Hôte fondateur » (date de lancement à fixer), seuils de risque par pays (D-099).
 - **Date** : 30/12/2026
 
@@ -525,7 +525,7 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 
 - **Contexte** : Figma écrit commission 10 % et versement 48 h après la location (20), 6 photos minimum et 5 étapes (16). L'API a une commission configurable (25 % par défaut), un délai de 24 h configurable, 5 photos minimum configurables et 8 étapes.
 - **Décision** : commission et délai de versement réglables par l'administration.
-- **Implémenté** : `GET /admin/settings`, `PATCH /admin/settings/:key`, historique (`docs/api/MFC-16.md`). Valeurs de départ : 25 % et 0 h (le versement suit le délai du prestataire de paiement). La commission reste figée à la réservation (RG-PAY-03) ; le délai s'applique à tous les versements pas encore partis. L'écran d'administration viendra avec MFC-13 et MFC-16.
+- **Implémenté** : `GET /admin/settings`, `PATCH /admin/settings/:key`, historique (`docs/api/MFC-16.md`). Valeurs de départ : 25 % et 0 h (le versement suit le délai du prestataire de paiement). La commission reste figée à la réservation (RG-PAY-03) ; le délai s'applique à tous les versements pas encore partis. Écran : « Réglages » dans `admin/`.
 - **Point d'attention** : le délai de contestation est de 48 h (`bookings.disputeWindowHours`). Avec 0 h, le propriétaire est payé avant sa fin : une décision de litige en sa défaveur devient une dette, déduite de ses versements suivants. 48 h, comme sur Figma, l'évite.
 - **Reste ouvert** : 5 photos et 8 étapes gardées (Figma : 6 et 5).
 - **Date** : 2026-12-30

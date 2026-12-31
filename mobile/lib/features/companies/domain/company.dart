@@ -226,6 +226,78 @@ class CompanyUsage {
   final List<Spending> byCategory;
 }
 
+enum CompanyInvoiceState {
+  issued('ISSUED', 'À payer', StatusTone.warning),
+  overdue('OVERDUE', 'En retard', StatusTone.danger),
+  paid('PAID', 'Payée', StatusTone.success);
+
+  const CompanyInvoiceState(this.apiName, this.label, this.tone);
+
+  final String apiName;
+  final String label;
+  final StatusTone tone;
+
+  static CompanyInvoiceState fromApi(Object? value) =>
+      values.firstWhere((state) => state.apiName == value, orElse: () => issued);
+}
+
+/// The invoice of one month (D-105).
+@immutable
+class CompanyInvoice {
+  const CompanyInvoice({
+    required this.id,
+    required this.number,
+    required this.amount,
+    required this.dueAt,
+    required this.state,
+  });
+
+  factory CompanyInvoice.fromJson(Json json) => CompanyInvoice(
+        id: json['id'] as String,
+        number: json['number'] as String,
+        amount: intOf(json['amount']),
+        dueAt: DateTime.parse(json['dueAt'] as String).toLocal(),
+        state: CompanyInvoiceState.fromApi(json['state']),
+      );
+
+  final String id;
+  final String number;
+  final int amount;
+  final DateTime dueAt;
+  final CompanyInvoiceState state;
+}
+
+/// What the company owes and may still owe.
+@immutable
+class CompanyBilling {
+  const CompanyBilling({
+    required this.isEnabled,
+    required this.outstanding,
+    required this.available,
+    required this.isOverdue,
+    required this.paymentTermDays,
+    required this.invoices,
+  });
+
+  factory CompanyBilling.fromJson(Json json) => CompanyBilling(
+        isEnabled: json['enabled'] as bool? ?? false,
+        outstanding: intOf(json['outstanding']),
+        available: intOf(json['available']),
+        isOverdue: json['overdue'] as bool? ?? false,
+        paymentTermDays: intOf(json['paymentTermDays']),
+        invoices: jsonList(json['invoices']).map(CompanyInvoice.fromJson).toList(),
+      );
+
+  final bool isEnabled;
+  final int outstanding;
+  final int available;
+
+  /// No more booking on the invoice until the late one is paid.
+  final bool isOverdue;
+  final int paymentTermDays;
+  final List<CompanyInvoice> invoices;
+}
+
 abstract interface class CompaniesRepository {
   Future<Result<List<CompanyMembership>>> mine();
 
@@ -244,4 +316,11 @@ abstract interface class CompaniesRepository {
   Future<Result<CompanyUsage>> usage(String id, String month);
 
   Future<Result<DownloadedFile>> statement(String id, String month);
+
+  Future<Result<CompanyBilling>> billing(String id);
+
+  Future<Result<DownloadedFile>> invoiceDocument(String id, CompanyInvoice invoice);
+
+  /// From the wallet of the manager.
+  Future<Result<void>> payInvoice(String id, String invoiceId);
 }

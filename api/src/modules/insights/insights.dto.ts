@@ -57,7 +57,7 @@ export class FleetCalendarQueryDto {
   to: string;
 }
 
-export class SearchDto {
+export class InsightSearchDto {
   @Transform(trimmed)
   @IsString()
   @MinLength(2, { message: 'Saisissez au moins 2 caractères.' })
@@ -138,7 +138,7 @@ export class SimulationDto {
   occupancyPercent?: number;
 }
 
-export class ReportDto extends PeriodDto {
+export class InsightReportDto extends PeriodDto {
   @IsEnum(ReportType, { message: 'Rapport inconnu.' })
   type: ReportType;
 

@@ -204,6 +204,8 @@ const RULES: Record<T, TemplateRule> = {
   [T.FleetInvitationAccepted]: rule(C.Service, P.High),
   [T.FleetAccessRemoved]: rule(C.Service, P.High),
   [T.CompanyInvitation]: rule(C.Service, P.High),
+  [T.CompanyInvoiceIssued]: rule(C.Service, P.High),
+  [T.CompanyInvoiceOverdue]: rule(C.Service, P.High),
   [T.CompanyDecision]: rule(C.Service, P.High),
   [T.AdminApprovalRequested]: rule(C.Service, P.High),
   [T.StaffRoleChanged]: rule(C.Security, P.High),

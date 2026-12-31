@@ -68,7 +68,8 @@ Trois garde-fous, parce que l'ordre numérique n'est pas toujours l'ordre de dé
 - Backend : NestJS (TypeScript), PostgreSQL + PostGIS, BullMQ + Redis
 - Paiement : KKiaPay (`PAYMENTS_PROVIDER=kkiapay`), derrière l'interface `PaymentProvider` : le cahier demande une architecture compatible avec plusieurs PSP.
 - Notifications : WhatsApp Business (canal principal), FCM, SMS pour OTP et critique
-- Web (plus tard) : Next.js sur la même API
+- Administration : Next.js dans `admin/`, sur la même API
+- Web public (plus tard) : Next.js sur la même API
 
 ## Règles
 
@@ -96,6 +97,7 @@ Conventions et détail dans `docs/ARCHITECTURE.md`.
 - Infra locale : `docker compose up -d` (PostGIS 127.0.0.1:5433, Redis 127.0.0.1:6380)
 - API (`cd api`) : `pnpm start:dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm build`, `pnpm migration:generate src/database/migrations/<Nom>`, `pnpm migration:run`
 - Mobile (`cd mobile`) : `flutter analyze`, `flutter test`, `flutter run --dart-define=API_BASE_URL=http://localhost:3000`
+- Administration (`cd admin`) : `pnpm dev` (port 3001), `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm contract` après tout changement de l'API (détail dans `admin/README.md`)
 - Parcours sur appareil : `cd api && pnpm device:server`, puis `cd mobile && flutter test integration_test/app_test.dart -d <appareil> --dart-define=API_BASE_URL=<http://127.0.0.1:3000 sur iOS, http://10.0.2.2:3000 sur Android>`. Obligatoire avant de clore un module (voir `mobile/integration_test/README.md`)
 
 ## Structure prévue
@@ -111,6 +113,7 @@ wayicar/
 ├── scripts/
 │   └── convert-docx.sh
 ├── mobile/                     (Flutter)
+├── admin/                      (Next.js, back-office)
 └── api/                        (NestJS)
 ```
 

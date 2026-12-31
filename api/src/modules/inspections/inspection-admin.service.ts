@@ -15,7 +15,7 @@ import { Actor, InspectionJournal } from './inspection-journal';
 import { InspectionQueryService } from './inspection-query.service';
 import { InspectionStore } from './inspection.store';
 import { InspectionsService } from './inspections.service';
-import { AdminInspectionQueryDto, CorrectionDto, ReasonDto } from './inspections.dto';
+import { AdminInspectionQueryDto, CorrectionDto, InspectionReasonDto } from './inspections.dto';
 import { applyInspectionRule, inspectionNotFound, mediaNotFound } from './inspections.errors';
 import { toInspectionView } from './inspections.view';
 
@@ -106,7 +106,7 @@ export class InspectionAdminService {
     client: ClientContext,
     id: string,
     mediaId: string,
-    dto: ReasonDto,
+    dto: InspectionReasonDto,
   ) {
     const media = await this.mediaOf(id, mediaId);
     await this.store.media.update(mediaId, {
@@ -131,7 +131,7 @@ export class InspectionAdminService {
     client: ClientContext,
     id: string,
     mediaId: string,
-    dto: ReasonDto,
+    dto: InspectionReasonDto,
   ) {
     const media = await this.mediaOf(id, mediaId);
     if (media.status !== MediaStatus.Deleted) throw notDeleted();
@@ -156,7 +156,7 @@ export class InspectionAdminService {
    * Validation par l'administration quand une partie est absente ou injoignable (clés laissées
    * à l'accueil, WF-23). Mêmes conséquences qu'une double signature.
    */
-  async validate(user: AuthUser, client: ClientContext, id: string, dto: ReasonDto) {
+  async validate(user: AuthUser, client: ClientContext, id: string, dto: InspectionReasonDto) {
     const actor = adminActor(user, client);
     const validated = await this.store.manager.transaction(async (manager) => {
       const inspection = await this.store.lock(manager, id);

@@ -24,7 +24,7 @@ import { Vehicle } from './entities/vehicle.entity';
 import { VehicleBookings } from './vehicle-bookings.port';
 import { VehicleCompliance } from './vehicle-compliance';
 import { VehicleStore } from './vehicle.store';
-import { BlockDto, PeriodQueryDto } from './vehicles.dto';
+import { BlockDto, VehiclePeriodQueryDto } from './vehicles.dto';
 import { applyRule, vehicleLocked, vehicleNotFound } from './vehicles.errors';
 import { toBlockView } from './vehicles.view';
 
@@ -53,7 +53,7 @@ export class VehicleCalendarService {
     private readonly settings: SettingsService,
   ) {}
 
-  async ownerCalendar(ownerId: string, vehicleId: string, query: PeriodQueryDto) {
+  async ownerCalendar(ownerId: string, vehicleId: string, query: VehiclePeriodQueryDto) {
     const vehicle = await this.store.getOwned(ownerId, vehicleId);
     const range = this.range(query);
     return {
@@ -66,7 +66,7 @@ export class VehicleCalendarService {
   }
 
   /** Créneaux indisponibles d'une annonce publiée, sans leur motif. */
-  async publicAvailability(vehicleId: string, query: PeriodQueryDto) {
+  async publicAvailability(vehicleId: string, query: VehiclePeriodQueryDto) {
     const vehicle = await this.store.getById(vehicleId);
     if (!isPubliclyVisible(vehicle.status)) throw vehicleNotFound();
     const range = this.range(query);
@@ -322,7 +322,7 @@ export class VehicleCalendarService {
     ];
   }
 
-  private range(query: PeriodQueryDto): ClosedPeriod {
+  private range(query: VehiclePeriodQueryDto): ClosedPeriod {
     const range = { startAt: new Date(query.from), endAt: new Date(query.to) };
     if (range.endAt <= range.startAt) applyRule(() => validatePeriod(range, range.startAt, 0));
     if (range.endAt.getTime() - range.startAt.getTime() > MAX_RANGE_DAYS * DAY_MS) {

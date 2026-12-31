@@ -49,6 +49,7 @@ class PaymentOptionTile extends StatelessWidget {
                         Text(
                           switch (operator) {
                             PaymentOperator.wallet => 'Débit immédiat de votre solde',
+                            PaymentOperator.company => 'Ajouté à la facture du mois, rien à payer pour vous',
                             _ when operator.isApplication => 'Validation dans l’application ${operator.label}',
                             _ => 'Validation par code USSD',
                           },
@@ -91,7 +92,12 @@ class OperatorLogo extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(color: background, borderRadius: AppRadii.borderLogo),
         child: Text(
-          operator == PaymentOperator.wallet ? 'W' : operator.label.isEmpty ? '' : operator.label[0].toUpperCase(),
+          switch (operator) {
+            PaymentOperator.wallet => 'W',
+            PaymentOperator.company => 'E',
+            _ when operator.label.isEmpty => '',
+            _ => operator.label[0].toUpperCase(),
+          },
           style: context.textStyles.titleSmall?.copyWith(color: foreground),
         ),
       ),

@@ -65,6 +65,13 @@ export class Company {
   @Column({ type: 'jsonb' })
   policy: CompanyPolicy;
 
+  /** Facture à échéance (D-105) : null, valeur par défaut des réglages ; 0, non accordée. */
+  @Column({ type: 'int', nullable: true })
+  creditLimit: number | null;
+
+  @Column({ type: 'smallint', nullable: true })
+  paymentTermDays: number | null;
+
   @Column({ type: 'uuid' })
   createdBy: string;
 

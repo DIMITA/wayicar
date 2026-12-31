@@ -18,7 +18,7 @@ import {
 } from './domain/owner-report';
 import { daysIn, StatsPeriod } from './domain/owner-stats';
 import { OwnerReport, OwnerReportSchedule } from './entities/owner-insights.entity';
-import { ReportDto, ReportScheduleDto } from './insights.dto';
+import { InsightReportDto, ReportScheduleDto } from './insights.dto';
 import {
   periodInvalid,
   reportExpired,
@@ -66,7 +66,7 @@ export class OwnerReportsService implements OnModuleInit {
     this.tasks.register({ name: 'Rapports échus', run: () => this.removeExpired() });
   }
 
-  async create(ownerId: string, dto: ReportDto) {
+  async create(ownerId: string, dto: InsightReportDto) {
     const period = { from: dto.from, to: dto.to };
     if (period.to < period.from || daysIn(period) > MAX_DAYS) throw periodInvalid(MAX_DAYS);
     if (dto.vehicleId) {

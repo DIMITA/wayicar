@@ -20,7 +20,7 @@ const trimmed = ({ value }: { value: unknown }) =>
 const WHOLE_XOF = { message: 'Indiquez un montant en francs CFA entiers.' };
 const WHOLE = { message: 'Indiquez un nombre entier.' };
 
-export class CodeDto {
+export class ReferralCodeDto {
   @Transform(trimmed)
   @IsString({ message: 'Saisissez un code.' })
   @MinLength(4, { message: 'Ce code est trop court.' })

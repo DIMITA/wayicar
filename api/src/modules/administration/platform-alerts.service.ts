@@ -7,7 +7,7 @@ import { PeriodicTasks } from '../../common/jobs/periodic-tasks';
 import { NotificationService } from '../../notifications/notification.service';
 import { NotificationTemplate } from '../../notifications/templates';
 import { User, UserRole, UserStatus } from '../users/entities/user.entity';
-import { AlertQueryDto, AlertRuleDto, CreateIncidentDto } from './administration.dto';
+import { AdministrationAlertQueryDto, AlertRuleDto, CreateIncidentDto } from './administration.dto';
 import { isMetric, metric, METRIC_CODES, MetricCode } from './domain/metrics';
 import { AlertRule, PlatformAlert, PlatformAlertStatus } from './entities/platform-alert.entity';
 import { MetricsService } from './metrics.service';
@@ -33,7 +33,7 @@ export class PlatformAlertsService implements OnModuleInit {
     this.tasks.register({ name: 'Alertes de la plateforme', run: () => this.watch() });
   }
 
-  async list({ status, severity, page = 1, pageSize = 20 }: AlertQueryDto) {
+  async list({ status, severity, page = 1, pageSize = 20 }: AdministrationAlertQueryDto) {
     const [items, total] = await this.alerts.findAndCount({
       where: { ...(status && { status }), ...(severity && { severity }) },
       order: { createdAt: 'DESC' },

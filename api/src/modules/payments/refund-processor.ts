@@ -29,6 +29,7 @@ import { refundNotFound, refundNotRetryable } from './payments.errors';
 import { PaymentProvider, ProviderOperation } from './providers/payment-provider';
 import { ReceiptsService } from './receipts.service';
 import { AMOUNT_INCONSISTENT, RefundAllocator } from './refund-allocator';
+import { COMPANY_PROVIDER, CompanyRail } from './company/company-rail';
 import { PaymentVerifier, WALLET_PROVIDER, WalletRail } from './wallet/wallet-rail';
 
 const OPEN = [RefundStatus.Requested, RefundStatus.InProgress];
@@ -50,6 +51,7 @@ export class RefundProcessor {
     private readonly provider: PaymentProvider,
     private readonly verifier: PaymentVerifier,
     private readonly wallet: WalletRail,
+    private readonly company: CompanyRail,
     private readonly allocator: RefundAllocator,
     private readonly ledger: PaymentLedger,
     private readonly receipts: ReceiptsService,
@@ -189,11 +191,12 @@ export class RefundProcessor {
 
   private async submit(refund: PaymentRefund, part: RefundPart): Promise<void> {
     const charge = await this.transactions.findOneByOrFail({ id: part.transactionId });
+    if (charge.provider === COMPANY_PROVIDER) return this.creditInternally(refund, part, true);
     if (
       charge.provider === WALLET_PROVIDER ||
       (await this.wallet.isChosenFor(refund.payeeId, 'refundToWallet'))
     ) {
-      return this.creditWallet(refund, part);
+      return this.creditInternally(refund, part);
     }
     try {
       const result = await this.provider.createRefund({
@@ -215,19 +218,21 @@ export class RefundProcessor {
     }
   }
 
-  /** Remboursement sur le wallet : immédiat, vérifié dans la foulée. */
-  private async creditWallet(refund: PaymentRefund, part: RefundPart): Promise<void> {
-    const providerReference = await this.wallet.refund({
-      id: part.id,
-      userId: refund.payeeId,
-      amount: part.amount,
-      bookingId: refund.bookingId,
-    });
+  /** Remboursement sur le wallet ou le compte de l'entreprise : immédiat, vérifié dans la foulée. */
+  private async creditInternally(
+    refund: PaymentRefund,
+    part: RefundPart,
+    toCompany = false,
+  ): Promise<void> {
+    const order = { id: part.id, amount: part.amount, bookingId: refund.bookingId };
+    const providerReference = toCompany
+      ? await this.company.refund(order)
+      : await this.wallet.refund({ ...order, userId: refund.payeeId });
     await this.parts.update(
       { id: part.id, status: RefundPartStatus.Requested },
       {
         status: RefundPartStatus.Submitted,
-        provider: WALLET_PROVIDER,
+        provider: toCompany ? COMPANY_PROVIDER : WALLET_PROVIDER,
         providerReference,
         submittedAt: this.clock.now(),
       },
@@ -279,9 +284,7 @@ export class RefundProcessor {
       details: {
         bookingReference: booking.reference,
         lines: refund.lines,
-        method: parts.every((part) => part.provider === WALLET_PROVIDER)
-          ? 'WALLET'
-          : 'MOBILE_MONEY',
+        method: refundMethod(parts),
         operator: null,
         phoneMasked: null,
         providerReference: parts[0]?.providerReference ?? null,
@@ -298,4 +301,10 @@ export class RefundProcessor {
       .where('refund.id = :id', { id })
       .getOneOrFail();
   }
+}
+
+function refundMethod(parts: RefundPart[]): string {
+  const all = (provider: string) => parts.every((part) => part.provider === provider);
+  if (all(COMPANY_PROVIDER)) return 'COMPANY';
+  return all(WALLET_PROVIDER) ? 'WALLET' : 'MOBILE_MONEY';
 }

@@ -25,6 +25,8 @@ export enum PayoutWait {
 export enum PayoutBlocker {
   AccountMissing = 'PAYOUT_ACCOUNT_MISSING',
   KycNotVerified = 'KYC_NOT_VERIFIED',
+  /** Contrôle anti-fraude (D-099) : l'administration doit lever l'alerte. */
+  RiskRefused = 'RISK_REFUSED',
 }
 
 const HOUR_MS = 3_600_000;

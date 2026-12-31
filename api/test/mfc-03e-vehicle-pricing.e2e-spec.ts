@@ -259,6 +259,12 @@ describe('MFC-03E Tarification et règles de prix', () => {
         .set(asUser(admin))
         .expect(200);
       expect(body.status).toBe('SUSPENDED');
+      const { body: rules } = await ctx
+        .http()
+        .get(`/admin/vehicles/${id}/price-rules`)
+        .set(asUser(admin))
+        .expect(200);
+      expect(rules).toEqual([expect.objectContaining({ id: promo.id, status: 'SUSPENDED' })]);
       const quote = await publicQuote(id, { startAt: isoIn(2), endAt: isoIn(3) }).expect(200);
       expect(quote.body.promotionDiscount).toBe(0);
     });

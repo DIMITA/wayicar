@@ -497,6 +497,7 @@ class Booking {
     this.checkInRequirements,
     this.checkOutRequirements,
     this.delivery,
+    this.companyId,
   });
 
   factory Booking.fromJson(Map<String, dynamic> json) {
@@ -538,6 +539,7 @@ class Booking {
       trackerConsentAt: _instant(json['trackerConsentAt']),
       checkedOutAt: _instant(json['checkedOutAt']),
       delivery: BookingDelivery.maybe(json['delivery']),
+      companyId: json['companyId'] as String?,
     );
   }
 
@@ -575,6 +577,9 @@ class Booking {
 
   /// Null when the renter collects the vehicle.
   final BookingDelivery? delivery;
+
+  /// The company that pays (WF-40), null for a private booking.
+  final String? companyId;
 
   /// `CONFIRMED` only; null otherwise.
   final List<HandoverRequirement>? checkInRequirements;

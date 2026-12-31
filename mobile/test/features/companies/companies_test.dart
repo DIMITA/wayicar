@@ -51,6 +51,18 @@ final usageJson = {
   'byCategory': <Json>[],
 };
 
+final billingJson = {
+  'enabled': true,
+  'creditLimit': 1000000,
+  'outstanding': 150000,
+  'available': 850000,
+  'overdue': true,
+  'paymentTermDays': 30,
+  'invoices': [
+    {'id': 'i1', 'number': 'FE-2026-000001', 'amount': 150000, 'dueAt': '2026-11-30T00:00:00.000Z', 'state': 'OVERDUE'},
+  ],
+};
+
 void main() {
   late _MockRepository repository;
 
@@ -117,9 +129,30 @@ void main() {
   testWidgets('the manager sees members, rules and spending', (tester) async {
     when(() => repository.company('c1')).thenAnswer((_) async => Success(Company.fromJson(companyJson)));
     when(() => repository.usage('c1', any())).thenAnswer((_) async => Success(CompanyUsage.fromJson(usageJson)));
+    when(() => repository.billing('c1')).thenAnswer((_) async => Success(CompanyBilling.fromJson(billingJson)));
     await pump(tester, const CompanyScreen(companyId: 'c1'));
     expect(find.text(formatFcfa(140000)), findsWidgets);
     await tester.scrollUntilVisible(find.text('Awa Koné'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('** 04'), findsOneWidget);
+  });
+
+  testWidgets('the manager pays a late invoice from the wallet (D-105)', (tester) async {
+    when(() => repository.company('c1')).thenAnswer((_) async => Success(Company.fromJson(companyJson)));
+    when(() => repository.usage('c1', any())).thenAnswer((_) async => Success(CompanyUsage.fromJson(usageJson)));
+    when(() => repository.billing('c1')).thenAnswer((_) async => Success(CompanyBilling.fromJson(billingJson)));
+    when(() => repository.payInvoice('c1', 'i1')).thenAnswer((_) async => const Success(null));
+    await pump(tester, const CompanyScreen(companyId: 'c1'));
+    final pay = find.text('Payer avec mon wallet');
+    await tester.scrollUntilVisible(pay, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(pay);
+    await tester.pumpAndSettle();
+    expect(find.text('FE-2026-000001'), findsOneWidget);
+    expect(find.text('En retard'), findsOneWidget);
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Payer'));
+    await tester.pumpAndSettle();
+    verify(() => repository.payInvoice('c1', 'i1')).called(1);
+    expect(find.text('Facture payée.'), findsOneWidget);
   });
 }

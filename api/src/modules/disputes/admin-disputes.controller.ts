@@ -22,9 +22,9 @@ import {
   AdminDisputesQueryDto,
   AppealDecisionDto,
   AssignDto,
-  PeriodQueryDto,
+  DisputePeriodQueryDto,
   QualifyDto,
-  ReasonDto,
+  DisputeReasonDto,
   RecommendDto,
   RequestInfoDto,
 } from './disputes.dto';
@@ -54,7 +54,7 @@ export class AdminDisputesController {
   }
 
   @Get('stats')
-  stats(@Query() query: PeriodQueryDto) {
+  stats(@Query() query: DisputePeriodQueryDto) {
     return this.query.stats(query);
   }
 
@@ -64,7 +64,7 @@ export class AdminDisputesController {
   export(
     @CurrentUser() user: AuthUser,
     @Client() client: ClientContext,
-    @Query() query: PeriodQueryDto,
+    @Query() query: DisputePeriodQueryDto,
   ) {
     return this.query.exportCsv(user, client, query);
   }
@@ -114,7 +114,7 @@ export class AdminDisputesController {
   reject(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: DisputeReasonDto,
     @Client() client: ClientContext,
   ) {
     return this.view(user, this.instruction.reject(user, id, dto, client));
@@ -142,7 +142,7 @@ export class AdminDisputesController {
   suspend(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: DisputeReasonDto,
     @Client() client: ClientContext,
   ) {
     return this.view(user, this.instruction.suspend(user, id, dto, client));
@@ -170,7 +170,7 @@ export class AdminDisputesController {
   sendBack(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: DisputeReasonDto,
     @Client() client: ClientContext,
   ) {
     return this.view(user, this.instruction.sendBack(user, id, dto, client));
@@ -187,7 +187,7 @@ export class AdminDisputesController {
   cancelDecision(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: DisputeReasonDto,
     @Client() client: ClientContext,
   ) {
     return this.view(user, this.instruction.cancelDecision(user, id, dto, client));
@@ -230,7 +230,7 @@ export class AdminDisputesController {
     @CurrentUser() user: AuthUser,
     @Id() id: string,
     @EvidenceId() evidenceId: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: DisputeReasonDto,
     @Client() client: ClientContext,
   ) {
     const evidence = await this.evidence.review(
@@ -249,7 +249,7 @@ export class AdminDisputesController {
     @CurrentUser() user: AuthUser,
     @Id() id: string,
     @EvidenceId() evidenceId: string,
-    @Body() dto: ReasonDto,
+    @Body() dto: DisputeReasonDto,
     @Client() client: ClientContext,
   ) {
     await this.evidence.purge(user, id, evidenceId, dto, client);

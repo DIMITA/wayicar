@@ -39,7 +39,7 @@ export class ResponseDto {
   text: string;
 }
 
-export class ReportDto {
+export class ReviewReportDto {
   @IsIn(['REVIEW', 'RESPONSE'])
   target: 'REVIEW' | 'RESPONSE';
 
@@ -61,7 +61,7 @@ export class CaseMessageDto {
   message: string;
 }
 
-export class DecisionDto {
+export class ReviewDecisionDto {
   @IsEnum(ModerationDecision)
   decision: ModerationDecision;
 
@@ -88,7 +88,7 @@ export class InfoRequestDto {
   message: string;
 }
 
-export class PageQueryDto {
+export class ReviewPageQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -103,13 +103,13 @@ export class PageQueryDto {
   pageSize?: number;
 }
 
-export class PublicReviewsQueryDto extends PageQueryDto {
+export class PublicReviewsQueryDto extends ReviewPageQueryDto {
   @IsOptional()
   @IsIn(['OWNER', 'RENTER'])
   as?: 'OWNER' | 'RENTER';
 }
 
-export class AdminReviewsQueryDto extends PageQueryDto {
+export class AdminReviewsQueryDto extends ReviewPageQueryDto {
   @IsOptional()
   @IsString()
   status?: string;
@@ -127,13 +127,13 @@ export class AdminReviewsQueryDto extends PageQueryDto {
   bookingId?: string;
 }
 
-export class AdminCasesQueryDto extends PageQueryDto {
+export class AdminCasesQueryDto extends ReviewPageQueryDto {
   @IsOptional()
   @IsString()
   status?: string;
 }
 
-export class StatsQueryDto {
+export class ReviewStatsQueryDto {
   @IsOptional()
   @IsString()
   from?: string;

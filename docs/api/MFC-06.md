@@ -93,6 +93,7 @@ Un wallet par compte, créé au premier usage. Le solde n'est jamais stocké : c
   - Un paiement prend d'abord l'avoir qui expire le premier, puis l'argent de l'utilisateur.
   - Une annulation rend d'abord les avoirs dépensés pour cette réservation. Un avoir rendu après sa date de fin repart pour sa durée d'origine.
   - Le reste non dépensé expire au balayage, avec une notification.
+- **Payer sur la facture de l'entreprise** (D-105) : `operator: "COMPANY"` quand la réservation a un `companyId`. Voir `docs/api/MFC-12.md`.
 - **Payer une réservation** : `POST /bookings/:id/payment` avec `operator: "WALLET"`. Débit immédiat ; la confirmation suit le même chemin que Mobile Money. Aucun frais d'encaissement pour le propriétaire.
 - **Remboursement et caution** : sur le wallet si le paiement en venait, ou si `refundToWallet` est choisi. Immédiat.
 - **Versement** : sur le wallet si `payoutToWallet` est choisi, sans coordonnées Mobile Money. L'identité vérifiée reste exigée.
@@ -203,7 +204,7 @@ Le balayage (toutes les `payments.sweepIntervalMinutes`, 5 min) crée **un verse
 
 | Statut | Signification |
 |---|---|
-| `HELD` | Retenu : `blockers` parmi `PAYOUT_ACCOUNT_MISSING`, `KYC_NOT_VERIFIED` |
+| `HELD` | Retenu : `blockers` parmi `PAYOUT_ACCOUNT_MISSING`, `KYC_NOT_VERIFIED`, `RISK_REFUSED` (score au-dessus du seuil de blocage : l'argent attend que la conformité lève le doute, D-099) |
 | `READY` | Prêt, montant réservé au journal |
 | `IN_PROGRESS` | Chez le prestataire |
 | `PAID` | Versé : justificatif `JV-…`, « Versement effectué » |

@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
-import { DomainError } from '../../common/errors/domain-error';
+import { conflict, DomainError } from '../../common/errors/domain-error';
 import { formatXof } from '../../common/money/xof';
+import { CompanyChargeRefusal } from './domain/company-credit';
 import { PaymentRuleError } from './domain/payment-rule-error';
 
 const RULES: Record<
@@ -284,3 +285,21 @@ export const adjustmentSamePerson = () =>
     'Un autre administrateur doit valider cet ajustement.',
     HttpStatus.FORBIDDEN,
   );
+
+const COMPANY_REFUSALS: Record<CompanyChargeRefusal, string> = {
+  COMPANY_BILLING_OFF:
+    'Votre entreprise ne peut pas être facturée pour cette location. Payez-la autrement.',
+  COMPANY_INVOICE_OVERDUE:
+    'Une facture de votre entreprise est en retard. Prévenez son gestionnaire ou payez autrement.',
+  COMPANY_CREDIT_LIMIT:
+    'Cette location dépasse le montant que votre entreprise peut encore engager.',
+};
+
+export const companyBillingRefused = (reason: CompanyChargeRefusal) =>
+  new DomainError(reason, COMPANY_REFUSALS[reason], HttpStatus.UNPROCESSABLE_ENTITY);
+
+export const companyInvoiceNotFound = () =>
+  new DomainError('COMPANY_INVOICE_NOT_FOUND', 'Facture introuvable.', HttpStatus.NOT_FOUND);
+
+export const companyInvoicePaid = () =>
+  conflict('COMPANY_INVOICE_PAID', 'Cette facture est déjà réglée.');

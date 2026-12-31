@@ -12,7 +12,7 @@ import { InboxNotification } from './entities/inbox-notification.entity';
 import { NotificationDelivery } from './entities/notification-delivery.entity';
 import { destinationOf, NotificationEngine } from './notification-engine';
 import { NotificationActor, NotificationJournal } from './notification-journal';
-import { AdminNotificationQueryDto, StatsQueryDto } from './notifications.dto';
+import { AdminNotificationQueryDto, NotificationStatsQueryDto } from './notifications.dto';
 import { notificationNotFound, nothingToResend } from './notifications.errors';
 import { deliveryView, inboxView, maskDestination } from './notifications.view';
 import { NotificationPreferencesService } from './preferences.service';
@@ -170,7 +170,7 @@ export class NotificationAdminService {
   }
 
   /** Tableau de délivrabilité par canal (MFC-09F §3, KPI MFC-09). */
-  async stats(query: StatsQueryDto) {
+  async stats(query: NotificationStatsQueryDto) {
     const builder = this.deliveries
       .createQueryBuilder('d')
       .select('d.channel', 'channel')

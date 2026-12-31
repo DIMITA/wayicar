@@ -114,6 +114,11 @@ enum PayoutBlocker {
     'Identité non vérifiée',
     'Terminez la vérification de votre identité pour recevoir vos revenus.',
   ),
+  riskRefused(
+    'RISK_REFUSED',
+    'Compte en cours de vérification',
+    'Notre équipe doit vérifier votre compte avant de verser vos revenus. Contactez le support.',
+  ),
   unknown('', 'Versement retenu', 'Contactez le support pour en connaître la raison.');
 
   const PayoutBlocker(this.apiName, this.label, this.guidance);
@@ -190,7 +195,7 @@ String transactionStatusLabel(TransactionType type, String status) {
 /// loaded), else from the default operators; an unknown code shows as is.
 String operatorLabel(String? code, [List<PaymentOperator> known = PaymentOperator.fallback]) {
   if (code == null) return 'Mobile Money';
-  for (final operator in [...known, ...PaymentOperator.fallback, PaymentOperator.wallet]) {
+  for (final operator in [...known, ...PaymentOperator.fallback, PaymentOperator.wallet, PaymentOperator.company]) {
     if (operator.code == code) return operator.label;
   }
   return code;

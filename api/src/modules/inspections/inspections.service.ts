@@ -31,7 +31,7 @@ import { Inspection, InspectionPhase } from './entities/inspection.entity';
 import { Actor, InspectionJournal } from './inspection-journal';
 import { InspectionNotifier } from './inspection-notifier';
 import { InspectionStore } from './inspection.store';
-import { DamageDto, MediaDto, ReadingsDto, ReasonDto, SignDto } from './inspections.dto';
+import { DamageDto, MediaDto, ReadingsDto, InspectionReasonDto, SignDto } from './inspections.dto';
 import {
   accessoryUnknown,
   applyInspectionRule,
@@ -355,7 +355,11 @@ export class InspectionsService {
   }
 
   /** « Validation refusée » (MFC-08A §7) : les signatures sont effacées, la saisie reprend. */
-  async refuse(ctx: PartyContext, phase: InspectionPhase, dto: ReasonDto): Promise<Inspection> {
+  async refuse(
+    ctx: PartyContext,
+    phase: InspectionPhase,
+    dto: InspectionReasonDto,
+  ): Promise<Inspection> {
     const refused = await this.store.manager.transaction(async (manager) => {
       const inspection = await this.store.lock(
         manager,

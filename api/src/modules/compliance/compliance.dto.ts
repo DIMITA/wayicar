@@ -17,7 +17,7 @@ import { AlertDecision } from './entities/compliance-alert.entity';
 const trimmed = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-export class AlertQueryDto {
+export class ComplianceAlertQueryDto {
   @IsOptional()
   @IsEnum(AlertStatus, { message: 'Statut inconnu.' })
   status?: AlertStatus;

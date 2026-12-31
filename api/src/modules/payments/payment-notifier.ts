@@ -13,6 +13,8 @@ import { WALLET_OPERATOR } from './wallet/wallet-rail';
 const BLOCKER_ACTIONS: Record<PayoutBlocker, string> = {
   [PayoutBlocker.AccountMissing]:
     'Renseignez votre numéro Mobile Money dans « Coordonnées de versement » pour les recevoir.',
+  [PayoutBlocker.RiskRefused]:
+    'Notre équipe doit d’abord vérifier votre compte. Contactez le support.',
   [PayoutBlocker.KycNotVerified]: 'Finalisez la vérification de votre identité pour les recevoir.',
 };
 

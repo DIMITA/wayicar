@@ -14,7 +14,7 @@ import {
 import { AuthUser, Client, ClientContext, CurrentUser, Roles } from '../../common/auth/auth-user';
 import { UserRole } from '../users/entities/user.entity';
 import { ComplianceReviewService } from './compliance-review.service';
-import { AlertQueryDto, ComplianceReportDto, MoveAlertDto } from './compliance.dto';
+import { ComplianceAlertQueryDto, ComplianceReportDto, MoveAlertDto } from './compliance.dto';
 import { AlertStatus } from './domain/alert-status';
 
 @Controller('me/compliance')
@@ -47,7 +47,7 @@ export class AdminComplianceController {
   }
 
   @Get('alerts')
-  list(@Query() { status, userId, page = 1, pageSize = 20 }: AlertQueryDto) {
+  list(@Query() { status, userId, page = 1, pageSize = 20 }: ComplianceAlertQueryDto) {
     return this.reviews.list(
       { ...(status && { status }), ...(userId && { userId }) },
       page,

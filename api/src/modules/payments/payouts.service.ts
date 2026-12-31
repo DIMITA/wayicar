@@ -4,6 +4,7 @@ import { EntityManager, FindOptionsWhere, In, MoreThan, Repository } from 'typeo
 import { Clock } from '../../common/clock/clock';
 import { DomainError } from '../../common/errors/domain-error';
 import { SettingsService } from '../../settings/settings.service';
+import { ComplianceScreening } from '../compliance/compliance-screening.service';
 import { Booking } from '../bookings/entities/booking.entity';
 import { KycGate, KycPurpose } from '../kyc/kyc-gate';
 import { ObservedTransaction, ProviderStatus } from './domain/charge-status';
@@ -73,6 +74,7 @@ export class PayoutsService {
     private readonly ledger: PaymentLedger,
     private readonly accounts: PayoutAccountsService,
     private readonly kyc: KycGate,
+    private readonly compliance: ComplianceScreening,
     private readonly provider: PaymentProvider,
     private readonly verifier: PaymentVerifier,
     private readonly wallet: WalletRail,
@@ -292,6 +294,12 @@ export class PayoutsService {
     }
     const toWallet = await this.wallet.isChosenFor(ownerId, 'payoutToWallet');
     const blockers = await this.blockersOf(ownerId, account);
+    if (!blockers.length) {
+      const alreadyRefused = !!open?.blockers.includes(PayoutBlocker.RiskRefused);
+      if (await this.compliance.refusesPayout(ownerId, total, alreadyRefused)) {
+        blockers.push(PayoutBlocker.RiskRefused);
+      }
+    }
     if (blockers.length)
       return this.holdForBlockers(manager, ownerId, open, total, items, blockers);
     const values = {

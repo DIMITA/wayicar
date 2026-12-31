@@ -89,7 +89,7 @@ export class EvidenceDto {
   replacesId?: string;
 }
 
-export class MessageDto {
+export class DisputeMessageDto {
   @IsString()
   @MaxLength(TEXT_MAX)
   body: string;
@@ -101,7 +101,7 @@ export class MessageDto {
   internal?: boolean;
 }
 
-export class ReasonDto {
+export class DisputeReasonDto {
   @Transform(trimmed)
   @IsString()
   @MaxLength(TEXT_MAX)
@@ -248,7 +248,7 @@ export class AdminDisputesQueryDto {
   pageSize?: number;
 }
 
-export class PeriodQueryDto {
+export class DisputePeriodQueryDto {
   @IsOptional()
   @IsISO8601()
   from?: string;

@@ -1,15 +1,21 @@
 import type { Response } from 'supertest';
 import { bearer, RegisteredAccount } from './support/accounts';
 import {
+  act,
   bookableVehicle,
   confirmedBooking,
+  getBooking,
   inHours,
+  payBooking,
   readyRenter,
   requestBooking,
+  subjectsOf,
 } from './support/bookings';
 import { staff } from './support/kyc';
+import { ledgerTotal, sweepPayments } from './support/payments';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
 import { verifiedOwner } from './support/vehicles';
+import { balanceOf, fundWallet } from './support/wallet';
 
 const COMPANY = {
   name: 'Bénin Logistique',
@@ -135,5 +141,100 @@ describe('WF-40 Comptes entreprise', () => {
       [driver.id],
     );
     for (const { name } of recipients) expect(name).toBe(COMPANY.name);
+  });
+
+  describe('facture à échéance (D-105)', () => {
+    const DAYS = 24 * 3_600_000;
+    const byCompany = { operator: 'COMPANY' };
+    const book = async (companyId: string, hours = 72) => {
+      const { body } = await requestBooking(ctx, driver, request(companyId, hours)).expect(201);
+      await act(ctx, owner, body.id as string, 'accept').expect(200);
+      return body.id as string;
+    };
+    const pay = (id: string) => act(ctx, driver, id, 'payment', byCompany);
+    const billing = async (id: string): Promise<Response['body']> =>
+      (await send('get', `/me/companies/${id}/billing`, manager).expect(200)).body;
+
+    it('le conducteur ne débourse rien, l’entreprise reçoit une facture puis la règle', async () => {
+      const id = await activeCompany();
+      const bookingId = await book(id);
+      await pay(bookingId).expect(200);
+      await sweepPayments(ctx);
+      const { body: booking } = await getBooking(ctx, driver, bookingId).expect(200);
+      expect(booking.status).toBe('CONFIRMED');
+      expect(booking.companyId).toBe(id);
+      expect((await getBooking(ctx, owner, bookingId).expect(200)).body.companyId).toBeNull();
+      const due = booking.price.totalAmount as number;
+      expect(await billing(id)).toMatchObject({ outstanding: due, overdue: false, invoices: [] });
+      expect(await ledgerTotal(ctx)).toBe(0);
+
+      ctx.clock.advance(32 * DAYS);
+      await sweepPayments(ctx);
+      await sweepPayments(ctx);
+      const { invoices } = await billing(id);
+      expect(invoices).toHaveLength(1);
+      const [invoice] = invoices;
+      expect(invoice).toMatchObject({ state: 'ISSUED', lines: [expect.any(Object)] });
+      expect(subjectsOf(ctx, manager)).toContain(`Facture ${invoice.number as string}`);
+      const path = `/me/companies/${id}/invoices/${invoice.id as string}`;
+      const pdf = await send('get', `${path}/document`, manager).expect(200);
+      expect(pdf.headers['content-type']).toBe('application/pdf');
+      await send('get', `${path}/document`, driver).expect(404);
+
+      ctx.clock.advance(31 * DAYS);
+      await sweepPayments(ctx);
+      expect((await billing(id)).overdue).toBe(true);
+      const paid = `/admin/companies/invoices/${invoice.id as string}/paid`;
+      await send('post', paid, manager, { reference: 'VIR-1' }).expect(403);
+      await send('post', paid, admin, { reference: 'VIR-1' }).expect(200);
+      await send('post', paid, admin, { reference: 'VIR-1' }).expect(409);
+      expect(await billing(id)).toMatchObject({ overdue: false, invoices: [{ state: 'PAID' }] });
+      expect(await ledgerTotal(ctx)).toBe(0);
+    });
+
+    it('un gestionnaire règle avec son wallet', async () => {
+      const id = await activeCompany();
+      await pay(await book(id)).expect(200);
+      await sweepPayments(ctx);
+      ctx.clock.advance(32 * DAYS);
+      await sweepPayments(ctx);
+      const [invoice] = (await billing(id)).invoices;
+      const path = `/me/companies/${id}/invoices/${invoice.id as string}/pay`;
+      await send('post', path, manager).expect(422);
+      await fundWallet(ctx, manager, invoice.amount as number);
+      expect((await send('post', path, manager).expect(200)).body.state).toBe('PAID');
+      expect(await balanceOf(ctx, manager)).toBe(0);
+    });
+
+    it('annulation : la dette de l’entreprise baisse, rien ne revient au conducteur', async () => {
+      const id = await activeCompany();
+      const bookingId = await book(id, 200);
+      await pay(bookingId).expect(200);
+      await sweepPayments(ctx);
+      await act(ctx, driver, bookingId, 'cancel', { reason: 'CHANGE_OF_PLANS' }).expect(200);
+      await sweepPayments(ctx);
+      expect((await billing(id)).outstanding).toBe(0);
+      expect(await balanceOf(ctx, driver)).toBe(0);
+    });
+
+    it('refuse au-delà du crédit accordé par l’administration, et hors entreprise', async () => {
+      const id = await activeCompany();
+      const bookingId = await book(id);
+      const limit = { creditLimit: 1_000 };
+      await send('put', `/admin/companies/${id}/billing`, manager, limit).expect(403);
+      await send('put', `/admin/companies/${id}/billing`, admin, limit).expect(200);
+      expect((await pay(bookingId).expect(422)).body.code).toBe('COMPANY_CREDIT_LIMIT');
+      await send('put', `/admin/companies/${id}/billing`, admin, { creditLimit: 0 }).expect(200);
+      expect((await pay(bookingId).expect(422)).body.code).toBe('COMPANY_BILLING_OFF');
+      await payBooking(ctx, driver, admin, bookingId);
+
+      const { body: own } = await requestBooking(ctx, driver, {
+        vehicleId,
+        startAt: inHours(ctx, 200),
+        endAt: inHours(ctx, 224),
+      }).expect(201);
+      await act(ctx, owner, own.id as string, 'accept').expect(200);
+      expect((await pay(own.id as string).expect(422)).body.code).toBe('COMPANY_BILLING_OFF');
+    });
   });
 });

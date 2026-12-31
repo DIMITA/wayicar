@@ -16,6 +16,7 @@ import { PayoutsService } from './payouts.service';
 import { PaymentJob, PaymentScheduler } from './ports/payment-scheduler';
 import { ReceiptDocumentsService } from './receipt-documents.service';
 import { RefundProcessor } from './refund-processor';
+import { CompanyInvoicesService } from './company/company-invoices.service';
 import { WalletCreditsService } from './wallet/wallet-credits.service';
 import { WalletTopUpsService } from './wallet/wallet-top-ups.service';
 import { WalletWithdrawalsService } from './wallet/wallet-withdrawals.service';
@@ -32,6 +33,7 @@ export interface SweepReport {
   creditsExpired: number;
   referralsRewarded: number;
   receiptsSent: number;
+  companyInvoicesIssued: number;
   payoutsSubmitted: number;
 }
 
@@ -49,6 +51,7 @@ export class PaymentJobRunner {
     private readonly topUps: WalletTopUpsService,
     private readonly withdrawals: WalletWithdrawalsService,
     private readonly credits: WalletCreditsService,
+    private readonly companyInvoices: CompanyInvoicesService,
     private readonly referrals: ReferralsService,
     private readonly documents: ReceiptDocumentsService,
     private readonly settings: SettingsService,
@@ -81,6 +84,7 @@ export class PaymentJobRunner {
       creditsExpired: 0,
       referralsRewarded: 0,
       receiptsSent: 0,
+      companyInvoicesIssued: 0,
       payoutsSubmitted: 0,
     };
     for (const charge of await this.chargesToCheck()) {
@@ -121,6 +125,9 @@ export class PaymentJobRunner {
     });
     await this.safely('parrainages', async () => {
       report.referralsRewarded = await this.referrals.settleDue();
+    });
+    await this.safely('factures des entreprises', async () => {
+      report.companyInvoicesIssued = await this.companyInvoices.runDue();
     });
     await this.safely('envoi des documents', async () => {
       report.receiptsSent = await this.documents.sendPending();

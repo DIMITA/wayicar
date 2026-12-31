@@ -20,9 +20,9 @@ import {
   AdminCasesQueryDto,
   AdminReviewsQueryDto,
   CaseMessageDto,
-  DecisionDto,
+  ReviewDecisionDto,
   InfoRequestDto,
-  StatsQueryDto,
+  ReviewStatsQueryDto,
 } from './reviews.dto';
 
 const Id = () => Param('id', ParseUUIDPipe);
@@ -39,7 +39,7 @@ export class AdminReviewsController {
   }
 
   @Get('stats')
-  stats(@Query() query: StatsQueryDto) {
+  stats(@Query() query: ReviewStatsQueryDto) {
     return this.query.stats(query.from, query.to);
   }
 
@@ -49,7 +49,7 @@ export class AdminReviewsController {
   export(
     @CurrentUser() user: AuthUser,
     @Client() client: ClientContext,
-    @Query() query: StatsQueryDto,
+    @Query() query: ReviewStatsQueryDto,
   ) {
     return this.query.exportCsv(user, client, query.from, query.to);
   }
@@ -98,7 +98,7 @@ export class AdminReviewCasesController {
   decide(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() dto: DecisionDto,
+    @Body() dto: ReviewDecisionDto,
     @Client() client: ClientContext,
   ) {
     return this.moderation.decide(user, id, dto, client);

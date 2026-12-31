@@ -18,7 +18,7 @@ import { BookingLedger } from './booking-ledger';
 import { BookingNotifier } from './booking-notifier';
 import { BookingStore } from './booking.store';
 import { paymentNotExpected, renterKycInvalid, vehicleUnavailable } from './bookings.errors';
-import { DecisionDto, RefuseDto } from './bookings.dto';
+import { BookingDecisionDto, RefuseDto } from './bookings.dto';
 import { priceOf } from './bookings.view';
 import { PayerInput } from './ports/booking-payments.port';
 import { BookingJob, BookingScheduler } from './ports/booking-scheduler';
@@ -41,7 +41,7 @@ export class BookingDecisionService {
     private readonly clock: Clock,
   ) {}
 
-  async accept(user: AuthUser, id: string, dto: DecisionDto): Promise<Booking> {
+  async accept(user: AuthUser, id: string, dto: BookingDecisionDto): Promise<Booking> {
     const booking = await this.load(id);
     this.store.assertParty(booking, user, [BookingParty.Owner]);
     return this.doAccept(booking, user.id, dto);
@@ -53,7 +53,7 @@ export class BookingDecisionService {
     return this.doRefuse(booking, user.id, dto);
   }
 
-  async forceAccept(actorId: string, id: string, dto: DecisionDto): Promise<Booking> {
+  async forceAccept(actorId: string, id: string, dto: BookingDecisionDto): Promise<Booking> {
     return this.doAccept(await this.load(id), actorId, dto, BookingParty.Admin);
   }
 
@@ -85,7 +85,7 @@ export class BookingDecisionService {
   private async doAccept(
     booking: Booking,
     actorId: string,
-    dto: DecisionDto,
+    dto: BookingDecisionDto,
     actorParty = BookingParty.Owner,
   ): Promise<Booking> {
     await this.assertStillBookable(booking);

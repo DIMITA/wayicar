@@ -20,7 +20,7 @@ import {
   BlockDto,
   ExtendMaintenanceDto,
   MaintenanceDto,
-  PeriodQueryDto,
+  VehiclePeriodQueryDto,
   ResolveMaintenanceDto,
 } from './vehicles.dto';
 
@@ -38,7 +38,11 @@ export class MeVehicleCalendarController {
   ) {}
 
   @Get('calendar')
-  calendarView(@CurrentUser() user: AuthUser, @Id() id: string, @Query() query: PeriodQueryDto) {
+  calendarView(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @Query() query: VehiclePeriodQueryDto,
+  ) {
     return this.calendar.ownerCalendar(user.id, id, query);
   }
 

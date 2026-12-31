@@ -1,6 +1,6 @@
 # MFC-13 · Administration
 
-API seulement : le back-office web (Next.js) reste à construire. Toutes les routes exigent un compte de l'équipe ; « admin » : administrateur seul. Second facteur obligatoire en production (voir `MFC-01.md`).
+L'interface est dans `admin/` (voir `admin/README.md`). Toutes les routes exigent un compte de l'équipe ; « admin » : administrateur seul. Second facteur obligatoire en production (voir `MFC-01.md`).
 
 | Route | Rôle | Effet |
 |---|---|---|

@@ -112,6 +112,24 @@ void main() {
     });
   });
 
+  testWidgets('a company booking goes on the invoice of the company (D-105)', (tester) async {
+    harness.showBooking({...toPay(), 'companyId': 'c1'});
+    await harness.pump(tester, screen);
+
+    expect(find.text('Facturer à l’entreprise'), findsOneWidget);
+    harness.showBooking({...toPay(payments: [paymentItemJson()]), 'companyId': 'c1'});
+    await tester.tap(find.widgetWithText(FilledButton, 'Payer ${formatFcfa(170000)}'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final request = verify(() => harness.repository.pay(bookingId, captureAny(), changeId: null)).captured.single
+        as PaymentRequest;
+    expect(request.operator, PaymentOperator.company);
+    expect(request.phone, isNull);
+    expect(find.text('Facturation demandée'), findsOneWidget);
+  });
+
   group('payment window of the provider (KKiaPay)', () {
     const checkout = PaymentCheckout(
       paymentId: 'pay-1',

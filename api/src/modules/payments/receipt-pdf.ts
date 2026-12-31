@@ -31,7 +31,11 @@ const LINES: Record<PaymentLineKind, string> = {
   [PaymentLineKind.Deposit]: 'Caution',
 };
 
-const METHODS: Record<string, string> = { MOBILE_MONEY: 'Mobile Money', WALLET: 'Wallet Wayicar' };
+const METHODS: Record<string, string> = {
+  MOBILE_MONEY: 'Mobile Money',
+  WALLET: 'Wallet Wayicar',
+  COMPANY: 'Facturé à l’entreprise',
+};
 
 const formatDay = (date: Date) =>
   new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(date);
