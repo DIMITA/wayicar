@@ -17,12 +17,13 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Impact** : le volume de travail du MVP. Le cahier a 16 modules, dont contrats, wallet, AML, administration et reporting. Le plan de 10 semaines du README ne le couvre pas.
 - **Décision** : on veut plus de mvp et on doit tout mettre dedans aujourd'hui on peut
 - **Construit** : les 16 modules, phases 2 et 3 comprises (API et application). Le site d'administration est dans `admin/`, sans maquette Figma : il reprend les couleurs et les polices de l'application. Le site web public vient plus tard.
-- **Reste à faire** : PDF/A (D-042), contrats en plusieurs langues, modération des avis par IA, purge automatique des données anciennes (D-106), envoi des sinistres à un assureur, virement bancaire et paiement international, badge « Hôte fondateur » (date de lancement à fixer), seuils de risque par pays (D-099).
+- **Reste à faire** : site web public. Dépendent d'un tiers à choisir : traceurs GPS (D-104), assureur connecté, liste de sanctions (D-099), carte bancaire à faire activer par KKiaPay.
 - **Date** : 30/12/2026
 
 ### D-037 · Contenu juridique des modèles de contrat
 
 - **Contexte** : aucun texte juridique n'est fourni. Le modèle par défaut, publié tant qu'aucun autre ne l'est, est marqué « à faire valider par un juriste ». Il ne reprend que les données et règles déjà appliquées par la plateforme.
+- **Contrats en anglais** : même texte traduit, utilisé quand les deux parties ont choisi l'anglais. À faire valider aussi.
 - **À faire** : validation par un juriste (droit OHADA, Bénin), puis publication d'un modèle via `/admin/contract-templates`.
 - **Décision** : _à renseigner_
 
@@ -49,7 +50,7 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 
 ### D-042 · Format d'archivage PDF/A
 
-- **Implémenté en attendant** : PDF reproductible (pdf-lib), sans police incorporée ni métadonnées XMP : pas conforme PDF/A.
+- **Implémenté** : PDF/A-2b, contrôlé avec veraPDF. Les documents créés avant ne sont pas convertis.
 - **Décision** : _à renseigner_
 
 ### D-043 · Rôle « Juridique » et validation des modèles
@@ -248,14 +249,16 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 
 ### D-073 · Badges et statuts de réputation
 
-- **Contexte** : MFC-10B §7 et `02_Modules_Fonctionnels` §10 donnent des badges « à titre d'exemple ». « Hôte fondateur » dépend de la date de lancement, à fixer.
+- **Contexte** : MFC-10B §7 et `02_Modules_Fonctionnels` §10 donnent des badges « à titre d'exemple ». « Hôte fondateur » dépend de la date de lancement.
 - **Implémenté en attendant** (`reviews.badges`) :
   - Hôte vérifié : identité vérifiée et une location terminée.
   - Super Hôte : note d'au moins 4,8 sur 5 avis et 5 locations, aucune annulation du propriétaire sur 12 mois.
   - Réponse rapide : délai médian de réponse aux demandes de 2 h au plus, sur 5 réponses.
   - Conducteur fiable : identité vérifiée et note d'au moins 4,5 sur 3 avis.
   - Véhicule premium : note d'au moins 4,8 sur 5 avis.
-  Aucun badge pendant une suspension. Statut « dégradé » sous 3 sur 5 (score pondéré, 3 avis au moins), « sous surveillance » tant qu'un dossier d'anomalie est ouvert. Pas d'« Hôte fondateur ».
+  Aucun badge pendant une suspension. Statut « dégradé » sous 3 sur 5 (score pondéré, 3 avis au moins), « sous surveillance » tant qu'un dossier d'anomalie est ouvert.
+  Hôte fondateur : une location terminée dans les 180 jours après le lancement. Le badge n'apparaît qu'une fois la date saisie dans « Réglages ».
+- **À renseigner** : la date de lancement.
 - **Décision** : _à confirmer_
 
 ### D-074 · Catégorie de notification « Avis »
@@ -393,73 +396,11 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **À vérifier avant ouverture au public** : avis d'un juriste ou accord écrit de KKiaPay sur la garde des fonds.
 - **Décision** : oui implemente et l'agrement on le demande
 
-### D-099 · Contrôle anti-fraude avant paiement (MFC-06H)
-
-- **Contexte** : le cahier demande un score de risque, des alertes et des blocages, sans donner de seuil. Il cite aussi les listes de sanctions et les personnes politiquement exposées, sans fournisseur.
-- **Implémenté en attendant** : chaque paiement, rechargement et retrait est noté sur 100. À partir de 40 : alerte. À partir de 80 : l'opération attend une décision. Tous les seuils sont réglables par l'administration. Le support instruit, seul l'administrateur suspend ou clôt. Aucune liste de sanctions n'est consultée (interface `SanctionsScreening` prête).
-- **À trancher** : les seuils, et le fournisseur des listes de sanctions.
-- **Décision** : on fait l'analyse et si c'est un risque on refuse de verser l'argent
-
-### D-100 · Livraison et demi-journée
-
-- **Contexte** : le cahier les cite (§1.4, WF-35) sans chiffrer ni la durée d'une demi-journée, ni la zone, ni les frais.
-- **Implémenté en attendant** : le propriétaire fixe un prix de demi-journée (6 h au plus) et une offre de livraison : rayon (50 km au plus), forfait et prix par kilomètre (50 000 FCFA au plus au total). Distance à vol d'oiseau depuis la position publique du véhicule. Les frais de livraison comptent dans la commission et suivent la politique d'annulation, comme une option. L'adresse de livraison est montrée au propriétaire après le paiement.
-- **Décision** : oui
-
-### D-101 · Parrainage et coupons (WF-37)
-
-- **Contexte** : le cahier demande un code de parrainage, des conditions et une récompense, sans aucun montant ni délai.
-- **Implémenté en attendant**, tout réglable par l'admin : 5 000 FCFA au parrain et 2 000 FCFA au filleul, en avoirs valables 180 jours ; le code se saisit dans les 30 jours après l'inscription et avant la première location ; la récompense part après la première location terminée, dans les 180 jours ; 20 récompenses par parrain et par an. Une location avec le parrain ne compte pas ; un téléphone partagé envoie le parrainage à l'admin. Un coupon doit être validé par deux administrateurs et devient un avoir.
-- **Écrans** : aucun dessin Figma. Le code se saisit dans « Parrainage et coupons » (wallet), pas à l'inscription, dessinée sans ce champ.
-- **Décision** : oui
-
-### D-102 · Messagerie (WF-16, MFC-12K)
-
-- **Contexte** : le cahier demande le masquage des coordonnées « avant confirmation si nécessaire », une « durée définie » d'accès après clôture et un blocage « selon les règles », sans les chiffrer.
-- **Implémenté en attendant** :
-  - téléphones, e-mails et liens sont masqués avant le paiement, y compris dans le message de la demande ; les pièces jointes sont refusées jusque-là ;
-  - le numéro de l'autre personne est donné entre le paiement et le retour du véhicule (boutons « Appeler » et « Continuer sur WhatsApp ») ;
-  - on écrit encore 30 jours après la fin (`messaging.openDaysAfterEnd`), on relit sans limite ;
-  - blocage impossible pendant une location ou un litige ;
-  - 60 messages par heure et par personne, fichiers de 8 Mo au plus, un seul avis par rafale de 10 minutes ;
-  - l'équipe ne lit une conversation que si un signalement est en attente ou un litige existe, et chaque lecture est tracée.
-- **Non construit** : message vocal (dessiné, répond « bientôt »), présence « En ligne » (le rôle s'affiche à la place), traduction automatique (demande un service payant). L'app relit la conversation ouverte toutes les 8 secondes, sans connexion permanente.
-- **Écrans non dessinés** : bouton « Envoyer », options d'une conversation, archives, réponses rapides, signalement, message non envoyé.
-- **Décision** : implemente le en entier
-
-### D-103 · Valeurs du tableau de bord propriétaire (MFC-12)
-
-- **Contexte** : le cahier demande des conseils, des prévisions et des comparaisons sans donner de seuils.
-- **Implémenté en attendant** : comparaison au marché à partir de 3 véhicules semblables ; conseil de prix au-delà de 15 % d'écart ; promotion et réduction à la semaine proposées à 10 % ; 5 photos conseillées ; véhicule « dormant » après 25 jours ; conseil ignoré caché 30 jours ; rapports gardés 30 jours, 30 par jour au plus.
-- **Décision** : oui
-
 ### D-104 · Fournisseur de traceurs GPS (WF-38)
 
 - **Contexte** : aucun fournisseur de boîtiers n'est nommé.
 - **Implémenté en attendant** : demande, consentement du locataire et journal des consultations. La position répond « pas encore disponible ».
 - **Décision** : _à renseigner_ (fournisseur, prix, qui paie le boîtier) laisse d'abord
-
-### D-105 · Paiement central des entreprises (WF-40)
-
-- **Contexte** : le cahier demande une facturation d'entreprise. Mobile Money débite une personne.
-- **Implémenté en attendant** : le conducteur paie, l'entreprise reçoit un relevé mensuel.
-- **Décision** : facture à échéance 
-
-### D-106 · Administration : conservation, double validation, alertes
-
-- **Implémenté en attendant** :
-  - compte supprimé : identité effacée ; réservations, contrats, factures, écritures et pièces KYC gardés le temps légal, **à faire confirmer par un juriste** ;
-  - double validation des rôles, réglages critiques et suppressions. Avec un seul administrateur, l'action part sans second avis : **nommez un second administrateur avant l'ouverture** ;
-  - membre de l'équipe inactif 90 jours : rôles retirés ;
-  - seuils d'alerte de départ dans `GET /admin/alerts/rules`, tous réglables ;
-  - pas de purge automatique des états des lieux ni des avis tant que les durées ne sont pas fixées.
-- **Décision** : oui implemente
-
-### D-107 · Assistant conversationnel (MFC-15)
-
-- **Contexte** : réponses automatiques, résumé de conversations et aide aux litiges demandent un modèle de langage, donc un fournisseur payant et l'envoi de messages privés hors de Wayicar.
-- **Implémenté en attendant** : recommandations, recherche en langage courant et priorités par règles. Aucun assistant, aucune modération par IA.
-- **Décision** : (https://github.com/langgenius/dify) toute les data tout ce qu'il faut
 
 ## Tranchées
 
@@ -529,6 +470,61 @@ Chacune de ces questions bloque une partie du code. Remplir « Décision » et l
 - **Point d'attention** : le délai de contestation est de 48 h (`bookings.disputeWindowHours`). Avec 0 h, le propriétaire est payé avant sa fin : une décision de litige en sa défaveur devient une dette, déduite de ses versements suivants. 48 h, comme sur Figma, l'évite.
 - **Reste ouvert** : 5 photos et 8 étapes gardées (Figma : 6 et 5).
 - **Date** : 2026-12-30
+
+### D-099 · Contrôle anti-fraude avant paiement (MFC-06H)
+
+- **Contexte** : le cahier demande un score de risque, des alertes et des blocages, sans donner de seuil. Il cite aussi les listes de sanctions et les personnes politiquement exposées, sans fournisseur.
+- **Décision** : un risque fort refuse le versement.
+- **Construit** : chaque paiement, rechargement et retrait est noté sur 100 ; alerte à 40, opération refusée ou retenue à 80. Seuils réglables, aussi par pays. Le support instruit, l'administrateur tranche. Aucune liste de sanctions branchée : fournisseur à choisir.
+- **Date** : 2026-12-31
+
+### D-100 · Livraison et demi-journée
+
+- **Contexte** : le cahier les cite (§1.4, WF-35) sans chiffrer ni la durée d'une demi-journée, ni la zone, ni les frais.
+- **Décision** : oui.
+- **Construit** : prix de demi-journée (6 h au plus) et livraison : rayon de 50 km au plus, forfait et prix par kilomètre, 50 000 FCFA au plus. Distance à vol d'oiseau. Les frais comptent dans la commission et suivent la politique d'annulation.
+- **Date** : 2026-12-31
+
+### D-101 · Parrainage et coupons (WF-37)
+
+- **Contexte** : le cahier demande un code de parrainage, des conditions et une récompense, sans aucun montant ni délai.
+- **Décision** : oui.
+- **Construit** : 5 000 FCFA au parrain, 2 000 FCFA au filleul, en avoirs valables 180 jours, après la première location terminée ; 20 récompenses par an. Un coupon demande deux administrateurs. Tout est réglable. Le code se saisit dans « Parrainage et coupons ».
+- **Date** : 2026-12-31
+
+### D-102 · Messagerie (WF-16, MFC-12K)
+
+- **Contexte** : le cahier demande le masquage des coordonnées « avant confirmation si nécessaire », une « durée définie » d'accès après clôture et un blocage « selon les règles », sans les chiffrer.
+- **Décision** : à construire en entier.
+- **Construit** : coordonnées masquées avant le paiement, numéro donné entre le paiement et le retour, écriture possible 30 jours après la fin, blocage impossible pendant une location ou un litige, lecture par l'équipe seulement sur signalement ou litige. Messages vocaux (2 minutes au plus), présence « En ligne » que chacun peut cacher, traduction et résumé (Dify), connexion permanente. **Écrans non dessinés dans Figma** : options, archives, réponses rapides, signalement, enregistrement vocal, traduction, résumé.
+- **Date** : 2026-12-31
+
+### D-103 · Valeurs du tableau de bord propriétaire (MFC-12)
+
+- **Contexte** : le cahier demande des conseils, des prévisions et des comparaisons sans donner de seuils.
+- **Décision** : oui.
+- **Construit** : comparaison au marché à partir de 3 véhicules semblables, conseil de prix au-delà de 15 % d'écart, promotions proposées à 10 %, véhicule « dormant » après 25 jours, rapports gardés 30 jours.
+- **Date** : 2026-12-31
+
+### D-105 · Paiement central des entreprises (WF-40)
+
+- **Contexte** : le cahier demande une facturation d'entreprise. Mobile Money débite une personne.
+- **Décision** : facture à échéance.
+- **Construit** : la réservation d'un employé est portée sur la facture mensuelle de l'entreprise. Plafond de 1 000 000 FCFA et 30 jours pour payer, réglables par entreprise, **à confirmer**.
+- **Date** : 2026-12-31
+
+### D-106 · Administration : conservation, double validation, alertes
+
+- **Décision** : oui.
+- **Construit** : double validation, alertes, retrait des droits après 90 jours, effacement automatique (messages 3 ans, avis 5 ans, pièces d'identité 5 ans, photos d'états des lieux 10 ans). Durées **à faire confirmer par un juriste**. Nommez un second administrateur avant l'ouverture.
+- **Date** : 2026-12-31
+
+### D-107 · Assistant conversationnel (MFC-15)
+
+- **Contexte** : réponses automatiques, résumé de conversations et aide aux litiges demandent un modèle de langage, donc un fournisseur payant et l'envoi de messages privés hors de Wayicar.
+- **Décision** : Dify, avec toutes les données utiles.
+- **Construit** : assistant dans l'application, résumé d'un litige pour l'équipe, contrôle automatique des avis (il signale, il ne supprime pas). Installation : `docs/dify/README.md`. À tester sur un vrai serveur Dify.
+- **Date** : 2026-12-31
 
 ## Hérité du README v2.0 (à valider ou à écarter)
 

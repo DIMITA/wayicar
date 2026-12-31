@@ -26,6 +26,11 @@ Les réglages ci-dessous se changent sans redéploiement. Les autres se changent
 | `features.companies` | Fonction : comptes entreprise | oui | oui / non |
 | `features.trackers` | Fonction : traceurs GPS | oui | oui / non |
 | `features.recommendations` | Fonction : recommandations | oui | oui / non |
+| `features.assistant` | Fonction : assistant, résumés et traductions | oui | oui / non |
+| `features.aiReviewCheck` | Fonction : contrôle automatique des avis | oui | oui / non |
+| `features.cardPayments` | Fonction : paiement par carte bancaire | non | oui / non |
+| `features.bankPayouts` | Fonction : versement par virement bancaire | oui | oui / non |
+| `features.englishContracts` | Fonction : contrats en anglais | oui | oui / non |
 | `catalog.cities` | Villes proposées | voir `settings.service.ts` | liste |
 | `catalog.models` | Marques et modèles proposés | voir `settings.service.ts` | marques et modèles |
 | `vehicles.categories` | Catégories de véhicules | voir `settings.service.ts` | liste |
@@ -93,3 +98,12 @@ Les réglages ci-dessous se changent sans redéploiement. Les autres se changent
 | `staff.inactiveDays` | Équipe : jours sans activité avant de perdre ses droits (0 : jamais) | 90 jours | 0 à 730 |
 | `bookings.paymentDeadlineMinutes` | Délai laissé au locataire pour payer après l’accord du propriétaire | 60 min | 5 à 1 440 |
 | `vehicles.minDepositAmount` | Caution minimum demandée pour publier un véhicule | 5 000 FCFA | 1 à 1 000 000 |
+| `messaging.voiceMaxSeconds` | Messagerie : durée d’un message vocal | 120 s | 10 à 600 |
+| `assistant.maxPerHour` | Assistant : demandes par personne et par heure | 30 | 1 à 500 |
+| `retention.messageYears` | Messages : conservation après la fin de la location (**critique**) | 3 ans | 1 à 30 |
+| `retention.reviewYears` | Avis : conservation du texte (**critique**) | 5 ans | 1 à 30 |
+| `retention.kycYears` | Pièces d’identité : conservation après suppression du compte (**critique**) | 5 ans | 1 à 30 |
+| `inspections.retentionYears` | États des lieux : conservation des photos (**critique**) | 10 ans | 1 à 30 |
+| `reviews.founderLaunchDate` | Hôte fondateur : date de lancement | aucune | date |
+| `reviews.founderWindowDays` | Hôte fondateur : jours après le lancement | 180 | jours |
+| `risk.unusualAmountByCountry`, `risk.dailyAmountByCountry` | Risque : seuils propres à un pays | aucun | pays et montant |

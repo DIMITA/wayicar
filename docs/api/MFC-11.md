@@ -113,7 +113,18 @@ Types de pièces : `PHOTO`, `VIDEO`, `DOCUMENT`, `INVOICE`, `RECEIPT`, `CONVERSA
 | DELETE | `/admin/disputes/:id/evidence/:evidenceId` | administration ; `{ reason }`, fichier supprimé définitivement |
 | POST | `/admin/disputes/maintenance/sweep` | administration ; échéances |
 
-Types de décision : `REJECTED`, `AMICABLE`, `PARTIAL_RETENTION`, `FULL_RETENTION`, `REFUND`, `COMPENSATION`. La transmission à l'assureur est en phase 2.
+Types de décision : `REJECTED`, `AMICABLE`, `PARTIAL_RETENTION`, `FULL_RETENTION`, `REFUND`, `COMPENSATION`.
+
+### Assureur
+
+| Méthode | Route | Corps / effet |
+|---|---|---|
+| GET | `/admin/disputes/:id/insurer-file` | ZIP : résumé, contrat, pièces |
+| GET · POST | `/admin/disputes/:id/insurer-claims` | `{ insurer, policyNumber?, claimNumber?, claimedAmount?, note? }` : noter l'envoi |
+| POST | `/admin/disputes/:id/insurer-claims/:claimId/answer` | `{ status: ACCEPTED\|REFUSED\|SETTLED, settledAmount?, claimNumber?, note? }` |
+| POST | `/admin/disputes/:id/brief` | `{ text }` : résumé rédigé par l'assistant (MFC-15) |
+
+Aucun assureur n'est connecté : l'équipe envoie le dossier elle-même et note la réponse. L'indemnité ne passe pas par Wayicar. Les deux parties voient l'envoi et la réponse dans l'historique. Erreurs : `INSURER_CLAIM_*`.
 
 ## Erreurs
 

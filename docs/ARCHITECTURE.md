@@ -5,6 +5,7 @@
 ```
 api/      NestJS 12 + TypeORM 1 + PostgreSQL 16/PostGIS (Node ≥ 22, pnpm)
 mobile/   Flutter (Riverpod, GoRouter, Dio, hive_ce)
+admin/    Next.js, back-office de l'équipe (voir admin/README.md)
 docker-compose.yml   PostGIS sur 127.0.0.1:5433, Redis sur 127.0.0.1:6380
 ```
 
@@ -22,6 +23,8 @@ src/
   notifications/     NotificationService : seul point d'envoi de notifications (MFC-09)
   messaging/         MessageSender : transport SMS / e-mail (console en dev)
   storage/           FileStorage (disque local en dev), détection du type réel des images
+  ai/                AiGateway : seul accès au modèle de langage (Dify, docs/dify/README.md)
+  realtime/          connexion permanente GET /me/live et présence
   modules/<domaine>/
     domain/          logique métier pure, sans Nest ni TypeORM, testée unitairement (*.spec.ts)
     entities/        entités TypeORM
@@ -45,6 +48,8 @@ src/
 - **Téléphone** : E.164, validé par `normalizePhone` avec la liste de pays `auth.allowedPhoneCountries` (D-010).
 - **Temps** : lire l'heure via `Clock` (`common/clock/`), jamais `new Date()` dans une règle à échéance. Les tests e2e avancent l'horloge.
 - **Échéances** : jobs différés BullMQ sur Redis (`REDIS_URL`), via un port (`BookingScheduler`). Un job peut manquer : chaque lecture et un balayage périodique réappliquent l'échéance. Le worker tourne aujourd'hui dans le processus API.
+- **Temps réel** : `RealtimeHub` vit en mémoire, il suppose une seule instance d'API. Pour en ajouter, relier les instances par Redis (publication / abonnement).
+- **PDF** : passer par `common/pdf/pdf-writer.ts`, qui produit du PDF/A-2b. Contrôle : `docker run --rm -v <dossier>:/data verapdf/cli --flavour 2b /data/<fichier>.pdf`.
 - **Tests e2e** : la remise à zéro de la base utilise `session_replication_role=replica`, qui exige un rôle superutilisateur Postgres (cas du conteneur docker et du service CI).
 
 ### Commandes

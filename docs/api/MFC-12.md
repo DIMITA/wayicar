@@ -17,9 +17,16 @@ Une conversation par réservation, réservée au locataire et au propriétaire ;
 | `PATCH /bookings/:id/conversation` | Corps `{ pinned?, archived? }`, pour soi seul. |
 | `POST` et `DELETE /bookings/:id/conversation/block` | Bloquer, débloquer. |
 | `GET /bookings/:id/conversation/export` | CSV. |
-| `GET` et `PUT /me/messaging-preferences` | `{ quickReplies: string[], autoReply: string \| null }`. |
+| `GET` et `PUT /me/messaging-preferences` | `{ quickReplies: string[], autoReply: string \| null, autoTranslate: boolean }`. |
+| `POST /bookings/:id/messages/:messageId/translation` | Traduction dans la langue de l'utilisateur, gardée. |
+| `POST /bookings/:id/conversation/summary` | Résumé de la conversation. |
+| `GET /me/live` | Connexion permanente (Server-Sent Events) : `MESSAGE`, `READ`, `PRESENCE`, `PING`. L'événement dit quoi relire, il ne porte aucun texte. |
 
 `conversation` porte `canWrite`, `contactsAllowed` (pièces jointes et coordonnées), `canBlock`, `blockedByMe`, `closesAt` et `phone` (entre le paiement et le retour, sinon `null`).
+
+- **Message vocal** : fichier audio, 120 s au plus (`messaging.voiceMaxSeconds`), `durationMs` dans le message.
+- **Présence** : « En ligne », visible des seules personnes avec qui on a une conversation ; chacun peut la cacher (`showPresence`).
+- **Limite** : `/me/live` et la présence vivent dans la mémoire de l'API. Avec plusieurs instances, il faudra les relier par Redis ; l'application relit de toute façon la conversation à intervalle régulier.
 
 Codes d'erreur : `MESSAGE_EMPTY`, `MESSAGE_ATTACHMENT_UNSUPPORTED`, `MESSAGE_ATTACHMENT_TOO_LARGE` (400), `CONVERSATION_BLOCKED` (403), `MESSAGE_ATTACHMENT_LOCKED`, `CONVERSATION_CLOSED`, `CONVERSATION_BLOCK_FORBIDDEN`, `MESSAGE_OWN`, `MESSAGE_ALREADY_REPORTED` (409), `MESSAGE_TOO_MANY` (429).
 

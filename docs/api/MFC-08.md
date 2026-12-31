@@ -160,7 +160,9 @@ Générés à la validation du retour. `GET /bookings/:id/inspections/report` (`
 
 `inspection_events` en ajout seul (trigger) : ouverture, relevés, médias, dommages, signatures, refus, validation, correction, archivage, consultations (une ligne par lecteur et par fenêtre de 15 min), rapport, réponses aux frais, reste dû, contrôles d'intégrité. Médias dans le stockage privé chiffré (AES-256-GCM), empreinte SHA-256 par fichier.
 
-Non implémenté : purge ou anonymisation à l'échéance de `inspections.retentionYears` (MFC-08F §5-6, à traiter avec la politique de conservation), révision du montant d'un dommage après expertise (passe par la décision de litige), comparaison des photos par IA (phase 2).
+Les photos et vidéos sont effacées à l'échéance de `inspections.retentionYears` (voir MFC-13) ; relevés et empreintes restent.
+
+Non implémenté : révision du montant d'un dommage après expertise (passe par la décision de litige), comparaison des photos par IA (phase 2).
 
 ## Paramètres (MFC-16, valeurs par défaut à confirmer)
 

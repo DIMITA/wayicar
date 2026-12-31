@@ -164,6 +164,7 @@ Le contrat initial reste inchangé. Le détail d'un avenant ajoute :
 ## MFC-07D · Archivage et conservation
 
 - Archivage automatique à la dernière signature : PDF signé = document présenté + certificat (signataires, horodatages, méthode, IP masquée, empreintes), stocké chiffré, `signedSha256`, `sealedAt`, `retentionUntil` = scellement + 10 ans (`contracts.retentionYears`, D-040).
+- Format **PDF/A-2b** : polices et profil de couleurs incorporés, métadonnées XMP. Contrat et document signé contrôlés avec veraPDF. Un ancien document qui n'est pas conforme reste tel quel et ne l'annonce pas.
 - Échec d'archivage (SIG-007) : le document reste `SIGNED` (le départ reste possible), alerte `CONTRACT_ARCHIVING_FAILED`, nouvelle tentative au balayage.
 - Rien ne se supprime (triggers) ; la suppression ou l'anonymisation en fin de conservation n'est pas implémentée (aucun document n'y arrive avant des années, D-040). Restauration d'archive : sans objet tant que le stockage n'a pas de niveau froid.
 
@@ -194,7 +195,7 @@ Support : consultation ; administration : gestion. Chaque action est journalisé
 | GET | `/admin/contract-templates/variables/:type` | staff | `[{ name, label, required }]` |
 | GET | `/admin/contract-templates/:id` | staff | Modèle |
 | GET | `/admin/contract-templates/:id/preview` | staff | `{ title, sections }` rendu avec des données fictives |
-| POST | `/admin/contract-templates` | admin | `201` brouillon : `{ fromTemplateId }` (nouvelle version d'un modèle) ou `{ type, countryCode?: "BJ" \| "*", language?: "fr", title, sections: [{ title, body }] }` |
+| POST | `/admin/contract-templates` | admin | `201` brouillon : `{ fromTemplateId }` (nouvelle version d'un modèle) ou `{ type, countryCode?: "BJ" \| "*", language?: "fr" \| "en", title, sections: [{ title, body }] }` |
 | PATCH | `/admin/contract-templates/:id` | admin | `{ title?, sections? }`, brouillon seulement (`409 CONTRACT_TEMPLATE_LOCKED`) |
 | POST | `/admin/contract-templates/:id/submit` | admin | `DRAFT` → `IN_REVIEW` après vérification des variables |
 | POST | `/admin/contract-templates/:id/reject` | admin | `{ comment }` → `DRAFT` |
@@ -205,6 +206,7 @@ Support : consultation ; administration : gestion. Chaque action est journalisé
 - Variables : `{{renter.fullName}}`, `{{price.total}}`… (catalogue par type). Variable inconnue ou obligatoire absente : `422 CONTRACT_TEMPLATE_INVALID`, `details: { unknownVariables, missingVariables }`.
 - Un seul modèle publié par type, pays et langue. Modèle du pays du véhicule en priorité, sinon `*` (tous pays). Un modèle soumis, publié ou archivé ne se modifie plus (trigger) ; les contrats gardent le lien vers la version utilisée (`templateVersion`).
 - Modèle par défaut (`builtIn: true`) publié automatiquement tant qu'aucun modèle n'a jamais été publié pour tous les pays. Si le modèle publié est retiré sans remplaçant, la génération échoue (`503 CONTRACT_GENERATION_FAILED`) jusqu'à la publication d'un nouveau modèle.
+- Langue : anglais si les deux parties ont choisi `en` et si `features.englishContracts` est ouvert, sinon français. Un avenant garde la langue du contrat. Les deux textes par défaut sont **à faire valider par un juriste** (D-037).
 - Rôle « Juridique » : inexistant, l'administration le tient (D-043). Contrat professionnel, conditions particulières, annexes : non couverts.
 
 ## MFC-07G · Preuves et intégrité

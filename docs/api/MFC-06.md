@@ -45,7 +45,7 @@ Le paiement se lance depuis la réservation (MFC-05B) ; le corps est désormais 
 
 | Méthode | Route | Réponse |
 |---|---|---|
-| GET | `/me/payments/checkout/:paymentId` | `{ paymentId, chargeId, status, amount, currency, expiresAt, provider, sdk: { publicKey, sandbox } \| null }` |
+| GET | `/me/payments/checkout/:paymentId` | `{ paymentId, chargeId, status, amount, currency, expiresAt, provider, operator, sdk: { publicKey, sandbox } \| null }` |
 | POST | `/me/payments/checkout/:paymentId/confirm` | `{ transactionId }` → `{ status, outcome }` |
 
 - `paymentId` : identifiant renvoyé par `POST /bookings/:id/payment`.
@@ -170,7 +170,7 @@ L'app affiche un libellé par motif ; un motif inconnu doit avoir un libellé g�
 
 | Méthode | Route | Corps / réponse |
 |---|---|---|
-| GET | `/me/payout-account` | `{ method: "MOBILE_MONEY", operator, phoneMasked, holderName, updatedAt }` ; `404 PAYOUT_ACCOUNT_NOT_FOUND` |
+| GET | `/me/payout-account` | `{ method: "MOBILE_MONEY" \| "BANK_TRANSFER", operator, phoneMasked, holderName, updatedAt }` ; `404 PAYOUT_ACCOUNT_NOT_FOUND` |
 | POST | `/me/payout-account/code` | `{ operator, phone }` → `200 { expiresInSeconds, phoneMasked }` : code SMS envoyé au **numéro vérifié du compte** (pas au numéro saisi) |
 | PUT | `/me/payout-account` | `{ operator, phone, holderName, code }` → même vue que `GET` |
 
@@ -414,6 +414,12 @@ Rôles `ADMIN` et `SUPPORT` sauf mention. Chaque action est journalisée (`secur
 | Code de modification des coordonnées | propriétaire | SMS seul : « Votre code de modification de vos coordonnées de versement Wayicar : … » |
 | Coordonnées modifiées | propriétaire | « Coordonnées de versement modifiées » |
 
+## Carte et virement bancaire
+
+- **Carte** : `operator: "CARD"`, sans numéro, pour une réservation ou un rechargement. La carte se saisit dans la fenêtre de KKiaPay : aucune donnée de carte ne passe par Wayicar. Fermé par défaut (`features.cardPayments`) : à ouvrir une fois la carte activée par KKiaPay.
+- **Virement** : coordonnées de versement avec `operator: "BANK"` et l'IBAN dans `phone`. La clé de l'IBAN est vérifiée (`422 BANK_ACCOUNT_INVALID`). L'envoi se fait à la main, par `/admin/payments/manual-transfers`, qui donne l'IBAN et le titulaire. Réglage `features.bankPayouts`.
+- `GET /payments/operators` ne liste que Mobile Money ; `GET /config` dit si la carte et le virement sont ouverts. Reçus et transactions portent `method` : `MOBILE_MONEY`, `CARD`, `BANK_TRANSFER`, `WALLET` ou `COMPANY`.
+
 ## Fraude et conformité (MFC-06H, D-099)
 
 Chaque paiement de réservation, rechargement et retrait est noté avant de partir : montant inhabituel, total sur 24 h, paiements refusés, comptes partageant une adresse ou un appareil, retrait juste après un rechargement, compte neuf, liste de sanctions. Une alerte ouverte au plus par utilisateur. Opération retenue : `409 COMPLIANCE_HOLD` ; la réservation garde son délai de paiement.
@@ -428,7 +434,9 @@ Chaque paiement de réservation, rechargement et retrait est noté avant de part
 
 Statuts : `UNDER_WATCH`, `IN_REVIEW`, `ACTION_REQUIRED`, `ACCOUNT_SUSPENDED`, `CLOSED` (avec `decision` : `CLEARED`, `CONFIRMED_FRAUD`, `REPORTED`). `ACTION_REQUIRED` et `ACCOUNT_SUSPENDED` retiennent toutes les opérations. `CLEARED` réactive le compte et suspend les alertes pendant `risk.clearanceHours`, sauf sanction. Journal `compliance_alert_events` en ajout seul. Seuils `risk.*` : [MFC-16](MFC-16.md).
 
-Limites : aucune liste de sanctions branchée ; seuils identiques pour tous les pays.
+`risk.unusualAmountByCountry` et `risk.dailyAmountByCountry` remplacent les seuils pour un pays, reconnu à l'indicatif du téléphone vérifié. Exemple : `{ "SN": 800000 }`.
+
+Limite : aucune liste de sanctions branchée.
 
 ## Exploitation
 

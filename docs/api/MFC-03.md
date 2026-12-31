@@ -264,8 +264,10 @@ Maintenance préventive et nettoyage ne peuvent pas chevaucher une réservation 
 | PATCH | `/me/vehicles/:id/maintenances/:maintenanceId` | `{ endAt }` (prolongation uniquement) | `200` intervention + `impactedBookingIds` |
 | POST | `/me/vehicles/:id/maintenances/:maintenanceId/resolve` | `{ resolution }` | `200` |
 | POST | `/me/vehicles/:id/maintenances/:maintenanceId/close` | — | `200` |
+| PUT | `/me/vehicles/:id/maintenances/:maintenanceId/costs` | `{ cost?, provider?, mileageKm? }`, `null` efface | `200` |
+| POST · GET | `/me/vehicles/:id/maintenances/:maintenanceId/invoice` | `file` (multipart, 8 Mo) | `204` · le fichier |
 
-Intervention : `{ id, vehicleId, type, status, startAt, endAt, description, resolution, critical, resolvedAt, closedAt, createdAt }`.
+Intervention : `{ id, vehicleId, type, status, startAt, endAt, description, resolution, critical, cost, provider, mileageKm, hasInvoice, resolvedAt, closedAt, createdAt }`.
 
 ## MFC-03I · Archivage et suppression
 

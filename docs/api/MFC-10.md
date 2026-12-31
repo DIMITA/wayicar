@@ -107,6 +107,10 @@ Dossier : `OPEN` → `IN_REVIEW` → `INFO_REQUIRED` → `RESOLVED` → `CONTEST
 | `CASE_APPEAL_ADMIN_ONLY`, `CASE_APPEAL_SAME_MODERATOR` | 403 / 409 | recours |
 | `CASE_NOT_CONTESTABLE`, `CASE_APPEAL_LIMIT`, `CASE_APPEAL_CLOSED` | 409 | contestation |
 
+## Badge « Hôte fondateur »
+
+`FOUNDER_HOST` : hôte dont une location s'est terminée dans les `reviews.founderWindowDays` (180) jours après `reviews.founderLaunchDate`. Sans date de lancement, personne ne le reçoit.
+
 ## Données
 
 - **Tables** : `reviews`, `review_cases`, `review_reports`, `review_sanctions`, `reputations`, `reputation_snapshots`, et `review_events`, en ajout seul (trigger `review_events_append_only`).
@@ -115,7 +119,6 @@ Dossier : `OPEN` → `IN_REVIEW` → `INFO_REQUIRED` → `RESOLVED` → `CONTEST
 
 ## Hors périmètre
 
-- **Modération par IA** : non implémentée. La détection de fraude sur les paiements est dans [MFC-06](MFC-06.md).
-- **Badge « Hôte fondateur »** : il dépend de la date de lancement, à fixer.
-- **Suppression définitive** : non implémentée, à traiter avec la politique de rétention (D-071).
+- **Modération par IA** : le contrôle automatique (`features.aiReviewCheck`, Dify) signale un texte à l'équipe (`SUSPECT_CONTENT`), il ne masque rien. La détection de fraude sur les paiements est dans [MFC-06](MFC-06.md).
+- **Suppression définitive** : le texte est effacé après `retention.reviewYears`, la note reste. Les anciennes versions du journal `review_events` ne sont pas effacées.
 - **Avis en anglais** : pas de traduction, l'avis reste dans la langue de son auteur.
