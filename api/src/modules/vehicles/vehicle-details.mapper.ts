@@ -42,6 +42,7 @@ export function toDetails(vehicle: Vehicle): VehicleDetails {
     address: vehicle.address,
     ...coordinatesOf(vehicle),
     dailyPrice: vehicle.dailyPrice,
+    depositAmount: vehicle.depositAmount,
     handoverStartTime: vehicle.handoverStartTime,
     handoverEndTime: vehicle.handoverEndTime,
     minRentalDays: vehicle.minRentalDays,
@@ -54,11 +55,14 @@ export function toDetails(vehicle: Vehicle): VehicleDetails {
 export function toPricingTerms(vehicle: Vehicle): PricingTerms {
   return {
     dailyPrice: vehicle.dailyPrice,
+    halfDayPrice: vehicle.halfDayPrice,
     weeklyDiscountPercent: vehicle.weeklyDiscountPercent,
     monthlyDiscountPercent: vehicle.monthlyDiscountPercent,
     minRentalDays: vehicle.minRentalDays,
     maxRentalDays: vehicle.maxRentalDays,
     includedKmPerDay: vehicle.includedKmPerDay,
+    weekendPrice: vehicle.weekendPrice,
+    automaticDiscounts: vehicle.automaticDiscounts,
   };
 }
 

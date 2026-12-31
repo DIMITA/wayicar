@@ -4,10 +4,14 @@ import { Repository } from 'typeorm';
 import { DomainError, notFound } from '../../common/errors/domain-error';
 import { SettingsService } from '../../settings/settings.service';
 import { isoDate } from '../kyc/kyc-file.store';
+import { DeliveryFare, deliveryFare, validateDeliveryOffer } from './domain/vehicle-delivery';
 import { changedFields, technicalIssues, timezoneOf } from './domain/vehicle-details';
 import {
   assertNoRuleConflict,
+  isHalfDay,
+  leadDaysBetween,
   PricingPolicy,
+  PromoCodeTerms,
   Quote,
   quote,
   rentalDates,
@@ -16,17 +20,25 @@ import {
   validateDeposit,
   validatePriceRule,
 } from './domain/vehicle-pricing';
+import { VehicleRuleError } from './domain/vehicle-rule-error';
 import { isPubliclyVisible } from './domain/vehicle-status';
 import { VehiclePriceRule } from './entities/vehicle-price-rule.entity';
 import { Vehicle } from './entities/vehicle.entity';
 import { VehicleCalendarService } from './vehicle-calendar.service';
-import { toDetails, toPricingTerms } from './vehicle-details.mapper';
+import { coordinatesOf, toDetails, toPricingTerms } from './vehicle-details.mapper';
 import { VehicleStore } from './vehicle.store';
 import { VehiclesService } from './vehicles.service';
 import { PriceRuleDto, QuoteQueryDto, VehiclePricingDto } from './vehicles.dto';
 import { applyRule, vehicleNotFound } from './vehicles.errors';
 import { OwnerVehicleView, PriceRuleView, toPriceRuleView } from './vehicles.view';
 import { VehicleViews } from './vehicle-views';
+
+export interface PriceContext {
+  deliveryFee?: number;
+  /** Instant de la réservation, pour les remises selon le délai. Absent : maintenant. */
+  bookedAt?: Date;
+  promoCode?: PromoCodeTerms | null;
+}
 
 /**
  * Tarification (MFC-03E) : prix de base, réductions longue durée, tarifs saisonniers, promotions
@@ -53,6 +65,12 @@ export class VehiclePricingService {
     const vehicle = await this.vehicleService.editable(ownerId, vehicleId);
     const pricing = {
       dailyPrice: dto.dailyPrice,
+      halfDayPrice: dto.halfDayPrice === undefined ? vehicle.halfDayPrice : dto.halfDayPrice,
+      delivery: dto.delivery === undefined ? vehicle.delivery : dto.delivery,
+      weekendPrice: dto.weekendPrice === undefined ? vehicle.weekendPrice : dto.weekendPrice,
+      automaticDiscounts:
+        dto.automaticDiscounts === undefined ? vehicle.automaticDiscounts : dto.automaticDiscounts,
+      minNoticeHours: dto.minNoticeHours ?? vehicle.minNoticeHours,
       weeklyDiscountPercent: dto.weeklyDiscountPercent ?? 0,
       monthlyDiscountPercent: dto.monthlyDiscountPercent ?? 0,
       minRentalDays: dto.minRentalDays ?? 1,
@@ -64,12 +82,24 @@ export class VehiclePricingService {
         dto.cancellationPolicy === undefined ? vehicle.cancellationPolicy : dto.cancellationPolicy,
     };
     applyRule(() => validateBasePricing(pricing, this.policy()));
-    applyRule(() =>
-      validateDeposit(pricing.depositAmount, {
-        minDepositAmount: this.settings.get('vehicles.minDepositAmount'),
-        maxDepositAmount: this.settings.get('vehicles.maxDepositAmount'),
-      }),
-    );
+    const { delivery } = pricing;
+    if (delivery) {
+      applyRule(() =>
+        validateDeliveryOffer(delivery, {
+          maxRadiusKm: this.settings.get('vehicles.maxDeliveryRadiusKm'),
+          maxFee: this.settings.get('vehicles.maxDeliveryFee'),
+        }),
+      );
+    }
+    // Un brouillon peut attendre sa caution : elle est exigée à la publication (missingFields).
+    if (pricing.depositAmount || dto.depositAmount !== undefined) {
+      applyRule(() =>
+        validateDeposit(pricing.depositAmount, {
+          minDepositAmount: this.settings.get('vehicles.minDepositAmount'),
+          maxDepositAmount: this.settings.get('vehicles.maxDepositAmount'),
+        }),
+      );
+    }
     const issues = technicalIssues(toDetails({ ...vehicle, ...pricing }), new Date()).filter(
       (issue) => issue === 'RENTAL_DURATION_INVALID' || issue === 'EXTRA_KM_PRICE_REQUIRED',
     );
@@ -178,7 +208,13 @@ export class VehiclePricingService {
    * Prix d'une période au tarif en vigueur (moteur MFC-03E). Point d'entrée de la réservation
    * (MFC-05), qui y ajoute frais et caution puis fige le résultat.
    */
-  async priceFor(vehicle: Vehicle, startAt: Date, endAt: Date, options: string[]): Promise<Quote> {
+  async priceFor(
+    vehicle: Vehicle,
+    startAt: Date,
+    endAt: Date,
+    options: string[],
+    context: PriceContext = {},
+  ): Promise<Quote> {
     if (endAt <= startAt) {
       throw new DomainError(
         'PERIOD_INVALID',
@@ -196,8 +232,28 @@ export class VehiclePricingService {
         offeredOptions: vehicle.options,
         selectedOptions: options,
         policy: this.policy(),
+        halfDay: this.isHalfDay(startAt, endAt),
+        deliveryFee: context.deliveryFee,
+        leadDays: leadDaysBetween(context.bookedAt ?? new Date(), startAt),
+        promoCode: context.promoCode,
       }),
     );
+  }
+
+  isHalfDay(startAt: Date, endAt: Date): boolean {
+    return isHalfDay(startAt, endAt, this.settings.get('vehicles.halfDayMaxHours'));
+  }
+
+  /** Frais d'une livraison à l'adresse demandée (WF-35). */
+  deliveryFare(vehicle: Vehicle, place: { latitude: number; longitude: number }): DeliveryFare {
+    const { latitude, longitude } = coordinatesOf(vehicle);
+    return applyRule(() => {
+      if (latitude === null || longitude === null) {
+        throw new VehicleRuleError('DELIVERY_NOT_OFFERED');
+      }
+      const grid = this.settings.get('search.publicLocationGridDegrees');
+      return deliveryFare(vehicle.delivery, { latitude, longitude }, place, grid);
+    });
   }
 
   private async quote(vehicle: Vehicle, query: QuoteQueryDto) {

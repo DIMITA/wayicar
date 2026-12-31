@@ -23,7 +23,7 @@ describe('ownerResponseDeadline (MFC-05B §6, D-003)', () => {
   });
 });
 
-describe('paymentDeadline (D-002, D-020)', () => {
+describe('paymentDeadline (D-002)', () => {
   it('laisse le délai configuré au locataire après l’accord', () => {
     expect(paymentDeadline(now, at(48), 60)).toEqual(at(1));
   });

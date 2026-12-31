@@ -149,4 +149,66 @@ describe('MFC-07E Consultation et téléchargement', () => {
     const { body: checkIn } = await openInspection(ctx, parties.owner, id, 'check-in').expect(409);
     expect(checkIn.code).toBe('CONTRACT_NOT_SIGNED');
   });
+
+  describe('lien de partage temporaire (§3, §6)', () => {
+    const shares = (documentId: string) => `/contracts/documents/${documentId}/shares`;
+    const share = async (documentId: string) => {
+      const { body } = await ctx
+        .http()
+        .post(shares(documentId))
+        .set(bearer(parties.renter.accessToken))
+        .expect(201);
+      return { id: body.id as string, path: new URL(body.url as string).pathname };
+    };
+
+    it('ouvre le document sans compte, trace l’ouverture et prévient les parties', async () => {
+      const { contract } = await unsignedBooking(ctx, parties);
+      const documentId = contract.documents[0].id;
+      const { path } = await share(documentId);
+      const file = await ctx.http().get(path).buffer(true).expect(200);
+      expect(file.headers['content-type']).toBe('application/pdf');
+      expect(file.headers['referrer-policy']).toBe('no-referrer');
+      const events = await ctx.dataSource.query<{ type: string }[]>(
+        `SELECT type FROM contract_events WHERE "documentId" = $1 AND type LIKE 'SHARE%' ORDER BY "occurredAt"`,
+        [documentId],
+      );
+      expect(events.map(({ type }) => type)).toEqual(['SHARED', 'SHARE_OPENED']);
+      const notified = await ctx.dataSource.query<unknown[]>(
+        `SELECT 1 FROM notifications WHERE template = 'CONTRACT_SHARED'`,
+      );
+      expect(notified).toHaveLength(2);
+      const { body } = await ctx
+        .http()
+        .get(shares(documentId))
+        .set(bearer(parties.renter.accessToken))
+        .expect(200);
+      expect(body.items).toEqual([expect.objectContaining({ openings: 1 })]);
+      expect(JSON.stringify(body)).not.toContain(path.split('/').at(-1));
+    });
+
+    it('se ferme à l’échéance ou sur demande, et reste interdit à un tiers', async () => {
+      const { contract } = await unsignedBooking(ctx, parties);
+      const documentId = contract.documents[0].id;
+      const closed = await share(documentId);
+      await ctx
+        .http()
+        .delete(`${shares(documentId)}/${closed.id}`)
+        .set(bearer(parties.owner.accessToken))
+        .expect(404);
+      await ctx
+        .http()
+        .delete(`${shares(documentId)}/${closed.id}`)
+        .set(bearer(parties.renter.accessToken))
+        .expect(204);
+      await ctx.http().get(closed.path).expect(410);
+
+      const expired = await share(documentId);
+      ctx.clock.advance(73 * 3_600_000);
+      await ctx.http().get(expired.path).expect(410);
+      await ctx.http().get('/shared/contracts/inconnu').expect(410);
+
+      const stranger = await registerAccount(ctx);
+      await ctx.http().post(shares(documentId)).set(bearer(stranger.accessToken)).expect(404);
+    });
+  });
 });

@@ -7,6 +7,7 @@ import { SettingsService } from '../../settings/settings.service';
 import { isMp4 } from '../../storage/image-size';
 import { detectDocumentType } from '../../storage/image-type';
 import { PrivateFileStorage } from '../../storage/private-file-storage';
+import { EvidenceHoldsService } from '../administration/evidence-holds.service';
 import {
   assertRemovable,
   assertReviewable,
@@ -55,6 +56,7 @@ function describe(file: Buffer): DescribedFile {
 @Injectable()
 export class DisputeEvidenceService {
   constructor(
+    private readonly holds: EvidenceHoldsService,
     private readonly store: DisputeStore,
     private readonly journal: DisputeJournal,
     private readonly files: PrivateFileStorage,
@@ -187,6 +189,8 @@ export class DisputeEvidenceService {
   ) {
     if (!isAdminUser(user)) throw adminOnly();
     const evidence = await this.get(id, evidenceId);
+    const { bookingId } = await this.store.disputes.findOneByOrFail({ id });
+    await this.holds.assertNotHeld(id, bookingId);
     if (evidence.storageKey) await this.files.remove(evidence.storageKey);
     const now = this.clock.now();
     await this.store.evidence.update(

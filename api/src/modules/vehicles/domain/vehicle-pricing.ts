@@ -1,15 +1,36 @@
+import { DELIVERY_LINE } from './vehicle-delivery';
 import { OptionUnit, VehicleOption } from './vehicle-features';
 import { VehicleRuleError } from './vehicle-rule-error';
 
-/** Montants en XOF entiers. Livraison et demi-journée (phase 2) hors périmètre. */
+/** Montants en XOF entiers. */
 export interface PricingTerms {
   dailyPrice: number | null;
+  /** null : la demi-journée n'est pas proposée, une journée est facturée. */
+  halfDayPrice: number | null;
   weeklyDiscountPercent: number;
   monthlyDiscountPercent: number;
   minRentalDays: number;
   maxRentalDays: number | null;
   includedKmPerDay: number | null;
+  /** Prix du samedi et du dimanche ; un tarif saisonnier l'emporte. */
+  weekendPrice?: number | null;
+  automaticDiscounts?: AutomaticDiscounts | null;
 }
+
+/** Remise accordée selon le délai entre la réservation et le départ (MFC-12E). */
+export interface LeadDiscount {
+  days: number;
+  percent: number;
+}
+
+export interface AutomaticDiscounts {
+  /** Départ dans `days` jours ou moins. */
+  lastMinute: LeadDiscount | null;
+  /** Départ dans `days` jours au moins. */
+  earlyBird: LeadDiscount | null;
+}
+
+const MAX_LEAD_DAYS = 365;
 
 export interface PricingPolicy {
   minDailyPrice: number;
@@ -40,6 +61,7 @@ export interface PriceRule {
 }
 
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 
 function assertDailyPrice(price: number, policy: PricingPolicy): void {
   if (price < policy.minDailyPrice || price > policy.maxDailyPrice) {
@@ -58,8 +80,52 @@ function assertDiscount(percent: number, policy: PricingPolicy, minimum = 0): vo
 
 export function validateBasePricing(terms: PricingTerms, policy: PricingPolicy): void {
   if (terms.dailyPrice !== null) assertDailyPrice(terms.dailyPrice, policy);
+  if (terms.halfDayPrice !== null && terms.halfDayPrice > (terms.dailyPrice ?? 0)) {
+    throw new VehicleRuleError('HALF_DAY_PRICE_INVALID');
+  }
   assertDiscount(terms.weeklyDiscountPercent, policy);
   assertDiscount(terms.monthlyDiscountPercent, policy);
+  if (terms.weekendPrice) assertDailyPrice(terms.weekendPrice, policy);
+  if (terms.automaticDiscounts) validateAutomaticDiscounts(terms.automaticDiscounts, policy);
+}
+
+function validateAutomaticDiscounts(discounts: AutomaticDiscounts, policy: PricingPolicy): void {
+  const { lastMinute, earlyBird } = discounts;
+  for (const discount of [lastMinute, earlyBird]) {
+    if (!discount) continue;
+    assertDiscount(discount.percent, policy, 1);
+    if (discount.days < 1 || discount.days > MAX_LEAD_DAYS) {
+      throw new VehicleRuleError('LEAD_DISCOUNT_INVALID');
+    }
+  }
+  if (lastMinute && earlyBird && lastMinute.days >= earlyBird.days) {
+    throw new VehicleRuleError('LEAD_DISCOUNT_INVALID');
+  }
+}
+
+export function validatePromoCode(
+  code: { discountPercent: number; startDate: string; endDate: string },
+  policy: PricingPolicy,
+  today: string,
+): void {
+  assertDiscount(code.discountPercent, policy, 1);
+  if (code.startDate > code.endDate || code.endDate < today) {
+    throw new VehicleRuleError('PRICE_RULE_DATES_INVALID');
+  }
+}
+
+export const isWeekend = (date: string) =>
+  [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
+
+/** Jours entiers entre la réservation et le départ. */
+export const leadDaysBetween = (bookedAt: Date, startAt: Date) =>
+  Math.floor((startAt.getTime() - bookedAt.getTime()) / DAY_MS);
+
+function leadPercent(discounts: AutomaticDiscounts | null | undefined, leadDays?: number): number {
+  if (!discounts || leadDays === undefined) return 0;
+  const { lastMinute, earlyBird } = discounts;
+  if (lastMinute && leadDays < lastMinute.days) return lastMinute.percent;
+  return earlyBird && leadDays >= earlyBird.days ? earlyBird.percent : 0;
 }
 
 export interface DepositBounds {
@@ -115,6 +181,9 @@ export function rentalDays(startAt: Date, endAt: Date): number {
   return Math.max(1, Math.ceil((endAt.getTime() - startAt.getTime()) / DAY_MS));
 }
 
+export const isHalfDay = (startAt: Date, endAt: Date, maxHours: number) =>
+  endAt.getTime() - startAt.getTime() <= maxHours * HOUR_MS;
+
 export function localDate(instant: Date, timezone: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(instant);
 }
@@ -133,6 +202,18 @@ export interface QuoteInput {
   offeredOptions: VehicleOption[];
   selectedOptions: string[];
   policy: PricingPolicy;
+  /** Durée d'une demi-journée au plus : tarif réduit si le propriétaire en propose un. */
+  halfDay?: boolean;
+  /** Frais de livraison (WF-35) ; absents : remise au lieu du véhicule. */
+  deliveryFee?: number;
+  /** Délai avant le départ, au moment de la réservation. */
+  leadDays?: number;
+  promoCode?: PromoCodeTerms | null;
+}
+
+export interface PromoCodeTerms {
+  code: string;
+  percent: number;
 }
 
 export interface QuoteDayLine {
@@ -151,6 +232,7 @@ export interface QuoteOptionLine {
 
 export interface Quote {
   currency: 'XOF';
+  halfDay: boolean;
   days: number;
   dayLines: QuoteDayLine[];
   baseAmount: number;
@@ -160,6 +242,8 @@ export interface Quote {
   options: QuoteOptionLine[];
   optionsAmount: number;
   totalAmount: number;
+  /** Code promo qui a réellement baissé le prix. */
+  promoCode: PromoCodeTerms | null;
   /** null : kilométrage illimité. */
   includedKm: number | null;
 }
@@ -168,7 +252,8 @@ const percentOf = (amount: number, percent: number) => Math.round((amount * perc
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 /**
- * Ordre de calcul : prix du jour (saisonnier sinon base), promotion sur les jours couverts,
+ * Ordre de calcul : prix du jour (saisonnier, sinon week-end, sinon base), meilleure remise du jour
+ * (promotion, délai de réservation ou code promo : elles ne se cumulent pas),
  * puis réduction longue durée sur le montant obtenu (MFC-03E §6). Frais de service, caution et
  * taxes sont ajoutés par les modules Réservation et Paiement.
  */
@@ -182,13 +267,28 @@ export function quote(input: QuoteInput): Quote {
       max: terms.maxRentalDays,
     });
   }
+  const halfDayRatio =
+    input.halfDay && terms.halfDayPrice !== null ? terms.halfDayPrice / terms.dailyPrice : 1;
+  const halfDay = halfDayRatio !== 1;
   const live = input.rules.filter((rule) => !rule.suspendedAt);
   const covering = (kind: PriceRuleKind, date: string) =>
     live.find((rule) => rule.kind === kind && rule.startDate <= date && date <= rule.endDate);
-  const dayLines = dates.map((date) => ({
+  const baseOf = (date: string) =>
+    (isWeekend(date) ? terms.weekendPrice : null) ?? terms.dailyPrice!;
+  const automaticPercent = leadPercent(terms.automaticDiscounts, input.leadDays);
+  const ownPercents = dates.map((date) =>
+    Math.max(covering(PriceRuleKind.Promotion, date)?.discountPercent ?? 0, automaticPercent),
+  );
+  const promoCode =
+    input.promoCode && ownPercents.some((percent) => percent < input.promoCode!.percent)
+      ? input.promoCode
+      : null;
+  const dayLines = dates.map((date, index) => ({
     date,
-    price: covering(PriceRuleKind.Seasonal, date)?.dailyPrice ?? terms.dailyPrice!,
-    promotionPercent: covering(PriceRuleKind.Promotion, date)?.discountPercent ?? 0,
+    price: Math.round(
+      (covering(PriceRuleKind.Seasonal, date)?.dailyPrice ?? baseOf(date)) * halfDayRatio,
+    ),
+    promotionPercent: Math.max(ownPercents[index], promoCode?.percent ?? 0),
   }));
   const baseAmount = sum(dayLines.map((line) => line.price));
   const promotionDiscount = sum(
@@ -199,10 +299,11 @@ export function quote(input: QuoteInput): Quote {
     baseAmount - promotionDiscount,
     longDurationDiscountPercent,
   );
-  const options = optionLines(input, days);
+  const options = [...optionLines(input, days), ...deliveryLines(input.deliveryFee)];
   const optionsAmount = sum(options.map((line) => line.amount));
   return {
     currency: 'XOF',
+    halfDay,
     days,
     dayLines,
     baseAmount,
@@ -212,8 +313,18 @@ export function quote(input: QuoteInput): Quote {
     options,
     optionsAmount,
     totalAmount: baseAmount - promotionDiscount - longDurationDiscount + optionsAmount,
-    includedKm: terms.includedKmPerDay === null ? null : terms.includedKmPerDay * days,
+    promoCode,
+    includedKm:
+      terms.includedKmPerDay === null
+        ? null
+        : Math.ceil(terms.includedKmPerDay * (halfDay ? 0.5 : days)),
   };
+}
+
+function deliveryLines(fee: number | undefined): QuoteOptionLine[] {
+  if (fee === undefined) return [];
+  const unit = OptionUnit.PerRental;
+  return [{ code: DELIVERY_LINE, unit, unitPrice: fee, quantity: 1, amount: fee }];
 }
 
 function longDurationPercent(days: number, terms: PricingTerms, policy: PricingPolicy): number {

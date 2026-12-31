@@ -59,7 +59,7 @@ export interface DepositSettlementRequest {
 
 /**
  * Port vers le module Paiement (MFC-06). La réservation décide des montants ; MFC-06 exécute
- * auprès du prestataire (D-007), vérifie chaque transaction puis rappelle BookingPaymentEvents.
+ * auprès du prestataire, vérifie chaque transaction puis rappelle BookingPaymentEvents.
  * Aucune méthode ne confirme un paiement : seule la vérification serveur de MFC-06 le fait
  * (RG-PAY-01).
  */

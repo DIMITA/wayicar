@@ -54,11 +54,16 @@ export class PublicVehiclesController {
         documentMaxBytes: get('vehicles.documentMaxBytes'),
         minDailyPrice: get('vehicles.minDailyPrice'),
         maxDailyPrice: get('vehicles.maxDailyPrice'),
+        minDepositAmount: get('vehicles.minDepositAmount'),
+        maxDepositAmount: get('vehicles.maxDepositAmount'),
         maxDiscountPercent: get('vehicles.maxDiscountPercent'),
         weeklyDiscountMinDays: get('vehicles.weeklyDiscountMinDays'),
         monthlyDiscountMinDays: get('vehicles.monthlyDiscountMinDays'),
         descriptionMinLength: get('vehicles.descriptionMinLength'),
         calendarHorizonDays: get('vehicles.calendarHorizonDays'),
+        halfDayMaxHours: get('vehicles.halfDayMaxHours'),
+        maxDeliveryRadiusKm: get('vehicles.maxDeliveryRadiusKm'),
+        maxDeliveryFee: get('vehicles.maxDeliveryFee'),
       },
     };
   }

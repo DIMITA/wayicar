@@ -37,6 +37,7 @@ export interface SearchInput {
   minReviews?: number;
   equipment?: string[];
   instantBooking?: boolean;
+  delivery?: boolean;
   sort?: SearchSort;
   page?: number;
   pageSize?: number;
@@ -89,6 +90,8 @@ export interface SearchFilters {
   minReviews: number | null;
   equipment: string[];
   instantBooking: boolean | null;
+  /** Livraison disponible (MFC-04B §3). */
+  delivery: boolean | null;
 }
 
 export interface SearchCriteria {
@@ -187,6 +190,7 @@ function parseFilters(input: SearchInput, policy: SearchPolicy): SearchFilters {
     minReviews: given(input.minReviews),
     equipment: unique(input.equipment),
     instantBooking: given(input.instantBooking),
+    delivery: given(input.delivery),
   };
   if (
     filters.minPrice !== null &&

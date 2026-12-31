@@ -13,8 +13,20 @@ export interface ProviderResult {
   providerReference: string;
   /** Indicatif : l'état ne change qu'après vérification par `fetch`. */
   status: ProviderStatus;
+}
+
+export interface ProviderChargeResult {
+  /** null : le paiement s'ouvre dans l'application (SDK), sa référence arrive ensuite. */
+  providerReference: string | null;
+  status: ProviderStatus;
   /** Page de paiement du prestataire, si le moyen de paiement en exige une. */
   checkoutUrl?: string | null;
+}
+
+/** Réglages publics du SDK de paiement de l'application ; jamais un secret. */
+export interface ProviderCheckout {
+  publicKey: string;
+  sandbox: boolean;
 }
 
 export interface ProviderCharge {
@@ -47,18 +59,23 @@ export interface WebhookNotice {
   eventId: string;
   operation: ProviderOperation;
   providerReference: string;
+  /** Notre identifiant d'encaissement, si le prestataire le renvoie. */
+  chargeId?: string;
 }
 
 export type WebhookHeaders = Record<string, string | string[] | undefined>;
 
 /**
- * Prestataire de paiement (D-007 ouvert : FedaPay, Stripe, Paystack… MFC-06 §9 « architecture
- * compatible avec plusieurs prestataires »). Aucune donnée de carte ne transite par Wayicar
+ * Prestataire de paiement (MFC-06 §9 « architecture compatible avec plusieurs prestataires »). Aucune donnée de carte ne transite par Wayicar
  * (RG-PAY-06). Un état ne change jamais sur la foi d'un webhook : `fetch` fait foi (RG-PAY-01).
  */
 export abstract class PaymentProvider {
   abstract readonly name: string;
-  abstract createCharge(charge: ProviderCharge): Promise<ProviderResult>;
+  abstract createCharge(charge: ProviderCharge): Promise<ProviderChargeResult>;
+  /** Non null : l'application paie avec le SDK du prestataire. */
+  checkout(): ProviderCheckout | null {
+    return null;
+  }
   /** Au mieux : un encaissement tardif reste possible et sera remboursé. */
   abstract cancelCharge(providerReference: string): Promise<void>;
   abstract createRefund(refund: ProviderRefund): Promise<ProviderResult>;
@@ -76,6 +93,13 @@ export const webhookSignatureInvalid = () =>
     'WEBHOOK_SIGNATURE_INVALID',
     'Signature de notification invalide.',
     HttpStatus.UNAUTHORIZED,
+  );
+
+export const providerUnavailable = () =>
+  new DomainError(
+    'PROVIDER_UNAVAILABLE',
+    'Le service de paiement ne répond pas. Réessayez dans un instant.',
+    HttpStatus.SERVICE_UNAVAILABLE,
   );
 
 export const providerReferenceUnknown = () =>

@@ -18,6 +18,10 @@ export function inHours(ctx: TestContext, hours: number): string {
   return date.toISOString();
 }
 
+/** Décale un instant déjà réservé : insensible à la minute qui passe pendant le test. */
+export const hoursAfter = (instant: string, hours: number) =>
+  new Date(Date.parse(instant) + hours * HOUR).toISOString();
+
 /** Profil prêt pour une première réservation (RM-PROF-004) : e-mail vérifié, identité, adresse. */
 export async function completeProfile(ctx: TestContext, account: RegisteredAccount): Promise<void> {
   await ctx
@@ -64,6 +68,10 @@ export async function bookableVehicle(
   if (Object.keys(pricing).length) {
     await setPricing(ctx, owner, id, { dailyPrice: 35_000, ...pricing }).expect(200);
   }
+  if (pricing.depositAmount === undefined) {
+    // Annonce publiée avant que la caution soit obligatoire : elle reste réservable sans caution.
+    await ctx.dataSource.query(`UPDATE vehicles SET "depositAmount" = 0 WHERE id = $1`, [id]);
+  }
   return id;
 }
 
@@ -75,6 +83,9 @@ export interface BookingRequest {
   message?: string;
   expectedTotalAmount?: number;
   acceptRentalTerms?: boolean;
+  promoCode?: string;
+  trackerConsent?: boolean;
+  companyId?: string;
 }
 
 export const requestBooking = (ctx: TestContext, renter: RegisteredAccount, body: BookingRequest) =>

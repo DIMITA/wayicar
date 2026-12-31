@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, IsNull, LessThan, MoreThan, Not, Or, Repository } from 'typeorm';
 import { conflict, DomainError, notFound } from '../../common/errors/domain-error';
@@ -16,7 +17,8 @@ import {
 } from './domain/vehicle-calendar';
 import { MaintenanceState } from './domain/vehicle-maintenance';
 import { isPubliclyVisible, VehicleStatus } from './domain/vehicle-status';
-import { VehicleBlock } from './entities/vehicle-block.entity';
+import { Recurrence, occurrences } from './domain/vehicle-planning';
+import { BlockSource, VehicleBlock } from './entities/vehicle-block.entity';
 import { VehicleMaintenance } from './entities/vehicle-maintenance.entity';
 import { Vehicle } from './entities/vehicle.entity';
 import { VehicleBookings } from './vehicle-bookings.port';
@@ -26,6 +28,7 @@ import { BlockDto, PeriodQueryDto } from './vehicles.dto';
 import { applyRule, vehicleLocked, vehicleNotFound } from './vehicles.errors';
 import { toBlockView } from './vehicles.view';
 
+const NOTE_MAX_LENGTH = 255;
 const MAX_RANGE_DAYS = 366;
 const DAY_MS = 86_400_000;
 
@@ -127,6 +130,82 @@ export class VehicleCalendarService {
       details: { blockId: block.id, startAt: block.startAt, endAt: block.endAt },
     });
     return toBlockView(block);
+  }
+
+  /** Répétition (MFC-12C) : une semaine déjà prise est sautée et signalée. */
+  async createSeries(ownerId: string, vehicleId: string, dto: BlockDto, repeat: Recurrence) {
+    const first = { startAt: new Date(dto.startAt), endAt: new Date(dto.endAt) };
+    const horizon = this.settings.get('vehicles.calendarHorizonDays');
+    const periods = applyRule(() => {
+      const dates = occurrences(first, repeat);
+      for (const period of dates) validatePeriod(period, new Date(), horizon);
+      return dates;
+    });
+    return this.addBlocks(ownerId, vehicleId, periods, {
+      note: dto.note ?? null,
+      source: BlockSource.Manual,
+      seriesId: randomUUID(),
+    });
+  }
+
+  /** Blocages importés : ils remplacent ceux de l'import précédent. */
+  async replaceImported(
+    ownerId: string,
+    vehicleId: string,
+    events: (ClosedPeriod & { title: string | null })[],
+  ) {
+    return this.addBlocks(ownerId, vehicleId, events, {
+      note: null,
+      source: BlockSource.Ical,
+      seriesId: null,
+    });
+  }
+
+  private async addBlocks(
+    ownerId: string,
+    vehicleId: string,
+    periods: (ClosedPeriod & { title?: string | null })[],
+    common: Pick<VehicleBlock, 'note' | 'source' | 'seriesId'>,
+  ) {
+    const vehicle = await this.store.getOwned(ownerId, vehicleId);
+    const created: VehicleBlock[] = [];
+    const skipped: ClosedPeriod[] = [];
+    await this.blocks.manager.transaction(async (manager) => {
+      this.assertCalendarOpen(await this.store.lock(manager, vehicleId));
+      if (common.source === BlockSource.Ical) {
+        await manager.delete(VehicleBlock, { vehicleId, source: BlockSource.Ical });
+      }
+      for (const { startAt, endAt, title } of periods) {
+        const taken = await this.entries(vehicleId, { startAt, endAt }, manager);
+        if (taken.length) {
+          skipped.push({ startAt, endAt });
+          continue;
+        }
+        const note = title?.slice(0, NOTE_MAX_LENGTH) ?? common.note;
+        const block = { ...common, note, vehicleId, startAt, endAt, createdBy: ownerId };
+        created.push(await manager.save(manager.create(VehicleBlock, block)));
+      }
+    });
+    await this.store.record(vehicle, {
+      action: 'BLOCKS_CREATED',
+      actorId: ownerId,
+      details: { source: common.source, created: created.length, skipped: skipped.length },
+    });
+    return { created: created.map(toBlockView), skipped };
+  }
+
+  /** Retire les dates à venir d'une répétition. */
+  async removeSeries(ownerId: string, vehicleId: string, blockId: string): Promise<void> {
+    const vehicle = await this.store.getOwned(ownerId, vehicleId);
+    const block = await this.blocks.findOneBy({ id: blockId, vehicleId });
+    if (!block?.seriesId) throw notFound('BLOCK_NOT_FOUND', 'Blocage introuvable.');
+    const { seriesId } = block;
+    await this.blocks.delete({ vehicleId, seriesId, endAt: MoreThan(new Date()) });
+    await this.store.record(vehicle, {
+      action: 'BLOCK_SERIES_REMOVED',
+      actorId: ownerId,
+      details: { seriesId },
+    });
   }
 
   async removeBlock(ownerId: string, vehicleId: string, blockId: string): Promise<void> {

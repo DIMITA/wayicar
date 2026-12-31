@@ -17,7 +17,6 @@ import {
   assertCampaignContent,
   assertEditable,
   cancel,
-  CampaignSegment,
   CampaignStatus,
   CampaignType,
   complete,
@@ -64,14 +63,21 @@ const RULES: Record<CampaignType, TemplateRule> = {
     category: NotificationCategory.Security,
     priority: NotificationPriority.Critical,
   },
+  [CampaignType.Marketing]: {
+    category: NotificationCategory.Marketing,
+    priority: NotificationPriority.Low,
+  },
 };
+
+/** Types que le support ne crée pas (MFC-09E §9). */
+const ADMIN_ONLY = [CampaignType.Security, CampaignType.Marketing];
 
 export interface CampaignActor extends NotificationActor {
   id: string;
   roles: UserRole[];
 }
 
-/** Campagnes et messages administratifs (MFC-09E), MVP : segmentation simple, sans marketing. */
+/** Campagnes et messages administratifs (MFC-09E), segmentation simple. */
 @Injectable()
 export class CampaignsService {
   private readonly logger = new Logger('Campaigns');
@@ -92,7 +98,7 @@ export class CampaignsService {
   ) {}
 
   async create(dto: CampaignDto, actor: CampaignActor) {
-    if (dto.type === CampaignType.Security && !actor.roles.includes(UserRole.Admin)) {
+    if (ADMIN_ONLY.includes(dto.type) && !actor.roles.includes(UserRole.Admin)) {
       throw campaignTypeNotAllowed();
     }
     this.assertContent(dto.title, dto.body);
@@ -164,7 +170,7 @@ export class CampaignsService {
     const title = fillTemplate(campaign.title, params);
     const body = fillTemplate(campaign.body, params);
     return {
-      recipients: await this.segmentOf(campaign.segment).getCount(),
+      recipients: await this.segmentOf(campaign).getCount(),
       channels: campaign.channels,
       inApp: { title, body },
       push: {
@@ -195,7 +201,7 @@ export class CampaignsService {
 
   async submit(id: string, confirmDuplicate: boolean, actor: CampaignActor) {
     const campaign = await this.get(id);
-    const recipients = await this.segmentOf(campaign.segment).getCount();
+    const recipients = await this.segmentOf(campaign).getCount();
     const status = applyNotificationRule(() =>
       submit(
         campaign.status,
@@ -266,7 +272,7 @@ export class CampaignsService {
       campaign = await this.save(campaign, {
         status: start(campaign.status),
         startedAt: now,
-        recipientsCount: await this.segmentOf(campaign.segment).getCount(),
+        recipientsCount: await this.segmentOf(campaign).getCount(),
       });
       await this.log('CAMPAIGN_STARTED', campaign, null);
     }
@@ -335,7 +341,7 @@ export class CampaignsService {
   }
 
   private nextBatch(campaign: NotificationCampaign): Promise<User[]> {
-    const builder = this.segmentOf(campaign.segment).orderBy('u.id', 'ASC');
+    const builder = this.segmentOf(campaign).orderBy('u.id', 'ASC');
     if (campaign.cursor) builder.andWhere('u.id > :cursor', { cursor: campaign.cursor });
     return builder.take(this.settings.get('notifications.campaignBatchSize')).getMany();
   }
@@ -443,7 +449,10 @@ export class CampaignsService {
   }
 
   /** Utilisateurs actifs du segment, sans doublon (RM-05) ; l'équipe interne n'est pas ciblée. */
-  private segmentOf(segment: CampaignSegment): SelectQueryBuilder<User> {
+  private segmentOf({
+    segment,
+    type,
+  }: Pick<NotificationCampaign, 'segment' | 'type'>): SelectQueryBuilder<User> {
     const roles = segment.roles?.length ? segment.roles : SELF_SERVICE;
     const builder = this.users
       .createQueryBuilder('u')
@@ -452,6 +461,13 @@ export class CampaignsService {
       .andWhere('NOT (u.roles && CAST(:staff AS user_role[]))', {
         staff: [UserRole.Admin, UserRole.Support],
       });
+    // RM-01, CMP-004 : sans consentement enregistré, pas de marketing. Relu à chaque lot.
+    if (type === CampaignType.Marketing) {
+      builder.andWhere(
+        `EXISTS (SELECT 1 FROM notification_preferences p
+                  WHERE p."userId" = u.id AND p.categories->>'MARKETING' = 'true')`,
+      );
+    }
     if (segment.cities?.length) {
       builder.andWhere('lower(u.city) = ANY(:cities)', {
         cities: segment.cities.map((city) => city.trim().toLowerCase()),

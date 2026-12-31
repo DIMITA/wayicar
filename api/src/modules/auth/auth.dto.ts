@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsEmail,
   IsEnum,
+  IsOptional,
   IsString,
   Length,
   Matches,
@@ -54,6 +55,21 @@ export class CompleteRegistrationDto {
   roles: UserRole[];
 }
 
+/** Code de l'application de sécurité, ou code de secours. */
+const MFA_FORMAT = /^(\d{6}|[0-9a-fA-F]{10})$/;
+const MFA_MESSAGE = 'Le code de sécurité contient 6 chiffres.';
+
+export class MfaCodeDto {
+  @Matches(MFA_FORMAT, { message: MFA_MESSAGE })
+  code: string;
+}
+
+export class OtpLoginDto extends PhoneCodeDto {
+  @IsOptional()
+  @Matches(MFA_FORMAT, { message: MFA_MESSAGE })
+  mfaCode?: string;
+}
+
 export class LoginDto {
   @IsString()
   @MaxLength(254)
@@ -62,6 +78,10 @@ export class LoginDto {
   @IsString()
   @MaxLength(128)
   password: string;
+
+  @IsOptional()
+  @Matches(MFA_FORMAT, { message: MFA_MESSAGE })
+  mfaCode?: string;
 }
 
 export class RefreshDto {

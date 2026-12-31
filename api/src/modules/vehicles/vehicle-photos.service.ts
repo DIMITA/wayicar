@@ -23,7 +23,7 @@ import { VehiclesService } from './vehicles.service';
 import { applyRule } from './vehicles.errors';
 import { PhotoView, toPhotoView } from './vehicles.view';
 
-const LISTED = [VehicleStatus.Published, VehicleStatus.Suspended];
+const LISTED = [VehicleStatus.Published, VehicleStatus.Paused, VehicleStatus.Suspended];
 
 /**
  * Photos de l'annonce (MFC-03C). Stockage public ; une photo ajoutée reste « en analyse » et

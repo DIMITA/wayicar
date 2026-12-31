@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { AuthUser, CurrentUser } from '../../common/auth/auth-user';
 import { FavoritesService } from './favorites.service';
+import { RecommendationsService } from './recommendations.service';
 import { SavedSearchesService } from './saved-searches.service';
 import { SearchHistoryService } from './search-history.service';
 import { SavedSearchDto } from './search.dto';
@@ -23,7 +24,20 @@ export class MeSearchController {
     private readonly favorites: FavoritesService,
     private readonly saved: SavedSearchesService,
     private readonly history: SearchHistoryService,
+    private readonly recommendations: RecommendationsService,
   ) {}
+
+  /** Chaque suggestion porte sa raison ; elle ne réserve et ne modifie rien. */
+  @Get('recommendations')
+  recommended(@CurrentUser() user: AuthUser) {
+    return this.recommendations.forUser(user);
+  }
+
+  @Post('recommendations/:vehicleId/dismiss')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  dismiss(@CurrentUser() user: AuthUser, @Param('vehicleId', ParseUUIDPipe) vehicleId: string) {
+    return this.recommendations.dismiss(user.id, vehicleId);
+  }
 
   @Get('favorites')
   listFavorites(@CurrentUser() user: AuthUser) {

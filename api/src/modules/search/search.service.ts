@@ -4,7 +4,7 @@ import { In, Repository } from 'typeorm';
 import { AuthUser } from '../../common/auth/auth-user';
 import { SettingsService } from '../../settings/settings.service';
 import { timezoneOf } from '../vehicles/domain/vehicle-details';
-import { localDate, rentalDates } from '../vehicles/domain/vehicle-pricing';
+import { localDate, leadDaysBetween, rentalDates } from '../vehicles/domain/vehicle-pricing';
 import { VehiclePriceRule } from '../vehicles/entities/vehicle-price-rule.entity';
 import { VehiclePricingService } from '../vehicles/vehicle-pricing.service';
 import { BookedVehicles } from './booked-vehicles.port';
@@ -66,6 +66,14 @@ export class SearchService {
       results,
       alternatives: total === 0 ? await this.alternatives(criteria, ctx, now, user) : null,
     };
+  }
+
+  /** Résultats seuls, sans historique ni comptage : recommandations (MFC-15). */
+  async find(input: SearchInput, user: AuthUser): Promise<ResultView[]> {
+    const now = new Date();
+    const criteria = this.criteria(input, now);
+    const rows = await this.query.search(criteria, await this.context(criteria, now));
+    return this.present(rows, criteria, now, user);
   }
 
   /** Points légers pour la carte ; le regroupement des marqueurs est fait par l'app. */
@@ -135,6 +143,9 @@ export class SearchService {
     const favorites = user ? await this.favorites.idsAmong(user.id, ids) : null;
     const policy = this.pricing.policy();
     const newListingDays = this.settings.get('search.newListingDays');
+    const { period } = criteria;
+    const halfDay = period !== null && this.pricing.isHalfDay(period.startAt, period.endAt);
+    const leadDays = period ? leadDaysBetween(now, period.startAt) : undefined;
     return rows.map((row) => {
       const timezone = timezoneOf(row.countryCode);
       const ownRules = rules.filter((rule) => rule.vehicleId === row.id);
@@ -143,7 +154,7 @@ export class SearchService {
         : [localDate(now, timezone)];
       return toResultView(row, {
         periodPrice: criteria.period
-          ? periodPrice({ terms: row, rules: ownRules, dates, policy })
+          ? periodPrice({ terms: row, rules: ownRules, dates, policy, halfDay, leadDays })
           : null,
         badges: listingBadges(
           { ...row, promotionActive: promotionActive(ownRules, dates) },

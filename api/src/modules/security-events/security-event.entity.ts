@@ -17,6 +17,15 @@ export enum SecurityEventType {
   EmailVerified = 'EMAIL_VERIFIED',
   ProfileUpdated = 'PROFILE_UPDATED',
   RoleAdded = 'ROLE_ADDED',
+  /** Rôles d'équipe et double authentification (MFC-13A). */
+  StaffRoleGranted = 'STAFF_ROLE_GRANTED',
+  StaffRoleRevoked = 'STAFF_ROLE_REVOKED',
+  MfaEnabled = 'MFA_ENABLED',
+  MfaDisabled = 'MFA_DISABLED',
+  MfaReset = 'MFA_RESET',
+  MfaFailed = 'MFA_FAILED',
+  PersonalDataExported = 'PERSONAL_DATA_EXPORTED',
+  AccountDeleted = 'ACCOUNT_DELETED',
   AccountDeactivated = 'ACCOUNT_DEACTIVATED',
   AccountSuspended = 'ACCOUNT_SUSPENDED',
   AccountReactivated = 'ACCOUNT_REACTIVATED',
@@ -30,6 +39,8 @@ export enum SecurityEventType {
   VehicleModerated = 'VEHICLE_MODERATED',
   VehiclePurged = 'VEHICLE_PURGED',
   BookingAdminAction = 'BOOKING_ADMIN_ACTION',
+  /** Conversation lue ou modérée par l'équipe (cahier §9 « accès journalisé »). */
+  ConversationStaffAccess = 'CONVERSATION_STAFF_ACCESS',
   PaymentSimulated = 'PAYMENT_SIMULATED',
   /** Le prestataire contredit un état ou renvoie un montant incohérent (MFC-06A §8). */
   PaymentAnomaly = 'PAYMENT_ANOMALY',

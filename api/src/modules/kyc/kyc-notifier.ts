@@ -7,7 +7,9 @@ import { KycStatus } from './domain/kyc-status';
 const S = KycStatus;
 const T = NotificationTemplate;
 
-function templateFor({ from, to }: KycTransition): NotificationTemplate | null {
+function templateFor({ from, to }: KycTransition, rejected: boolean): NotificationTemplate | null {
+  // Statut inchangé : décision sur une pièce ajoutée par un compte vérifié.
+  if (from === to) return rejected ? T.KycDocumentRejected : T.KycDocumentAccepted;
   const fromAppeal = from === S.AppealPending;
   switch (to) {
     case S.ManualReview:
@@ -44,7 +46,7 @@ export class KycNotifier {
     transition: KycTransition,
     context: { reason?: KycRejectionReason | null; message?: string } = {},
   ): Promise<void> {
-    const template = templateFor(transition);
+    const template = templateFor(transition, !!context.reason);
     if (!template) return;
     await this.notifications.notify({
       userId,

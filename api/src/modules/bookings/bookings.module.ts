@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CompanyBookings } from '../companies/company-bookings';
 import { ContractsCoreModule } from '../contracts/contracts-core.module';
 import { DisputesCoreModule } from '../disputes/disputes-core.module';
 import { InspectionsCoreModule } from '../inspections/inspections-core.module';
@@ -14,6 +15,7 @@ import { BookingCancellationService } from './booking-cancellation.service';
 import { BookingChangesService } from './booking-changes.service';
 import { BookingCreationService } from './booking-creation.service';
 import { BookingDecisionService } from './booking-decision.service';
+import { BookingDeliveryService } from './booking-delivery.service';
 import { BookingDisputeService } from './booking-dispute.service';
 import { BookingExpiry } from './booking-expiry';
 import { BookingHandoverService } from './booking-handover.service';
@@ -54,6 +56,7 @@ import { BookingScheduler } from './ports/booking-scheduler';
   controllers: [BookingsController, MeBookingsController, AdminBookingsController],
   providers: [
     BookingStore,
+    CompanyBookings,
     BookingLedger,
     BookingNotifier,
     BookingExpiry,
@@ -63,6 +66,7 @@ import { BookingScheduler } from './ports/booking-scheduler';
     BookingChangesService,
     BookingPaymentEvents,
     BookingCancellationService,
+    BookingDeliveryService,
     BookingDisputeService,
     BookingHandoverService,
     BookingQueryService,

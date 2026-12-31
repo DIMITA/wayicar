@@ -20,6 +20,7 @@ import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.int
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { AuthUser, CurrentUser, Roles } from '../../common/auth/auth-user';
 import { DEFAULT_SETTINGS } from '../../settings/settings.service';
+import { Delegable, FleetPermission } from '../../common/auth/delegation';
 import { UserRole } from '../users/entities/user.entity';
 import { VehicleDocumentsService } from './vehicle-documents.service';
 import { VehiclePhotosService } from './vehicle-photos.service';
@@ -41,6 +42,7 @@ const Id = () => Param('id', ParseUUIDPipe);
 /** Documents (MFC-03B) et photos (MFC-03C) du véhicule. */
 @Controller('me/vehicles/:id')
 @Roles(UserRole.Owner)
+@Delegable(FleetPermission.Vehicles)
 export class MeVehicleMediaController {
   constructor(
     private readonly documents: VehicleDocumentsService,

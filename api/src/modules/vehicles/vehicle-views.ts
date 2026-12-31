@@ -86,7 +86,7 @@ export class VehicleViews {
     return { policy, tiers: this.settings.get('bookings.cancellationPolicies')[policy] };
   }
 
-  /** Même arrondi que la recherche (D-019) ; null sans position renseignée. */
+  /** Même arrondi que la recherche ; null sans position renseignée. */
   private async approximateLocation(
     vehicleId: string,
   ): Promise<{ latitude: number; longitude: number } | null> {

@@ -136,6 +136,16 @@ export class BookingNotifier {
     }
   }
 
+  async deliveryArrived(booking: Booking): Promise<void> {
+    const params = await this.params(booking);
+    const place = booking.delivery?.address ?? '';
+    await this.notify(booking.renterId, T.BookingDeliveryArrived, { ...params, place });
+  }
+
+  async deliveryReceived(booking: Booking): Promise<void> {
+    await this.notify(booking.ownerId, T.BookingDeliveryReceived, await this.params(booking));
+  }
+
   async refund(booking: Booking, amount: number, completed: boolean): Promise<void> {
     const params = await this.params(booking);
     await this.notify(

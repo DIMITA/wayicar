@@ -266,8 +266,29 @@ describe('MFC-09D à 09F Centre de notifications, campagnes et historique', () =
       expect(notification).toMatchObject({ title: 'Alerte fraude', priority: 'CRITICAL' });
     });
 
-    it('refuse le marketing, prévu en phase 2', async () => {
-      await create(admin, { ...MESSAGE, type: 'MARKETING' }).expect(400);
+    it('n’envoie le marketing qu’aux personnes qui ont donné leur accord (RM-01, CMP-004)', async () => {
+      const marketing = { ...MESSAGE, type: 'MARKETING', title: 'Offre de rentrée' };
+      await create(support, marketing).expect(403);
+      const { body: draft } = await create(admin, marketing).expect(201);
+      await campaignAction(admin, draft.id, 'submit').expect(422);
+
+      const consent = (enabled: boolean) =>
+        ctx
+          .http()
+          .patch('/me/notification-preferences')
+          .set(bearer(account.accessToken))
+          .send({ categories: { MARKETING: enabled } })
+          .expect(200);
+      await consent(true);
+      const { body: done } = await campaignAction(admin, draft.id, 'submit').expect(200);
+      expect(done.report).toMatchObject({ targeted: 1, notified: 1 });
+      expect(await lastNotificationOf(ctx, account.id)).toMatchObject({
+        title: 'Offre de rentrée',
+      });
+
+      await consent(false);
+      const { body: next } = await create(admin, { ...marketing, title: 'Autre offre' });
+      await campaignAction(admin, next.id, 'submit').expect(422);
     });
 
     it('alerte avant un double envoi involontaire (CMP-006)', async () => {

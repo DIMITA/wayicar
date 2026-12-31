@@ -5,7 +5,12 @@ import { Clock } from '../../common/clock/clock';
 import { BookingPaymentEvents } from '../bookings/booking-payment-events.service';
 import { Booking } from '../bookings/entities/booking.entity';
 import { applyRefund, ObservedTransaction } from './domain/charge-status';
-import { depositSettlementPosting, netSubtotal, refundPosting } from './domain/ledger';
+import {
+  depositSettlementPosting,
+  netSubtotal,
+  ownerProviderFee,
+  refundPosting,
+} from './domain/ledger';
 import { ReceiptType } from './domain/receipt';
 import {
   reconcileRefundPart,
@@ -16,6 +21,7 @@ import {
 import { PaymentRefund, RefundKind } from './entities/payment-refund.entity';
 import { PaymentTransaction } from './entities/payment-transaction.entity';
 import { RefundPart } from './entities/refund-part.entity';
+import { InvoicingService } from './invoicing.service';
 import { PaymentAnomalies } from './payment-anomalies';
 import { PaymentLedger } from './payment-ledger';
 import { PaymentNotifier } from './payment-notifier';
@@ -23,6 +29,7 @@ import { refundNotFound, refundNotRetryable } from './payments.errors';
 import { PaymentProvider, ProviderOperation } from './providers/payment-provider';
 import { ReceiptsService } from './receipts.service';
 import { AMOUNT_INCONSISTENT, RefundAllocator } from './refund-allocator';
+import { PaymentVerifier, WALLET_PROVIDER, WalletRail } from './wallet/wallet-rail';
 
 const OPEN = [RefundStatus.Requested, RefundStatus.InProgress];
 
@@ -41,9 +48,12 @@ export class RefundProcessor {
     @InjectRepository(PaymentTransaction)
     private readonly transactions: Repository<PaymentTransaction>,
     private readonly provider: PaymentProvider,
+    private readonly verifier: PaymentVerifier,
+    private readonly wallet: WalletRail,
     private readonly allocator: RefundAllocator,
     private readonly ledger: PaymentLedger,
     private readonly receipts: ReceiptsService,
+    private readonly invoices: InvoicingService,
     private readonly events: BookingPaymentEvents,
     private readonly anomalies: PaymentAnomalies,
     private readonly notifier: PaymentNotifier,
@@ -56,7 +66,7 @@ export class RefundProcessor {
     if (!refund) throw refundNotFound();
     if (!OPEN.includes(refund.status)) return this.refresh(refundId);
     const pending = await this.parts.findBy({ refundId, status: RefundPartStatus.Requested });
-    for (const part of pending) await this.submit(part);
+    for (const part of pending) await this.submit(refund, part);
     return this.refresh(refundId);
   }
 
@@ -65,7 +75,7 @@ export class RefundProcessor {
     if (!part?.providerReference) return;
     let observed: ObservedTransaction;
     try {
-      observed = await this.provider.fetch(ProviderOperation.Refund, part.providerReference);
+      observed = await this.verifier.fetch(ProviderOperation.Refund, part.providerReference);
     } catch (error) {
       this.logger.warn(`Vérification du remboursement ${part.id} impossible : ${String(error)}`);
       return;
@@ -177,8 +187,14 @@ export class RefundProcessor {
     );
   }
 
-  private async submit(part: RefundPart): Promise<void> {
+  private async submit(refund: PaymentRefund, part: RefundPart): Promise<void> {
     const charge = await this.transactions.findOneByOrFail({ id: part.transactionId });
+    if (
+      charge.provider === WALLET_PROVIDER ||
+      (await this.wallet.isChosenFor(refund.payeeId, 'refundToWallet'))
+    ) {
+      return this.creditWallet(refund, part);
+    }
     try {
       const result = await this.provider.createRefund({
         refundPartId: part.id,
@@ -197,6 +213,26 @@ export class RefundProcessor {
     } catch (error) {
       this.logger.warn(`Remboursement ${part.id} non transmis : ${String(error)}`);
     }
+  }
+
+  /** Remboursement sur le wallet : immédiat, vérifié dans la foulée. */
+  private async creditWallet(refund: PaymentRefund, part: RefundPart): Promise<void> {
+    const providerReference = await this.wallet.refund({
+      id: part.id,
+      userId: refund.payeeId,
+      amount: part.amount,
+      bookingId: refund.bookingId,
+    });
+    await this.parts.update(
+      { id: part.id, status: RefundPartStatus.Requested },
+      {
+        status: RefundPartStatus.Submitted,
+        provider: WALLET_PROVIDER,
+        providerReference,
+        submittedAt: this.clock.now(),
+      },
+    );
+    await this.syncPart(part.id);
   }
 
   private async applyToCharge(manager: EntityManager, part: RefundPart): Promise<void> {
@@ -230,6 +266,7 @@ export class RefundProcessor {
               lines: refund.lines,
               commissionPercent: booking.commissionPercent,
               netSubtotalBefore: netSubtotal(previous),
+              ownerProviderFee: ownerProviderFee(previous),
             }),
     });
     if (refund.amount === 0) return;
@@ -242,12 +279,15 @@ export class RefundProcessor {
       details: {
         bookingReference: booking.reference,
         lines: refund.lines,
-        method: 'MOBILE_MONEY',
+        method: parts.every((part) => part.provider === WALLET_PROVIDER)
+          ? 'WALLET'
+          : 'MOBILE_MONEY',
         operator: null,
         phoneMasked: null,
         providerReference: parts[0]?.providerReference ?? null,
       },
     });
+    if (!deposit) await this.invoices.onRefund(manager, booking, refund);
   }
 
   private lock(manager: EntityManager, id: string): Promise<PaymentRefund> {

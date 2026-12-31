@@ -10,6 +10,7 @@ import {
   Post,
   Put,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   AuthUser,
@@ -21,10 +22,12 @@ import {
 } from '../../common/auth/auth-user';
 import { SettingsService } from '../../settings/settings.service';
 import { UserRole } from '../users/entities/user.entity';
+import { ChargeAttachment } from './charge-attachment.service';
 import { operatorChoices } from './domain/payer';
 import { PaymentAdminService } from './payment-admin.service';
 import { PaymentHistoryService } from './payment-history.service';
 import {
+  ConfirmCheckoutDto,
   PageQueryDto,
   PayoutAccountCodeDto,
   PayoutAccountDto,
@@ -33,6 +36,7 @@ import {
 import { toPayoutView, toReceiptView } from './payments.view';
 import { PayoutAccountsService, toPayoutAccountView } from './payout-accounts.service';
 import { PayoutsService } from './payouts.service';
+import { ReceiptDocumentsService } from './receipt-documents.service';
 import { ReceiptsService } from './receipts.service';
 
 const Id = (name: string) => Param(name, ParseUUIDPipe);
@@ -42,8 +46,10 @@ const Id = (name: string) => Param(name, ParseUUIDPipe);
 export class MePaymentsController {
   constructor(
     private readonly history: PaymentHistoryService,
+    private readonly attachments: ChargeAttachment,
     private readonly admin: PaymentAdminService,
     private readonly receipts: ReceiptsService,
+    private readonly documents: ReceiptDocumentsService,
     private readonly accounts: PayoutAccountsService,
     private readonly payouts: PayoutsService,
     private readonly settings: SettingsService,
@@ -67,7 +73,24 @@ export class MePaymentsController {
     return this.history.get(user.id, id);
   }
 
-  /** Opérateurs Mobile Money proposés au paiement et au versement (D-030). */
+  /** Ouverture du SDK de paiement dans l'application. */
+  @Get('me/payments/checkout/:paymentId')
+  checkout(@CurrentUser() user: AuthUser, @Id('paymentId') paymentId: string) {
+    return this.attachments.checkout(user.id, paymentId);
+  }
+
+  /** Retour du SDK : la transaction est vérifiée auprès du prestataire avant toute confirmation. */
+  @Post('me/payments/checkout/:paymentId/confirm')
+  @HttpCode(HttpStatus.OK)
+  confirmCheckout(
+    @CurrentUser() user: AuthUser,
+    @Id('paymentId') paymentId: string,
+    @Body() dto: ConfirmCheckoutDto,
+  ) {
+    return this.attachments.confirm(user.id, paymentId, dto.transactionId);
+  }
+
+  /** Opérateurs Mobile Money proposés au paiement et au versement. */
   @Get('payments/operators')
   @Public()
   operators() {
@@ -82,8 +105,26 @@ export class MePaymentsController {
 
   @Get('me/receipts')
   async listReceipts(@CurrentUser() user: AuthUser, @Query() query: PageQueryDto) {
-    const result = await this.receipts.list(user.id, query.page ?? 1, query.pageSize ?? 20);
+    const result = await this.receipts.list(user.id, false, query.page ?? 1, query.pageSize ?? 20);
     return { ...result, items: result.items.map(toReceiptView) };
+  }
+
+  /** Factures et avoirs : client pour un locataire, commission pour un propriétaire. */
+  @Get('me/invoices')
+  async listInvoices(@CurrentUser() user: AuthUser, @Query() query: PageQueryDto) {
+    const result = await this.receipts.list(user.id, true, query.page ?? 1, query.pageSize ?? 20);
+    return { ...result, items: result.items.map(toReceiptView) };
+  }
+
+  /** Reçu, justificatif, facture ou avoir. */
+  @Get('me/receipts/:id/pdf')
+  @Header('Cache-Control', 'no-store')
+  async receiptPdf(@CurrentUser() user: AuthUser, @Id('id') id: string) {
+    const file = await this.documents.download(user, id);
+    return new StreamableFile(file.content, {
+      type: file.contentType,
+      disposition: `attachment; filename="${file.filename}"`,
+    });
   }
 
   @Get('me/receipts/:id')

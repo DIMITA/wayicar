@@ -115,6 +115,17 @@ export class KycDossier {
     return transition;
   }
 
+  /** Décision sur une pièce ajoutée après validation : l'identité reste vérifiée. */
+  decideSupplement(expiresOn: string | null): KycTransition {
+    if (this.state.status !== KycStatus.Verified) {
+      throw new KycRuleError('KYC_TRANSITION_FORBIDDEN', { from: this.state.status });
+    }
+    if (expiresOn !== this.state.expiresOn) {
+      Object.assign(this.state, { expiresOn, expiryReminderSentAt: null });
+    }
+    return { from: KycStatus.Verified, to: KycStatus.Verified };
+  }
+
   reject(reason: KycRejectionReason, now: Date, options: { final?: boolean } = {}): KycTransition {
     this.assertAwaitingDecision();
     const rejectionCount = this.state.rejectionCount + 1;

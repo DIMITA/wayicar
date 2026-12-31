@@ -6,10 +6,12 @@ import { VehiclesModule } from '../vehicles/vehicles.module';
 import { BookingsCoreModule } from '../bookings/bookings-core.module';
 import { CompareService } from './compare.service';
 import { Favorite } from './entities/favorite.entity';
+import { RecommendationDismissal } from './entities/recommendation-dismissal.entity';
 import { SavedSearch } from './entities/saved-search.entity';
 import { SearchHistoryEntry } from './entities/search-history.entity';
 import { FavoritesService } from './favorites.service';
 import { MeSearchController } from './me-search.controller';
+import { RecommendationsService } from './recommendations.service';
 import { SavedSearchesService } from './saved-searches.service';
 import { SearchHistoryService } from './search-history.service';
 import { SearchController } from './search.controller';
@@ -24,6 +26,7 @@ import { VehicleSearchQuery } from './vehicle-search.query';
       Favorite,
       SavedSearch,
       SearchHistoryEntry,
+      RecommendationDismissal,
     ]),
     VehiclesModule,
     BookingsCoreModule,
@@ -36,6 +39,7 @@ import { VehicleSearchQuery } from './vehicle-search.query';
     FavoritesService,
     SavedSearchesService,
     CompareService,
+    RecommendationsService,
   ],
   exports: [BookingsCoreModule],
 })

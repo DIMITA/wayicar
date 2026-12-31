@@ -61,8 +61,14 @@ export class FakePaymentProvider extends PaymentProvider {
   fetch(operation: ProviderOperation, providerReference: string): Promise<ObservedTransaction> {
     const found = this.operations.get(providerReference);
     if (!found || found.operation !== operation) return Promise.reject(providerReferenceUnknown());
-    const { status, amount, currency, failureReason } = found;
-    return Promise.resolve({ status, amount, currency, ...(failureReason && { failureReason }) });
+    const { status, amount, currency, failureReason, fees } = found;
+    return Promise.resolve({
+      status,
+      amount,
+      currency,
+      ...(failureReason && { failureReason }),
+      ...(fees && { fees }),
+    });
   }
 
   parseWebhook(rawBody: Buffer, headers: WebhookHeaders): WebhookNotice {
@@ -90,12 +96,13 @@ export class FakePaymentProvider extends PaymentProvider {
   settle(
     providerReference: string,
     status: ProviderStatus,
-    override: { amount?: number; failureReason?: string } = {},
+    override: { amount?: number; failureReason?: string; fees?: number } = {},
   ) {
     const found = this.operations.get(providerReference);
     if (!found) throw providerReferenceUnknown();
     found.status = status;
     if (override.amount !== undefined) found.amount = override.amount;
+    if (override.fees !== undefined) found.fees = override.fees;
     if (override.failureReason !== undefined) found.failureReason = override.failureReason;
   }
 
@@ -118,7 +125,7 @@ export class FakePaymentProvider extends PaymentProvider {
     return received.length === expected.length && timingSafeEqual(received, expected);
   }
 
-  private open(operation: ProviderOperation, id: string, amount: number): Promise<ProviderResult> {
+  private open(operation: ProviderOperation, id: string, amount: number) {
     const providerReference = `${PREFIX[operation]}-${id}`;
     if (!this.operations.has(providerReference)) {
       this.operations.set(providerReference, {

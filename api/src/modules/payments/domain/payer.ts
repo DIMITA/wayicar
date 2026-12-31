@@ -44,7 +44,7 @@ const OPERATOR_LABELS: Record<string, string> = {
   ORANGE: 'Orange Money',
 };
 
-/** Opérateurs configurés (payments.mobileMoneyOperators, D-030), dans l'ordre du paramètre. */
+/** Opérateurs configurés (payments.mobileMoneyOperators), dans l'ordre du paramètre. */
 export function operatorChoices(codes: readonly string[]): { code: string; label: string }[] {
   return codes.map((code) => ({ code, label: OPERATOR_LABELS[code] ?? code }));
 }

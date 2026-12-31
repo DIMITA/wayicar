@@ -6,6 +6,7 @@ import {
   eventTypes,
   getBooking,
   handover,
+  hoursAfter,
   inHours,
   readyRenter,
   requestBooking,
@@ -52,8 +53,9 @@ describe('MFC-05C Modification et prolongation', () => {
   describe('prolongation acceptée puis payée (WF-20)', () => {
     it('recalcule le prix, attend l’accord et le complément, puis met à jour la réservation', async () => {
       const booking = await confirmed();
+      const endAt = hoursAfter(booking.endAt, 24);
       const { body: requested } = await change(renter, booking.id, {
-        endAt: inHours(ctx, 144),
+        endAt,
         message: 'Mon vol est décalé.',
       }).expect(201);
       expect(requested).toMatchObject({
@@ -87,7 +89,7 @@ describe('MFC-05C Modification et prolongation', () => {
       await simulate(ctx, admin, payment.id, 'success').expect(200);
 
       const { body } = await getBooking(ctx, renter, booking.id).expect(200);
-      expect(body.endAt).toBe(inHours(ctx, 144));
+      expect(body.endAt).toBe(endAt);
       expect(body.price).toMatchObject({ subtotal: 105_000, totalAmount: 155_000 });
       expect(body.payments.paidAmount).toBe(155_000);
       expect(body.changes[0]).toMatchObject({ id: requested.id, status: 'APPLIED' });

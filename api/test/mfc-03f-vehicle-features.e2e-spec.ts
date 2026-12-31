@@ -35,7 +35,13 @@ describe('MFC-03F Équipements, options et caractéristiques', () => {
     const { body } = await ctx.http().get('/vehicles/catalog').expect(200);
     expect(body.equipment.COMFORT).toContain('AIR_CONDITIONING');
     expect(body.options.ACCESSORY).toContain('CHILD_SEAT');
-    expect(body.limits).toMatchObject({ minPhotos: 5, maxPhotos: 20 });
+    expect(body.limits).toMatchObject({
+      minPhotos: 5,
+      maxPhotos: 20,
+      halfDayMaxHours: 6,
+      maxDeliveryRadiusKm: 50,
+      maxDeliveryFee: 50_000,
+    });
     expect(body.maintenanceTypes).not.toContain('ADMINISTRATIVE_IMMOBILISATION');
   });
 

@@ -1,5 +1,9 @@
 import Joi from 'joi';
 
+const kkiapayKey = Joi.string()
+  .empty('')
+  .when('PAYMENTS_PROVIDER', { is: 'kkiapay', then: Joi.required(), otherwise: Joi.optional() });
+
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
   PORT: Joi.number().default(3000),
@@ -10,6 +14,10 @@ export const envValidationSchema = Joi.object({
   ALLOWED_ORIGINS: Joi.string().allow('').default(''),
   TRUST_PROXY: Joi.string().allow('').default('false'),
   PUBLIC_BASE_URL: Joi.string().uri().default('http://localhost:3000'),
+  /** Membres de l'équipe : aucun droit d'administration sans second facteur (MFC-13A). */
+  STAFF_MFA_REQUIRED: Joi.boolean()
+    .default(true)
+    .when('NODE_ENV', { is: 'production', then: Joi.valid(true) }),
   STORAGE_DIR: Joi.string().default('storage'),
   PRIVATE_STORAGE_DIR: Joi.string().default('storage-private'),
   PRIVATE_STORAGE_KEY: Joi.string()
@@ -52,12 +60,9 @@ export const envValidationSchema = Joi.object({
   REDIS_URL: Joi.string()
     .uri({ scheme: ['redis', 'rediss'] })
     .default('redis://localhost:6380'),
-  /**
-   * fake : prestataire simulé (MFC-06), piloté par les routes d'administration simulate-*. Aucun
-   * prestataire réel tant que D-007 n'est pas tranché : la production refuse de démarrer.
-   */
+  /** kkiapay : prestataire réel. fake : simulé, piloté par les routes simulate-*. */
   PAYMENTS_PROVIDER: Joi.string()
-    .valid('fake')
+    .valid('fake', 'kkiapay')
     .default('fake')
     .when('NODE_ENV', {
       is: 'production',
@@ -66,10 +71,25 @@ export const envValidationSchema = Joi.object({
           'PAYMENTS_PROVIDER=fake confirme des paiements sans encaissement : interdit en production.',
       }),
     }),
-  /** Secret de signature des webhooks du prestataire (HMAC). Valeur de développement par défaut. */
+  /** Clés du tableau de bord KKiaPay (Développeurs > Clés d'API). La clé publique va dans l'app. */
+  KKIAPAY_PUBLIC_KEY: kkiapayKey,
+  KKIAPAY_PRIVATE_KEY: kkiapayKey,
+  KKIAPAY_SECRET_KEY: kkiapayKey,
+  /** true : bac à sable, aucun argent réel. */
+  KKIAPAY_SANDBOX: Joi.boolean()
+    .default(true)
+    .when('PAYMENTS_PROVIDER', {
+      is: 'kkiapay',
+      then: Joi.when('NODE_ENV', { is: 'production', then: Joi.required() }),
+    }),
+  /**
+   * Secret des webhooks du prestataire : HMAC du corps (fake) ou « hash secret » saisi dans le
+   * tableau de bord (KKiaPay). Valeur par défaut réservée au prestataire simulé.
+   */
   PAYMENTS_WEBHOOK_SECRET: Joi.string()
     .empty('')
     .min(32)
     .default('dev-only-fake-payments-webhook-secret-0000')
-    .when('NODE_ENV', { is: 'production', then: Joi.required() }),
+    .when('NODE_ENV', { is: 'production', then: Joi.required() })
+    .when('PAYMENTS_PROVIDER', { is: 'kkiapay', then: Joi.required() }),
 });

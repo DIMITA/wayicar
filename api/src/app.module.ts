@@ -9,13 +9,24 @@ import { HealthController } from './health.controller';
 import { MessagingModule } from './messaging/messaging.module';
 import { ClockModule } from './common/clock/clock.module';
 import { IdempotencyModule } from './common/idempotency/idempotency.module';
+import { PeriodicTasksModule } from './common/jobs/periodic-tasks';
+import { AdministrationCoreModule } from './modules/administration/administration-core.module';
+import { AdministrationModule } from './modules/administration/administration.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
+import { ComplianceModule } from './modules/compliance/compliance.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
 import { DisputesModule } from './modules/disputes/disputes.module';
 import { InspectionsModule } from './modules/inspections/inspections.module';
+import { CompaniesModule } from './modules/companies/companies.module';
+import { FleetModule } from './modules/fleet/fleet.module';
+import { TrackersModule } from './modules/trackers/trackers.module';
+import { InsightsModule } from './modules/insights/insights.module';
 import { KycModule } from './modules/kyc/kyc.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { ConversationsModule } from './modules/messaging/conversations.module';
+import { ReferralsModule } from './modules/referrals/referrals.module';
+import { ReportingModule } from './modules/reporting/reporting.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { SearchModule } from './modules/search/search.module';
 import { SecurityEventsModule } from './modules/security-events/security-events.module';
@@ -43,10 +54,12 @@ import { StorageModule } from './storage/storage.module';
     ClockModule,
     SettingsModule,
     IdempotencyModule,
+    PeriodicTasksModule,
     MessagingModule,
     StorageModule,
     SecurityEventsModule,
     NotificationsModule,
+    AdministrationCoreModule,
     AuthModule,
     UsersModule,
     KycModule,
@@ -54,10 +67,19 @@ import { StorageModule } from './storage/storage.module';
     SearchModule,
     BookingsModule,
     PaymentsModule,
+    ComplianceModule,
+    ConversationsModule,
+    ReferralsModule,
     ContractsModule,
     InspectionsModule,
     ReviewsModule,
     DisputesModule,
+    InsightsModule,
+    FleetModule,
+    TrackersModule,
+    CompaniesModule,
+    AdministrationModule,
+    ReportingModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

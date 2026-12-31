@@ -11,6 +11,11 @@ export interface ReceiptDetails {
   providerReference: string | null;
   /** Versement : réservations couvertes, dettes déduites. */
   items?: { bookingId: string; amount: number }[];
+  /** Facture et avoir : destinataire figé à l'émission. */
+  recipient?: { name: string; taxNumber?: string };
+  /** Avoir : numéros des factures corrigées. */
+  references?: string[];
+  reason?: string;
 }
 
 /**
@@ -52,6 +57,33 @@ export class Receipt {
 
   @Column({ type: 'timestamptz' })
   issuedAt: Date;
+}
+
+export enum ReceiptEventType {
+  Downloaded = 'DOWNLOADED',
+  Sent = 'SENT',
+  SendFailed = 'SEND_FAILED',
+}
+
+/** Vie du document après son émission (MFC-06G §7, §13), en ajout seul. */
+@Entity('receipt_events')
+@Index(['receiptId', 'type'])
+export class ReceiptEvent {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'uuid' })
+  receiptId: string;
+
+  @Column({ type: 'varchar', length: 20 })
+  type: ReceiptEventType;
+
+  /** null : envoi automatique. */
+  @Column({ type: 'uuid', nullable: true })
+  actorId: string | null;
+
+  @Column({ type: 'timestamptz' })
+  occurredAt: Date;
 }
 
 @Entity('receipt_counters')

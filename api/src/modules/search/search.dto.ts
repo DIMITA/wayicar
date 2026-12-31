@@ -197,6 +197,11 @@ export class SearchCriteriaDto {
   instantBooking?: boolean;
 
   @IsOptional()
+  @Transform(booleanParam)
+  @IsBoolean({ message: 'delivery vaut true ou false.' })
+  delivery?: boolean;
+
+  @IsOptional()
   @IsEnum(SearchSort, { message: 'Tri inconnu.' })
   sort?: SearchSort;
 }
@@ -213,6 +218,13 @@ export class SearchQueryDto extends SearchCriteriaDto {
   @IsInt()
   @Min(1)
   pageSize?: number;
+}
+
+export class InterpretQueryDto {
+  @Transform(trimmed)
+  @IsString()
+  @Length(2, 200, { message: 'Décrivez votre recherche en 2 à 200 caractères.' })
+  q: string;
 }
 
 export class CompareQueryDto {

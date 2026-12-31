@@ -11,6 +11,7 @@ import { paymentDeadline } from './domain/booking-deadlines';
 import { paymentLines } from './domain/booking-price';
 import { BookingAction, BookingParty, BookingStatus } from './domain/booking-status';
 import { BookingPayment } from './entities/booking-payment.entity';
+import { maskContacts } from '../messaging/domain/messaging';
 import { Booking } from './entities/booking.entity';
 import { BookingExpiry } from './booking-expiry';
 import { BookingLedger } from './booking-ledger';
@@ -95,7 +96,7 @@ export class BookingDecisionService {
       actorId,
       changes: {
         acceptedAt: now,
-        ownerMessage: dto.message ?? null,
+        ownerMessage: dto.message ? maskContacts(dto.message).text : null,
         paymentDeadline: paymentDeadline(
           now,
           booking.startAt,
@@ -127,7 +128,7 @@ export class BookingDecisionService {
       changes: {
         refusedAt: this.clock.now(),
         refusalReason: dto.reason ?? 'OTHER',
-        ownerMessage: dto.message ?? null,
+        ownerMessage: dto.message ? maskContacts(dto.message).text : null,
       },
       details: { by: actorParty, reason: dto.reason ?? 'OTHER' },
     });

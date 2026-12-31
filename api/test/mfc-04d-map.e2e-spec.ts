@@ -4,8 +4,8 @@ import { COTONOU, search, SearchBody } from './support/search';
 import { createTestApp, resetDatabase, TestContext } from './support/test-app';
 import { asUser, completeVehicle, publishedVehicle, verifiedOwner } from './support/vehicles';
 
-/** Position exacte hors de la grille publique (0,01°). */
-const EXACT = { latitude: 6.3549, longitude: 2.3849 };
+/** Position exacte hors de la grille publique (0,001°, 100 m au plus). */
+const EXACT = { latitude: 6.35447, longitude: 2.38447 };
 const COTONOU_AREA = { minLatitude: 6.3, minLongitude: 2.3, maxLatitude: 6.42, maxLongitude: 2.45 };
 const PORTO_NOVO_AREA = {
   minLatitude: 6.45,
@@ -75,8 +75,8 @@ describe('MFC-04D Carte et géolocalisation', () => {
     it('la carte et la liste ne donnent qu’une position approximative', async () => {
       const id = await publishedVehicle(ctx, owner, admin, EXACT);
       const [point] = (await map(COTONOU_AREA)).points;
-      expect(point.latitude).toBeCloseTo(6.35, 6);
-      expect(point.longitude).toBeCloseTo(2.38, 6);
+      expect(point.latitude).toBeCloseTo(6.354, 6);
+      expect(point.longitude).toBeCloseTo(2.384, 6);
 
       const list = (await search(ctx, COTONOU).expect(200)).body as SearchBody;
       expect(list.results[0].location.approximate).toEqual({
@@ -84,9 +84,9 @@ describe('MFC-04D Carte et géolocalisation', () => {
         longitude: point.longitude,
       });
       const { text } = await search(ctx, COTONOU).expect(200);
-      expect(text).not.toMatch(/6\.3549|2\.3849/);
+      expect(text).not.toMatch(/6\.35447|2\.38447/);
       const { text: fiche, body: publicView } = await ctx.http().get(`/vehicles/${id}`).expect(200);
-      expect(fiche).not.toMatch(/6\.3549|2\.3849/);
+      expect(fiche).not.toMatch(/6\.35447|2\.38447/);
       expect(publicView.location.approximate).toEqual({
         latitude: point.latitude,
         longitude: point.longitude,
@@ -95,7 +95,12 @@ describe('MFC-04D Carte et géolocalisation', () => {
 
     it('distance et rayon portent sur la position approximative (pas de triangulation)', async () => {
       await publishedVehicle(ctx, owner, admin, EXACT);
-      const { body } = await search(ctx, { ...COTONOU, radiusKm: 0.5 }).expect(200);
+      const { body } = await search(ctx, {
+        ...COTONOU,
+        latitude: 6.354,
+        longitude: 2.384,
+        radiusKm: 0.5,
+      }).expect(200);
       expect((body as SearchBody).results[0].distanceKm).toBe(0);
     });
   });

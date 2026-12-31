@@ -4,15 +4,21 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Worker } from 'bullmq';
 import { In, IsNull, MoreThan, Not, Repository } from 'typeorm';
 import { Clock } from '../../common/clock/clock';
+import { PeriodicTasks } from '../../common/jobs/periodic-tasks';
 import { SettingsService } from '../../settings/settings.service';
 import { bullConnection, bullPrefix } from '../bookings/bull-booking-scheduler';
 import { BullPaymentScheduler, PAYMENT_QUEUE, PAYMENT_SWEEP_JOB } from './bull-payment-scheduler';
 import { ChargeReconciler } from './charge-reconciler';
 import { ChargeStatus } from './domain/charge-status';
 import { PaymentTransaction } from './entities/payment-transaction.entity';
+import { ReferralsService } from '../referrals/referrals.service';
 import { PayoutsService } from './payouts.service';
 import { PaymentJob, PaymentScheduler } from './ports/payment-scheduler';
+import { ReceiptDocumentsService } from './receipt-documents.service';
 import { RefundProcessor } from './refund-processor';
+import { WalletCreditsService } from './wallet/wallet-credits.service';
+import { WalletTopUpsService } from './wallet/wallet-top-ups.service';
+import { WalletWithdrawalsService } from './wallet/wallet-withdrawals.service';
 
 const HOUR_MS = 3_600_000;
 
@@ -22,6 +28,10 @@ export interface SweepReport {
   refundsProcessed: number;
   refundsDelivered: number;
   payoutsChecked: number;
+  walletOperationsChecked: number;
+  creditsExpired: number;
+  referralsRewarded: number;
+  receiptsSent: number;
   payoutsSubmitted: number;
 }
 
@@ -36,6 +46,11 @@ export class PaymentJobRunner {
     private readonly charges: ChargeReconciler,
     private readonly refunds: RefundProcessor,
     private readonly payouts: PayoutsService,
+    private readonly topUps: WalletTopUpsService,
+    private readonly withdrawals: WalletWithdrawalsService,
+    private readonly credits: WalletCreditsService,
+    private readonly referrals: ReferralsService,
+    private readonly documents: ReceiptDocumentsService,
     private readonly settings: SettingsService,
     private readonly clock: Clock,
   ) {}
@@ -62,6 +77,10 @@ export class PaymentJobRunner {
       refundsProcessed: 0,
       refundsDelivered: 0,
       payoutsChecked: 0,
+      walletOperationsChecked: 0,
+      creditsExpired: 0,
+      referralsRewarded: 0,
+      receiptsSent: 0,
       payoutsSubmitted: 0,
     };
     for (const charge of await this.chargesToCheck()) {
@@ -89,6 +108,23 @@ export class PaymentJobRunner {
       await this.safely(`versement ${payout.id}`, () => this.payouts.sync(payout.id));
       report.payoutsChecked += 1;
     }
+    for (const topUp of await this.topUps.toCheck()) {
+      await this.safely(`rechargement ${topUp.id}`, () => this.topUps.sync(topUp.id));
+      report.walletOperationsChecked += 1;
+    }
+    for (const withdrawal of await this.withdrawals.open()) {
+      await this.safely(`retrait ${withdrawal.id}`, () => this.withdrawals.resume(withdrawal));
+      report.walletOperationsChecked += 1;
+    }
+    await this.safely('avoirs échus', async () => {
+      report.creditsExpired = await this.credits.expireDue();
+    });
+    await this.safely('parrainages', async () => {
+      report.referralsRewarded = await this.referrals.settleDue();
+    });
+    await this.safely('envoi des documents', async () => {
+      report.receiptsSent = await this.documents.sendPending();
+    });
     report.payoutsSubmitted = await this.payouts.runAll();
     return report;
   }
@@ -127,6 +163,7 @@ export class PaymentWorker implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     private readonly scheduler: PaymentScheduler,
     private readonly runner: PaymentJobRunner,
+    private readonly periodic: PeriodicTasks,
     private readonly config: ConfigService,
     private readonly settings: SettingsService,
   ) {}
@@ -136,8 +173,10 @@ export class PaymentWorker implements OnApplicationBootstrap, OnModuleDestroy {
     this.worker = new Worker(
       PAYMENT_QUEUE,
       async (job) => {
-        if (job.name === PAYMENT_SWEEP_JOB) await this.runner.sweep();
-        else
+        if (job.name === PAYMENT_SWEEP_JOB) {
+          await this.runner.sweep();
+          await this.periodic.runAll();
+        } else
           await this.runner.run(
             job.name as PaymentJob,
             (job.data as { targetId: string }).targetId,

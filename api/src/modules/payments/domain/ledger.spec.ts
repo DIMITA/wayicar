@@ -11,6 +11,7 @@ import {
   ownerBalance,
   payoutPosting,
   refundPosting,
+  ownerProviderFee,
 } from './ledger';
 import { ruleCode } from './rule-code.spec-helper';
 
@@ -259,8 +260,14 @@ describe('bookingFinancials : bilan d’une réservation lu dans le journal (MFC
       collected: { rental: 75_000, serviceFee: 3_000, deposit: 50_000, total: 128_000 },
       refunded: { rental: 37_500, serviceFee: 0, deposit: 30_000, total: 67_500 },
       deposit: { collected: 50_000, released: 30_000, retained: 20_000, held: 0 },
-      platform: { commission: 9_375, serviceFee: 3_000 },
-      owner: { earned: 28_125, depositRetained: 20_000, paidOut: 30_000, balance: 18_125 },
+      platform: { commission: 9_375, serviceFee: 3_000, providerFee: 0 },
+      owner: {
+        earned: 28_125,
+        providerFee: 0,
+        depositRetained: 20_000,
+        paidOut: 30_000,
+        balance: 18_125,
+      },
     });
   });
 
@@ -272,9 +279,55 @@ describe('bookingFinancials : bilan d’une réservation lu dans le journal (MFC
     ];
     expect(bookingFinancials(entries).owner).toEqual({
       earned: 56_250,
+      providerFee: 0,
       depositRetained: 0,
       paidOut: 0,
       balance: 56_250,
     });
+  });
+});
+
+describe('frais du prestataire, supportés par le propriétaire', () => {
+  const rental = (amount: number) => [{ kind: K.Rental, amount }];
+  const who = { bookingId: 'b1', ownerId: 'o1', renterId: 'r1' };
+  const collect = (amount: number, providerFee: number) =>
+    chargePosting(who, {
+      lines: rental(amount),
+      commissionPercent: 25,
+      netSubtotalBefore: 0,
+      providerFee,
+    });
+
+  it('déduits du dû au propriétaire, la commission ne change pas', () => {
+    const entries = collect(100_000, 1_900);
+    const { owner, platform, collected } = bookingFinancials(entries);
+    expect(collected.total).toBe(100_000);
+    expect(platform).toMatchObject({ commission: 25_000, providerFee: 0 });
+    expect(owner).toMatchObject({ earned: 75_000, providerFee: 1_900, balance: 73_100 });
+    expect(netSubtotal(entries)).toBe(100_000);
+  });
+
+  it('location entièrement remboursée : la plateforme les prend, le propriétaire ne doit rien', () => {
+    const entries = collect(100_000, 1_900);
+    const refund = refundPosting(who, {
+      lines: rental(100_000),
+      commissionPercent: 25,
+      netSubtotalBefore: 100_000,
+      ownerProviderFee: ownerProviderFee(entries),
+    });
+    const { owner, platform } = bookingFinancials([...entries, ...refund]);
+    expect(owner).toMatchObject({ earned: 0, providerFee: 0, balance: 0 });
+    expect(platform.providerFee).toBe(1_900);
+  });
+
+  it('remboursement partiel : le propriétaire garde sa part, frais déduits', () => {
+    const entries = collect(100_000, 1_900);
+    const refund = refundPosting(who, {
+      lines: rental(50_000),
+      commissionPercent: 25,
+      netSubtotalBefore: 100_000,
+      ownerProviderFee: ownerProviderFee(entries),
+    });
+    expect(bookingFinancials([...entries, ...refund]).owner.balance).toBe(37_500 - 1_900);
   });
 });

@@ -43,6 +43,22 @@ export class VehicleMaintenance {
   @Column({ type: 'text', nullable: true })
   resolution: string | null;
 
+  /** Suivi des dépenses (MFC-12I). */
+  @Column({ type: 'int', nullable: true })
+  cost: number | null;
+
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  provider: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  mileageKm: number | null;
+
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  invoiceKey: string | null;
+
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  invoiceMime: string | null;
+
   @Column({ type: 'uuid' })
   createdBy: string;
 

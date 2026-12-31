@@ -13,6 +13,7 @@ import {
 import { contractParties, ContractParties } from '../support/contracts';
 import { decide, staff } from '../support/kyc';
 import { resetDatabase, TestContext } from '../support/test-app';
+import { settleTopUp } from '../support/wallet';
 
 type Body = Record<string, unknown>;
 type Handler = (ctx: TestContext, params: string[], body: Body) => Promise<unknown>;
@@ -143,6 +144,18 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
         paymentId,
         result === 'succeed' ? 'success' : 'failure',
       ).expect(200);
+    },
+  ],
+  [
+    'POST',
+    /^\/admin\/wallet\/top-up\/succeed$/,
+    async (ctx, _, body) => {
+      const [topUp]: { id: string }[] = await ctx.dataSource.query(
+        `SELECT id FROM wallet_top_ups WHERE "userId" = $1 ORDER BY "createdAt" DESC LIMIT 1`,
+        [body.userId],
+      );
+      if (!topUp) throw new NotFound();
+      await settleTopUp(ctx, topUp.id);
     },
   ],
   [

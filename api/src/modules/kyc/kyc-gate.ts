@@ -9,12 +9,15 @@ import { isoDate, KycFileStore } from './kyc-file.store';
 export enum KycPurpose {
   Booking = 'BOOKING',
   Listing = 'LISTING',
+  /** Retrait du wallet : identité vérifiée, sans permis (MFC-06B §6). */
+  Withdrawal = 'WITHDRAWAL',
 }
 
 const MESSAGES: Record<KycPurpose, string> = {
   [KycPurpose.Booking]:
     'Vérifiez votre identité et votre permis de conduire pour réserver un véhicule.',
   [KycPurpose.Listing]: 'Vérifiez votre identité pour publier un véhicule.',
+  [KycPurpose.Withdrawal]: 'Vérifiez votre identité pour retirer de l’argent de votre wallet.',
 };
 
 /**

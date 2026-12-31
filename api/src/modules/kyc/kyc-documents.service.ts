@@ -13,6 +13,7 @@ import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
 import { UserStatus } from '../users/entities/user.entity';
 import {
+  canSupplement,
   checkDocumentDates,
   DocumentSide,
   hasRequiredLicenceCategory,
@@ -20,7 +21,7 @@ import {
   KycDocumentType,
   requiredSides,
 } from './domain/kyc-documents';
-import { canStartReview } from './domain/kyc-status';
+import { canStartReview, KycStatus } from './domain/kyc-status';
 import { KycDocument } from './entities/kyc-document.entity';
 import { KycFile } from './entities/kyc-file.entity';
 import { applyRule, kycDocumentsLocked } from './kyc.errors';
@@ -75,7 +76,7 @@ export class KycDocumentsService {
     sides: UploadedSides,
     client: ClientContext,
   ): Promise<KycDocumentView> {
-    await this.assertEditable(userId);
+    await this.assertEditable(userId, KycDocumentType.Identity);
     this.assertSides(requiredSides(KycDocumentType.Identity, dto.kind), sides);
     this.assertDates(dto.issueDate ?? null, dto.expiryDate);
     return this.save(
@@ -104,7 +105,7 @@ export class KycDocumentsService {
     sides: UploadedSides,
     client: ClientContext,
   ): Promise<KycDocumentView> {
-    await this.assertEditable(userId);
+    await this.assertEditable(userId, KycDocumentType.DrivingLicence);
     this.assertSides(requiredSides(KycDocumentType.DrivingLicence), sides);
     this.assertDates(dto.issueDate, dto.expiryDate);
     const required = this.settings.get('kyc.requiredLicenceCategories');
@@ -144,7 +145,7 @@ export class KycDocumentsService {
     client: ClientContext,
   ): Promise<KycDocumentView> {
     if (!content) throw new DomainError('FILE_REQUIRED', 'Prenez votre selfie puis réessayez.');
-    await this.assertEditable(userId);
+    await this.assertEditable(userId, KycDocumentType.Selfie);
     return this.save(userId, KycDocumentType.Selfie, {}, { front: content }, client);
   }
 
@@ -243,8 +244,12 @@ export class KycDocumentsService {
     return { key, mime: detected.mime };
   }
 
-  private async assertEditable(userId: string): Promise<KycFile> {
+  private async assertEditable(userId: string, type: KycDocumentType): Promise<KycFile> {
     const file = await this.store.getOrCreate(userId);
+    if (file.status === KycStatus.Verified) {
+      if (canSupplement(await this.store.currentDocuments(userId), type)) return file;
+      throw kycDocumentsLocked();
+    }
     if (!canStartReview(file.status)) throw kycDocumentsLocked();
     applyRule(() => this.store.dossierOf(file).startReview(new Date()));
     return file;

@@ -9,17 +9,20 @@ import {
   ChargeStatus,
   isOpenCharge,
   ObservedTransaction,
+  ProviderStatus,
   reconcileCharge,
 } from './domain/charge-status';
 import { chargePosting, netSubtotal } from './domain/ledger';
 import { ReceiptType } from './domain/receipt';
 import { PaymentTransaction } from './entities/payment-transaction.entity';
+import { InvoicingService } from './invoicing.service';
 import { PaymentAnomalies } from './payment-anomalies';
 import { PaymentLedger } from './payment-ledger';
 import { transactionNotFound } from './payments.errors';
 import { PaymentJob, PaymentScheduler } from './ports/payment-scheduler';
 import { PaymentProvider, ProviderOperation } from './providers/payment-provider';
 import { ReceiptsService } from './receipts.service';
+import { PaymentVerifier } from './wallet/wallet-rail';
 
 const CAPTURED = [ChargeStatus.Succeeded, ChargeStatus.PartiallyRefunded, ChargeStatus.Refunded];
 
@@ -51,8 +54,10 @@ export class ChargeReconciler {
     @InjectRepository(PaymentTransaction)
     private readonly transactions: Repository<PaymentTransaction>,
     private readonly provider: PaymentProvider,
+    private readonly verifier: PaymentVerifier,
     private readonly ledger: PaymentLedger,
     private readonly receipts: ReceiptsService,
+    private readonly invoices: InvoicingService,
     private readonly events: BookingPaymentEvents,
     private readonly anomalies: PaymentAnomalies,
     private readonly scheduler: PaymentScheduler,
@@ -62,15 +67,22 @@ export class ChargeReconciler {
   async sync(transactionId: string): Promise<ChargeSync> {
     const transaction = await this.transactions.findOneBy({ id: transactionId });
     if (!transaction) throw transactionNotFound();
-    if (!transaction.providerReference) {
-      return { status: transaction.status, outcome: 'PENDING' };
-    }
-    let observed: ObservedTransaction;
-    try {
-      observed = await this.provider.fetch(ProviderOperation.Charge, transaction.providerReference);
-    } catch (error) {
-      this.logger.warn(`Vérification de ${transaction.id} impossible : ${String(error)}`);
-      return { status: transaction.status, outcome: 'UNVERIFIED' };
+    // Sans référence, rien n'a été payé dans l'application : seule l'échéance peut clore la session.
+    let observed: ObservedTransaction = {
+      status: ProviderStatus.Pending,
+      amount: transaction.amount,
+      currency: transaction.currency,
+    };
+    if (transaction.providerReference) {
+      try {
+        observed = await this.verifier.fetch(
+          ProviderOperation.Charge,
+          transaction.providerReference,
+        );
+      } catch (error) {
+        this.logger.warn(`Vérification de ${transaction.id} impossible : ${String(error)}`);
+        return { status: transaction.status, outcome: 'UNVERIFIED' };
+      }
     }
     const { decision, current } = await this.apply(transactionId, observed);
     if (decision.effect === 'ANOMALY') {
@@ -82,7 +94,8 @@ export class ChargeReconciler {
         expectedAmount: current.amount,
       });
     }
-    if (decision.effect === 'TIMED_OUT') await this.cancelAtProvider(current);
+    if (decision.effect === 'TIMED_OUT' && current.providerReference)
+      await this.cancelAtProvider(current);
     if (isOpenCharge(current.status) && current.expiresAt > this.clock.now()) {
       await this.scheduler.schedule({
         job: PaymentJob.VerifyCharge,
@@ -144,7 +157,11 @@ export class ChargeReconciler {
       const changes: Partial<PaymentTransaction> = { lastCheckedAt: now };
       if (decision.effect === 'PAID') {
         // Encaissement tardif d'une session échue ou annulée : la réservation doit l'apprendre.
-        Object.assign(changes, { succeededAt: now, outcomeDeliveredAt: null });
+        Object.assign(changes, {
+          succeededAt: now,
+          outcomeDeliveredAt: null,
+          providerFee: observed.fees ?? 0,
+        });
       }
       if (decision.effect === 'FAILED') {
         changes.closedAt = now;
@@ -181,6 +198,7 @@ export class ChargeReconciler {
             lines: charge.lines,
             commissionPercent: booking.commissionPercent,
             netSubtotalBefore: netSubtotal(previous),
+            providerFee: charge.providerFee,
           },
         ),
     });
@@ -199,6 +217,7 @@ export class ChargeReconciler {
         providerReference: charge.providerReference,
       },
     });
+    await this.invoices.onCharge(manager, booking, charge);
   }
 
   private async cancelAtProvider(charge: PaymentTransaction): Promise<void> {

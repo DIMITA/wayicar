@@ -9,6 +9,8 @@ export enum VehicleStatus {
   PendingReview = 'PENDING_REVIEW',
   ChangesRequested = 'CHANGES_REQUESTED',
   Published = 'PUBLISHED',
+  /** Retirée du catalogue par le propriétaire (WF-07) ; reprise sans nouvelle validation. */
+  Paused = 'PAUSED',
   Suspended = 'SUSPENDED',
   Rejected = 'REJECTED',
   Archived = 'ARCHIVED',
@@ -23,6 +25,8 @@ export enum VehicleAction {
   Suspend = 'SUSPEND',
   Reinstate = 'REINSTATE',
   Unpublish = 'UNPUBLISH',
+  Pause = 'PAUSE',
+  Resume = 'RESUME',
   /** Modification critique d'une annonce publiée (MFC-03A §6). */
   Revalidate = 'REVALIDATE',
   Archive = 'ARCHIVE',
@@ -33,7 +37,7 @@ export enum VehicleAction {
 const S = VehicleStatus;
 const A = VehicleAction;
 
-const LIVE = [S.Draft, S.PendingReview, S.ChangesRequested, S.Published, S.Rejected];
+const LIVE = [S.Draft, S.PendingReview, S.ChangesRequested, S.Published, S.Paused, S.Rejected];
 
 const TRANSITIONS: Record<VehicleAction, { from: readonly VehicleStatus[]; to: VehicleStatus }> = {
   [A.Submit]: { from: [S.Draft, S.ChangesRequested, S.Rejected], to: S.PendingReview },
@@ -42,8 +46,10 @@ const TRANSITIONS: Record<VehicleAction, { from: readonly VehicleStatus[]; to: V
   [A.Reject]: { from: [S.PendingReview], to: S.Rejected },
   [A.Suspend]: { from: [S.Published], to: S.Suspended },
   [A.Reinstate]: { from: [S.Suspended], to: S.Published },
-  [A.Unpublish]: { from: [S.Published, S.Suspended], to: S.Draft },
-  [A.Revalidate]: { from: [S.Published], to: S.PendingReview },
+  [A.Unpublish]: { from: [S.Published, S.Suspended, S.Paused], to: S.Draft },
+  [A.Pause]: { from: [S.Published], to: S.Paused },
+  [A.Resume]: { from: [S.Paused], to: S.Published },
+  [A.Revalidate]: { from: [S.Published, S.Paused], to: S.PendingReview },
   [A.Archive]: { from: LIVE, to: S.Archived },
   [A.Restore]: { from: [S.Archived, S.Deleted], to: S.Draft },
   [A.Delete]: { from: [...LIVE, S.Archived], to: S.Deleted },

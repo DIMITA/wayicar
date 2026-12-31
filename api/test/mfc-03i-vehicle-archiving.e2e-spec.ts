@@ -34,7 +34,7 @@ describe('MFC-03I Archivage, suppression et historique des véhicules', () => {
   });
   afterAll(() => ctx.app.close());
 
-  const ownerAction = (vehicleId: string, verb: 'archive' | 'restore') =>
+  const ownerAction = (vehicleId: string, verb: 'archive' | 'restore' | 'pause' | 'resume') =>
     ctx.http().post(`/me/vehicles/${vehicleId}/${verb}`).set(asUser(owner));
   const softDelete = (vehicleId: string) =>
     ctx.http().delete(`/me/vehicles/${vehicleId}`).set(asUser(owner));
@@ -82,6 +82,47 @@ describe('MFC-03I Archivage, suppression et historique des véhicules', () => {
         'RESTORE',
         'DELETE',
       ]);
+    });
+  });
+
+  describe('mise en pause par le propriétaire (WF-07)', () => {
+    it('retire l’annonce du catalogue puis la remet en ligne sans nouvelle validation', async () => {
+      const id = await publishedVehicle(ctx, owner, admin);
+      const { body: paused } = await ownerAction(id, 'pause').expect(200);
+      expect(paused.status).toBe('PAUSED');
+      await ctx.http().get(`/vehicles/${id}`).expect(404);
+
+      const { body: resumed } = await ownerAction(id, 'resume').expect(200);
+      expect(resumed.status).toBe('PUBLISHED');
+      await ctx.http().get(`/vehicles/${id}`).expect(200);
+      expect(subjects(ctx, owner)).toEqual(
+        expect.arrayContaining(['Annonce en pause', 'Annonce remise en ligne']),
+      );
+      expect(await historyActions(ctx, owner, id)).toEqual(
+        expect.arrayContaining(['PAUSE', 'RESUME']),
+      );
+    });
+
+    it('laisse intactes les réservations déjà prises', async () => {
+      const id = await publishedVehicle(ctx, owner, admin);
+      fake.add(id, owner.id, new Date(isoIn(2)), new Date(isoIn(4)));
+      await ownerAction(id, 'pause').expect(200);
+    });
+
+    it('refuse la remise en ligne d’une annonce qui n’est plus conforme', async () => {
+      const id = await publishedVehicle(ctx, owner, admin);
+      await ownerAction(id, 'pause').expect(200);
+      await ctx.dataSource.query(`UPDATE vehicles SET "depositAmount" = 0 WHERE id = $1`, [id]);
+      const { body } = await ownerAction(id, 'resume').expect(422);
+      expect(body.code).toBe('VEHICLE_INCOMPLETE');
+      expect(body.details.missingFields).toEqual(['depositAmount']);
+    });
+
+    it('ne met en pause qu’une annonce en ligne', async () => {
+      const { id } = await createVehicle(ctx, owner);
+      expect((await ownerAction(id, 'pause').expect(409)).body.code).toBe(
+        'VEHICLE_TRANSITION_FORBIDDEN',
+      );
     });
   });
 

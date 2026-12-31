@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { NotificationRuleError } from './notification-rule-error';
 
-/** MFC-09E §4. Marketing et transactionnel relèvent de la phase 2 (§15). */
+/** MFC-09E §4. */
 export enum CampaignType {
   Administrative = 'ADMINISTRATIVE',
   Security = 'SECURITY',
+  Marketing = 'MARKETING',
 }
 
 /** MFC-09E §8. */

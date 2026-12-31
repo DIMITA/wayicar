@@ -16,6 +16,12 @@ export class RolesGuard implements CanActivate {
     if (!required?.length) return true;
     const user = context.switchToHttp().getRequest<AuthenticatedRequest>().user;
     if (user && required.some((role) => user.roles.includes(role))) return true;
+    if (user?.mfaMissing) {
+      throw forbidden(
+        'MFA_SETUP_REQUIRED',
+        'Activez la double authentification, ou reconnectez-vous avec votre code de sécurité.',
+      );
+    }
     throw forbidden('FORBIDDEN', "Vous n'avez pas les droits nécessaires pour cette action.");
   }
 }

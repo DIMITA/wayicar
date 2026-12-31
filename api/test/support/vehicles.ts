@@ -30,6 +30,9 @@ export const VEHICLE = {
   longitude: 2.38,
 };
 
+/** Caution exigée à la publication. */
+export const DEPOSIT = 50_000;
+
 let plateSequence = 0;
 export const uniquePlate = () => {
   plateSequence += 1;
@@ -107,7 +110,7 @@ export function setPricing(
   ctx: TestContext,
   owner: RegisteredAccount,
   vehicleId: string,
-  pricing: Record<string, unknown> = { dailyPrice: 35_000 },
+  pricing: Record<string, unknown> = { dailyPrice: 35_000, depositAmount: DEPOSIT },
 ) {
   return ctx.http().put(`/me/vehicles/${vehicleId}/pricing`).set(asUser(owner)).send(pricing);
 }

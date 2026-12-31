@@ -17,6 +17,8 @@ import {
   PaymentRequest,
   RefundRequest,
 } from '../bookings/ports/booking-payments.port';
+import { ComplianceScreening } from '../compliance/compliance-screening.service';
+import { ScreenedOperation } from '../compliance/entities/compliance-alert.entity';
 import { User } from '../users/entities/user.entity';
 import { isUniqueViolation } from '../vehicles/vehicles.errors';
 import { cancelCharge, ChargeStatus, ProviderStatus, submitCharge } from './domain/charge-status';
@@ -25,8 +27,9 @@ import { PaymentRefund, RefundKind } from './entities/payment-refund.entity';
 import { PaymentTransaction } from './entities/payment-transaction.entity';
 import { applyPaymentRule, paymentDeclined, paymentSessionExpired } from './payments.errors';
 import { PaymentJob, PaymentScheduler } from './ports/payment-scheduler';
-import { PaymentProvider, ProviderResult } from './providers/payment-provider';
+import { PaymentProvider, ProviderChargeResult } from './providers/payment-provider';
 import { RefundAllocator } from './refund-allocator';
+import { WALLET_OPERATOR, WALLET_PROVIDER, WalletRail } from './wallet/wallet-rail';
 
 const OPEN = [ChargeStatus.Initiated, ChargeStatus.Pending];
 
@@ -46,6 +49,8 @@ export class PaymentGateway extends BookingPayments {
     private readonly provider: PaymentProvider,
     private readonly scheduler: PaymentScheduler,
     private readonly allocator: RefundAllocator,
+    private readonly wallet: WalletRail,
+    private readonly compliance: ComplianceScreening,
     private readonly notifications: NotificationService,
     private readonly settings: SettingsService,
     private readonly clock: Clock,
@@ -55,6 +60,9 @@ export class PaymentGateway extends BookingPayments {
 
   async resolvePayer(payerId: string, input: PayerInput): Promise<PayerDetails> {
     const user = await this.users.findOneBy({ id: payerId });
+    if (input.operator.trim().toUpperCase() === WALLET_OPERATOR) {
+      return { operator: WALLET_OPERATOR, phone: user?.phone ?? '' };
+    }
     return applyPaymentRule(() =>
       resolvePayer(input, user?.phone ?? null, {
         operators: this.settings.get('payments.mobileMoneyOperators'),
@@ -67,6 +75,11 @@ export class PaymentGateway extends BookingPayments {
     const existing = await this.findCharge(request.paymentId);
     if (existing) return { providerReference: existing.providerReference };
     if (request.expiresAt.getTime() <= this.clock.now().getTime()) throw paymentSessionExpired();
+    await this.compliance.screen({
+      userId: request.payerId,
+      operation: ScreenedOperation.BookingPayment,
+      amount: request.amount,
+    });
     const transaction = await this.initiate(request);
     if (!transaction) {
       return { providerReference: (await this.findCharge(request.paymentId))!.providerReference };
@@ -77,7 +90,7 @@ export class PaymentGateway extends BookingPayments {
       targetId: transaction.id,
       runAt: result.status === ProviderStatus.Pending ? request.expiresAt : this.clock.now(),
     });
-    await this.notifyPending(request);
+    if (transaction.provider !== WALLET_PROVIDER) await this.notifyPending(request);
     return { providerReference: result.providerReference };
   }
 
@@ -138,6 +151,7 @@ export class PaymentGateway extends BookingPayments {
   }
 
   private async initiate(request: PaymentRequest): Promise<PaymentTransaction | null> {
+    const byWallet = request.payer.operator === WALLET_OPERATOR;
     try {
       return await this.transactions.save(
         this.transactions.create({
@@ -150,8 +164,9 @@ export class PaymentGateway extends BookingPayments {
           currency: request.currency,
           lines: request.lines,
           operator: request.payer.operator,
-          payerPhoneMasked: maskPhone(request.payer.phone),
-          provider: this.provider.name,
+          payerPhoneMasked: byWallet ? '' : maskPhone(request.payer.phone),
+          provider: byWallet ? WALLET_PROVIDER : this.provider.name,
+          ...(byWallet && { method: WALLET_OPERATOR }),
           expiresAt: request.expiresAt,
         }),
       );
@@ -161,12 +176,29 @@ export class PaymentGateway extends BookingPayments {
     }
   }
 
+  /** Débit immédiat. Référence enregistrée d'abord : un débit n'est jamais orphelin après une panne. */
+  private async payByWallet(transaction: PaymentTransaction): Promise<ProviderChargeResult> {
+    const providerReference = this.wallet.chargeReference(transaction.id);
+    await this.transactions.update(
+      { id: transaction.id, status: ChargeStatus.Initiated },
+      { status: submitCharge(ChargeStatus.Initiated, true), providerReference },
+    );
+    try {
+      await this.wallet.charge({ ...transaction, userId: transaction.payerId });
+    } catch (error) {
+      await this.close(transaction.id, providerReference, 'WALLET_DECLINED', ChargeStatus.Pending);
+      throw error;
+    }
+    return { providerReference, status: ProviderStatus.Succeeded };
+  }
+
   /** Session plafonnée à l'échéance de la réservation ; un refus immédiat n'est pas réessayé. */
   private async open(
     transaction: PaymentTransaction,
     request: PaymentRequest,
-  ): Promise<ProviderResult> {
-    let result: ProviderResult;
+  ): Promise<ProviderChargeResult> {
+    if (transaction.provider === WALLET_PROVIDER) return this.payByWallet(transaction);
+    let result: ProviderChargeResult;
     try {
       result = await this.provider.createCharge({
         transactionId: transaction.id,
@@ -196,11 +228,16 @@ export class PaymentGateway extends BookingPayments {
   }
 
   /** Échec à l'ouverture : la réservation l'apprend par l'erreur, aucun rappel n'est dû. */
-  private async close(id: string, providerReference: string | null, reason: string) {
+  private async close(
+    id: string,
+    providerReference: string | null,
+    reason: string,
+    from: ChargeStatus = ChargeStatus.Initiated,
+  ) {
     await this.transactions.update(
-      { id, status: ChargeStatus.Initiated },
+      { id, status: from },
       {
-        status: submitCharge(ChargeStatus.Initiated, false),
+        status: ChargeStatus.Failed,
         providerReference,
         failureReason: reason,
         closedAt: this.clock.now(),

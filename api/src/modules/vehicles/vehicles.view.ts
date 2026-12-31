@@ -126,6 +126,11 @@ function pricing(vehicle: Vehicle) {
   return {
     currency: 'XOF' as const,
     dailyPrice: vehicle.dailyPrice,
+    halfDayPrice: vehicle.halfDayPrice,
+    delivery: vehicle.delivery,
+    weekendPrice: vehicle.weekendPrice,
+    automaticDiscounts: vehicle.automaticDiscounts,
+    minNoticeHours: vehicle.minNoticeHours,
     weeklyDiscountPercent: vehicle.weeklyDiscountPercent,
     monthlyDiscountPercent: vehicle.monthlyDiscountPercent,
     minRentalDays: vehicle.minRentalDays,
@@ -171,6 +176,7 @@ export function toOwnerView(
     plateNumber: vehicle.plateNumber,
     vin: vehicle.vin,
     ...characteristics(vehicle),
+    trackerActive: vehicle.trackerActive,
     location: {
       countryCode: vehicle.countryCode,
       city: vehicle.city,
@@ -210,12 +216,13 @@ export function toPublicView(
   return {
     id: vehicle.id,
     ...characteristics(vehicle),
+    trackerActive: vehicle.trackerActive,
     location: {
       countryCode: vehicle.countryCode,
       city: vehicle.city,
       locationLabel: vehicle.locationLabel,
       timezone: timezoneOf(vehicle.countryCode),
-      /** Position publique arrondie (D-019), jamais la position exacte. */
+      /** Position publique arrondie, jamais la position exacte. */
       approximate,
     },
     handoverStartTime: vehicle.handoverStartTime,
@@ -239,6 +246,7 @@ export const toBlockView = (block: VehicleBlock) => ({
   startAt: block.startAt,
   endAt: block.endAt,
   note: block.note,
+  seriesId: block.seriesId,
   createdAt: block.createdAt,
 });
 
@@ -252,6 +260,10 @@ export interface MaintenanceView {
   description: string | null;
   resolution: string | null;
   critical: boolean;
+  cost: number | null;
+  provider: string | null;
+  mileageKm: number | null;
+  hasInvoice: boolean;
   resolvedAt: Date | null;
   closedAt: Date | null;
   createdAt: Date;
@@ -271,6 +283,10 @@ export const toMaintenanceView = (
   description: event.description,
   resolution: event.resolution,
   critical,
+  cost: event.cost,
+  provider: event.provider,
+  mileageKm: event.mileageKm,
+  hasInvoice: event.invoiceKey !== null,
   resolvedAt: event.resolvedAt,
   closedAt: event.closedAt,
   createdAt: event.createdAt,

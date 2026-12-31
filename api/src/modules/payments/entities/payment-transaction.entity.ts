@@ -68,6 +68,10 @@ export class PaymentTransaction {
   @Column({ type: 'int', default: 0 })
   refundedAmount: number;
 
+  /** Frais retenus par le prestataire, relevés à la vérification de l'encaissement. */
+  @Column({ type: 'int', default: 0 })
+  providerFee: number;
+
   @Column({ type: 'varchar', length: 20, default: 'MOBILE_MONEY' })
   method: string;
 

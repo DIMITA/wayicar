@@ -44,6 +44,31 @@ describe('envValidationSchema', () => {
     expect(error?.message).toContain('PAYMENTS_WEBHOOK_SECRET');
   });
 
+  it('exige les clés et le secret de webhook avec KKiaPay', () => {
+    const { error } = validate({ ...base, PAYMENTS_PROVIDER: 'kkiapay' });
+    for (const name of [
+      'KKIAPAY_PUBLIC_KEY',
+      'KKIAPAY_PRIVATE_KEY',
+      'KKIAPAY_SECRET_KEY',
+      'PAYMENTS_WEBHOOK_SECRET',
+    ]) {
+      expect(error?.message).toContain(name);
+    }
+  });
+
+  it('KKiaPay reste en bac à sable sauf demande explicite', () => {
+    const { error, value } = validate({
+      ...base,
+      PAYMENTS_PROVIDER: 'kkiapay',
+      KKIAPAY_PUBLIC_KEY: 'pub',
+      KKIAPAY_PRIVATE_KEY: 'priv',
+      KKIAPAY_SECRET_KEY: 'sec',
+      PAYMENTS_WEBHOOK_SECRET: 's'.repeat(32),
+    });
+    expect(error).toBeUndefined();
+    expect((value as { KKIAPAY_SANDBOX: boolean }).KKIAPAY_SANDBOX).toBe(true);
+  });
+
   it('refuse une URL Redis invalide', () => {
     expect(validate({ ...base, REDIS_URL: 'http://localhost' }).error).toBeDefined();
   });

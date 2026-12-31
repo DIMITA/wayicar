@@ -32,6 +32,10 @@ export interface ObservedTransaction {
   currency: string;
   /** Motif de refus du prestataire (fonds insuffisants, numéro invalide…). */
   failureReason?: string;
+  /** Frais retenus par le prestataire sur l'opération. */
+  fees?: number;
+  /** Notre identifiant d'encaissement, tel que le prestataire l'a reçu du SDK. */
+  chargeId?: string;
 }
 
 export type ChargeEffect = 'NONE' | 'PAID' | 'FAILED' | 'TIMED_OUT' | 'ANOMALY';

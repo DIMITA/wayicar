@@ -170,7 +170,7 @@ describe('MFC-06A Paiement d’une réservation', () => {
       ).expect(200);
       expect(body.status).toBe('DUPLICATE');
       expect(await confirmations(bookingId)).toBe(1);
-      expect(await count(ctx, 'receipts')).toBe(1);
+      expect(await count(ctx, 'receipts', `type = 'PAYMENT_RECEIPT'`)).toBe(1);
       expect(await count(ctx, 'ledger_postings')).toBe(1);
       expect(await count(ctx, 'payment_webhook_events')).toBe(1);
     });
@@ -237,7 +237,7 @@ describe('MFC-06A Paiement d’une réservation', () => {
       );
       expect(responses.map((response) => response.status)).toEqual([200, 200, 200]);
       expect(await confirmations(bookingId)).toBe(1);
-      expect(await count(ctx, 'receipts')).toBe(1);
+      expect(await count(ctx, 'receipts', `type = 'PAYMENT_RECEIPT'`)).toBe(1);
       expect(await count(ctx, 'ledger_postings')).toBe(1);
       expect(await ledgerTotal(ctx)).toBe(0);
     });

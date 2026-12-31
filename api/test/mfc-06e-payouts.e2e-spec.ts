@@ -1,3 +1,4 @@
+import { AdministrableSettingsService } from '../src/settings/administrable-settings.service';
 import { bearer, RegisteredAccount } from './support/accounts';
 import {
   act,
@@ -40,6 +41,7 @@ describe('MFC-06E Versements aux propriétaires', () => {
   });
   beforeEach(async () => {
     await resetDatabase(ctx.dataSource);
+    await ctx.app.get(AdministrableSettingsService).reload();
     ctx.messages.clear();
     ctx.scheduler.clear();
     ctx.paymentScheduler.clear();
@@ -66,6 +68,14 @@ describe('MFC-06E Versements aux propriétaires', () => {
     });
     return id;
   };
+
+  const setting = (key: string, value: number) =>
+    ctx
+      .http()
+      .patch(`/admin/settings/${key}`)
+      .set(bearer(admin.accessToken))
+      .send({ value })
+      .expect(200);
 
   const overview = async () =>
     (await ctx.http().get('/me/payouts/overview').set(bearer(owner.accessToken)).expect(200))
@@ -191,7 +201,34 @@ describe('MFC-06E Versements aux propriétaires', () => {
   });
 
   describe('critère : le montant net est correctement calculé et versé', () => {
+    it('sans délai réglé : versé dès le retour du véhicule', async () => {
+      await setPayoutAccount(ctx, owner);
+      await completed();
+      expect((await sweepPayments(ctx)).payoutsSubmitted).toBe(1);
+    });
+
+    it('le montant minimum et la fréquence se règlent dans l’administration', async () => {
+      await setPayoutAccount(ctx, owner);
+      await setting('payments.minPayoutAmount', 60_000);
+      await completed();
+      await sweepPayments(ctx);
+      expect((await overview()).openPayout).toBeNull();
+
+      await setting('payments.minPayoutAmount', 1);
+      await setting('payments.payoutIntervalHours', 168);
+      await sweepPayments(ctx);
+      await simulatePayout(ctx, admin, (await overview()).openPayout!.id, 'success').expect(200);
+      ctx.clock.advanceHours(24);
+      await completed();
+      await sweepPayments(ctx);
+      expect((await overview()).openPayout).toBeNull();
+      ctx.clock.advanceHours(168);
+      await sweepPayments(ctx);
+      expect((await overview()).openPayout).toMatchObject({ status: 'IN_PROGRESS' });
+    });
+
     it('versé après le délai suivant le check-out, justificatif et notification', async () => {
+      await setting('payments.payoutDelayHours', 24);
       await setPayoutAccount(ctx, owner);
       const id = await completed();
       ctx.clock.advanceHours(23);
@@ -340,6 +377,29 @@ describe('MFC-06E Versements aux propriétaires', () => {
   });
 
   describe('échec du versement (MFC-06E §8)', () => {
+    it('nouveaux essais automatiques espacés, puis arrêt ; un message au début et à la fin', async () => {
+      await setPayoutAccount(ctx, owner);
+      await completed();
+      const failOnce = async () => {
+        await sweepPayments(ctx);
+        await simulatePayout(ctx, admin, (await overview()).openPayout!.id, 'failure').expect(200);
+      };
+      const failures = () => subjectsOf(ctx, owner).filter((s) => s === 'Versement échoué').length;
+      await failOnce();
+      for (const hours of [0.5, 2, 12]) {
+        await sweepPayments(ctx);
+        expect((await overview()).openPayout).toBeNull();
+        ctx.clock.advanceHours(hours);
+        expect(failures()).toBe(1);
+        await failOnce();
+      }
+      expect(failures()).toBe(2);
+      ctx.clock.advanceHours(240);
+      await sweepPayments(ctx);
+      expect((await overview()).openPayout).toBeNull();
+      expect(await ledgerTotal(ctx)).toBe(0);
+    });
+
     it('le dû revient au propriétaire, relancé après mise à jour des coordonnées ou par le support', async () => {
       await setPayoutAccount(ctx, owner);
       await completed();

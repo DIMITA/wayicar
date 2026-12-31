@@ -67,7 +67,7 @@ export function summarize(
   };
 }
 
-/** Badges de confiance (02 §10, MFC-10B §7). « Hôte fondateur » attend la date de lancement (D-004). */
+/** Badges de confiance (02 §10, MFC-10B §7). « Hôte fondateur » attend la date de lancement. */
 export enum Badge {
   VerifiedHost = 'VERIFIED_HOST',
   SuperHost = 'SUPER_HOST',

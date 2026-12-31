@@ -22,6 +22,8 @@ import {
   AdminPayoutQueryDto,
   AdminTransactionQueryDto,
   ExceptionalRefundDto,
+  RefundDecisionDto,
+  RefundRequestQueryDto,
   PayoutHoldDto,
   RunPayoutDto,
 } from './payments.dto';
@@ -65,15 +67,52 @@ export class AdminPaymentsController {
     @Body() dto: ExceptionalRefundDto,
     @Client() client: ClientContext,
   ) {
-    const refund = await this.admin.exceptionalRefund(actor.id, bookingId, dto);
+    const result = await this.admin.requestRefund(actor.id, bookingId, dto);
     await this.audit(actor, client, {
-      action: 'EXCEPTIONAL_REFUND',
+      action: result.refund ? 'EXCEPTIONAL_REFUND' : 'EXCEPTIONAL_REFUND_REQUESTED',
       bookingId,
-      refundId: refund.id,
-      amount: refund.amount,
+      requestId: result.request.id,
+      amount: dto.rentalAmount + (dto.serviceFeeAmount ?? 0),
       reason: dto.reason,
     });
-    return refund;
+    return result;
+  }
+
+  /** Remboursements exceptionnels en attente d'une seconde personne (WF-32). */
+  @Get('refund-requests')
+  refundRequests(@Query() query: RefundRequestQueryDto) {
+    return this.admin.refundRequests(query.status, query.page ?? 1, query.pageSize ?? 20);
+  }
+
+  @Post('refund-requests/:requestId/approve')
+  @HttpCode(HttpStatus.OK)
+  async approveRefund(
+    @CurrentUser() actor: AuthUser,
+    @Id('requestId') requestId: string,
+    @Body() dto: RefundDecisionDto,
+    @Client() client: ClientContext,
+  ) {
+    const result = await this.admin.approveRefund(actor.id, requestId, dto.comment);
+    await this.audit(actor, client, {
+      action: 'EXCEPTIONAL_REFUND',
+      requestId,
+      refundId: result.refund.id,
+      amount: result.refund.amount,
+    });
+    return result;
+  }
+
+  @Post('refund-requests/:requestId/reject')
+  @HttpCode(HttpStatus.OK)
+  async rejectRefund(
+    @CurrentUser() actor: AuthUser,
+    @Id('requestId') requestId: string,
+    @Body() dto: RefundDecisionDto,
+    @Client() client: ClientContext,
+  ) {
+    const request = await this.admin.rejectRefund(actor.id, requestId, dto.comment);
+    await this.audit(actor, client, { action: 'EXCEPTIONAL_REFUND_REJECTED', requestId });
+    return { request };
   }
 
   @Post('refunds/:refundId/retry')

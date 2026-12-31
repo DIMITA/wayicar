@@ -47,6 +47,8 @@ const TRANSITION_TEMPLATES: Partial<Record<VehicleAction, NotificationTemplate>>
   [VehicleAction.Suspend]: T.VehicleSuspended,
   [VehicleAction.Reinstate]: T.VehicleReinstated,
   [VehicleAction.Unpublish]: T.VehicleUnpublished,
+  [VehicleAction.Pause]: T.VehiclePaused,
+  [VehicleAction.Resume]: T.VehicleResumed,
   [VehicleAction.Revalidate]: T.VehicleRevalidation,
   [VehicleAction.Archive]: T.VehicleArchived,
   [VehicleAction.Restore]: T.VehicleRestored,

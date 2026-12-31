@@ -195,6 +195,7 @@ describe('parseCriteria : filtres', () => {
       minReviews: 3,
       equipment: ['GPS'],
       instantBooking: true,
+      delivery: null,
     });
   });
 
@@ -213,6 +214,7 @@ describe('parseCriteria : filtres', () => {
       minReviews: null,
       equipment: [],
       instantBooking: null,
+      delivery: null,
     });
   });
 

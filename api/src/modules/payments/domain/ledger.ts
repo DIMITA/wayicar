@@ -14,8 +14,14 @@ export enum LedgerAccount {
   OwnerPayable = 'OWNER_PAYABLE',
   PlatformCommission = 'PLATFORM_COMMISSION',
   PlatformServiceFee = 'PLATFORM_SERVICE_FEE',
+  /** Frais du prestataire restés à la charge de Wayicar (charge). */
+  ProviderFees = 'PROVIDER_FEES',
   /** Versements soumis au prestataire, pas encore confirmés. */
   PayoutsInTransit = 'PAYOUTS_IN_TRANSIT',
+  /** Soldes des portefeuilles, dus aux utilisateurs (MFC-06B). */
+  UserWallet = 'USER_WALLET',
+  /** Contrepartie des ajustements décidés par l'administration. */
+  PlatformAdjustments = 'PLATFORM_ADJUSTMENTS',
 }
 
 export enum LedgerMovement {
@@ -27,8 +33,18 @@ export enum LedgerMovement {
   Refund = 'REFUND',
   DepositReleased = 'DEPOSIT_RELEASED',
   DepositRetained = 'DEPOSIT_RETAINED',
+  ProviderFee = 'PROVIDER_FEE',
   Payout = 'PAYOUT',
   PayoutReversed = 'PAYOUT_REVERSED',
+  WalletTopUp = 'WALLET_TOP_UP',
+  WalletPayment = 'WALLET_PAYMENT',
+  WalletRefund = 'WALLET_REFUND',
+  WalletPayout = 'WALLET_PAYOUT',
+  WalletWithdrawal = 'WALLET_WITHDRAWAL',
+  WalletWithdrawalReversed = 'WALLET_WITHDRAWAL_REVERSED',
+  WalletAdjustment = 'WALLET_ADJUSTMENT',
+  WalletCredit = 'WALLET_CREDIT',
+  WalletCreditExpired = 'WALLET_CREDIT_EXPIRED',
 }
 
 export interface LedgerLine {
@@ -80,10 +96,19 @@ function line(
 
 const nonZero = (lines: LedgerLine[]) => lines.filter((entry) => entry.amount !== 0);
 
-export function chargePosting(parties: BookingParties, input: LinesPostingInput): LedgerLine[] {
+/**
+ * Frais d'encaissement supportés par le propriétaire, dans la limite de ce qui lui revient : une
+ * location entièrement remboursée ne le met jamais en dette.
+ */
+export function chargePosting(
+  parties: BookingParties,
+  input: LinesPostingInput & { providerFee?: number },
+): LedgerLine[] {
   const { subtotal, fee, deposit } = split(input.lines);
   const before = input.netSubtotalBefore;
   const commission = commissionDelta(before, before + subtotal, input.commissionPercent);
+  const providerFee = input.providerFee ?? 0;
+  const ownerFee = Math.min(providerFee, subtotal - commission);
   const { bookingId, ownerId, renterId } = parties;
   const A = LedgerAccount;
   const M = LedgerMovement;
@@ -96,17 +121,26 @@ export function chargePosting(parties: BookingParties, input: LinesPostingInput)
       line(A.PlatformCommission, M.PlatformCommission, -commission, null, bookingId),
       line(A.PlatformServiceFee, M.ServiceFeeCollected, -fee, null, bookingId),
       line(A.DepositEscrow, M.DepositCollected, -deposit, renterId, bookingId),
+      line(A.PspClearing, M.ProviderFee, -providerFee, null, bookingId),
+      line(A.OwnerPayable, M.ProviderFee, ownerFee, ownerId, bookingId),
+      line(A.ProviderFees, M.ProviderFee, providerFee - ownerFee, null, bookingId),
     ]),
   );
 }
 
-export function refundPosting(parties: BookingParties, input: LinesPostingInput): LedgerLine[] {
+export function refundPosting(
+  parties: BookingParties,
+  input: LinesPostingInput & { ownerProviderFee?: number },
+): LedgerLine[] {
   const { subtotal, fee, deposit } = split(input.lines);
   const before = input.netSubtotalBefore;
   if (subtotal > before) {
     throw new PaymentRuleError('REFUND_EXCEEDS_COLLECTED', { amount: subtotal, available: before });
   }
   const commission = -commissionDelta(before, before - subtotal, input.commissionPercent);
+  const after = before - subtotal;
+  const ownerKeeps = after - percentOf(after, input.commissionPercent);
+  const feeTakenOver = Math.max(0, (input.ownerProviderFee ?? 0) - ownerKeeps);
   const { bookingId, ownerId, renterId } = parties;
   const A = LedgerAccount;
   const M = LedgerMovement;
@@ -118,6 +152,8 @@ export function refundPosting(parties: BookingParties, input: LinesPostingInput)
       line(A.PspClearing, M.Refund, -(subtotal + fee), renterId, bookingId),
       line(A.DepositEscrow, M.DepositReleased, deposit, renterId, bookingId),
       line(A.PspClearing, M.DepositReleased, -deposit, renterId, bookingId),
+      line(A.OwnerPayable, M.ProviderFee, -feeTakenOver, ownerId, bookingId),
+      line(A.ProviderFees, M.ProviderFee, feeTakenOver, null, bookingId),
     ]),
   );
 }
@@ -191,6 +227,10 @@ export function netSubtotal(entries: Entry[]): number {
   );
 }
 
+/** Frais du prestataire actuellement déduits du dû au propriétaire. */
+export const ownerProviderFee = (entries: Entry[]): number =>
+  total(entries, LedgerAccount.OwnerPayable, LedgerMovement.ProviderFee);
+
 /** Dû au propriétaire non encore versé (positif : Wayicar doit ; négatif : dette). */
 export function ownerBalance(entries: Entry[]): number {
   return negate(
@@ -247,9 +287,11 @@ export function bookingFinancials(entries: Entry[]) {
     platform: {
       commission: negate(total(entries, A.PlatformCommission)),
       serviceFee: negate(total(entries, A.PlatformServiceFee)),
+      providerFee: total(entries, A.ProviderFees),
     },
     owner: {
       earned: negate(total(entries, A.OwnerPayable, M.OwnerEarning)),
+      providerFee: ownerProviderFee(entries),
       depositRetained: negate(total(entries, A.OwnerPayable, M.DepositRetained)),
       paidOut: total(entries, A.OwnerPayable, M.Payout, M.PayoutReversed),
       balance: ownerBalance(entries),

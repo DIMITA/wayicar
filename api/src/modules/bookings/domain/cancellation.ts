@@ -2,7 +2,7 @@ import { percentOf } from './booking-price';
 import { BookingRuleError } from './booking-rule-error';
 import { BookingParty } from './booking-status';
 
-/** Politiques de MFC-05D §4. Les paliers de chacune sont des paramètres (D-021). */
+/** Politiques de MFC-05D §4. Les paliers de chacune sont des paramètres. */
 export enum CancellationPolicy {
   Flexible = 'FLEXIBLE',
   Moderate = 'MODERATE',

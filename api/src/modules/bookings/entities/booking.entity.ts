@@ -12,7 +12,11 @@ import {
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { Vehicle } from '../../vehicles/entities/vehicle.entity';
-import type { QuoteDayLine, QuoteOptionLine } from '../../vehicles/domain/vehicle-pricing';
+import type {
+  PromoCodeTerms,
+  QuoteDayLine,
+  QuoteOptionLine,
+} from '../../vehicles/domain/vehicle-pricing';
 import { BookingParty, BookingStatus } from '../domain/booking-status';
 import type { CancellationOutcome, RefundTier } from '../domain/cancellation';
 import { CancellationPolicy } from '../domain/cancellation';
@@ -27,8 +31,31 @@ export interface FrozenQuote {
   longDurationDiscountPercent: number;
   longDurationDiscount: number;
   options: QuoteOptionLine[];
+  /** Absent des réservations antérieures à la demi-journée. */
+  halfDay?: boolean;
+  /** Absent des réservations antérieures aux codes promo. */
+  promoCode?: PromoCodeTerms | null;
   includedKm: number | null;
   extraKmPrice: number | null;
+}
+
+export enum DeliveryPlace {
+  Home = 'HOME',
+  Airport = 'AIRPORT',
+  Other = 'OTHER',
+}
+
+/** Livraison demandée (WF-35) ; les frais sont figés et repris dans le devis. */
+export interface BookingDelivery {
+  kind: DeliveryPlace;
+  address: string;
+  latitude: number;
+  longitude: number;
+  distanceKm: number;
+  fee: number;
+  /** Instants ISO : véhicule annoncé sur place, puis reçu par le locataire. */
+  arrivedAt: string | null;
+  receivedAt: string | null;
 }
 
 export enum DepositStatus {
@@ -105,6 +132,9 @@ export class Booking {
   @Column({ type: 'varchar', length: 40, array: true, default: '{}' })
   options: string[];
 
+  @Column({ type: 'jsonb', nullable: true })
+  delivery: BookingDelivery | null;
+
   /** Message joint à la demande (réservation par conversation ; messagerie complète : MFC-09). */
   @Column({ type: 'text', nullable: true })
   renterMessage: string | null;
@@ -147,6 +177,19 @@ export class Booking {
 
   @Column({ type: 'jsonb' })
   quote: FrozenQuote;
+
+  /** Entreprise au nom de laquelle la réservation est faite (WF-40). */
+  @Index()
+  @Column({ type: 'uuid', nullable: true })
+  companyId: string | null;
+
+  /** Le locataire a accepté le traceur du véhicule (WF-38). */
+  @Column({ type: 'timestamptz', nullable: true })
+  trackerConsentAt: Date | null;
+
+  /** Code promo du propriétaire utilisé (MFC-12E). */
+  @Column({ type: 'uuid', nullable: true })
+  promoCodeId: string | null;
 
   @Column({ type: 'varchar', length: 20 })
   cancellationPolicy: CancellationPolicy;

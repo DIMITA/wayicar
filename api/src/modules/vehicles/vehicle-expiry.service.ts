@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, In, IsNull, Repository } from 'typeorm';
+import { PeriodicTasks } from '../../common/jobs/periodic-tasks';
 import { SettingsService } from '../../settings/settings.service';
 import { isoDate } from '../kyc/kyc-file.store';
 import { VehicleDocumentStatus } from './domain/vehicle-documents';
@@ -17,16 +18,17 @@ const ACTIVE = [
   VehicleStatus.PendingReview,
   VehicleStatus.ChangesRequested,
   VehicleStatus.Published,
+  VehicleStatus.Paused,
   VehicleStatus.Suspended,
 ];
 
 /**
  * Alerte avant expiration et suspension automatique d'une annonce dont un document obligatoire a
- * expiré (MFC-03B §7). La disponibilité est de toute façon recalculée à chaque lecture ; cette
- * tâche, à brancher sur un planificateur (BullMQ), prévient le propriétaire et met le statut à jour.
+ * expiré (MFC-03B §7). La disponibilité est de toute façon recalculée à chaque lecture ; le
+ * balayage régulier prévient le propriétaire et met le statut à jour.
  */
 @Injectable()
-export class VehicleExpiryService {
+export class VehicleExpiryService implements OnModuleInit {
   constructor(
     @InjectRepository(Vehicle) private readonly vehicles: Repository<Vehicle>,
     @InjectRepository(VehicleDocument) private readonly documents: Repository<VehicleDocument>,
@@ -34,7 +36,12 @@ export class VehicleExpiryService {
     private readonly compliance: VehicleCompliance,
     private readonly notifier: VehicleNotifier,
     private readonly settings: SettingsService,
+    private readonly tasks: PeriodicTasks,
   ) {}
+
+  onModuleInit(): void {
+    this.tasks.register({ name: 'Documents des véhicules', run: () => this.runMaintenance() });
+  }
 
   async runMaintenance(now = new Date()): Promise<{ reminded: number; suspended: number }> {
     return { reminded: await this.remind(now), suspended: await this.suspendExpired(now) };

@@ -33,6 +33,12 @@ describe('nextStatus (MFC-03 §8, MFC-03G §7, MFC-03I §7)', () => {
     [S.Published, A.Unpublish, S.Draft],
     [S.Suspended, A.Unpublish, S.Draft],
     [S.Published, A.Revalidate, S.PendingReview],
+    [S.Published, A.Pause, S.Paused],
+    [S.Paused, A.Resume, S.Published],
+    [S.Paused, A.Revalidate, S.PendingReview],
+    [S.Paused, A.Unpublish, S.Draft],
+    [S.Paused, A.Archive, S.Archived],
+    [S.Paused, A.Delete, S.Deleted],
     [S.Draft, A.Archive, S.Archived],
     [S.PendingReview, A.Archive, S.Archived],
     [S.Published, A.Archive, S.Archived],
@@ -50,6 +56,10 @@ describe('nextStatus (MFC-03 §8, MFC-03G §7, MFC-03I §7)', () => {
 
   const forbidden: [VehicleStatus, VehicleAction][] = [
     [S.Draft, A.Approve],
+    [S.Draft, A.Pause],
+    [S.Suspended, A.Pause],
+    [S.Suspended, A.Resume],
+    [S.Published, A.Resume],
     [S.Published, A.Submit],
     [S.PendingReview, A.Submit],
     [S.Draft, A.Suspend],

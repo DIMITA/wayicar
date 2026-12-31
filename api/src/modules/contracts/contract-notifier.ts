@@ -59,6 +59,13 @@ export class ContractNotifier {
     await this.both(document, T.ContractCancelled, { reason });
   }
 
+  /** Lien de partage créé (MFC-07E §10). */
+  async shared(document: ContractDocument, expiresAt: Date): Promise<void> {
+    await this.both(document, T.ContractShared, {
+      expiresAt: formatLocalDateTime(expiresAt, document.data.timezone),
+    });
+  }
+
   private async both(document: ContractDocument, template: T, extra: Params = {}): Promise<void> {
     const params = { ...this.params(document), ...extra };
     await this.notify(document.renterId, template, params);

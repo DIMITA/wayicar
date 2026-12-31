@@ -91,6 +91,16 @@ export function ruleError(error: ContractRuleError): DomainError {
 export const contractNotFound = () =>
   new DomainError('CONTRACT_NOT_FOUND', 'Contrat introuvable.', HttpStatus.NOT_FOUND);
 
+export const shareNotFound = () =>
+  new DomainError('CONTRACT_SHARE_NOT_FOUND', 'Lien de partage introuvable.', HttpStatus.NOT_FOUND);
+
+export const shareLinkExpired = () =>
+  new DomainError(
+    'CONTRACT_SHARE_EXPIRED',
+    'Ce lien n’est plus valable. Demandez-en un nouveau à la personne qui vous l’a envoyé.',
+    HttpStatus.GONE,
+  );
+
 export const contractNotAvailable = () =>
   new DomainError(
     'CONTRACT_NOT_AVAILABLE',

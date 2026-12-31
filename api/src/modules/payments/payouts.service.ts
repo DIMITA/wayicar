@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, FindOptionsWhere, In, Repository } from 'typeorm';
+import { EntityManager, FindOptionsWhere, In, MoreThan, Repository } from 'typeorm';
 import { Clock } from '../../common/clock/clock';
 import { DomainError } from '../../common/errors/domain-error';
 import { SettingsService } from '../../settings/settings.service';
@@ -10,6 +10,7 @@ import { ObservedTransaction, ProviderStatus } from './domain/charge-status';
 import { payoutPosting, PayoutStage } from './domain/ledger';
 import {
   bookingPayoutWait,
+  nextPayoutAttempt,
   PayoutBlocker,
   payoutBlockers,
   PayoutItem,
@@ -37,7 +38,9 @@ import {
 import { PayoutAccountsService } from './payout-accounts.service';
 import { PaymentProvider, ProviderOperation } from './providers/payment-provider';
 import { ReceiptsService } from './receipts.service';
+import { PaymentVerifier, WALLET_OPERATOR, WalletRail } from './wallet/wallet-rail';
 
+const HOUR_MS = 3_600_000;
 const OPEN = [PayoutStatus.Held, PayoutStatus.Ready, PayoutStatus.InProgress];
 const REFUND_BLOCKING = [RefundStatus.Requested, RefundStatus.InProgress, RefundStatus.Failed];
 
@@ -71,6 +74,8 @@ export class PayoutsService {
     private readonly accounts: PayoutAccountsService,
     private readonly kyc: KycGate,
     private readonly provider: PaymentProvider,
+    private readonly verifier: PaymentVerifier,
+    private readonly wallet: WalletRail,
     private readonly receipts: ReceiptsService,
     private readonly anomalies: PaymentAnomalies,
     private readonly notifier: PaymentNotifier,
@@ -102,6 +107,7 @@ export class PayoutsService {
   async submit(payoutId: string): Promise<Payout> {
     const payout = await this.get(payoutId);
     if (payout.status !== PayoutStatus.Ready) return payout;
+    if (payout.operator === WALLET_OPERATOR) return this.creditWallet(payout);
     const account = await this.accounts.find(payout.ownerId);
     if (!account) return this.fail(payout, 'PAYOUT_ACCOUNT_MISSING');
     let status: ProviderStatus;
@@ -129,12 +135,25 @@ export class PayoutsService {
     return this.get(payout.id);
   }
 
+  private async creditWallet(payout: Payout): Promise<Payout> {
+    const providerReference = await this.wallet.payout({
+      id: payout.id,
+      userId: payout.ownerId,
+      amount: payout.amount,
+    });
+    await this.payouts.update(
+      { id: payout.id, status: PayoutStatus.Ready },
+      { status: PayoutStatus.InProgress, providerReference, submittedAt: this.clock.now() },
+    );
+    return this.sync(payout.id);
+  }
+
   async sync(payoutId: string): Promise<Payout> {
     const payout = await this.get(payoutId);
     if (!payout.providerReference) return payout;
     let observed: ObservedTransaction;
     try {
-      observed = await this.provider.fetch(ProviderOperation.Payout, payout.providerReference);
+      observed = await this.verifier.fetch(ProviderOperation.Payout, payout.providerReference);
     } catch (error) {
       this.logger.warn(`Vérification du versement ${payout.id} impossible : ${String(error)}`);
       return payout;
@@ -165,7 +184,7 @@ export class PayoutsService {
         details: {
           bookingReference: null,
           lines: [],
-          method: 'MOBILE_MONEY',
+          method: locked.operator === WALLET_OPERATOR ? 'WALLET' : 'MOBILE_MONEY',
           operator: locked.operator,
           phoneMasked: locked.recipientPhoneMasked,
           providerReference: locked.providerReference,
@@ -185,7 +204,7 @@ export class PayoutsService {
       });
     }
     if (effect === 'PAID') await this.notifier.payoutPaid(current, receiptNumber);
-    if (effect === 'FAILED') await this.notifier.payoutFailed(current);
+    if (effect === 'FAILED') await this.notifyFailure(current);
     return current;
   }
 
@@ -268,9 +287,10 @@ export class PayoutsService {
     );
     if (total === 0) return idle;
     const account = await manager.findOneBy(PayoutAccount, { ownerId });
-    if (!requestedBy && account && (await this.awaitsNewAccount(manager, ownerId, account))) {
+    if (!requestedBy && (await this.mustWait(manager, ownerId, account))) {
       return idle;
     }
+    const toWallet = await this.wallet.isChosenFor(ownerId, 'payoutToWallet');
     const blockers = await this.blockersOf(ownerId, account);
     if (blockers.length)
       return this.holdForBlockers(manager, ownerId, open, total, items, blockers);
@@ -278,8 +298,8 @@ export class PayoutsService {
       amount: total,
       items,
       blockers: [],
-      operator: account!.operator,
-      recipientPhoneMasked: account!.phoneMasked,
+      operator: toWallet ? WALLET_OPERATOR : account!.operator,
+      recipientPhoneMasked: toWallet ? null : account!.phoneMasked,
       requestedBy: requestedBy ?? null,
     };
     let payout: Payout;
@@ -331,17 +351,61 @@ export class PayoutsService {
     return { payout, submit: false, notifyBlocked: true };
   }
 
-  /** Après un échec, pas de nouvel essai automatique tant que les coordonnées n'ont pas changé. */
-  private async awaitsNewAccount(
+  /** Fréquence des versements et espacement des nouveaux essais. Un versement manuel passe outre. */
+  private async mustWait(
     manager: EntityManager,
     ownerId: string,
-    account: PayoutAccount,
+    account: PayoutAccount | null,
   ): Promise<boolean> {
-    const lastFailed = await manager.findOne(Payout, {
-      where: { ownerId, status: PayoutStatus.Failed },
+    const now = this.clock.now();
+    const lastPaid = await this.lastPaid(manager, ownerId);
+    const intervalMs = this.settings.get('payments.payoutIntervalHours') * HOUR_MS;
+    if (lastPaid && lastPaid.getTime() + intervalMs > now.getTime()) return true;
+    const { retry, at } = nextPayoutAttempt(
+      await this.failuresOf(manager, ownerId, account, lastPaid),
+      this.settings.get('payments.payoutRetryDelaysMinutes'),
+    );
+    return !retry || (at !== null && at > now);
+  }
+
+  private async lastPaid(manager: EntityManager, ownerId: string): Promise<Date | null> {
+    const paid = await manager.findOne(Payout, {
+      where: { ownerId, status: PayoutStatus.Paid },
       order: { completedAt: 'DESC' },
     });
-    return !!lastFailed?.completedAt && account.updatedAt <= lastFailed.completedAt;
+    return paid?.completedAt ?? null;
+  }
+
+  /** Échecs depuis le dernier versement réussi ou le dernier changement de coordonnées. */
+  private async failuresOf(
+    manager: EntityManager,
+    ownerId: string,
+    account: PayoutAccount | null,
+    lastPaid: Date | null,
+  ): Promise<Date[]> {
+    const since = Math.max(lastPaid?.getTime() ?? 0, account?.updatedAt.getTime() ?? 0);
+    const failed = await manager.findBy(Payout, {
+      ownerId,
+      status: PayoutStatus.Failed,
+      completedAt: MoreThan(new Date(since)),
+    });
+    return failed.map((payout) => payout.completedAt!);
+  }
+
+  /** Prévenu au premier échec et à l'abandon, pas à chaque nouvel essai. */
+  private async notifyFailure(payout: Payout): Promise<void> {
+    const { manager } = this.payouts;
+    const failures = await this.failuresOf(
+      manager,
+      payout.ownerId,
+      await this.accounts.find(payout.ownerId),
+      await this.lastPaid(manager, payout.ownerId),
+    );
+    const { retry } = nextPayoutAttempt(
+      failures,
+      this.settings.get('payments.payoutRetryDelaysMinutes'),
+    );
+    if (failures.length <= 1 || !retry) await this.notifier.payoutFailed(payout);
   }
 
   private async pendingEarnings(
@@ -381,7 +445,8 @@ export class PayoutsService {
 
   private async blockersOf(ownerId: string, account?: PayoutAccount | null) {
     const found = account === undefined ? await this.accounts.find(ownerId) : account;
-    return payoutBlockers({ hasAccount: !!found, kycVerified: await this.kycVerified(ownerId) });
+    const hasAccount = !!found || (await this.wallet.isChosenFor(ownerId, 'payoutToWallet'));
+    return payoutBlockers({ hasAccount, kycVerified: await this.kycVerified(ownerId) });
   }
 
   private async kycVerified(ownerId: string): Promise<boolean> {
@@ -406,7 +471,7 @@ export class PayoutsService {
       return true;
     });
     const current = await this.get(payout.id);
-    if (failed) await this.notifier.payoutFailed(current);
+    if (failed) await this.notifyFailure(current);
     return current;
   }
 

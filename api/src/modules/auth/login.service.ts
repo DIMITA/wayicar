@@ -13,6 +13,7 @@ import { User, UserStatus } from '../users/entities/user.entity';
 import { toUserView, UserView } from '../users/user.view';
 import { UsersService } from '../users/users.service';
 import { LoginLockoutPolicy } from './domain/login-lockout';
+import { MfaService } from './mfa.service';
 import { PasswordService } from './password.service';
 import { AuthTokens, SessionService } from './session.service';
 
@@ -35,12 +36,14 @@ export class LoginService {
     private readonly settings: SettingsService,
     private readonly notifications: NotificationService,
     private readonly securityEvents: SecurityEventsService,
+    private readonly mfa: MfaService,
   ) {}
 
   async withPassword(
     identifier: string,
     password: string,
     client: ClientContext,
+    mfaCode?: string,
     now = new Date(),
   ): Promise<LoginResult> {
     const user = await this.users.findLiveByIdentifier(identifier);
@@ -60,7 +63,9 @@ export class LoginService {
       await this.registerFailure(user, client, now);
       throw invalidCredentials();
     }
-    return this.succeed(await this.assertActive(user, client, now), client, 'PASSWORD');
+    const active = await this.assertActive(user, client, now);
+    const mfa = await this.challenge(active, mfaCode, client, now);
+    return this.succeed(active, client, 'PASSWORD', mfa);
   }
 
   async requestOtp(rawPhone: string, now = new Date()): Promise<void> {
@@ -78,6 +83,7 @@ export class LoginService {
     rawPhone: string,
     code: string,
     client: ClientContext,
+    mfaCode?: string,
     now = new Date(),
   ): Promise<LoginResult> {
     const user = await this.users.findLiveByIdentifier(rawPhone);
@@ -98,7 +104,24 @@ export class LoginService {
       });
       throw error;
     }
-    return this.succeed(await this.assertActive(user, client, now), client, 'OTP');
+    const active = await this.assertActive(user, client, now);
+    const mfa = await this.challenge(active, mfaCode, client, now);
+    return this.succeed(active, client, 'OTP', mfa);
+  }
+
+  /** Un code faux compte comme un échec de connexion : six chiffres se devinent sans verrouillage. */
+  private async challenge(
+    user: User,
+    code: string | undefined,
+    client: ClientContext,
+    now: Date,
+  ): Promise<boolean> {
+    try {
+      return await this.mfa.challenge(user.id, code, client);
+    } catch (error) {
+      if (code) await this.registerFailure(user, client, now);
+      throw error;
+    }
   }
 
   private assertNotLocked(user: User, now: Date): void {
@@ -172,15 +195,16 @@ export class LoginService {
     user: User,
     client: ClientContext,
     method: 'PASSWORD' | 'OTP',
+    mfa: boolean,
   ): Promise<LoginResult> {
     const updated = await this.users.update(user.id, this.lockout().registerSuccess());
     await this.securityEvents.record({
       type: SecurityEventType.LoginSucceeded,
       userId: user.id,
       client,
-      metadata: { method },
+      metadata: { method, mfa },
     });
-    const tokens = await this.sessions.open(updated, client);
+    const tokens = await this.sessions.open(updated, client, { mfa });
     return {
       ...tokens,
       user: toUserView(updated, await this.users.getPreferences(user.id)),

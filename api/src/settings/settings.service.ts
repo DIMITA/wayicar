@@ -6,6 +6,31 @@ import { MaintenanceType } from '../modules/vehicles/domain/vehicle-maintenance'
 import { CategoryRule, Priority, Severity } from '../modules/disputes/domain/dispute-qualification';
 
 export const DEFAULT_SETTINGS = {
+  /** Fonctions que l'administration peut fermer (MFC-16). Ce qui est commencé se termine. */
+  'features.walletTopUps': true,
+  'features.referrals': true,
+  'features.messaging': true,
+  'features.promoCodes': true,
+  'features.fleet': true,
+  'features.companies': true,
+  'features.trackers': true,
+  'features.recommendations': true,
+  /** Référentiels proposés à la saisie ; la saisie libre reste possible. */
+  'catalog.cities': ['Cotonou', 'Abomey-Calavi', 'Porto-Novo', 'Ouidah'] as string[],
+  'catalog.models': {
+    Toyota: ['Corolla', 'RAV4', 'Hilux', 'Land Cruiser', 'Yaris'],
+    Hyundai: ['Accent', 'Elantra', 'Tucson', 'Santa Fe'],
+    Kia: ['Picanto', 'Rio', 'Sportage', 'Sorento'],
+    Peugeot: ['208', '301', '3008', '5008'],
+    Renault: ['Clio', 'Duster', 'Logan'],
+    Honda: ['Civic', 'CR-V'],
+    Nissan: ['Almera', 'Qashqai', 'Patrol', 'Navara'],
+    Ford: ['Focus', 'Escape', 'Ranger'],
+    'Mercedes-Benz': ['Classe C', 'Classe E', 'GLE'],
+    BMW: ['Série 3', 'X3', 'X5'],
+  } as Record<string, string[]>,
+  /** Recommandations au locataire (MFC-15). */
+  'recommendations.count': 10,
   'auth.allowedPhoneCountries': ['BJ', 'BF', 'CI', 'GW', 'ML', 'NE', 'SN', 'TG'] as string[],
   'auth.passwordMinLength': 10,
   'auth.maxLoginFailures': 5,
@@ -17,6 +42,8 @@ export const DEFAULT_SETTINGS = {
   'otp.maxAttempts': 5,
   'otp.resendCooldownSeconds': 60,
   'otp.maxPerHourPerDestination': 5,
+  /** Un membre de l'équipe sans activité pendant N jours perd ses droits (MFC-13A) ; 0 : jamais. */
+  'staff.inactiveDays': 90,
   /** En-tête Idempotency-Key : réponse rejouée pendant N heures ; requête « en cours » libérée après N s. */
   'idempotency.ttlHours': 24,
   'idempotency.inProgressTimeoutSeconds': 120,
@@ -105,8 +132,8 @@ export const DEFAULT_SETTINGS = {
   'search.maxResultWindow': 1000,
   /** Un début « maintenant » envoyé par l'app arrive légèrement dans le passé. */
   'search.pastStartToleranceMinutes': 15,
-  /** Grille de la position publique (~1,1 km) : coordonnées exactes jamais exposées (MFC-04D §6). */
-  'search.publicLocationGridDegrees': 0.01,
+  /** Grille de la position publique : à 100 m au plus du véhicule, jamais exacte (MFC-04D §6). */
+  'search.publicLocationGridDegrees': 0.001,
   'search.newListingDays': 30,
   'search.relevanceWeights': { proximity: 0.5, rating: 0.3, instantBooking: 0.1, freshness: 0.1 },
   'search.alternativesCount': 5,
@@ -118,35 +145,96 @@ export const DEFAULT_SETTINGS = {
   'search.maxSavedSearches': 20,
   'search.historySize': 10,
   /**
-   * Caution par véhicule (D-001) : bornes du montant saisi par le propriétaire. 0 = sans caution.
-   * Non chiffrées par le cahier (D-022).
+   * Caution par véhicule (D-001), obligatoire pour publier : bornes du montant saisi par le
+   * propriétaire. Non chiffrées par le cahier.
    */
-  'vehicles.minDepositAmount': 0,
+  'vehicles.minDepositAmount': 5_000,
   'vehicles.maxDepositAmount': 1_000_000,
+  /** Durée maximale facturée au prix de la demi-journée (phase 2, non chiffrée par le cahier). */
+  'vehicles.halfDayMaxHours': 6,
+  /** Bornes de la livraison proposée par un propriétaire (WF-35). */
+  'vehicles.maxDeliveryRadiusKm': 50,
+  'vehicles.maxDeliveryFee': 50_000,
   /** Commission prélevée sur la part du propriétaire (README : 25 %), figée à la réservation (RG-PAY-03). */
   'payments.commissionPercent': 25,
-  /** Frais de service payés par le locataire en plus de la location (D-021 : 0 en attendant). */
+  /** Frais de service payés par le locataire en plus de la location (0 : la commission est payée par le propriétaire). */
   'payments.renterServiceFeePercent': 0,
   /** Opérateurs Mobile Money proposés au paiement et au versement (cahier : MTN, Moov). */
   'payments.mobileMoneyOperators': ['MTN', 'MOOV'] as string[],
-  /** Versement au propriétaire N heures après le check-out sans litige (WF-24 : moins de 24 h). */
-  'payments.payoutDelayHours': 24,
+  /**
+   * Versement au propriétaire N heures après le check-out sans litige. 0 : le délai réel est celui
+   * du prestataire de paiement (Mobile Money : le jour même chez KKiaPay).
+   */
+  'payments.payoutDelayHours': 0,
   /** Net minimum pour déclencher un versement ; le cahier ne le chiffre pas. */
   'payments.minPayoutAmount': 1,
+  /** Fréquence : N heures au moins entre deux versements au même propriétaire. */
+  'payments.payoutIntervalHours': 0,
+  /** Nouveaux essais automatiques d'un versement échoué ; ensuite, au propriétaire ou au staff. */
+  'payments.payoutRetryDelaysMinutes': [30, 120, 720] as number[],
+  /** Remboursement exceptionnel : au-delà de N FCFA, une seconde personne valide. 0 : toujours. */
+  'payments.refundApprovalThreshold': 0,
   /** Balayage : vérification des opérations en attente auprès du prestataire, versements dus. */
   'payments.sweepIntervalMinutes': 5,
   /** Une session expirée ou annulée est revérifiée pendant N heures (encaissement tardif). */
   'payments.lateCaptureWatchHours': 24,
+  /** Wallet (MFC-06B) : plafonds demandés par le cahier, qui ne les chiffre pas (D-098). */
+  /** Envoi par e-mail de chaque reçu et facture dès son émission (MFC-06G §5) : 1 oui, 0 non. */
+  'payments.autoSendReceipts': 0,
+  'wallet.minTopUpAmount': 500,
+  'wallet.maxTopUpAmount': 500_000,
+  'wallet.maxBalance': 2_000_000,
+  'wallet.minWithdrawalAmount': 500,
+  'wallet.maxWithdrawalPerDay': 500_000,
+  /** Durée de validité d'un avoir (MFC-06D §6) quand elle n'est pas précisée. */
+  'wallet.creditValidityDays': 365,
+  'wallet.topUpSessionMinutes': 30,
+  /** Parrainage (WF-37), valeurs à confirmer (D-101) ; 0 : pas d'avantage. */
+  'referrals.referrerReward': 5_000,
+  'referrals.refereeReward': 2_000,
+  'referrals.rewardValidityDays': 180,
+  /** Délai pour saisir un code après l'inscription, puis pour remplir les conditions. */
+  'referrals.claimDays': 30,
+  'referrals.expiryDays': 180,
+  'referrals.maxRewardsPerYear': 20,
+  /** Messagerie (WF-16, MFC-12K), valeurs à confirmer (D-102). */
+  /** Tableau de bord propriétaire (MFC-12, D-103). */
+  'insights.benchmarkMinVehicles': 3,
+  'insights.priceGapPercent': 15,
+  'insights.promotionPercent': 10,
+  'insights.weeklyDiscountPercent': 10,
+  'insights.recommendedPhotos': 5,
+  'insights.idleDays': 25,
+  'insights.adviceSnoozeDays': 30,
+  'insights.reportRetentionDays': 30,
+  'insights.reportMaxRows': 5000,
+  'insights.maxReportsPerDay': 30,
+  'messaging.openDaysAfterEnd': 30,
+  'messaging.maxPerHour': 60,
+  'messaging.attachmentMaxBytes': 8 * 1024 * 1024,
+  /** Un seul avis par rafale de messages. */
+  'messaging.notifyCooldownMinutes': 10,
+  /** Moteur de risque (MFC-06H §4), seuils à ajuster avec les premières données réelles. */
+  'risk.unusualAmount': 1_000_000,
+  'risk.dailyAmount': 2_000_000,
+  'risk.failedPaymentsPerDay': 5,
+  'risk.newAccountDays': 7,
+  'risk.sharedIpAccounts': 10,
+  'risk.sharedDeviceAccounts': 5,
+  'risk.fastWithdrawalHours': 24,
+  'risk.alertScore': 40,
+  'risk.blockScore': 80,
+  'risk.clearanceHours': 24,
   'payments.historyMaxPageSize': 50,
   'payments.exportMaxRows': 5000,
-  /** Réservation (MFC-05). D-003 : 2 h. D-020 : délai de paiement après l'accord, proposé à 60 min. */
+  /** Réservation (MFC-05) : réponse du propriétaire (D-003), puis paiement après son accord. */
   'bookings.ownerResponseHours': 2,
   'bookings.paymentDeadlineMinutes': 60,
   /** Délai minimum entre la demande et le départ ; la réponse du propriétaire doit pouvoir tenir. */
   'bookings.minLeadMinutes': 60,
   /** Modification des dates ou options interdite moins de N heures avant le départ (MFC-05C §6). */
   'bookings.modificationMinHoursBeforeStart': 24,
-  /** Paliers de remboursement de la location par politique (MFC-05D §4, D-021). */
+  /** Paliers de remboursement de la location par politique (MFC-05D §4). */
   'bookings.cancellationPolicies': {
     FLEXIBLE: [{ minHoursBeforeStart: 24, refundPercent: 100 }],
     MODERATE: [
@@ -174,7 +262,7 @@ export const DEFAULT_SETTINGS = {
   'bookings.exportMaxRows': 5000,
   /**
    * Fuseau d'affichage d'une réservation dont le pays du véhicule est inconnu (le pays est exigé à
-   * la publication : cas théorique). Ville de lancement non tranchée (D-004).
+   * la publication : cas théorique). Ville de lancement : Cotonou.
    */
   'bookings.defaultTimezone': 'Africa/Porto-Novo',
   /**
@@ -191,6 +279,8 @@ export const DEFAULT_SETTINGS = {
   'contracts.signatureReminderHoursBefore': 12,
   /** Durée de conservation après scellement (MFC-07D §6) ; à fixer selon la juridiction (D-040). */
   'contracts.retentionYears': 10,
+  /** Durée d'un lien de partage (MFC-07E §6 « configurable »). */
+  'contracts.shareLinkHours': 72,
   'contracts.defaultLanguage': 'fr',
   'contracts.listMaxPageSize': 50,
   /** Journal VIEWED : une ligne par utilisateur et document par fenêtre de N minutes (0 = chaque lecture). */

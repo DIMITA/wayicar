@@ -6,6 +6,7 @@ import { Clock } from '../../common/clock/clock';
 import { DomainError } from '../../common/errors/domain-error';
 import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
+import { ChargeAttachment } from './charge-attachment.service';
 import { ChargeOutcome, ChargeReconciler } from './charge-reconciler';
 import { PaymentTransaction } from './entities/payment-transaction.entity';
 import { Payout } from './entities/payout.entity';
@@ -20,6 +21,8 @@ import {
   WebhookNotice,
 } from './providers/payment-provider';
 import { RefundProcessor } from './refund-processor';
+import { WalletTopUpsService } from './wallet/wallet-top-ups.service';
+import { WalletWithdrawalsService } from './wallet/wallet-withdrawals.service';
 
 export interface WebhookReceipt {
   status: 'PROCESSED' | 'DUPLICATE' | 'UNKNOWN_REFERENCE';
@@ -44,8 +47,11 @@ export class PaymentWebhooksService {
     @InjectRepository(Payout) private readonly payouts: Repository<Payout>,
     private readonly provider: PaymentProvider,
     private readonly charges: ChargeReconciler,
+    private readonly attachments: ChargeAttachment,
     private readonly refunds: RefundProcessor,
     private readonly payoutsService: PayoutsService,
+    private readonly topUps: WalletTopUpsService,
+    private readonly withdrawals: WalletWithdrawalsService,
     private readonly securityEvents: SecurityEventsService,
     private readonly clock: Clock,
   ) {}
@@ -98,11 +104,12 @@ export class PaymentWebhooksService {
     return receipt;
   }
 
-  private async route({ operation, providerReference }: WebhookNotice): Promise<WebhookReceipt> {
+  private async route(notice: WebhookNotice): Promise<WebhookReceipt> {
+    const { operation, providerReference } = notice;
     const provider = this.provider.name;
     if (operation === ProviderOperation.Charge) {
       const charge = await this.transactions.findOneBy({ provider, providerReference });
-      if (!charge) return this.unknown(operation, providerReference);
+      if (!charge) return this.routeTopUp(notice);
       const { outcome } = await this.charges.sync(charge.id);
       return { status: 'PROCESSED', outcome };
     }
@@ -113,9 +120,33 @@ export class PaymentWebhooksService {
       return { status: 'PROCESSED' };
     }
     const payout = await this.payouts.findOneBy({ provider, providerReference });
-    if (!payout) return this.unknown(operation, providerReference);
+    if (!payout) return this.routeWithdrawal(notice);
     await this.payoutsService.sync(payout.id);
     return { status: 'PROCESSED' };
+  }
+
+  private async routeTopUp(notice: WebhookNotice): Promise<WebhookReceipt> {
+    const topUp = await this.topUps.findByReference(notice.providerReference);
+    if (topUp) await this.topUps.sync(topUp.id);
+    else if (notice.chargeId && (await this.topUps.exists(notice.chargeId))) {
+      await this.topUps.attach(notice.chargeId, notice.providerReference);
+    } else return this.attach(notice);
+    return { status: 'PROCESSED' };
+  }
+
+  private async routeWithdrawal(notice: WebhookNotice): Promise<WebhookReceipt> {
+    const withdrawal = await this.withdrawals.findByReference(notice.providerReference);
+    if (!withdrawal) return this.unknown(notice.operation, notice.providerReference);
+    await this.withdrawals.sync(withdrawal.id);
+    return { status: 'PROCESSED' };
+  }
+
+  /** Paiement fait dans l'application, dont le retour a pu se perdre (coupure réseau). */
+  private async attach({ chargeId, ...notice }: WebhookNotice): Promise<WebhookReceipt> {
+    const known = chargeId && (await this.transactions.existsBy({ id: chargeId }));
+    if (!known) return this.unknown(notice.operation, notice.providerReference);
+    const { outcome } = await this.attachments.attach(chargeId, notice.providerReference);
+    return { status: 'PROCESSED', outcome };
   }
 
   private unknown(operation: string, reference: string): WebhookReceipt {

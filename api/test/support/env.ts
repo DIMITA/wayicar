@@ -12,4 +12,6 @@ process.env.PUBLIC_BASE_URL = process.env.DEVICE_PUBLIC_BASE_URL ?? 'http://loca
 process.env.STORAGE_DIR = join(tmpdir(), 'wayicar-test-storage');
 process.env.PRIVATE_STORAGE_DIR = join(tmpdir(), 'wayicar-test-private-storage');
 process.env.PRIVATE_STORAGE_KEY = randomBytes(32).toString('base64');
+/** Exigé dans mfc-13a seulement : les autres tests connectent l'équipe par mot de passe. */
+process.env.STAFF_MFA_REQUIRED = 'false';
 process.env.MESSAGE_SENDER = 'console';

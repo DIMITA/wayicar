@@ -17,13 +17,16 @@ import { publicRejection } from './domain/kyc-dossier';
 import { canStartReview, KycStatus } from './domain/kyc-status';
 import { KycDocument } from './entities/kyc-document.entity';
 import { KycFile } from './entities/kyc-file.entity';
-import { applyRule } from './kyc.errors';
+import { applyRule, kycDocumentsLocked } from './kyc.errors';
 import { KycDocumentsService } from './kyc-documents.service';
 import { KycExpiryService } from './kyc-expiry.service';
 import { isoDate, KycFileStore } from './kyc-file.store';
 import { KycNotifier } from './kyc-notifier';
 import { KycVerifier } from './kyc-verifier';
 import { KycFileView, toDocumentView } from './kyc.view';
+
+const hasDraft = (documents: KycDocument[]) =>
+  documents.some((document) => document.status === KycDocumentStatus.Draft);
 
 /** Parcours KYC de l'utilisateur : consultation, transmission du dossier et recours. */
 @Injectable()
@@ -57,6 +60,8 @@ export class KycService {
         { ...gaps },
       );
     }
+    if (file.status === KycStatus.Verified)
+      return this.submitSupplement(user, file, current, client);
     const dossier = this.store.dossierOf(file);
     const started = applyRule(() => dossier.startReview(now));
     const routed = dossier.route(await this.verifier.assess(userId, current));
@@ -90,6 +95,40 @@ export class KycService {
       metadata: { fileId: file.id },
     });
     await this.notifier.statusChanged(userId, routed);
+    return this.toView(updated, user);
+  }
+
+  /** Pièce d'un nouveau rôle : examinée sans suspendre l'identité déjà vérifiée. */
+  private async submitSupplement(
+    user: User,
+    file: KycFile,
+    current: KycDocument[],
+    client: ClientContext,
+  ): Promise<KycFileView> {
+    if (!hasDraft(current)) throw kycDocumentsLocked();
+    const updated = await this.store.commit({
+      file,
+      dossier: this.store.dossierOf(file),
+      transitions: [],
+      changes: {
+        submittedAt: new Date(),
+        anomalies: await this.anomalies(user, current),
+        userMessage: null,
+      },
+      documents: (manager) =>
+        this.store.setDocumentStatus(
+          manager,
+          user.id,
+          [KycDocumentStatus.Draft],
+          KycDocumentStatus.InReview,
+        ),
+    });
+    await this.securityEvents.record({
+      type: SecurityEventType.KycSubmitted,
+      userId: user.id,
+      client,
+      metadata: { fileId: file.id, supplement: true },
+    });
     return this.toView(updated, user);
   }
 
@@ -162,7 +201,11 @@ export class KycService {
       requiredDocuments: required,
       documents: current.map(toDocumentView),
       gaps,
-      canSubmit: canStartReview(file.status) && complete && !locked,
+      canSubmit:
+        (canStartReview(file.status) ||
+          (file.status === KycStatus.Verified && hasDraft(current))) &&
+        complete &&
+        !locked,
       rejection: rejected && file.rejectionReason ? publicRejection(file.rejectionReason) : null,
       requestedDocuments: file.requestedDocuments,
       userMessage: file.userMessage,

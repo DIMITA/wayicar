@@ -5,6 +5,8 @@ export interface OutgoingMessage {
   to: string;
   subject?: string;
   text: string;
+  /** E-mail seulement. */
+  attachments?: { filename: string; contentType: string; content: Buffer }[];
 }
 
 export interface SendReceipt {

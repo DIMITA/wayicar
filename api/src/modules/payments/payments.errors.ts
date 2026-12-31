@@ -25,6 +25,46 @@ const RULES: Record<
     status: HttpStatus.UNPROCESSABLE_ENTITY,
     message: () => 'Indiquez un montant de remboursement positif, en francs CFA entiers.',
   },
+  WALLET_UNAVAILABLE: {
+    status: HttpStatus.CONFLICT,
+    message: () =>
+      'Votre wallet ne permet pas cette opération pour le moment. Contactez le support.',
+  },
+  WALLET_BALANCE_INSUFFICIENT: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: (d) =>
+      `Le solde du wallet (${formatXof(Number(d.balance))}) ne suffit pas : il manque ${formatXof(Number(d.missing))}.`,
+  },
+  WALLET_AMOUNT_OUT_OF_RANGE: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: (d) =>
+      Number(d.max) === Number.MAX_SAFE_INTEGER
+        ? `Indiquez un montant d’au moins ${formatXof(Number(d.min))}.`
+        : `Indiquez un montant entre ${formatXof(Number(d.min))} et ${formatXof(Number(d.max))}.`,
+  },
+  WALLET_BALANCE_CAP_EXCEEDED: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: (d) =>
+      `Le solde du wallet, rechargements en attente compris, ne peut pas dépasser ${formatXof(Number(d.maxBalance))}.`,
+  },
+  WALLET_WITHDRAWAL_CAP_EXCEEDED: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: (d) =>
+      `Plafond de retrait sur 24 heures atteint. Montant encore possible : ${formatXof(Number(d.remaining))}.`,
+  },
+  WALLET_ADJUSTMENT_INVALID: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: () => 'Indiquez un montant non nul, en francs CFA entiers.',
+  },
+  WALLET_NOT_EMPTY: {
+    status: HttpStatus.CONFLICT,
+    message: (d) =>
+      `Le wallet contient encore ${formatXof(Number(d.balance))} : videz-le avant de le fermer.`,
+  },
+  WALLET_TRANSITION_FORBIDDEN: {
+    status: HttpStatus.CONFLICT,
+    message: () => 'Ce changement de statut n’est pas possible.',
+  },
   PAYOUT_TRANSITION_FORBIDDEN: {
     status: HttpStatus.CONFLICT,
     message: () => "Ce versement n'est plus modifiable dans son état actuel.",
@@ -77,6 +117,20 @@ export const payoutNotFound = () =>
 
 export const receiptNotFound = () =>
   new DomainError('RECEIPT_NOT_FOUND', 'Justificatif introuvable.', HttpStatus.NOT_FOUND);
+
+export const receiptNotCancellable = () =>
+  new DomainError(
+    'RECEIPT_NOT_CANCELLABLE',
+    'Seule une facture qui n’est pas déjà couverte par un avoir peut être annulée.',
+    HttpStatus.CONFLICT,
+  );
+
+export const receiptNotSent = () =>
+  new DomainError(
+    'RECEIPT_NOT_SENT',
+    'L’e-mail n’est pas parti. Réessayez dans quelques minutes.',
+    HttpStatus.BAD_GATEWAY,
+  );
 
 export const payoutAccountNotFound = () =>
   new DomainError(
@@ -145,3 +199,88 @@ export const unknownProvider = () =>
 
 export const rawBodyMissing = () =>
   new DomainError('WEBHOOK_BODY_MISSING', 'Corps de notification absent.', HttpStatus.BAD_REQUEST);
+
+export const paymentReferenceMismatch = () =>
+  new DomainError(
+    'PAYMENT_REFERENCE_MISMATCH',
+    'Cette transaction ne correspond pas à votre paiement.',
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  );
+
+export const manualTransferNotFound = () =>
+  new DomainError('MANUAL_TRANSFER_NOT_FOUND', 'Virement introuvable.', HttpStatus.NOT_FOUND);
+
+export const manualTransferStateInvalid = () =>
+  new DomainError(
+    'MANUAL_TRANSFER_STATE_INVALID',
+    "Cette action n'est pas possible à l'étape actuelle du virement.",
+    HttpStatus.CONFLICT,
+  );
+
+export const manualTransferReferenceUsed = () =>
+  new DomainError(
+    'MANUAL_TRANSFER_REFERENCE_USED',
+    'Cette référence a déjà été déclarée pour un autre virement.',
+    HttpStatus.CONFLICT,
+  );
+
+export const manualTransferSamePerson = () =>
+  new DomainError(
+    'SECOND_PERSON_REQUIRED',
+    'Un autre membre de l’équipe doit confirmer ce virement.',
+    HttpStatus.FORBIDDEN,
+  );
+
+export const refundRequestNotFound = () =>
+  new DomainError(
+    'REFUND_REQUEST_NOT_FOUND',
+    'Demande de remboursement introuvable.',
+    HttpStatus.NOT_FOUND,
+  );
+
+export const refundRequestClosed = () =>
+  new DomainError(
+    'REFUND_REQUEST_CLOSED',
+    'Cette demande de remboursement a déjà été traitée.',
+    HttpStatus.CONFLICT,
+  );
+
+export const refundRequestSamePerson = () =>
+  new DomainError(
+    'SECOND_PERSON_REQUIRED',
+    'Un autre membre de l’équipe doit valider ce remboursement.',
+    HttpStatus.FORBIDDEN,
+  );
+
+export const topUpNotFound = () =>
+  new DomainError('WALLET_TOP_UP_NOT_FOUND', 'Rechargement introuvable.', HttpStatus.NOT_FOUND);
+
+export const withdrawalNotFound = () =>
+  new DomainError('WALLET_WITHDRAWAL_NOT_FOUND', 'Retrait introuvable.', HttpStatus.NOT_FOUND);
+
+export const walletPhoneUnverified = () =>
+  new DomainError(
+    'WALLET_PHONE_UNVERIFIED',
+    'Vérifiez le numéro de téléphone de votre compte pour retirer de l’argent.',
+    HttpStatus.CONFLICT,
+  );
+
+export const walletUserNotFound = () =>
+  new DomainError('USER_NOT_FOUND', 'Utilisateur introuvable.', HttpStatus.NOT_FOUND);
+
+export const adjustmentNotFound = () =>
+  new DomainError('WALLET_ADJUSTMENT_NOT_FOUND', 'Ajustement introuvable.', HttpStatus.NOT_FOUND);
+
+export const adjustmentClosed = () =>
+  new DomainError(
+    'WALLET_ADJUSTMENT_CLOSED',
+    'Cet ajustement a déjà été traité.',
+    HttpStatus.CONFLICT,
+  );
+
+export const adjustmentSamePerson = () =>
+  new DomainError(
+    'SECOND_PERSON_REQUIRED',
+    'Un autre administrateur doit valider cet ajustement.',
+    HttpStatus.FORBIDDEN,
+  );

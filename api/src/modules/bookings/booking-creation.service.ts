@@ -13,6 +13,8 @@ import { isPubliclyVisible } from '../vehicles/domain/vehicle-status';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import { VehicleCalendarService } from '../vehicles/vehicle-calendar.service';
 import { VehiclePricingService } from '../vehicles/vehicle-pricing.service';
+import { VehiclePromoCodesService } from '../vehicles/vehicle-promo-codes.service';
+import { CompanyBookings } from '../companies/company-bookings';
 import { VehicleStore } from '../vehicles/vehicle.store';
 import { vehicleNotFound } from '../vehicles/vehicles.errors';
 import { conflictReasons } from './domain/booking-availability';
@@ -24,21 +26,25 @@ import {
 import { BookingPrice, bookingPrice, paymentLines } from './domain/booking-price';
 import { initialStatus } from './domain/booking-status';
 import { CancellationPolicy, RefundTier, validateTiers } from './domain/cancellation';
-import { Booking, FrozenQuote } from './entities/booking.entity';
+import { maskContacts } from '../messaging/domain/messaging';
+import { Booking, BookingDelivery, FrozenQuote } from './entities/booking.entity';
 import { BookingExpiry, ExpiredBooking } from './booking-expiry';
 import { BookingNotifier } from './booking-notifier';
 import { BookingStore } from './booking.store';
 import {
   applyBookingRule,
   isExclusionViolation,
+  noticeTooShort,
   ownVehicle,
   priceChanged,
   profileIncomplete,
+  trackerConsentRequired,
   vehicleUnavailable,
 } from './bookings.errors';
-import { BookingQuoteDto, CreateBookingDto } from './bookings.dto';
+import { BookingQuoteDto, CreateBookingDto, DeliveryRequestDto } from './bookings.dto';
 import { BookingJob, BookingScheduler } from './ports/booking-scheduler';
 
+const HOUR_MS = 3_600_000;
 const REFERENCE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 /** « WC-7K3M9QXA » : lisible au téléphone, sans I, L, O ni U (base32 de Crockford). */
@@ -56,16 +62,28 @@ export function freezeQuote(quote: Quote, vehicle: Vehicle): FrozenQuote {
     longDurationDiscountPercent: quote.longDurationDiscountPercent,
     longDurationDiscount: quote.longDurationDiscount,
     options: quote.options,
+    halfDay: quote.halfDay,
+    promoCode: quote.promoCode,
     includedKm: quote.includedKm,
     extraKmPrice: vehicle.extraKmPrice,
   };
 }
+
+/** Dépense soumise à la politique de l'entreprise (WF-40), hors caution. */
+export const companyRequest = (price: BookingPrice, quote: Quote, vehicle: Vehicle) => ({
+  days: quote.days,
+  rentalAmount: price.rentalAmount,
+  amount: price.totalAmount - price.depositAmount,
+  category: vehicle.category,
+});
 
 interface PricedRequest {
   vehicle: Vehicle;
   startAt: Date;
   endAt: Date;
   options: string[];
+  delivery: BookingDelivery | null;
+  promoCodeId: string | null;
   quote: Quote;
   price: BookingPrice;
   policy: CancellationPolicy;
@@ -81,6 +99,8 @@ export class BookingCreationService {
     private readonly vehicles: VehicleStore,
     private readonly calendar: VehicleCalendarService,
     private readonly pricing: VehiclePricingService,
+    private readonly promoCodes: VehiclePromoCodesService,
+    private readonly companies: CompanyBookings,
     private readonly kyc: KycGate,
     private readonly expiry: BookingExpiry,
     private readonly notifier: BookingNotifier,
@@ -105,9 +125,15 @@ export class BookingCreationService {
       startAt: request.startAt,
       endAt: request.endAt,
       instantBooking: request.vehicle.instantBooking,
+      trackerActive: request.vehicle.trackerActive,
       available,
       unavailableReasons: reasons,
       quote: freezeQuote(request.quote, request.vehicle),
+      delivery: request.delivery && {
+        kind: request.delivery.kind,
+        distanceKm: request.delivery.distanceKm,
+        fee: request.delivery.fee,
+      },
       price: { ...this.renterPrice(request.price), lines: paymentLines(request.price) },
       cancellation: { policy: request.policy, tiers: request.tiers },
       ownerResponseHours: request.vehicle.instantBooking
@@ -121,6 +147,7 @@ export class BookingCreationService {
     const request = await this.price(dto);
     const { vehicle } = request;
     if (vehicle.ownerId === renterId) throw ownVehicle();
+    if (vehicle.trackerActive && !dto.trackerConsent) throw trackerConsentRequired();
     await this.kyc.assertVerified(renterId, KycPurpose.Booking);
     await this.assertProfileReady(renterId);
     await this.assertOwnerActive(vehicle);
@@ -156,6 +183,15 @@ export class BookingCreationService {
         const expired = await this.expiry.expireOverdueOfVehicle(manager, vehicle.id);
         const conflicts = await this.calendar.conflicts(manager, vehicle.id, request);
         if (conflicts.length) throw vehicleUnavailable(conflictReasons(conflicts));
+        if (request.promoCodeId) await this.promoCodes.reserve(manager, request.promoCodeId);
+        if (dto.companyId) {
+          await this.companies.assertAllowed(manager, {
+            companyId: dto.companyId,
+            userId: renterId,
+            request: companyRequest(price, request.quote, vehicle),
+            at: now,
+          });
+        }
         const instant = vehicle.instantBooking;
         const saved = await manager.save(
           manager.create(Booking, {
@@ -168,7 +204,11 @@ export class BookingCreationService {
             endAt: request.endAt,
             instantBooking: instant,
             options: request.options,
-            renterMessage: dto.message ?? null,
+            delivery: request.delivery,
+            promoCodeId: request.promoCodeId,
+            companyId: dto.companyId ?? null,
+            trackerConsentAt: vehicle.trackerActive ? now : null,
+            renterMessage: dto.message ? maskContacts(dto.message).text : null,
             ...this.amounts(price),
             quote: freezeQuote(request.quote, vehicle),
             cancellationPolicy: request.policy,
@@ -240,8 +280,18 @@ export class BookingCreationService {
     );
     const vehicle = await this.vehicles.getById(dto.vehicleId);
     if (!isPubliclyVisible(vehicle.status)) throw vehicleNotFound();
+    const now = this.clock.now();
+    this.assertNotice(vehicle, startAt, now);
+    const promoCode = dto.promoCode
+      ? await this.promoCodes.usable(vehicle, dto.promoCode, now)
+      : null;
     const options = [...new Set(dto.options ?? [])];
-    const quote = await this.pricing.priceFor(vehicle, startAt, endAt, options);
+    const delivery = this.delivery(vehicle, dto.delivery);
+    const quote = await this.pricing.priceFor(vehicle, startAt, endAt, options, {
+      deliveryFee: delivery?.fee,
+      bookedAt: now,
+      promoCode: promoCode && { code: promoCode.code, percent: promoCode.discountPercent },
+    });
     const price = applyBookingRule(() =>
       bookingPrice({
         quote,
@@ -255,7 +305,33 @@ export class BookingCreationService {
     const tiers = applyBookingRule(() =>
       validateTiers(this.settings.get('bookings.cancellationPolicies')[policy] ?? []),
     );
-    return { vehicle, startAt, endAt, options, quote, price, policy, tiers };
+    const promoCodeId = quote.promoCode ? promoCode!.id : null;
+    return {
+      vehicle,
+      startAt,
+      endAt,
+      options,
+      delivery,
+      promoCodeId,
+      quote,
+      price,
+      policy,
+      tiers,
+    };
+  }
+
+  /** Préavis fixé par le propriétaire (MFC-12M). */
+  private assertNotice(vehicle: Vehicle, startAt: Date, now: Date): void {
+    if (startAt.getTime() - now.getTime() < vehicle.minNoticeHours * HOUR_MS) {
+      throw noticeTooShort(vehicle.minNoticeHours);
+    }
+  }
+
+  private delivery(vehicle: Vehicle, place?: DeliveryRequestDto): BookingDelivery | null {
+    if (!place) return null;
+    const { kind, address, latitude, longitude } = place;
+    const fare = this.pricing.deliveryFare(vehicle, place);
+    return { kind, address, latitude, longitude, ...fare, arrivedAt: null, receivedAt: null };
   }
 
   private amounts(price: BookingPrice) {

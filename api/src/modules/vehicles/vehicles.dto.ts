@@ -262,9 +262,180 @@ export class VehicleFeaturesDto {
   options: VehicleOptionDto[];
 }
 
+/** Livraison proposée (WF-35), bornes : vehicles.maxDeliveryRadiusKm / maxDeliveryFee. */
+export class DeliveryOfferDto {
+  @IsInt(INTEGER('Le rayon de livraison'))
+  @Min(1)
+  radiusKm: number;
+
+  @IsInt(INTEGER('Le forfait de livraison'))
+  @Min(0)
+  baseFee: number;
+
+  @IsInt(INTEGER('Le prix du kilomètre de livraison'))
+  @Min(0)
+  feePerKm: number;
+}
+
+class LeadDiscountDto {
+  @IsInt(INTEGER('Le nombre de jours'))
+  days: number;
+
+  @IsInt(INTEGER('La remise'))
+  percent: number;
+}
+
+class AutomaticDiscountsDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LeadDiscountDto)
+  lastMinute: LeadDiscountDto | null = null;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LeadDiscountDto)
+  earlyBird: LeadDiscountDto | null = null;
+}
+
+export class DuplicateVehicleDto {
+  @IsString()
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9 -]{1,19}$/, {
+    message: 'L’immatriculation doit contenir de 2 à 20 lettres ou chiffres.',
+  })
+  plateNumber: string;
+}
+
+export class PromoCodeDto {
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @Matches(/^[A-Z0-9]{4,20}$/, { message: 'Le code compte 4 à 20 lettres ou chiffres.' })
+  code: string;
+
+  @IsInt(INTEGER('La remise'))
+  discountPercent: number;
+
+  @IsISO8601({ strict: true }, DATE)
+  startDate: string;
+
+  @IsISO8601({ strict: true }, DATE)
+  endDate: string;
+
+  /** Absent : sans limite. */
+  @IsOptional()
+  @IsInt(INTEGER('Le nombre d’utilisations'))
+  @Min(1)
+  @Max(10_000)
+  maxUses?: number;
+
+  /** Absent : tous vos véhicules. */
+  @IsOptional()
+  @IsUUID('4', { message: 'Véhicule inconnu.' })
+  vehicleId?: string;
+}
+
+class RecurrenceDto {
+  @IsInt(INTEGER('L’intervalle'))
+  @Min(1)
+  @Max(8)
+  everyWeeks: number;
+
+  @IsISO8601({ strict: true }, DATE)
+  until: string;
+}
+
+export class ServicePlanDto {
+  @Transform(trimmed)
+  @IsString()
+  @Length(2, 80, { message: 'Nommez l’entretien (2 à 80 caractères).' })
+  label: string;
+
+  @IsOptional()
+  @IsInt(INTEGER('L’intervalle en mois'))
+  @Min(1)
+  @Max(120)
+  everyMonths?: number;
+
+  @IsOptional()
+  @IsInt(INTEGER('L’intervalle en kilomètres'))
+  @Min(500)
+  @Max(300_000)
+  everyKm?: number;
+
+  @IsISO8601({ strict: true }, DATE)
+  lastDoneOn: string;
+
+  @IsOptional()
+  @IsInt(INTEGER('Le kilométrage'))
+  @Min(0)
+  @Max(2_000_000)
+  lastDoneKm?: number;
+}
+
+export class ServiceDoneDto {
+  @IsISO8601({ strict: true }, DATE)
+  doneOn: string;
+
+  @IsOptional()
+  @IsInt(INTEGER('Le kilométrage'))
+  @Min(0)
+  @Max(2_000_000)
+  mileageKm?: number;
+}
+
+export class MaintenanceCostsDto {
+  @IsOptional()
+  @IsInt(INTEGER('Le coût'))
+  @Min(0)
+  @Max(100_000_000)
+  cost?: number | null;
+
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(120)
+  provider?: string | null;
+
+  @IsOptional()
+  @IsInt(INTEGER('Le kilométrage'))
+  @Min(0)
+  @Max(2_000_000)
+  mileageKm?: number | null;
+}
+
 export class VehiclePricingDto {
   @IsInt(INTEGER('Le prix journalier'))
   dailyPrice: number;
+
+  /** Absent : inchangé ; null : retiré. */
+  @IsOptional()
+  @IsInt(INTEGER('Le prix de la demi-journée'))
+  @Min(1)
+  halfDayPrice?: number | null;
+
+  /** Samedi et dimanche. Absent : inchangé ; null : retiré. */
+  @IsOptional()
+  @IsInt(INTEGER('Le prix du week-end'))
+  weekendPrice?: number | null;
+
+  /** Absentes : inchangées ; null : retirées. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AutomaticDiscountsDto)
+  automaticDiscounts?: AutomaticDiscountsDto | null;
+
+  /** Préavis avant un départ, en heures. Absent : inchangé. */
+  @IsOptional()
+  @IsInt(INTEGER('Le préavis'))
+  @Min(0)
+  @Max(720)
+  minNoticeHours?: number;
+
+  /** Absente : inchangée ; null : retirée. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DeliveryOfferDto)
+  delivery?: DeliveryOfferDto | null;
 
   @IsOptional()
   @IsInt(INTEGER('La réduction hebdomadaire'))
@@ -298,7 +469,7 @@ export class VehiclePricingDto {
   @Max(100_000)
   extraKmPrice?: number | null;
 
-  /** Caution (D-001), bornes : vehicles.minDepositAmount / maxDepositAmount. 0 : sans caution. */
+  /** Caution (D-001), bornes : vehicles.minDepositAmount / maxDepositAmount. Obligatoire pour publier. */
   @IsOptional()
   @IsInt(INTEGER('La caution'))
   depositAmount?: number;
@@ -422,6 +593,11 @@ export class BlockDto {
   @IsString()
   @MaxLength(255)
   note?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RecurrenceDto)
+  repeat?: RecurrenceDto;
 }
 
 export class MaintenanceDto {

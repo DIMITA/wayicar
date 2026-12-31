@@ -1,4 +1,20 @@
 export enum NotificationTemplate {
+  VehicleServiceDue = 'VEHICLE_SERVICE_DUE',
+  FleetInvitation = 'FLEET_INVITATION',
+  FleetInvitationAccepted = 'FLEET_INVITATION_ACCEPTED',
+  FleetAccessRemoved = 'FLEET_ACCESS_REMOVED',
+  CompanyInvitation = 'COMPANY_INVITATION',
+  CompanyDecision = 'COMPANY_DECISION',
+  AdminApprovalRequested = 'ADMIN_APPROVAL_REQUESTED',
+  StaffRoleChanged = 'STAFF_ROLE_CHANGED',
+  StaffMfaReset = 'STAFF_MFA_RESET',
+  PlatformAlertOpened = 'PLATFORM_ALERT_OPENED',
+  PlatformReportReady = 'PLATFORM_REPORT_READY',
+  TrackerInstalled = 'TRACKER_INSTALLED',
+  TrackerConsulted = 'TRACKER_CONSULTED',
+  OwnerReportReady = 'OWNER_REPORT_READY',
+  MessageReceived = 'MESSAGE_RECEIVED',
+  MessageHidden = 'MESSAGE_HIDDEN',
   Welcome = 'WELCOME',
   PasswordChanged = 'PASSWORD_CHANGED',
   PasswordReset = 'PASSWORD_RESET',
@@ -21,6 +37,8 @@ export enum NotificationTemplate {
   KycRevoked = 'KYC_REVOKED',
   KycExpired = 'KYC_EXPIRED',
   KycExpiryReminder = 'KYC_EXPIRY_REMINDER',
+  KycDocumentAccepted = 'KYC_DOCUMENT_ACCEPTED',
+  KycDocumentRejected = 'KYC_DOCUMENT_REJECTED',
   VehicleSubmitted = 'VEHICLE_SUBMITTED',
   VehiclePublished = 'VEHICLE_PUBLISHED',
   VehicleChangesRequested = 'VEHICLE_CHANGES_REQUESTED',
@@ -28,6 +46,8 @@ export enum NotificationTemplate {
   VehicleSuspended = 'VEHICLE_SUSPENDED',
   VehicleReinstated = 'VEHICLE_REINSTATED',
   VehicleUnpublished = 'VEHICLE_UNPUBLISHED',
+  VehiclePaused = 'VEHICLE_PAUSED',
+  VehicleResumed = 'VEHICLE_RESUMED',
   VehicleRevalidation = 'VEHICLE_REVALIDATION',
   VehicleArchived = 'VEHICLE_ARCHIVED',
   VehicleRestored = 'VEHICLE_RESTORED',
@@ -79,6 +99,21 @@ export enum NotificationTemplate {
   PayoutBlocked = 'PAYOUT_BLOCKED',
   PayoutHeld = 'PAYOUT_HELD',
   PayoutAccountChanged = 'PAYOUT_ACCOUNT_CHANGED',
+  WalletCredited = 'WALLET_CREDITED',
+  WalletDebited = 'WALLET_DEBITED',
+  WalletWithdrawalPaid = 'WALLET_WITHDRAWAL_PAID',
+  WalletWithdrawalRefused = 'WALLET_WITHDRAWAL_REFUSED',
+  WalletSuspended = 'WALLET_SUSPENDED',
+  WalletUnderReview = 'WALLET_UNDER_REVIEW',
+  WalletReactivated = 'WALLET_REACTIVATED',
+  WalletClosed = 'WALLET_CLOSED',
+  WalletCreditGranted = 'WALLET_CREDIT_GRANTED',
+  BookingDeliveryArrived = 'BOOKING_DELIVERY_ARRIVED',
+  BookingDeliveryReceived = 'BOOKING_DELIVERY_RECEIVED',
+  ComplianceOnHold = 'COMPLIANCE_ON_HOLD',
+  ComplianceDocumentsRequired = 'COMPLIANCE_DOCUMENTS_REQUIRED',
+  ComplianceCleared = 'COMPLIANCE_CLEARED',
+  WalletCreditExpired = 'WALLET_CREDIT_EXPIRED',
   ContractToSign = 'CONTRACT_TO_SIGN',
   ContractNewVersion = 'CONTRACT_NEW_VERSION',
   ContractAmendmentToSign = 'CONTRACT_AMENDMENT_TO_SIGN',
@@ -88,6 +123,7 @@ export enum NotificationTemplate {
   ContractExpired = 'CONTRACT_EXPIRED',
   ContractSignatureReminder = 'CONTRACT_SIGNATURE_REMINDER',
   ContractCancelled = 'CONTRACT_CANCELLED',
+  ContractShared = 'CONTRACT_SHARED',
   InspectionOpened = 'INSPECTION_OPENED',
   InspectionToValidate = 'INSPECTION_TO_VALIDATE',
   InspectionValidated = 'INSPECTION_VALIDATED',
@@ -209,6 +245,14 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
     subject: 'Documents expirés',
     body: 'Bonjour {firstName}, un de vos documents d’identité a expiré. Envoyez un document en cours de validité depuis l’application pour continuer à réserver ou publier un véhicule.',
   },
+  [NotificationTemplate.KycDocumentAccepted]: {
+    subject: 'Document validé',
+    body: 'Bonjour {firstName}, le document que vous avez ajouté est validé. Votre dossier est à jour.',
+  },
+  [NotificationTemplate.KycDocumentRejected]: {
+    subject: 'Document refusé',
+    body: 'Bonjour {firstName}, le document que vous avez ajouté n’a pas pu être validé. {reason} Votre identité reste vérifiée : envoyez un nouveau document depuis l’application.',
+  },
   [NotificationTemplate.KycExpiryReminder]: {
     subject: 'Document bientôt expiré',
     body: 'Bonjour {firstName}, un de vos documents d’identité expire le {expiresOn}. Pensez à le renouveler pour continuer à utiliser Wayicar.',
@@ -240,6 +284,14 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   [NotificationTemplate.VehicleUnpublished]: {
     subject: 'Annonce dépubliée',
     body: 'Bonjour {firstName}, votre annonce {vehicle} a été retirée du catalogue. {reason} {message} Vous pouvez la corriger puis la soumettre de nouveau.',
+  },
+  [NotificationTemplate.VehiclePaused]: {
+    subject: 'Annonce en pause',
+    body: 'Bonjour {firstName}, votre annonce {vehicle} est en pause : elle n’apparaît plus dans les recherches. Vos réservations en cours ne changent pas.',
+  },
+  [NotificationTemplate.VehicleResumed]: {
+    subject: 'Annonce remise en ligne',
+    body: 'Bonjour {firstName}, votre annonce {vehicle} est de nouveau visible dans les recherches.',
   },
   [NotificationTemplate.VehicleRevalidation]: {
     subject: 'Annonce en cours de revalidation',
@@ -467,7 +519,7 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   },
   [NotificationTemplate.PayoutFailed]: {
     subject: 'Versement échoué',
-    body: 'Bonjour {firstName}, le versement de {amount} sur votre compte {operator} ({phone}) n’a pas abouti. Vérifiez et mettez à jour vos coordonnées de versement : le versement sera relancé.',
+    body: 'Bonjour {firstName}, le versement de {amount} sur votre compte {operator} ({phone}) n’a pas abouti. Nous réessayons automatiquement. Vérifiez vos coordonnées de versement et mettez-les à jour si besoin.',
   },
   [NotificationTemplate.PayoutBlocked]: {
     subject: 'Versement en attente',
@@ -480,6 +532,66 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   [NotificationTemplate.PayoutAccountChanged]: {
     subject: 'Coordonnées de versement modifiées',
     body: `Bonjour {firstName}, vos versements seront désormais envoyés sur le compte {operator} ({phone}). ${REPORT_HINT}`,
+  },
+  [NotificationTemplate.WalletCredited]: {
+    subject: 'Wallet crédité',
+    body: 'Bonjour {firstName}, votre wallet a reçu {amount} ({operation}). Nouveau solde : {balance}.',
+  },
+  [NotificationTemplate.WalletDebited]: {
+    subject: 'Wallet débité',
+    body: 'Bonjour {firstName}, {amount} ont été débités de votre wallet ({operation}). Nouveau solde : {balance}.',
+  },
+  [NotificationTemplate.ComplianceOnHold]: {
+    subject: 'Opération en attente',
+    body: 'Bonjour {firstName}, votre opération de {amount} demande une vérification par notre équipe. Contactez le support pour la débloquer.',
+  },
+  [NotificationTemplate.ComplianceDocumentsRequired]: {
+    subject: 'Documents demandés',
+    body: 'Bonjour {firstName}, notre équipe a besoin d’informations pour débloquer vos opérations : {request}. Répondez au support Wayicar.',
+  },
+  [NotificationTemplate.ComplianceCleared]: {
+    subject: 'Vérification terminée',
+    body: 'Bonjour {firstName}, la vérification est terminée. Vous pouvez refaire votre opération.',
+  },
+  [NotificationTemplate.BookingDeliveryArrived]: {
+    subject: 'Votre véhicule est arrivé',
+    body: 'Bonjour {firstName}, {vehicle} vous attend : {place}. Confirmez la livraison dans Wayicar, puis faites l’état des lieux.',
+  },
+  [NotificationTemplate.BookingDeliveryReceived]: {
+    subject: 'Livraison confirmée',
+    body: 'Bonjour {firstName}, le locataire confirme la livraison de {vehicle} (réservation {reference}).',
+  },
+  [NotificationTemplate.WalletCreditGranted]: {
+    subject: 'Vous avez un avoir',
+    body: 'Bonjour {firstName}, vous recevez un avoir de {amount}. Motif : {reason}. Il est utilisable sur Wayicar, {validity}.',
+  },
+  [NotificationTemplate.WalletCreditExpired]: {
+    subject: 'Avoir expiré',
+    body: 'Bonjour {firstName}, {amount} d’avoir non utilisés ont expiré et ont été retirés de votre wallet.',
+  },
+  [NotificationTemplate.WalletWithdrawalPaid]: {
+    subject: 'Retrait effectué',
+    body: 'Bonjour {firstName}, {amount} ont été envoyés de votre wallet vers votre compte {operator} ({phone}).',
+  },
+  [NotificationTemplate.WalletWithdrawalRefused]: {
+    subject: 'Retrait refusé',
+    body: 'Bonjour {firstName}, le retrait de {amount} vers votre compte {operator} ({phone}) n’a pas abouti. Le montant est revenu sur votre wallet.',
+  },
+  [NotificationTemplate.WalletSuspended]: {
+    subject: 'Wallet suspendu',
+    body: 'Bonjour {firstName}, votre wallet est suspendu. Motif : {reason}. Votre solde est conservé.',
+  },
+  [NotificationTemplate.WalletUnderReview]: {
+    subject: 'Wallet en vérification',
+    body: 'Bonjour {firstName}, votre wallet est en cours de vérification. Motif : {reason}. Votre solde est conservé.',
+  },
+  [NotificationTemplate.WalletReactivated]: {
+    subject: 'Wallet réactivé',
+    body: 'Bonjour {firstName}, votre wallet est de nouveau utilisable. Motif : {reason}',
+  },
+  [NotificationTemplate.WalletClosed]: {
+    subject: 'Wallet fermé',
+    body: 'Bonjour {firstName}, votre wallet est fermé. Motif : {reason}',
   },
   [NotificationTemplate.ContractToSign]: {
     subject: 'Contrat à signer',
@@ -513,6 +625,10 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
     subject: 'Rappel : {document} à signer',
     body: 'Bonjour {firstName}, le {document} {number} de la réservation {reference} attend votre signature avant le {deadline}.',
   },
+  [NotificationTemplate.ContractShared]: {
+    subject: '{Document} {number} partagé',
+    body: 'Bonjour {firstName}, un lien temporaire vers le {document} {number} ({vehicle}) a été créé. Il est valable jusqu’au {expiresAt}.',
+  },
   [NotificationTemplate.ContractCancelled]: {
     subject: 'Signature annulée',
     body: 'Bonjour {firstName}, la signature du {document} {number} (réservation {reference}) est annulée. {reason}',
@@ -536,6 +652,70 @@ const TEMPLATES: Record<NotificationTemplate, { subject: string; body: string }>
   [NotificationTemplate.DisputeInfoRequested]: {
     subject: 'Dossier {case} : information demandée',
     body: 'Bonjour {firstName}, l’équipe Wayicar a besoin d’un complément pour le litige {case} : {message} Répondez avant le {deadline} dans l’application.',
+  },
+  [NotificationTemplate.VehicleServiceDue]: {
+    subject: 'Entretien à prévoir : {service}',
+    body: 'Bonjour {firstName}, l’entretien « {service} » de votre {vehicle} arrive à échéance {due}. Bloquez une date dans le calendrier.',
+  },
+  [NotificationTemplate.FleetInvitation]: {
+    subject: '{owner} vous confie la gestion de son parc',
+    body: 'Bonjour {firstName}, {owner} vous invite à gérer ses véhicules sur Wayicar. Acceptez ou refusez dans l’application.',
+  },
+  [NotificationTemplate.FleetInvitationAccepted]: {
+    subject: '{manager} gère maintenant votre parc',
+    body: 'Bonjour {firstName}, {manager} a accepté votre invitation. Vous pouvez changer ses droits à tout moment.',
+  },
+  [NotificationTemplate.FleetAccessRemoved]: {
+    subject: 'Accès au parc retiré',
+    body: 'Bonjour {firstName}, {owner} a mis fin à votre accès à la gestion de son parc.',
+  },
+  [NotificationTemplate.CompanyInvitation]: {
+    subject: 'Invitation de {company}',
+    body: 'Bonjour {firstName}, {company} vous invite à réserver en son nom sur Wayicar. Acceptez ou refusez dans l’application.',
+  },
+  [NotificationTemplate.CompanyDecision]: {
+    subject: 'Compte entreprise {company}',
+    body: 'Bonjour {firstName}, le compte entreprise {company} est maintenant {decision}. {reason}',
+  },
+  [NotificationTemplate.AdminApprovalRequested]: {
+    subject: 'Une demande attend votre accord',
+    body: 'Bonjour {firstName}, un administrateur demande à {operation}. Motif : {reason}. Validez ou refusez dans l’administration.',
+  },
+  [NotificationTemplate.StaffRoleChanged]: {
+    subject: 'Vos droits ont changé',
+    body: 'Bonjour {firstName}, le rôle {role} vous a été {change}. Reconnectez-vous pour continuer.',
+  },
+  [NotificationTemplate.StaffMfaReset]: {
+    subject: 'Double authentification remise à zéro',
+    body: 'Bonjour {firstName}, un administrateur a remis à zéro votre double authentification. Si vous ne l’avez pas demandé, prévenez l’équipe tout de suite.',
+  },
+  [NotificationTemplate.PlatformAlertOpened]: {
+    subject: 'Alerte : {indicator}',
+    body: 'Bonjour {firstName}, un seuil est dépassé. {indicator} : {value}.',
+  },
+  [NotificationTemplate.PlatformReportReady]: {
+    subject: 'Rapport prêt : {report}',
+    body: 'Bonjour {firstName}, le rapport {report} du {from} au {to} est disponible dans l’administration.',
+  },
+  [NotificationTemplate.TrackerInstalled]: {
+    subject: 'Traceur posé',
+    body: 'Bonjour {firstName}, le traceur de votre {vehicle} est posé. Activez-le quand vous le souhaitez.',
+  },
+  [NotificationTemplate.TrackerConsulted]: {
+    subject: 'Position du véhicule consultée',
+    body: 'Bonjour {firstName}, la position de votre {vehicle} (réservation {reference}) vient d’être consultée. Le motif est visible dans la réservation.',
+  },
+  [NotificationTemplate.OwnerReportReady]: {
+    subject: 'Votre rapport « {report} » est prêt',
+    body: 'Bonjour {firstName}, le rapport « {report} » du {from} au {to} est disponible dans votre tableau de bord.',
+  },
+  [NotificationTemplate.MessageReceived]: {
+    subject: 'Nouveau message de {author}',
+    body: '{author} vous a écrit au sujet de la réservation {reference} : « {excerpt} »',
+  },
+  [NotificationTemplate.MessageHidden]: {
+    subject: 'Un de vos messages a été retiré',
+    body: 'Bonjour {firstName}, un message de la réservation {reference} a été retiré après un signalement. Motif : {reason}',
   },
   [NotificationTemplate.DisputeMessage]: {
     subject: 'Nouveau message sur le dossier {case}',

@@ -14,7 +14,12 @@ import {
   KycDocumentStatus,
   KycDocumentType,
 } from './domain/kyc-documents';
-import { KycDossier, KycRejectionReason, KycTransition } from './domain/kyc-dossier';
+import {
+  KycDossier,
+  KycRejectionReason,
+  KycTransition,
+  publicRejection,
+} from './domain/kyc-dossier';
 import { isAwaitingDecision, KycStatus } from './domain/kyc-status';
 import { KycDocument } from './entities/kyc-document.entity';
 import { KycFile } from './entities/kyc-file.entity';
@@ -68,9 +73,14 @@ export class KycReviewService {
     private readonly securityEvents: SecurityEventsService,
   ) {}
 
-  async queue(statuses: KycStatus[] = QUEUE_STATUSES): Promise<AdminKycSummary[]> {
+  /** Par défaut : dossiers à décider, et comptes vérifiés qui ont ajouté une pièce. */
+  async queue(statuses?: KycStatus[]): Promise<AdminKycSummary[]> {
+    const supplements = statuses ? [] : await this.supplementUserIds();
     const files = await this.files.find({
-      where: { status: In(statuses) },
+      where: [
+        { status: In(statuses ?? QUEUE_STATUSES) },
+        { status: KycStatus.Verified, userId: In(supplements) },
+      ],
       relations: { user: true },
       order: { submittedAt: { direction: 'ASC', nulls: 'LAST' }, createdAt: 'ASC' },
       take: 200,
@@ -80,7 +90,7 @@ export class KycReviewService {
     return files.map((file) =>
       toFileSummary(
         file,
-        isAwaitingDecision(file.status) &&
+        (isAwaitingDecision(file.status) || supplements.includes(file.userId)) &&
           !!file.submittedAt &&
           now - file.submittedAt.getTime() > slaMs,
       ),
@@ -280,6 +290,25 @@ export class KycReviewService {
     });
   }
 
+  /** Expiration du dossier vérifié : la pièce examinée n'y compte que si elle est acceptée. */
+  private acceptedExpiry(current: KycDocument[], includeReviewed: boolean): string | null {
+    const kept = [
+      KycDocumentStatus.Accepted,
+      ...(includeReviewed ? [KycDocumentStatus.InReview] : []),
+    ];
+    return dossierExpiry(
+      current.filter((doc) => kept.includes(doc.status)).map((doc) => doc.expiryDate),
+    );
+  }
+
+  private async supplementUserIds(): Promise<string[]> {
+    const documents = await this.files.manager.find(KycDocument, {
+      where: { status: KycDocumentStatus.InReview },
+      select: { userId: true },
+    });
+    return [...new Set(documents.map((document) => document.userId))];
+  }
+
   private async decide(decision: Decision): Promise<AdminKycFileView> {
     const now = new Date();
     const file = await this.store.getById(decision.fileId);
@@ -304,7 +333,15 @@ export class KycReviewService {
         .map((doc) => doc.expiryDate),
     );
     const dossier = this.store.dossierOf(file);
-    const transition = applyRule(() => decision.rule(dossier, now, expiresOn));
+    const supplement =
+      file.status === KycStatus.Verified &&
+      ['APPROVE', 'REJECT'].includes(decision.action) &&
+      current.some((doc) => doc.status === KycDocumentStatus.InReview);
+    const transition = applyRule(() =>
+      supplement
+        ? dossier.decideSupplement(this.acceptedExpiry(current, decision.action === 'APPROVE'))
+        : decision.rule(dossier, now, expiresOn),
+    );
     await this.store.commit({
       file,
       dossier,
@@ -316,7 +353,13 @@ export class KycReviewService {
           comment: decision.comment,
         },
       ],
-      changes: { decidedAt: now, ...decision.changes },
+      changes: {
+        decidedAt: now,
+        ...decision.changes,
+        ...(supplement && {
+          userMessage: decision.reason ? publicRejection(decision.reason).message : null,
+        }),
+      },
       documents: decision.documents && ((manager) => decision.documents!(manager, file)),
     });
     await this.securityEvents.record({

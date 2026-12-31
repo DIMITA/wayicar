@@ -10,6 +10,7 @@ import {
   reconcilePayout,
   releasePayout,
   submitPayout,
+  nextPayoutAttempt,
 } from './payout';
 import { ruleCode } from './rule-code.spec-helper';
 
@@ -139,5 +140,23 @@ describe('cycle du versement (MFC-06E §7)', () => {
       status: S.InProgress,
       effect: 'ANOMALY',
     });
+  });
+});
+
+describe('nextPayoutAttempt (nouveaux essais automatiques)', () => {
+  const at = (minutes: number) => new Date(Date.UTC(2026, 0, 1, 0, minutes));
+  const delays = [30, 120];
+
+  it('immédiat sans échec', () => {
+    expect(nextPayoutAttempt([], delays)).toEqual({ retry: true, at: null });
+  });
+
+  it('espace les essais, compté depuis le dernier échec', () => {
+    expect(nextPayoutAttempt([at(0)], delays)).toEqual({ retry: true, at: at(30) });
+    expect(nextPayoutAttempt([at(30), at(0)], delays)).toEqual({ retry: true, at: at(150) });
+  });
+
+  it('s’arrête quand tous les essais ont échoué', () => {
+    expect(nextPayoutAttempt([at(0), at(30), at(150)], delays)).toEqual({ retry: false, at: null });
   });
 });

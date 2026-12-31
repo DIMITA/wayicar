@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Not, Repository } from 'typeorm';
 import { AuthUser } from '../../common/auth/auth-user';
 import { Clock } from '../../common/clock/clock';
 import { UserRole } from '../users/entities/user.entity';
-import { receiptNumber, receiptSeries, ReceiptType } from './domain/receipt';
+import { INVOICE_DOCUMENTS, receiptNumber, receiptSeries, ReceiptType } from './domain/receipt';
 import { Receipt, ReceiptDetails } from './entities/receipt.entity';
 import { receiptNotFound } from './payments.errors';
 
@@ -59,9 +59,10 @@ export class ReceiptsService {
     return this.receipts.findOneBy({ type, sourceId });
   }
 
-  async list(userId: string, page: number, pageSize: number) {
+  async list(userId: string, invoices: boolean, page: number, pageSize: number) {
+    const documents = In(INVOICE_DOCUMENTS);
     const [items, total] = await this.receipts.findAndCount({
-      where: { userId },
+      where: { userId, type: invoices ? documents : Not(documents) },
       order: { issuedAt: 'DESC', number: 'DESC' },
       skip: (page - 1) * pageSize,
       take: pageSize,

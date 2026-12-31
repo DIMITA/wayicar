@@ -6,6 +6,7 @@ import { Clock } from '../../common/clock/clock';
 import { SettingsService } from '../../settings/settings.service';
 import { VehicleCalendarService } from '../vehicles/vehicle-calendar.service';
 import { VehiclePricingService } from '../vehicles/vehicle-pricing.service';
+import { CompanyBookings } from '../companies/company-bookings';
 import { VehicleStore } from '../vehicles/vehicle.store';
 import { isUniqueViolation } from '../vehicles/vehicles.errors';
 import { availabilityExcluding, conflictReasons } from './domain/booking-availability';
@@ -23,7 +24,7 @@ import { refundPercentFor } from './domain/cancellation';
 import { BookingChange } from './entities/booking-change.entity';
 import { BookingPayment } from './entities/booking-payment.entity';
 import { Booking } from './entities/booking.entity';
-import { freezeQuote } from './booking-creation.service';
+import { freezeQuote, companyRequest } from './booking-creation.service';
 import { BookingExpiry } from './booking-expiry';
 import { BookingLedger } from './booking-ledger';
 import { BookingNotifier } from './booking-notifier';
@@ -77,6 +78,7 @@ export class BookingChangesService {
     private readonly vehicles: VehicleStore,
     private readonly calendar: VehicleCalendarService,
     private readonly pricing: VehiclePricingService,
+    private readonly companies: CompanyBookings,
     private readonly contracts: BookingContracts,
     private readonly notifier: BookingNotifier,
     private readonly scheduler: BookingScheduler,
@@ -113,6 +115,11 @@ export class BookingChangesService {
       requested.startAt,
       requested.endAt,
       requested.options,
+      {
+        deliveryFee: booking.delivery?.fee,
+        bookedAt: booking.createdAt,
+        promoCode: booking.quote.promoCode,
+      },
     );
     const price = applyBookingRule(() =>
       bookingPrice({
@@ -122,6 +129,18 @@ export class BookingChangesService {
         renterServiceFeePercent: booking.renterServiceFeePercent,
       }),
     );
+    if (booking.companyId) {
+      const { companyId } = booking;
+      await this.store.manager.transaction((manager) =>
+        this.companies.assertAllowed(manager, {
+          companyId,
+          userId: booking.renterId,
+          request: companyRequest(price, quote, vehicle),
+          at: booking.createdAt,
+          bookingId: booking.id,
+        }),
+      );
+    }
     const refundPercent = refundPercentFor(
       booking.cancellationTiers,
       hoursBetween(now, booking.startAt),

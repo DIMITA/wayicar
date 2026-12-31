@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -11,8 +12,9 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { AuthUser, Client, ClientContext, CurrentUser } from '../../common/auth/auth-user';
+import { AuthUser, Client, ClientContext, CurrentUser, Public } from '../../common/auth/auth-user';
 import { ContractQueryService } from './contract-query.service';
+import { ContractSharingService } from './contract-sharing.service';
 import { ContractSigningService } from './contract-signing.service';
 import {
   ContractListQueryDto,
@@ -32,6 +34,7 @@ export class ContractsController {
   constructor(
     private readonly query: ContractQueryService,
     private readonly signing: ContractSigningService,
+    private readonly sharing: ContractSharingService,
   ) {}
 
   @Get('bookings/:bookingId/contract')
@@ -76,6 +79,40 @@ export class ContractsController {
   @Get('contracts/documents/:id/integrity')
   integrity(@CurrentUser() user: AuthUser, @Id() id: string, @Client() client: ClientContext) {
     return this.query.integrity(user, client, id);
+  }
+
+  @Post('contracts/documents/:id/shares')
+  share(@CurrentUser() user: AuthUser, @Id() id: string, @Client() client: ClientContext) {
+    return this.sharing.create(user, client, id);
+  }
+
+  @Get('contracts/documents/:id/shares')
+  shares(@CurrentUser() user: AuthUser, @Id() id: string, @Client() client: ClientContext) {
+    return this.sharing.list(user, client, id);
+  }
+
+  @Delete('contracts/documents/:id/shares/:shareId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revokeShare(
+    @CurrentUser() user: AuthUser,
+    @Id() id: string,
+    @Param('shareId', ParseUUIDPipe) shareId: string,
+    @Client() client: ClientContext,
+  ) {
+    return this.sharing.revoke(user, client, id, shareId);
+  }
+
+  @Get('shared/contracts/:token')
+  @Public()
+  @Header('Cache-Control', 'no-store')
+  @Header('Referrer-Policy', 'no-referrer')
+  @Header('X-Robots-Tag', 'noindex')
+  async openShare(@Param('token') token: string, @Client() client: ClientContext) {
+    const file = await this.sharing.open(token, client);
+    return new StreamableFile(file.content, {
+      type: 'application/pdf',
+      disposition: `inline; filename="${file.filename}"`,
+    });
   }
 
   @Post('contracts/documents/:id/signature-code')

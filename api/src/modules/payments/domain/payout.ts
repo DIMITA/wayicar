@@ -81,6 +81,20 @@ export function payoutItems(
   return { total, items };
 }
 
+/**
+ * Nouveaux essais automatiques après échec : espacés selon `delaysMinutes`, puis arrêt jusqu'à une
+ * action du propriétaire (coordonnées) ou du staff. `failures` : échecs depuis le dernier succès.
+ */
+export function nextPayoutAttempt(
+  failures: Date[],
+  delaysMinutes: number[],
+): { retry: boolean; at: Date | null } {
+  if (!failures.length) return { retry: true, at: null };
+  if (failures.length > delaysMinutes.length) return { retry: false, at: null };
+  const last = Math.max(...failures.map((failure) => failure.getTime()));
+  return { retry: true, at: new Date(last + delaysMinutes[failures.length - 1] * 60_000) };
+}
+
 const forbidden = (from: PayoutStatus) =>
   new PaymentRuleError('PAYOUT_TRANSITION_FORBIDDEN', { from });
 

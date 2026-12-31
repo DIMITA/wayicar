@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { DomainError } from '../../common/errors/domain-error';
 import { formatXof } from '../../common/money/xof';
+import type { Readiness } from './domain/vehicle-lifecycle';
 import { VehicleRuleError } from './domain/vehicle-rule-error';
 
 type Details = Record<string, unknown>;
@@ -62,6 +63,55 @@ const RULE_ERRORS: Record<string, { status: HttpStatus; message: (d: Details) =>
     status: HttpStatus.UNPROCESSABLE_ENTITY,
     message: (d) =>
       `La caution doit être comprise entre ${formatXof(Number(d.min))} et ${formatXof(Number(d.max))}.`,
+  },
+  HALF_DAY_PRICE_INVALID: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: () => 'Le prix de la demi-journée ne peut pas dépasser celui de la journée.',
+  },
+  LEAD_DISCOUNT_INVALID: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: () =>
+      'Vérifiez les remises automatiques : de 1 à 365 jours, et le départ proche avant la réservation anticipée.',
+  },
+  IMPORT_COLUMNS_MISSING: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: () =>
+      'Le fichier doit contenir les colonnes Marque, Modèle, Année et Immatriculation.',
+  },
+  IMPORT_TOO_LONG: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: (d) => `Importez ${Number(d.max)} véhicules au plus à la fois.`,
+  },
+  TRACKER_RENTAL_IN_PROGRESS: {
+    status: HttpStatus.CONFLICT,
+    message: () => 'La position n’est pas visible pendant une location en cours.',
+  },
+  TRACKER_CONSENT_MISSING: {
+    status: HttpStatus.CONFLICT,
+    message: () => 'Le locataire n’a pas accepté le traceur pour cette location.',
+  },
+  RECURRENCE_INVALID: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: (d) =>
+      `Répétition impossible : ${Number(d.max)} semaines au plus, et une durée plus courte que l’intervalle.`,
+  },
+  ICAL_INVALID: {
+    status: HttpStatus.BAD_REQUEST,
+    message: () => 'Ce fichier n’est pas un calendrier iCal (.ics).',
+  },
+  DELIVERY_NOT_OFFERED: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: () => 'Ce véhicule n’est pas proposé en livraison.',
+  },
+  DELIVERY_OUT_OF_ZONE: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: (d) =>
+      `Ce lieu est hors de la zone de livraison (${Number(d.radiusKm)} km). Choisissez un lieu plus proche.`,
+  },
+  DELIVERY_OFFER_OUT_OF_RANGE: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: (d) =>
+      `La livraison est limitée à ${Number(d.maxRadiusKm)} km et ${formatXof(Number(d.maxFee))} au total.`,
   },
   DISCOUNT_OUT_OF_RANGE: {
     status: HttpStatus.UNPROCESSABLE_ENTITY,
@@ -164,3 +214,11 @@ export function isUniqueViolation(error: unknown, constraint: string): boolean {
     ?.driverError;
   return driverError?.code === '23505' && driverError.constraint === constraint;
 }
+
+export const vehicleIncomplete = (readiness: Readiness) =>
+  new DomainError(
+    'VEHICLE_INCOMPLETE',
+    'Votre annonce est incomplète. Complétez les éléments manquants avant de la publier.',
+    HttpStatus.UNPROCESSABLE_ENTITY,
+    { ...readiness },
+  );

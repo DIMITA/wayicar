@@ -6,6 +6,10 @@ describe('réglages administrables', () => {
     ['payments.commissionPercent', 10],
     ['payments.commissionPercent', 100],
     ['payments.payoutDelayHours', 48],
+    ['payments.minPayoutAmount', 5_000],
+    ['payments.payoutIntervalHours', 168],
+    ['bookings.paymentDeadlineMinutes', 30],
+    ['vehicles.minDepositAmount', 20_000],
   ] as const)('%s accepte %p', (key, value) => {
     expect(settingValueError(key, value)).toBeNull();
   });
@@ -18,7 +22,9 @@ describe('réglages administrables', () => {
     ['payments.commissionPercent', null],
     ['payments.payoutDelayHours', -1],
     ['payments.payoutDelayHours', 721],
+    ['bookings.paymentDeadlineMinutes', 0],
+    ['vehicles.minDepositAmount', 0],
   ] as const)('%s refuse %p', (key, value) => {
-    expect(settingValueError(key, value)).toMatch(/nombre entier entre 0 et/);
+    expect(settingValueError(key, value)).toMatch(/nombre entier entre \d+ et/);
   });
 });

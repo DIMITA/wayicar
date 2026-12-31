@@ -9,7 +9,7 @@ import { BookingParty, BookingStatus } from './domain/booking-status';
 import { BookingChange } from './entities/booking-change.entity';
 import { BookingEvent } from './entities/booking-event.entity';
 import { BookingPayment } from './entities/booking-payment.entity';
-import { Booking } from './entities/booking.entity';
+import { Booking, BookingDelivery } from './entities/booking.entity';
 
 /** Adresse exacte et immatriculation communiquées au locataire une fois la réservation payée. */
 const REVEALED_STATUSES = [
@@ -92,6 +92,27 @@ function vehicleView(
   };
 }
 
+function deliveryStatus({ arrivedAt, receivedAt }: BookingDelivery) {
+  if (receivedAt) return 'RECEIVED';
+  return arrivedAt ? 'ARRIVED' : 'PLANNED';
+}
+
+/** L'adresse du locataire n'est montrée au propriétaire qu'une fois la réservation payée. */
+function deliveryView(delivery: BookingDelivery | null, showAddress: boolean) {
+  if (!delivery) return null;
+  return {
+    kind: delivery.kind,
+    status: deliveryStatus(delivery),
+    distanceKm: delivery.distanceKm,
+    fee: delivery.fee,
+    address: showAddress ? delivery.address : null,
+    latitude: showAddress ? delivery.latitude : null,
+    longitude: showAddress ? delivery.longitude : null,
+    arrivedAt: delivery.arrivedAt,
+    receivedAt: delivery.receivedAt,
+  };
+}
+
 export const toPaymentView = (payment: BookingPayment) => ({
   id: payment.id,
   kind: payment.kind,
@@ -151,9 +172,14 @@ export function toBookingView(booking: Booking, context: BookingContext) {
     endAt: booking.endAt,
     days: booking.quote.days,
     options: booking.options,
+    delivery: deliveryView(
+      booking.delivery,
+      party !== BookingParty.Owner || REVEALED_STATUSES.includes(booking.status),
+    ),
     instantBooking: booking.instantBooking,
     renterMessage: booking.renterMessage,
     ownerMessage: booking.ownerMessage,
+    trackerConsentAt: booking.trackerConsentAt,
     price: priceView(priceOf(booking), party),
     quote: booking.quote,
     cancellation: {

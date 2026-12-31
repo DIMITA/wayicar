@@ -98,7 +98,7 @@ export const campaignDuplicate = (campaignId: string) =>
 export const campaignTypeNotAllowed = () =>
   new DomainError(
     'CAMPAIGN_TYPE_FORBIDDEN',
-    'Seule l’administration peut créer une campagne de sécurité.',
+    'Seule l’administration peut créer une campagne de sécurité ou marketing.',
     FORBIDDEN,
   );
 

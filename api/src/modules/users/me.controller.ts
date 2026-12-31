@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -17,6 +18,7 @@ import { DEFAULT_SETTINGS } from '../../settings/settings.service';
 import { ChangePasswordDto } from '../auth/auth.dto';
 import { PasswordManagementService } from '../auth/password-management.service';
 import { SecurityEventsService } from '../security-events/security-events.service';
+import { AccountDataService } from './account-data.service';
 import { AccountStatusService } from './account-status.service';
 import {
   AddRoleDto,
@@ -36,6 +38,7 @@ export class MeController {
   constructor(
     private readonly profile: ProfileService,
     private readonly accountStatus: AccountStatusService,
+    private readonly accountData: AccountDataService,
     private readonly passwordManagement: PasswordManagementService,
     private readonly securityEvents: SecurityEventsService,
   ) {}
@@ -133,6 +136,27 @@ export class MeController {
     @Client() client: ClientContext,
   ) {
     await this.accountStatus.deactivate(user.id, dto.password, client);
+  }
+
+  /** Copie de ses données (MFC-12M). Le mot de passe protège d'une session restée ouverte. */
+  @Post('data-export')
+  @HttpCode(HttpStatus.OK)
+  exportData(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DeactivateDto,
+    @Client() client: ClientContext,
+  ) {
+    return this.accountData.export(user.id, dto.password, client);
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  deleteAccount(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DeactivateDto,
+    @Client() client: ClientContext,
+  ) {
+    return this.accountData.deleteOwn(user.id, dto.password, client);
   }
 
   @Get('security-events')

@@ -105,6 +105,21 @@ export const actionForbidden = () =>
     HttpStatus.FORBIDDEN,
   );
 
+export const noticeTooShort = (hours: number) =>
+  new DomainError(
+    'BOOKING_NOTICE_TOO_SHORT',
+    `Ce propriétaire demande un préavis de ${hours} h. Choisissez un départ plus tard.`,
+    HttpStatus.UNPROCESSABLE_ENTITY,
+    { hours },
+  );
+
+export const trackerConsentRequired = () =>
+  new DomainError(
+    'TRACKER_CONSENT_REQUIRED',
+    'Ce véhicule a un traceur GPS. Acceptez-le pour envoyer la demande.',
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  );
+
 export const ownVehicle = () =>
   new DomainError(
     'BOOKING_OWN_VEHICLE',

@@ -9,6 +9,7 @@ import {
   CompleteRegistrationDto,
   ForgotPasswordDto,
   LoginDto,
+  OtpLoginDto,
   PhoneCodeDto,
   PhoneDto,
   RefreshDto,
@@ -58,7 +59,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   loginWithPassword(@Body() dto: LoginDto, @Client() client: ClientContext) {
-    return this.login.withPassword(dto.identifier, dto.password, client);
+    return this.login.withPassword(dto.identifier, dto.password, client, dto.mfaCode);
   }
 
   @Public()
@@ -71,8 +72,8 @@ export class AuthController {
   @Public()
   @Post('login/otp/verify')
   @HttpCode(HttpStatus.OK)
-  loginWithOtp(@Body() dto: PhoneCodeDto, @Client() client: ClientContext) {
-    return this.login.withOtp(dto.phone, dto.code, client);
+  loginWithOtp(@Body() dto: OtpLoginDto, @Client() client: ClientContext) {
+    return this.login.withOtp(dto.phone, dto.code, client, dto.mfaCode);
   }
 
   @Public()

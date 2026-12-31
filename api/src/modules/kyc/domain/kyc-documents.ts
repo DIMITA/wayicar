@@ -100,6 +100,18 @@ export function submissionGaps(
   return gaps;
 }
 
+/**
+ * Pièce qu'un compte déjà vérifié peut ajouter ou remplacer (nouveau rôle) : jamais une pièce
+ * validée ou en cours d'examen.
+ */
+export function canSupplement(
+  current: Pick<CurrentDocument, 'type' | 'status'>[],
+  type: KycDocumentType,
+): boolean {
+  const locked = [KycDocumentStatus.Accepted, KycDocumentStatus.InReview];
+  return !current.some((document) => document.type === type && locked.includes(document.status));
+}
+
 export interface PersonName {
   firstName: string;
   lastName: string;

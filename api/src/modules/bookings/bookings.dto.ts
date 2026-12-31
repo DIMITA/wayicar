@@ -8,6 +8,7 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -15,8 +16,10 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import { BookingStatus } from './domain/booking-status';
+import { DeliveryPlace } from './entities/booking.entity';
 
 const DATETIME = { message: 'Date et heure au format ISO 8601 attendues.' };
 const CODE = /^[A-Z][A-Z0-9_]{1,39}$/;
@@ -29,6 +32,27 @@ const csv = ({ value }: { value: unknown }) =>
         .map((item) => item.trim())
         .filter(Boolean)
     : value;
+
+/** Lieu de livraison demandé (WF-35). */
+export class DeliveryRequestDto {
+  @IsEnum(DeliveryPlace, { message: 'Type de lieu inconnu : HOME, AIRPORT ou OTHER.' })
+  kind: DeliveryPlace;
+
+  @Transform(trimmed)
+  @IsString({ message: 'Indiquez l’adresse de livraison.' })
+  @MaxLength(255)
+  address: string;
+
+  @IsNumber({}, { message: 'Indiquez la latitude du lieu de livraison.' })
+  @Min(-90)
+  @Max(90)
+  latitude: number;
+
+  @IsNumber({}, { message: 'Indiquez la longitude du lieu de livraison.' })
+  @Min(-180)
+  @Max(180)
+  longitude: number;
+}
 
 export class BookingQuoteDto {
   @IsUUID('4', { message: 'Identifiant de véhicule invalide.' })
@@ -45,6 +69,20 @@ export class BookingQuoteDto {
   @ArrayMaxSize(20)
   @Matches(CODE, { each: true, message: 'Code d’option invalide.' })
   options?: string[];
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DeliveryRequestDto)
+  delivery?: DeliveryRequestDto;
+
+  /** Code promo du propriétaire (MFC-12E). */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @IsString()
+  @MaxLength(20)
+  promoCode?: string;
 }
 
 export class CreateBookingDto extends BookingQuoteDto {
@@ -58,6 +96,16 @@ export class CreateBookingDto extends BookingQuoteDto {
   /** Acceptation explicite et horodatée des conditions affichées (MFC-05F) ; contrat signé : MFC-07. */
   @Equals(true, { message: 'Acceptez les conditions de location pour envoyer la demande.' })
   acceptRentalTerms: boolean;
+
+  /** Obligatoire si le véhicule a un traceur actif (WF-38). */
+  @IsOptional()
+  @IsBoolean()
+  trackerConsent?: boolean;
+
+  /** Réservation au nom d'une entreprise dont je suis membre (WF-40). */
+  @IsOptional()
+  @IsUUID('4', { message: 'Entreprise inconnue.' })
+  companyId?: string;
 
   /** Total affiché au locataire : refusé s'il ne correspond plus au tarif (MFC-05A §12). */
   @IsOptional()
@@ -196,6 +244,22 @@ export class BookingListQueryDto {
   reference?: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'Véhicule inconnu.' })
+  vehicleId?: string;
+
+  /** Numéro, véhicule ou prénom de l'autre personne (MFC-12D). */
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(60)
+  q?: string;
+
+  /** Retours en retard seulement. */
+  @IsOptional()
+  @IsIn(['true'], { message: 'Valeur attendue : true.' })
+  late?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -210,10 +274,6 @@ export class BookingListQueryDto {
 }
 
 export class AdminBookingListQueryDto extends BookingListQueryDto {
-  @IsOptional()
-  @IsUUID('4')
-  vehicleId?: string;
-
   @IsOptional()
   @IsUUID('4')
   userId?: string;

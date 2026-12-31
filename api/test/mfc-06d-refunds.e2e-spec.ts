@@ -1,4 +1,5 @@
 import { PaymentJob } from '../src/modules/payments/ports/payment-scheduler';
+import { AdministrableSettingsService } from '../src/settings/administrable-settings.service';
 import { bearer, RegisteredAccount } from './support/accounts';
 import {
   act,
@@ -40,6 +41,7 @@ describe('MFC-06D Remboursements', () => {
   });
   beforeEach(async () => {
     await resetDatabase(ctx.dataSource);
+    await ctx.app.get(AdministrableSettingsService).reload();
     ctx.messages.clear();
     ctx.scheduler.clear();
     ctx.paymentScheduler.clear();
@@ -63,6 +65,14 @@ describe('MFC-06D Remboursements', () => {
 
   const cancel = (id: string) =>
     act(ctx, renter, id, 'cancel', { reason: 'CHANGE_OF_PLANS' }).expect(200);
+
+  /** Demande par un membre du staff, accord d'un autre (WF-32). */
+  const decide = (account: RegisteredAccount, requestId: string, verb: 'approve' | 'reject') =>
+    ctx
+      .http()
+      .post(`/admin/payments/refund-requests/${requestId}/${verb}`)
+      .set(bearer(account.accessToken))
+      .send({});
 
   const exceptional = (account: RegisteredAccount, id: string, body: Record<string, unknown>) =>
     ctx
@@ -140,11 +150,16 @@ describe('MFC-06D Remboursements', () => {
     it('le support rembourse une partie de la location ; journalisé et notifié', async () => {
       const id = await confirmed();
       const support = await staff(ctx, 'SUPPORT');
-      const { body } = await exceptional(support, id, {
+      const { body: asked } = await exceptional(support, id, {
         rentalAmount: 10_000,
         reason: 'SERVICE_ISSUE',
         comment: 'Climatisation en panne',
       }).expect(201);
+      expect(asked).toMatchObject({ request: { status: 'PENDING' }, refund: null });
+      expect(await refundsOfBooking(ctx, id)).toHaveLength(0);
+      const {
+        body: { refund: body },
+      } = await decide(admin, asked.request.id as string, 'approve').expect(200);
       expect(body).toMatchObject({ kind: 'REFUND', status: 'REQUESTED', amount: 10_000 });
       expect(subjectsOf(ctx, renter)).toContain('Remboursement en cours');
       expect(await securityEventTypes(ctx)).toContain('PAYMENT_ADMIN_ACTION');
@@ -167,12 +182,49 @@ describe('MFC-06D Remboursements', () => {
 
     it('double remboursement simultané : un seul accepté', async () => {
       const id = await confirmed();
-      const responses = await Promise.all([
-        exceptional(admin, id, { rentalAmount: 40_000, reason: 'OTHER' }),
-        exceptional(admin, id, { rentalAmount: 40_000, reason: 'OTHER' }),
-      ]);
-      expect(responses.map((response) => response.status).sort()).toEqual([201, 422]);
+      const support = await staff(ctx, 'SUPPORT');
+      const ask = async () =>
+        (await exceptional(support, id, { rentalAmount: 40_000, reason: 'OTHER' }).expect(201)).body
+          .request.id as string;
+      const requests = [await ask(), await ask()];
+      const responses = await Promise.all(requests.map((r) => decide(admin, r, 'approve')));
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 422]);
       expect(await refundsOfBooking(ctx, id)).toHaveLength(1);
+    });
+
+    it('le demandeur ne valide pas sa propre demande ; une demande refusée est close', async () => {
+      const id = await confirmed();
+      const support = await staff(ctx, 'SUPPORT');
+      const { body } = await exceptional(admin, id, { rentalAmount: 5_000, reason: 'OTHER' });
+      const requestId = body.request.id as string;
+      expect((await decide(admin, requestId, 'approve').expect(403)).body.code).toBe(
+        'SECOND_PERSON_REQUIRED',
+      );
+      const { body: queue } = await ctx
+        .http()
+        .get('/admin/payments/refund-requests')
+        .set(bearer(support.accessToken))
+        .expect(200);
+      expect(queue.items).toEqual([
+        expect.objectContaining({ id: requestId, rentalAmount: 5_000 }),
+      ]);
+      await decide(support, requestId, 'reject').expect(200);
+      await decide(support, requestId, 'approve').expect(409);
+      expect(await refundsOfBooking(ctx, id)).toHaveLength(0);
+    });
+
+    it('sous le seuil réglé par l’administration : exécuté aussitôt, sur le cumul', async () => {
+      await ctx
+        .http()
+        .patch('/admin/settings/payments.refundApprovalThreshold')
+        .set(bearer(admin.accessToken))
+        .send({ value: 10_000 })
+        .expect(200);
+      const id = await confirmed();
+      const small = { rentalAmount: 6_000, reason: 'OTHER' };
+      expect((await exceptional(admin, id, small).expect(201)).body.refund.amount).toBe(6_000);
+      // Fractionner ne permet pas de contourner la validation.
+      expect((await exceptional(admin, id, small).expect(201)).body.refund).toBeNull();
     });
 
     it('réservé au staff', async () => {

@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
+import { SettingValue } from '../administrable-settings';
 
 /**
  * Journal en ajout seul des réglages modifiés par l'administration (MFC-16 §5). La valeur en
@@ -13,11 +14,11 @@ export class SettingChange {
   @Column({ type: 'varchar', length: 80 })
   key: string;
 
-  @Column({ type: 'int' })
-  from: number;
+  @Column({ type: 'jsonb' })
+  from: SettingValue;
 
-  @Column({ type: 'int' })
-  to: number;
+  @Column({ type: 'jsonb' })
+  to: SettingValue;
 
   @Column({ type: 'uuid' })
   actorId: string;

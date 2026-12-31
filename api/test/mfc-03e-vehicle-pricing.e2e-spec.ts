@@ -49,6 +49,11 @@ describe('MFC-03E Tarification et règles de prix', () => {
       expect(body.pricing).toEqual({
         currency: 'XOF',
         dailyPrice: 35_000,
+        halfDayPrice: null,
+        delivery: null,
+        weekendPrice: null,
+        automaticDiscounts: null,
+        minNoticeHours: 0,
         weeklyDiscountPercent: 10,
         monthlyDiscountPercent: 20,
         minRentalDays: 1,
@@ -83,7 +88,9 @@ describe('MFC-03E Tarification et règles de prix', () => {
         depositAmount: 2_000_000,
       }).expect(422);
       expect(body.code).toBe('DEPOSIT_OUT_OF_RANGE');
-      expect(body.message).toBe('La caution doit être comprise entre 0 FCFA et 1 000 000 FCFA.');
+      expect(body.message).toBe(
+        'La caution doit être comprise entre 5 000 FCFA et 1 000 000 FCFA.',
+      );
     });
 
     it('refuse une politique d’annulation inconnue', async () => {

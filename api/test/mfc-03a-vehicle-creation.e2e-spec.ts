@@ -213,7 +213,7 @@ describe('MFC-03A Création et modification d’un véhicule', () => {
       const { id } = await createVehicle(ctx, owner);
       const { body } = await submit(ctx, owner, id).expect(422);
       expect(body.code).toBe('VEHICLE_INCOMPLETE');
-      expect(body.details.missingFields).toEqual(['dailyPrice']);
+      expect(body.details.missingFields).toEqual(['dailyPrice', 'depositAmount']);
       expect(body.details.documents.missing).toEqual(['REGISTRATION', 'INSURANCE']);
       expect(body.details.photos).toEqual({ count: 0, min: 5 });
       expect((await ownerVehicle(ctx, owner, id)).body.status).toBe('DRAFT');

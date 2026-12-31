@@ -2,7 +2,17 @@ import { NotificationTemplate } from './templates';
 
 /** Écran métier ouvert depuis la notification (MFC-09D §3 « accès au contexte »). */
 export type NotificationLinkType =
-  'BOOKING' | 'CONTRACT' | 'VEHICLE' | 'KYC' | 'PAYOUT' | 'CAMPAIGN' | 'DISPUTE';
+  | 'BOOKING'
+  | 'CONTRACT'
+  | 'VEHICLE'
+  | 'KYC'
+  | 'PAYOUT'
+  | 'CAMPAIGN'
+  | 'DISPUTE'
+  | 'WALLET'
+  | 'CONVERSATION'
+  | 'REPORT'
+  | 'INVITATION';
 
 export interface NotificationLink {
   type: NotificationLinkType;

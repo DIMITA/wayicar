@@ -11,6 +11,10 @@ export interface AuthUser {
   id: string;
   roles: UserRole[];
   sessionId: string;
+  /** Gestionnaire qui agit au nom de `id` (WF-36). */
+  actorId?: string;
+  /** Rôles d'équipe retirés de `roles` : la session n'a pas passé le second facteur. */
+  mfaMissing?: boolean;
 }
 
 export interface ClientContext {

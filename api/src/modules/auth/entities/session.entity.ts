@@ -17,6 +17,7 @@ export enum SessionRevocationReason {
   RefreshReuse = 'REFRESH_REUSE',
   Suspension = 'SUSPENSION',
   Deactivation = 'DEACTIVATION',
+  StaffRightsChanged = 'STAFF_RIGHTS_CHANGED',
 }
 
 @Entity('sessions')
@@ -49,6 +50,10 @@ export class Session {
 
   @Column({ type: 'timestamptz' })
   expiresAt: Date;
+
+  /** Second facteur vérifié pendant cette session. */
+  @Column({ type: 'timestamptz', nullable: true })
+  mfaAt: Date | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   revokedAt: Date | null;

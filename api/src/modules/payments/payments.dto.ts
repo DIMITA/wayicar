@@ -1,16 +1,22 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
+  IsEnum,
   IsIn,
   IsInt,
   IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
+import { ReceiptType } from './domain/receipt';
+import { ManualTransferStatus } from './entities/manual-transfer.entity';
+import { RefundRequestStatus } from './entities/refund-request.entity';
 
 const trimmed = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -102,7 +108,7 @@ export const EXCEPTIONAL_REFUND_REASONS = [
   'OTHER',
 ] as const;
 
-/** Remboursement exceptionnel validé par le support ou l'administration (MFC-06D §4, §9). */
+/** Remboursement exceptionnel demandé par le support ou l'administration (MFC-06D §4, §9). */
 export class ExceptionalRefundDto {
   @Type(() => Number)
   @IsInt()
@@ -123,6 +129,49 @@ export class ExceptionalRefundDto {
   @IsString()
   @MaxLength(500)
   comment?: string;
+}
+
+export class RefundDecisionDto {
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(500)
+  comment?: string;
+}
+
+export class RefundRequestQueryDto extends PageQueryDto {
+  @IsOptional()
+  @IsEnum(RefundRequestStatus, { message: 'Statut inconnu.' })
+  status?: RefundRequestStatus;
+}
+
+export class ManualTransferQueryDto extends PageQueryDto {
+  @IsOptional()
+  @IsEnum(ManualTransferStatus, { message: 'Statut inconnu.' })
+  status?: ManualTransferStatus;
+}
+
+export class DeclareTransferDto {
+  @Transform(trimmed)
+  @IsString()
+  @MinLength(3, { message: 'Indiquez la référence de l’opération chez le prestataire.' })
+  @MaxLength(100)
+  reference: string;
+}
+
+export class FailTransferDto {
+  @Transform(trimmed)
+  @IsString()
+  @MinLength(3, { message: 'Indiquez pourquoi le virement est impossible.' })
+  @MaxLength(100)
+  reason: string;
+}
+
+export class ConfirmCheckoutDto {
+  @Transform(trimmed)
+  @IsString()
+  @Matches(/^[\w-]{1,100}$/, { message: 'Référence de transaction invalide.' })
+  transactionId: string;
 }
 
 export class PayoutHoldDto {
@@ -165,4 +214,32 @@ export class SimulatedFailureDto {
   @IsString()
   @MaxLength(100)
   reason?: string;
+}
+
+export class ReceiptSearchDto extends PageQueryDto {
+  /** Début du numéro de document ou de la référence de réservation. */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9-]{2,30}$/, { message: 'Recherche : lettres, chiffres et tirets.' })
+  search?: string;
+
+  @IsOptional()
+  @IsUUID()
+  userId?: string;
+
+  @IsOptional()
+  @IsEnum(ReceiptType, { message: 'Type de document inconnu.' })
+  type?: ReceiptType;
+}
+
+export class CancelInvoiceDto {
+  @IsString()
+  @MinLength(5, { message: 'Motivez l’annulation (5 caractères au moins).' })
+  @MaxLength(300)
+  reason: string;
+
+  /** Émettre aussitôt une facture corrigée, au nom actuel du client. */
+  @IsOptional()
+  @IsBoolean()
+  reissue?: boolean;
 }

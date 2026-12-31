@@ -1,6 +1,7 @@
 import { OptionUnit } from './vehicle-features';
 import {
   assertNoRuleConflict,
+  isHalfDay,
   PriceRule,
   PriceRuleKind,
   priceRuleStatus,
@@ -12,6 +13,7 @@ import {
   validateBasePricing,
   validateDeposit,
   validatePriceRule,
+  validatePromoCode,
 } from './vehicle-pricing';
 import { VehicleRuleError } from './vehicle-rule-error';
 
@@ -35,6 +37,7 @@ const policy = {
 
 const terms: PricingTerms = {
   dailyPrice: 35_000,
+  halfDayPrice: null,
   weeklyDiscountPercent: 0,
   monthlyDiscountPercent: 0,
   minRentalDays: 1,
@@ -321,5 +324,144 @@ describe('validateDeposit (D-001 : caution fixée par véhicule)', () => {
     expect(() => validateDeposit(1_000_001, bounds)).toThrow(
       new VehicleRuleError('DEPOSIT_OUT_OF_RANGE', { min: 0, max: 1_000_000 }),
     );
+  });
+});
+
+describe('Demi-journée et livraison', () => {
+  const half = { ...terms, halfDayPrice: 20_000, includedKmPerDay: 101 };
+  const morning = { dates: ['2026-11-02'], halfDay: true };
+
+  it('applique le prix de la demi-journée et la moitié du kilométrage', () => {
+    expect(quote(input({ ...morning, terms: half }))).toMatchObject({
+      halfDay: true,
+      days: 1,
+      totalAmount: 20_000,
+      includedKm: 51,
+    });
+  });
+
+  it('garde le prix de la journée sans tarif de demi-journée', () => {
+    expect(quote(input(morning))).toMatchObject({ halfDay: false, totalAmount: 35_000 });
+  });
+
+  it('suit le tarif saisonnier dans la même proportion, promotion comprise', () => {
+    const rules = [
+      rule({ startDate: '2026-11-01', endDate: '2026-11-05', dailyPrice: 70_000 }),
+      rule({
+        kind: PriceRuleKind.Promotion,
+        startDate: '2026-11-01',
+        endDate: '2026-11-05',
+        dailyPrice: null,
+        discountPercent: 10,
+      }),
+    ];
+    expect(quote(input({ ...morning, terms: half, rules })).totalAmount).toBe(36_000);
+  });
+
+  it('refuse une demi-journée plus chère que la journée', () => {
+    expect(
+      ruleError(() => validateBasePricing({ ...terms, halfDayPrice: 40_000 }, policy))?.code,
+    ).toBe('HALF_DAY_PRICE_INVALID');
+  });
+
+  it('ajoute la livraison comme une ligne du devis', () => {
+    const result = quote(input({ deliveryFee: 3_800 }));
+    expect(result.options).toEqual([
+      {
+        code: 'DELIVERY',
+        unit: OptionUnit.PerRental,
+        unitPrice: 3_800,
+        quantity: 1,
+        amount: 3_800,
+      },
+    ]);
+    expect(result.totalAmount).toBe(105_000 + 3_800);
+  });
+
+  it('reconnaît une demi-journée à sa durée', () => {
+    const at = (hour: number) => new Date(Date.UTC(2026, 10, 2, hour));
+    expect(isHalfDay(at(8), at(14), 6)).toBe(true);
+    expect(isHalfDay(at(8), at(15), 6)).toBe(false);
+  });
+});
+
+describe('Week-end, remises automatiques et codes promo (MFC-12E)', () => {
+  // 2 novembre 2026 : lundi. 6 au 8 : vendredi, samedi, dimanche.
+  const weekend = datesFrom('2026-11-06', 3);
+  const discounts = {
+    lastMinute: { days: 3, percent: 10 },
+    earlyBird: { days: 30, percent: 15 },
+  };
+
+  it('applique le prix du week-end au samedi et au dimanche', () => {
+    const priced = quote(input({ terms: { ...terms, weekendPrice: 40_000 }, dates: weekend }));
+    expect(priced.dayLines.map((line) => line.price)).toEqual([35_000, 40_000, 40_000]);
+  });
+
+  it('laisse un tarif saisonnier l’emporter sur le week-end', () => {
+    const seasonal = rule({ startDate: '2026-11-01', endDate: '2026-11-30' });
+    const priced = quote(
+      input({ terms: { ...terms, weekendPrice: 40_000 }, dates: weekend, rules: [seasonal] }),
+    );
+    expect(priced.baseAmount).toBe(3 * 45_000);
+  });
+
+  it.each([
+    [0, 10],
+    [2, 10],
+    [3, 0],
+    [29, 0],
+    [30, 15],
+  ])('à %i jours du départ, remise de %i %%', (leadDays, percent) => {
+    const priced = quote(input({ terms: { ...terms, automaticDiscounts: discounts }, leadDays }));
+    expect(priced.dayLines[0].promotionPercent).toBe(percent);
+  });
+
+  it('ne cumule pas les remises : la meilleure s’applique', () => {
+    const promotion = rule({
+      kind: PriceRuleKind.Promotion,
+      dailyPrice: null,
+      discountPercent: 20,
+      startDate: '2026-11-02',
+      endDate: '2026-11-02',
+    });
+    const priced = quote(input({ rules: [promotion], promoCode: { code: 'NOEL', percent: 15 } }));
+    expect(priced.dayLines.map((line) => line.promotionPercent)).toEqual([20, 15, 15]);
+    expect(priced.promoCode).toEqual({ code: 'NOEL', percent: 15 });
+  });
+
+  it('ne consomme pas un code promo sans effet', () => {
+    const priced = quote(
+      input({
+        terms: { ...terms, automaticDiscounts: discounts },
+        leadDays: 1,
+        promoCode: { code: 'PETIT', percent: 5 },
+      }),
+    );
+    expect(priced.promoCode).toBeNull();
+  });
+
+  it('refuse un prix de week-end ou des délais incohérents', () => {
+    expect(
+      ruleError(() => validateBasePricing({ ...terms, weekendPrice: 1_000 }, policy))?.code,
+    ).toBe('PRICE_OUT_OF_RANGE');
+    const crossed = {
+      lastMinute: { days: 30, percent: 10 },
+      earlyBird: { days: 7, percent: 10 },
+    };
+    expect(
+      ruleError(() => validateBasePricing({ ...terms, automaticDiscounts: crossed }, policy))?.code,
+    ).toBe('LEAD_DISCOUNT_INVALID');
+  });
+
+  it('borne les codes promo comme les promotions', () => {
+    const code = { discountPercent: 10, startDate: today, endDate: '2026-12-31' };
+    expect(ruleError(() => validatePromoCode(code, policy, today))).toBeNull();
+    expect(
+      ruleError(() => validatePromoCode({ ...code, discountPercent: 90 }, policy, today))?.code,
+    ).toBe('DISCOUNT_OUT_OF_RANGE');
+    expect(
+      ruleError(() => validatePromoCode({ ...code, endDate: '2026-01-01' }, policy, today))?.code,
+    ).toBe('PRICE_RULE_DATES_INVALID');
   });
 });

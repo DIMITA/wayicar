@@ -22,6 +22,8 @@ export function periodPrice(input: {
   rules: PriceRule[];
   dates: string[];
   policy: PricingPolicy;
+  halfDay?: boolean;
+  leadDays?: number;
 }): PeriodPrice | null {
   try {
     const result = quote({ ...input, offeredOptions: [], selectedOptions: [] });

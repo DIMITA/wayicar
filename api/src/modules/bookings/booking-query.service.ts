@@ -116,8 +116,6 @@ export class BookingQueryService {
   async adminList(query: AdminBookingListQueryDto) {
     await this.expiry.sweep();
     const builder = this.filtered(query);
-    if (query.vehicleId)
-      builder.andWhere('booking.vehicleId = :vehicleId', { vehicleId: query.vehicleId });
     if (query.userId) {
       builder.andWhere(
         new Brackets((where) =>
@@ -180,6 +178,24 @@ export class BookingQueryService {
       builder.andWhere('booking.status IN (:...status)', { status: query.status });
     if (query.from) builder.andWhere('booking.endAt > :from', { from: new Date(query.from) });
     if (query.to) builder.andWhere('booking.startAt < :to', { to: new Date(query.to) });
+    if (query.vehicleId)
+      builder.andWhere('booking.vehicleId = :vehicleId', { vehicleId: query.vehicleId });
+    if (query.late) {
+      builder.andWhere('booking.status = :inProgress AND booking.endAt < :now', {
+        inProgress: BookingStatus.InProgress,
+        now: this.clock.now(),
+      });
+    }
+    if (query.q) {
+      builder.andWhere(
+        `(booking.reference ILIKE :q OR EXISTS (
+            SELECT 1 FROM vehicles v WHERE v.id = booking."vehicleId"
+              AND (v.brand || ' ' || v.model) ILIKE :q)
+          OR EXISTS (SELECT 1 FROM users u
+            WHERE u.id IN (booking."renterId", booking."ownerId") AND u."firstName" ILIKE :q))`,
+        { q: `%${query.q.replace(/[\\%_]/g, '\\$&')}%` },
+      );
+    }
     if (query.reference) {
       builder.andWhere('booking.reference LIKE :reference', {
         reference: `${query.reference.toUpperCase().replace(/[%_]/g, '')}%`,

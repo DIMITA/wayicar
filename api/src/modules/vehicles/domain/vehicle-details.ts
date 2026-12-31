@@ -39,6 +39,8 @@ export interface VehicleDetails {
   latitude: number | null;
   longitude: number | null;
   dailyPrice: number | null;
+  /** Caution obligatoire à la publication ; 0 : pas encore renseignée. */
+  depositAmount: number;
   /** HH:MM, heure locale du véhicule. */
   handoverStartTime: string | null;
   handoverEndTime: string | null;
@@ -94,6 +96,7 @@ export function missingFields(details: VehicleDetails, policy: CompletenessPolic
   }
   if (details.latitude === null || details.longitude === null) missing.push('location');
   if (details.dailyPrice === null) missing.push('dailyPrice');
+  if (!details.depositAmount) missing.push('depositAmount');
   return missing;
 }
 

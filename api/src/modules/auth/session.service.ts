@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -8,7 +9,7 @@ import { unauthorized } from '../../common/errors/domain-error';
 import { SettingsService } from '../../settings/settings.service';
 import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
-import { User, UserStatus } from '../users/entities/user.entity';
+import { User, UserRole, UserStatus } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
 import { Session, SessionRevocationReason } from './entities/session.entity';
 
@@ -23,6 +24,7 @@ interface AccessPayload {
 }
 
 const ACCESS_AUDIENCE = 'access';
+const STAFF_ROLES = [UserRole.Admin, UserRole.Support];
 const sessionExpired = () =>
   unauthorized('SESSION_EXPIRED', 'Votre session a expiré. Veuillez vous reconnecter.');
 
@@ -34,9 +36,14 @@ export class SessionService {
     private readonly users: UsersService,
     private readonly settings: SettingsService,
     private readonly securityEvents: SecurityEventsService,
+    private readonly config: ConfigService,
   ) {}
 
-  async open(user: User, client: ClientContext, now = new Date()): Promise<AuthTokens> {
+  async open(
+    user: User,
+    client: ClientContext,
+    { mfa = false, now = new Date() } = {},
+  ): Promise<AuthTokens> {
     const secret = randomBytes(32).toString('base64url');
     const session = await this.sessions.save(
       this.sessions.create({
@@ -46,6 +53,7 @@ export class SessionService {
         userAgent: client.userAgent,
         lastUsedAt: now,
         expiresAt: this.refreshExpiry(now),
+        mfaAt: mfa ? now : null,
       }),
     );
     return this.tokensFor(session, secret);
@@ -102,7 +110,16 @@ export class SessionService {
     const session = await this.findLive(payload.sid, now);
     const user = session ? await this.users.findById(payload.sub) : null;
     if (!session || user?.status !== UserStatus.Active) throw sessionExpired();
-    return { id: user.id, roles: user.roles, sessionId: session.id };
+    return { id: user.id, sessionId: session.id, ...this.rolesOf(user, session) };
+  }
+
+  /** Sans second facteur, un membre de l'équipe n'a que ses droits de locataire ou de propriétaire. */
+  private rolesOf(user: User, session: Session): Pick<AuthUser, 'roles' | 'mfaMissing'> {
+    const isStaff = user.roles.some((role) => STAFF_ROLES.includes(role));
+    if (!isStaff || session.mfaAt || !this.config.get<boolean>('STAFF_MFA_REQUIRED', true)) {
+      return { roles: user.roles };
+    }
+    return { roles: user.roles.filter((role) => !STAFF_ROLES.includes(role)), mfaMissing: true };
   }
 
   async revoke(sessionId: string, reason: SessionRevocationReason): Promise<void> {

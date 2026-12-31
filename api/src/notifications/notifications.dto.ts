@@ -221,7 +221,7 @@ class SegmentDto {
 
 export class CampaignDto {
   @IsEnum(CampaignType, {
-    message: 'Type : ADMINISTRATIVE ou SECURITY (le marketing arrive en phase 2).',
+    message: 'Type : ADMINISTRATIVE, SECURITY ou MARKETING.',
   })
   type: CampaignType;
 

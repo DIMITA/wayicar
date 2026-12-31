@@ -11,8 +11,10 @@ import {
 } from 'typeorm';
 import { CancellationPolicy } from '../../bookings/domain/cancellation';
 import { User } from '../../users/entities/user.entity';
+import type { DeliveryOffer } from '../domain/vehicle-delivery';
 import { Energy, Transmission } from '../domain/vehicle-details';
 import type { VehicleOption } from '../domain/vehicle-features';
+import type { AutomaticDiscounts } from '../domain/vehicle-pricing';
 import { VehicleStatus } from '../domain/vehicle-status';
 
 /**
@@ -147,6 +149,34 @@ export class Vehicle {
 
   @Column({ type: 'int', nullable: true })
   dailyPrice: number | null;
+
+  /** null : pas de location à la demi-journée. */
+  @Column({ type: 'int', nullable: true })
+  halfDayPrice: number | null;
+
+  /** Samedi et dimanche ; null : prix journalier (MFC-12E). */
+  @Column({ type: 'int', nullable: true })
+  weekendPrice: number | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  automaticDiscounts: AutomaticDiscounts | null;
+
+  /** Préavis demandé avant un départ (MFC-12M). 0 : délai minimum de la plateforme. */
+  @Column({ type: 'smallint', default: 0 })
+  minNoticeHours: number;
+
+  /** Traceur GPS actif, signalé au locataire avant de réserver (WF-38). */
+  @Column({ type: 'boolean', default: false })
+  trackerActive: boolean;
+
+  /** Secret du lien d'abonnement iCal ; null : lien coupé. */
+  @Index('uq_vehicles_calendar_token', { unique: true })
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  calendarToken: string | null;
+
+  /** null : pas de livraison (WF-35). */
+  @Column({ type: 'jsonb', nullable: true })
+  delivery: DeliveryOffer | null;
 
   @Column({ type: 'smallint', default: 0 })
   weeklyDiscountPercent: number;

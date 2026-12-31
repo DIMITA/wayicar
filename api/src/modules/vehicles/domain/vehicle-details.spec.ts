@@ -39,6 +39,7 @@ const complete: VehicleDetails = {
   latitude: 6.35,
   longitude: 2.38,
   dailyPrice: 35_000,
+  depositAmount: 50_000,
   handoverStartTime: null,
   handoverEndTime: null,
   minRentalDays: 1,
@@ -78,6 +79,10 @@ describe('missingFields (MFC-03A §6 : champs obligatoires avant soumission)', (
     expect(
       missingFields({ ...complete, color: null, dailyPrice: null, latitude: null }, policy),
     ).toEqual(['color', 'location', 'dailyPrice']);
+  });
+
+  it('exige une caution (décision du 30/12/2026)', () => {
+    expect(missingFields({ ...complete, depositAmount: 0 }, policy)).toEqual(['depositAmount']);
   });
 
   it('exige une description assez longue', () => {

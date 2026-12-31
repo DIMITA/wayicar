@@ -6,6 +6,7 @@ import { Clock } from '../../common/clock/clock';
 import { formatXof } from '../../common/money/xof';
 import { NotificationService } from '../../notifications/notification.service';
 import { NotificationTemplate } from '../../notifications/templates';
+import { SettingsService } from '../../settings/settings.service';
 import { BookingLedger } from '../bookings/booking-ledger';
 import { BookingStore } from '../bookings/booking.store';
 import { BookingPaymentEvents } from '../bookings/booking-payment-events.service';
@@ -24,11 +25,15 @@ import { PaymentRuleError } from './domain/payment-rule-error';
 import { PaymentRefund } from './entities/payment-refund.entity';
 import { PaymentTransaction } from './entities/payment-transaction.entity';
 import { RefundPart } from './entities/refund-part.entity';
+import { RefundRequest, RefundRequestStatus } from './entities/refund-request.entity';
 import { PaymentLedger } from './payment-ledger';
 import { ExceptionalRefundDto } from './payments.dto';
 import {
   bookingNotVisible,
   chargeNotCancellable,
+  refundRequestClosed,
+  refundRequestNotFound,
+  refundRequestSamePerson,
   toPaymentError,
   transactionNotFound,
 } from './payments.errors';
@@ -55,6 +60,8 @@ export class PaymentAdminService {
     private readonly transactions: Repository<PaymentTransaction>,
     @InjectRepository(PaymentRefund) private readonly refunds: Repository<PaymentRefund>,
     @InjectRepository(RefundPart) private readonly parts: Repository<RefundPart>,
+    @InjectRepository(RefundRequest) private readonly requests: Repository<RefundRequest>,
+    private readonly settings: SettingsService,
     private readonly ledger: PaymentLedger,
     private readonly bookingLedger: BookingLedger,
     private readonly store: BookingStore,
@@ -101,45 +108,134 @@ export class PaymentAdminService {
   }
 
   /**
-   * Remboursement exceptionnel (MFC-06D §4) : demandé via la réservation pour rester cohérent avec
-   * son historique. Contrôle et enregistrement sous verrou : deux demandes simultanées ne peuvent
-   * pas dépasser la location et les frais encaissés (la caution reste au séquestre).
+   * Remboursement exceptionnel (MFC-06D §4, WF-32) : enregistré comme demande. Sous le seuil
+   * configuré il part aussitôt ; au-delà, il attend un autre membre du staff. Le seuil s'applique
+   * au cumul de la réservation : fractionner une demande ne l'évite pas.
    */
-  async exceptionalRefund(actorId: string, bookingId: string, dto: ExceptionalRefundDto) {
+  async requestRefund(actorId: string, bookingId: string, dto: ExceptionalRefundDto) {
     const booking = await this.store.getById(bookingId);
-    const rental = dto.rentalAmount;
-    const fee = dto.serviceFeeAmount ?? 0;
-    const lines = [
-      { kind: PaymentLineKind.Rental, amount: rental },
-      { kind: PaymentLineKind.ServiceFee, amount: fee },
-    ];
-    const request = await this.store.manager.transaction(async (manager) => {
-      await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`refund:${bookingId}`]);
+    const serviceFeeAmount = dto.serviceFeeAmount ?? 0;
+    const amount = dto.rentalAmount + serviceFeeAmount;
+    const { request, immediate } = await this.store.manager.transaction(async (manager) => {
+      await this.lockRefunds(manager, bookingId);
+      await this.assertRefundable(manager, booking, dto.rentalAmount, serviceFeeAmount);
+      const approved = await manager.findBy(RefundRequest, {
+        bookingId,
+        status: RefundRequestStatus.Approved,
+      });
+      const cumulated = approved.reduce((sum, r) => sum + r.rentalAmount + r.serviceFeeAmount, 0);
+      return {
+        immediate: cumulated + amount <= this.settings.get('payments.refundApprovalThreshold'),
+        request: await manager.save(
+          manager.create(RefundRequest, {
+            bookingId,
+            status: RefundRequestStatus.Pending,
+            rentalAmount: dto.rentalAmount,
+            serviceFeeAmount,
+            reason: dto.reason,
+            comment: dto.comment ?? null,
+            requestedBy: actorId,
+          }),
+        ),
+      };
+    });
+    if (!immediate) return { request, refund: null };
+    return this.execute(request, actorId, null);
+  }
+
+  async approveRefund(actorId: string, requestId: string, comment?: string) {
+    const request = await this.pendingRequest(requestId);
+    if (request.requestedBy === actorId) throw refundRequestSamePerson();
+    return this.execute(request, actorId, comment ?? null);
+  }
+
+  /** Le demandeur peut aussi retirer sa propre demande. */
+  async rejectRefund(actorId: string, requestId: string, comment?: string) {
+    await this.pendingRequest(requestId);
+    await this.close(this.store.manager, requestId, {
+      status: RefundRequestStatus.Rejected,
+      decidedBy: actorId,
+      decisionComment: comment ?? null,
+    });
+    return this.requests.findOneByOrFail({ id: requestId });
+  }
+
+  async refundRequests(status: RefundRequestStatus | undefined, page: number, pageSize: number) {
+    const [items, total] = await this.requests.findAndCount({
+      where: { status: status ?? RefundRequestStatus.Pending },
+      order: { createdAt: 'ASC' },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    });
+    return { items, total, page, pageSize };
+  }
+
+  /**
+   * Passe par la réservation pour rester cohérent avec son historique. Contrôle et enregistrement
+   * sous verrou : deux demandes simultanées ne peuvent pas dépasser la location et les frais
+   * encaissés (la caution reste au séquestre).
+   */
+  private async execute(request: RefundRequest, approverId: string, comment: string | null) {
+    const booking = await this.store.getById(request.bookingId);
+    const { rentalAmount: rental, serviceFeeAmount: fee, reason } = request;
+    const payment = await this.store.manager.transaction(async (manager) => {
+      await this.lockRefunds(manager, booking.id);
+      await this.close(manager, request.id, {
+        status: RefundRequestStatus.Approved,
+        decidedBy: approverId,
+        decisionComment: comment,
+      });
       await this.assertRefundable(manager, booking, rental, fee);
       const recorded = await this.bookingLedger.recordRefund(manager, {
         booking,
-        lines,
+        lines: [
+          { kind: PaymentLineKind.Rental, amount: rental },
+          { kind: PaymentLineKind.ServiceFee, amount: fee },
+        ],
         purpose: 'EXCEPTIONAL',
       });
       await this.store.record(
         booking.id,
         {
           type: 'EXCEPTIONAL_REFUND',
-          actorId,
-          details: { amount: rental + fee, reason: dto.reason, comment: dto.comment ?? null },
+          actorId: request.requestedBy,
+          details: { amount: rental + fee, reason, comment: request.comment, approverId },
         },
         manager,
       );
       return recorded!;
     });
-    await this.bookingLedger.sendRefund(booking, request, `EXCEPTIONAL_${dto.reason}`);
+    await this.bookingLedger.sendRefund(booking, payment, `EXCEPTIONAL_${reason}`);
     await this.notifications.notify({
       userId: booking.renterId,
       template: NotificationTemplate.BookingRefundInitiated,
       params: { amount: formatXof(rental + fee), reference: booking.reference },
     });
-    const refund = await this.refunds.findOneByOrFail({ bookingPaymentId: request.id });
-    return toRefundView(refund, await this.parts.findBy({ refundId: refund.id }));
+    const refund = await this.refunds.findOneByOrFail({ bookingPaymentId: payment.id });
+    return {
+      request: await this.requests.findOneByOrFail({ id: request.id }),
+      refund: toRefundView(refund, await this.parts.findBy({ refundId: refund.id })),
+    };
+  }
+
+  private lockRefunds(manager: EntityManager, bookingId: string) {
+    return manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`refund:${bookingId}`]);
+  }
+
+  private async pendingRequest(id: string): Promise<RefundRequest> {
+    const request = await this.requests.findOneBy({ id });
+    if (!request) throw refundRequestNotFound();
+    if (request.status !== RefundRequestStatus.Pending) throw refundRequestClosed();
+    return request;
+  }
+
+  private async close(manager: EntityManager, id: string, decision: Partial<RefundRequest>) {
+    const closed = await manager.update(
+      RefundRequest,
+      { id, status: RefundRequestStatus.Pending },
+      { ...decision, decidedAt: this.clock.now() },
+    );
+    if (closed.affected !== 1) throw refundRequestClosed();
   }
 
   /** Annulation d'une session en attente (MFC-06A §9) : le locataire peut payer à nouveau. */

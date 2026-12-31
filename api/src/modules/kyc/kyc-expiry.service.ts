@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, LessThan, LessThanOrEqual, Repository } from 'typeorm';
+import { PeriodicTasks } from '../../common/jobs/periodic-tasks';
 import { SettingsService } from '../../settings/settings.service';
 import { KycStatus } from './domain/kyc-status';
 import { KycFile } from './entities/kyc-file.entity';
@@ -11,17 +12,21 @@ const DAY_MS = 86_400_000;
 
 /**
  * Expiration des dossiers validés et relance avant expiration (MFC-02G §5).
- * Appliquée à la lecture (statut toujours juste) et par runMaintenance, à brancher sur un
- * planificateur quand la file de tâches (BullMQ) existera.
+ * Appliquée à la lecture (statut toujours juste) et par le balayage régulier.
  */
 @Injectable()
-export class KycExpiryService {
+export class KycExpiryService implements OnModuleInit {
   constructor(
     @InjectRepository(KycFile) private readonly files: Repository<KycFile>,
     private readonly store: KycFileStore,
     private readonly notifier: KycNotifier,
     private readonly settings: SettingsService,
+    private readonly tasks: PeriodicTasks,
   ) {}
+
+  onModuleInit(): void {
+    this.tasks.register({ name: 'Dossiers KYC', run: () => this.runMaintenance() });
+  }
 
   async refresh(file: KycFile, now = new Date()): Promise<KycFile> {
     const dossier = this.store.dossierOf(file);

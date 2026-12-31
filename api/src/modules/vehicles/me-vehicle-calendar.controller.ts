@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { AuthUser, CurrentUser, Roles } from '../../common/auth/auth-user';
+import { Delegable, FleetPermission } from '../../common/auth/delegation';
 import { UserRole } from '../users/entities/user.entity';
 import { VehicleCalendarService } from './vehicle-calendar.service';
 import { VehicleMaintenanceService } from './vehicle-maintenance.service';
@@ -29,6 +30,7 @@ const MaintenanceId = () => Param('maintenanceId', ParseUUIDPipe);
 /** Calendrier et blocages (MFC-03D), maintenances et incidents (MFC-03H). */
 @Controller('me/vehicles/:id')
 @Roles(UserRole.Owner)
+@Delegable(FleetPermission.Calendar)
 export class MeVehicleCalendarController {
   constructor(
     private readonly calendar: VehicleCalendarService,
@@ -42,7 +44,9 @@ export class MeVehicleCalendarController {
 
   @Post('blocks')
   createBlock(@CurrentUser() user: AuthUser, @Id() id: string, @Body() dto: BlockDto) {
-    return this.calendar.createBlock(user.id, id, dto);
+    return dto.repeat
+      ? this.calendar.createSeries(user.id, id, dto, dto.repeat)
+      : this.calendar.createBlock(user.id, id, dto);
   }
 
   @Delete('blocks/:blockId')
@@ -51,8 +55,11 @@ export class MeVehicleCalendarController {
     @CurrentUser() user: AuthUser,
     @Id() id: string,
     @Param('blockId', ParseUUIDPipe) blockId: string,
+    @Query('series') series?: string,
   ) {
-    return this.calendar.removeBlock(user.id, id, blockId);
+    return series === 'true'
+      ? this.calendar.removeSeries(user.id, id, blockId)
+      : this.calendar.removeBlock(user.id, id, blockId);
   }
 
   @Get('maintenances')

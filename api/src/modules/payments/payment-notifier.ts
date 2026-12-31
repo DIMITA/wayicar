@@ -8,6 +8,7 @@ import { Booking } from '../bookings/entities/booking.entity';
 import { PayoutBlocker } from './domain/payout';
 import { PaymentRefund } from './entities/payment-refund.entity';
 import { Payout } from './entities/payout.entity';
+import { WALLET_OPERATOR } from './wallet/wallet-rail';
 
 const BLOCKER_ACTIONS: Record<PayoutBlocker, string> = {
   [PayoutBlocker.AccountMissing]:
@@ -35,8 +36,10 @@ export class PaymentNotifier {
     });
   }
 
-  payoutPaid(payout: Payout, receiptNumber: string): Promise<void> {
-    return this.notifications.notify({
+  /** Sur le wallet, « Wallet crédité » l'annonce déjà. */
+  async payoutPaid(payout: Payout, receiptNumber: string): Promise<void> {
+    if (payout.operator === WALLET_OPERATOR) return;
+    await this.notifications.notify({
       userId: payout.ownerId,
       template: T.PayoutPaid,
       link: { type: 'PAYOUT', id: payout.id },

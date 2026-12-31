@@ -21,7 +21,10 @@ export type ContractEventType =
   | 'INTEGRITY_ANOMALY'
   | 'PROOF_VIEWED'
   | 'PROOF_EXPORTED'
-  | 'ACCESS_DENIED';
+  | 'ACCESS_DENIED'
+  | 'SHARED'
+  | 'SHARE_OPENED'
+  | 'SHARE_REVOKED';
 
 /**
  * Journal d'audit du dossier contractuel (MFC-07G §4 « Journal d'audit », MFC-07E §6 « chaque

@@ -106,12 +106,30 @@ export class ContractQueryService {
     variant?: PdfVariant,
   ): Promise<PdfFile> {
     const { document, access } = await this.access.document(user, client, documentId);
+    return this.download(document, this.actor(user, access, client), 'DOWNLOADED', {}, variant);
+  }
+
+  /** Document ouvert par un lien temporaire : sans compte, donc sans auteur au journal. */
+  sharedPdf(document: ContractDocument, client: ClientContext, shareId: string): Promise<PdfFile> {
+    const actor: Actor = { id: null, role: 'LINK', client };
+    return this.download(document, actor, 'SHARE_OPENED', { shareId });
+  }
+
+  private async download(
+    document: ContractDocument,
+    actor: Actor,
+    event: ContractEventType,
+    details: Record<string, unknown>,
+    variant?: PdfVariant,
+  ): Promise<PdfFile> {
     const signed = variant !== PdfVariant.Original && !!document.signedStorageKey;
     const key = signed ? document.signedStorageKey! : document.storageKey;
     const expected = signed ? document.signedSha256! : document.sha256;
-    const actor = this.actor(user, access, client);
     const content = await this.readVerified(document, key, expected, actor);
-    await this.trace(document, 'DOWNLOADED', actor, { variant: signed ? 'SIGNED' : 'ORIGINAL' });
+    await this.trace(document, event, actor, {
+      ...details,
+      variant: signed ? 'SIGNED' : 'ORIGINAL',
+    });
     const suffix = signed ? '-signe' : `-v${document.version}`;
     return { filename: `${document.number}${suffix}.pdf`, content };
   }

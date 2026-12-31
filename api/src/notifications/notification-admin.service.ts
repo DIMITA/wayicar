@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, LessThan, Repository, SelectQueryBuilder } from 'typeorm';
+import { In, Repository, SelectQueryBuilder } from 'typeorm';
 import { Clock } from '../common/clock/clock';
 import { toCsv } from '../common/csv/csv';
 import { User } from '../modules/users/entities/user.entity';
+import { EvidenceHoldsService } from '../modules/administration/evidence-holds.service';
 import { SettingsService } from '../settings/settings.service';
 import { DeliveryStatus } from './domain/delivery';
 import { EXTERNAL_CHANNELS, ExternalChannel } from './domain/notification-catalog';
@@ -33,6 +34,7 @@ export class NotificationAdminService {
     private readonly journal: NotificationJournal,
     private readonly settings: SettingsService,
     private readonly clock: Clock,
+    private readonly holds: EvidenceHoldsService,
   ) {}
 
   async search(query: AdminNotificationQueryDto) {
@@ -214,7 +216,8 @@ export class NotificationAdminService {
 
   /** Suppression définitive par l'administration (MFC-09D §9) ; le journal la garde. */
   async hardDelete(id: string, actor: NotificationActor): Promise<void> {
-    await this.get(id);
+    const { userId } = await this.get(id);
+    await this.holds.assertNotHeld(userId);
     await this.inbox.delete({ id });
     await this.journal.record({ type: 'HARD_DELETED', notificationId: id, actor });
   }
@@ -223,7 +226,12 @@ export class NotificationAdminService {
   async purge(actor: NotificationActor) {
     const days = this.settings.get('notifications.historyRetentionDays');
     const before = new Date(this.clock.now().getTime() - days * DAY_MS);
-    const result = await this.inbox.delete({ createdAt: LessThan(before) });
+    const result = await this.inbox
+      .createQueryBuilder()
+      .delete()
+      .where('"createdAt" < :before', { before })
+      .andWhere(`"userId" NOT IN (SELECT "objectId" FROM evidence_holds WHERE "liftedAt" IS NULL)`)
+      .execute();
     const purged = result.affected ?? 0;
     await this.journal.record({ type: 'PURGED', actor, details: { before, purged } });
     return { purged, before };

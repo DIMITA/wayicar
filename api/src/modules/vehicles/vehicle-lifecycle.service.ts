@@ -7,14 +7,17 @@ import { NotificationTemplate } from '../../notifications/templates';
 import { SettingsService } from '../../settings/settings.service';
 import { PrivateFileStorage } from '../../storage/private-file-storage';
 import { SecurityEventType } from '../security-events/security-event.entity';
+import { EvidenceHoldsService } from '../administration/evidence-holds.service';
 import { SecurityEventsService } from '../security-events/security-events.service';
+import { KycGate, KycPurpose } from '../kyc/kyc-gate';
 import { UserRole } from '../users/entities/user.entity';
 import { purgeEligibility } from './domain/vehicle-lifecycle';
-import { VehicleAction } from './domain/vehicle-status';
+import { VehicleAction, VehicleStatus } from './domain/vehicle-status';
 import { VehicleDocument } from './entities/vehicle-document.entity';
 import { VehiclePhoto } from './entities/vehicle-photo.entity';
 import { Vehicle } from './entities/vehicle.entity';
 import { VehicleBookings } from './vehicle-bookings.port';
+import { VehicleCompliance } from './vehicle-compliance';
 import { VehicleNotifier } from './vehicle-notifier';
 import { VehiclePhotoFiles } from './vehicle-photo-files';
 import { VehicleStore } from './vehicle.store';
@@ -24,6 +27,7 @@ import {
   applyRule,
   isUniqueViolation,
   plateAlreadyUsed,
+  vehicleIncomplete,
   vinAlreadyUsed,
 } from './vehicles.errors';
 import { OwnerVehicleView, toHistoryView } from './vehicles.view';
@@ -36,12 +40,32 @@ export class VehicleLifecycleService {
     private readonly store: VehicleStore,
     private readonly views: VehicleViews,
     private readonly bookings: VehicleBookings,
+    private readonly compliance: VehicleCompliance,
+    private readonly kycGate: KycGate,
     private readonly notifier: VehicleNotifier,
     private readonly photoFiles: VehiclePhotoFiles,
     private readonly privateFiles: PrivateFileStorage,
     private readonly settings: SettingsService,
     private readonly securityEvents: SecurityEventsService,
+    private readonly holds: EvidenceHoldsService,
   ) {}
+
+  /** Pause (WF-07) : hors du catalogue, les réservations déjà prises sont honorées. */
+  async pause(ownerId: string, id: string): Promise<OwnerVehicleView> {
+    const vehicle = await this.store.getOwned(ownerId, id);
+    return this.move(vehicle, VehicleAction.Pause, ownerId);
+  }
+
+  /** Reprise sans nouvelle revue, si l'annonce et l'identité du propriétaire sont toujours valides. */
+  async resume(ownerId: string, id: string): Promise<OwnerVehicleView> {
+    const vehicle = await this.store.getOwned(ownerId, id);
+    if (vehicle.status === VehicleStatus.Paused) {
+      await this.kycGate.assertVerified(ownerId, KycPurpose.Listing);
+      const readiness = await this.compliance.readiness(vehicle, 'APPROVE');
+      if (!readiness.ready) throw vehicleIncomplete(readiness);
+    }
+    return this.move(vehicle, VehicleAction.Resume, ownerId);
+  }
 
   /** L'archivage retire immédiatement le véhicule du catalogue (MFC-03I §6). */
   archive(ownerId: string, id: string): Promise<OwnerVehicleView> {
@@ -89,6 +113,7 @@ export class VehicleLifecycleService {
    */
   async purge(actorId: string, id: string, client: ClientContext): Promise<void> {
     const vehicle = await this.store.getById(id);
+    await this.holds.assertNotHeld(id, vehicle.ownerId);
     if (await this.bookings.hasActiveOrUpcoming(id, new Date())) throw activeBookings();
     const hasBookingHistory = await this.bookings.hasHistory(id);
     const eligibility = applyRule(() =>
@@ -146,12 +171,16 @@ export class VehicleLifecycleService {
   ): Promise<OwnerVehicleView> {
     const vehicle = await this.store.getOwned(ownerId, id);
     if (await this.bookings.hasActiveOrUpcoming(id, new Date())) throw activeBookings();
-    const { vehicle: withdrawn } = await this.store.transition({
-      vehicle,
-      action,
-      actorId: ownerId,
-    });
-    await this.notifier.statusChanged(withdrawn, action);
-    return this.views.owner(withdrawn);
+    return this.move(vehicle, action, ownerId);
+  }
+
+  private async move(
+    vehicle: Vehicle,
+    action: VehicleAction,
+    actorId: string,
+  ): Promise<OwnerVehicleView> {
+    const { vehicle: moved } = await this.store.transition({ vehicle, action, actorId });
+    await this.notifier.statusChanged(moved, action);
+    return this.views.owner(moved);
   }
 }

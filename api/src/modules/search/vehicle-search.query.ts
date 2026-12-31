@@ -6,6 +6,7 @@ import { isoDate } from '../kyc/kyc-file.store';
 import { KycStatus, UserStatus } from '../users/entities/user.entity';
 import { VehicleDocumentStatus } from '../vehicles/domain/vehicle-documents';
 import { MaintenanceState } from '../vehicles/domain/vehicle-maintenance';
+import { AutomaticDiscounts } from '../vehicles/domain/vehicle-pricing';
 import { VehiclePhotoStatus } from '../vehicles/domain/vehicle-photos';
 import { VehicleStatus } from '../vehicles/domain/vehicle-status';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
@@ -39,6 +40,10 @@ export interface SearchRow {
   approxLongitude: number | null;
   distanceMeters: number | null;
   dailyPrice: number;
+  halfDayPrice: number | null;
+  weekendPrice: number | null;
+  automaticDiscounts: AutomaticDiscounts | null;
+  delivery: boolean;
   weeklyDiscountPercent: number;
   monthlyDiscountPercent: number;
   minRentalDays: number;
@@ -201,6 +206,10 @@ export class VehicleSearchQuery {
       qb.andWhere('v.id NOT IN (:...bookedIds)', { bookedIds: ctx.bookedIds });
     if (criteria.period) {
       qb.andWhere(
+        `CAST(:requestedStart AS timestamptz) >= CAST(:noticeFrom AS timestamptz) + v."minNoticeHours" * interval '1 hour'`,
+        { requestedStart: criteria.period.startAt, noticeFrom: ctx.now },
+      );
+      qb.andWhere(
         'v."minRentalDays" <= :days AND (v."maxRentalDays" IS NULL OR v."maxRentalDays" >= :days)',
         { days: criteria.period.days },
       );
@@ -306,6 +315,9 @@ export class VehicleSearchQuery {
     if (filters.minReviews !== null) {
       where('v."ratingCount" >= :minReviews', { minReviews: filters.minReviews });
     }
+    if (filters.delivery !== null) {
+      qb.andWhere(`v.delivery IS ${filters.delivery ? 'NOT NULL' : 'NULL'}`);
+    }
     if (filters.equipment.length) {
       where('v.equipment @> ARRAY[:...equipment]::varchar[]', { equipment: filters.equipment });
     }
@@ -398,6 +410,10 @@ export class VehicleSearchQuery {
       `${this.publicCoordinate('X')} AS "approxLongitude"`,
       `${criteria.point ? this.distance() : 'NULL'} AS "distanceMeters"`,
       'v."dailyPrice" AS "dailyPrice"',
+      'v."halfDayPrice" AS "halfDayPrice"',
+      'v."weekendPrice" AS "weekendPrice"',
+      'v."automaticDiscounts" AS "automaticDiscounts"',
+      '(v.delivery IS NOT NULL) AS "delivery"',
       'v."weeklyDiscountPercent" AS "weeklyDiscountPercent"',
       'v."monthlyDiscountPercent" AS "monthlyDiscountPercent"',
       'v."minRentalDays" AS "minRentalDays"',
@@ -422,6 +438,8 @@ export class VehicleSearchQuery {
       approxLongitude: float(row.approxLongitude),
       distanceMeters: float(row.distanceMeters),
       dailyPrice: Number(row.dailyPrice),
+      halfDayPrice: float(row.halfDayPrice),
+      weekendPrice: float(row.weekendPrice),
       weeklyDiscountPercent: Number(row.weeklyDiscountPercent),
       monthlyDiscountPercent: Number(row.monthlyDiscountPercent),
       minRentalDays: Number(row.minRentalDays),

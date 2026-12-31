@@ -10,6 +10,7 @@ const policy: PricingPolicy = {
 };
 const terms = {
   dailyPrice: 30_000,
+  halfDayPrice: null,
   weeklyDiscountPercent: 10,
   monthlyDiscountPercent: 0,
   minRentalDays: 2,

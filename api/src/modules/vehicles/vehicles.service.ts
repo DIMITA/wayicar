@@ -23,6 +23,7 @@ import {
   applyRule,
   isUniqueViolation,
   plateAlreadyUsed,
+  vehicleIncomplete,
   vehicleLocked,
   vinAlreadyUsed,
 } from './vehicles.errors';
@@ -33,6 +34,50 @@ type FieldsDto = Omit<UpdateVehicleDto, 'latitude' | 'longitude'> & {
   latitude?: number;
   longitude?: number;
 };
+
+const DUPLICATED_FIELDS = [
+  'brand',
+  'model',
+  'version',
+  'year',
+  'energy',
+  'transmission',
+  'seats',
+  'doors',
+  'color',
+  'category',
+  'powerHp',
+  'trunkLitres',
+  'evRangeKm',
+  'evPlugType',
+  'evChargingKw',
+  'description',
+  'equipment',
+  'options',
+  'countryCode',
+  'city',
+  'locationLabel',
+  'address',
+  'location',
+  'handoverStartTime',
+  'handoverEndTime',
+  'dailyPrice',
+  'halfDayPrice',
+  'weekendPrice',
+  'automaticDiscounts',
+  'minNoticeHours',
+  'delivery',
+  'weeklyDiscountPercent',
+  'monthlyDiscountPercent',
+  'minRentalDays',
+  'maxRentalDays',
+  'includedKmPerDay',
+  'extraKmPrice',
+  'depositAmount',
+  'cancellationPolicy',
+  'instantBooking',
+  'rentalRules',
+] as const satisfies (keyof Vehicle)[];
 
 const HISTORY_EXCLUDED = new Set(['updatedAt', 'createdAt']);
 
@@ -61,6 +106,30 @@ export class VehiclesService {
       action: 'CREATED',
       actorId: ownerId,
       toStatus: VehicleStatus.Draft,
+    });
+    return this.views.owner(vehicle);
+  }
+
+  /**
+   * Copie d'une annonce pour un véhicule semblable (MFC-12B). Documents, photos, VIN et
+   * kilométrage ne sont pas repris : ils appartiennent au véhicule d'origine.
+   */
+  async duplicate(ownerId: string, id: string, plateNumber: string): Promise<OwnerVehicleView> {
+    await this.kycGate.assertVerified(ownerId, KycPurpose.Listing);
+    const source = await this.store.getOwned(ownerId, id);
+    const draft = this.vehicles.create({
+      ...Object.fromEntries(DUPLICATED_FIELDS.map((field) => [field, source[field]])),
+      ownerId,
+      status: VehicleStatus.Draft,
+    });
+    this.apply(draft, this.normalize({ plateNumber }));
+    await this.assertIdentifiersFree(draft);
+    const vehicle = await this.saveUnique(draft);
+    await this.store.record(vehicle, {
+      action: 'CREATED',
+      actorId: ownerId,
+      toStatus: VehicleStatus.Draft,
+      details: { duplicatedFrom: id },
     });
     return this.views.owner(vehicle);
   }
@@ -95,7 +164,8 @@ export class VehiclesService {
     await this.saveUnique(updated);
     const critical = this.settings.get('vehicles.criticalFields');
     const criticalChange = Object.keys(changes).some((field) => critical.includes(field));
-    if (criticalChange && vehicle.status === VehicleStatus.Published) {
+    const approved = [VehicleStatus.Published, VehicleStatus.Paused].includes(vehicle.status);
+    if (criticalChange && approved) {
       const { vehicle: moved } = await this.store.transition({
         vehicle: updated,
         action: VehicleAction.Revalidate,
@@ -152,12 +222,7 @@ export class VehiclesService {
     await this.kycGate.assertVerified(ownerId, KycPurpose.Listing);
     const readiness = await this.compliance.readiness(vehicle, 'SUBMIT');
     if (!readiness.ready) {
-      throw new DomainError(
-        'VEHICLE_INCOMPLETE',
-        'Votre annonce est incomplète. Complétez les éléments manquants avant de la soumettre.',
-        HttpStatus.UNPROCESSABLE_ENTITY,
-        { ...readiness },
-      );
+      throw vehicleIncomplete(readiness);
     }
     const { vehicle: submitted } = await this.store.transition({
       vehicle,

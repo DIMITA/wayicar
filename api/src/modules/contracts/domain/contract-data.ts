@@ -118,6 +118,7 @@ const IDENTITY_KINDS: Record<string, string> = {
 };
 
 const OPTION_LABELS: Record<string, string> = {
+  DELIVERY: 'Livraison du véhicule',
   CHILD_SEAT: 'Siège enfant',
   ROOF_RACK: 'Galerie de toit',
   BIKE_RACK: 'Porte-vélos',

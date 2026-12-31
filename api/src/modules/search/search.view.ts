@@ -42,6 +42,7 @@ export function toResultView(row: SearchRow, extras: ResultExtras) {
     },
     includedKmPerDay: row.includedKmPerDay,
     instantBooking: row.instantBooking,
+    delivery: row.delivery,
     rating: { average: row.ratingAverage, count: row.ratingCount },
     badges: extras.badges,
     favorite: extras.favorite,
