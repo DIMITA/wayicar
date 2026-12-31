@@ -228,6 +228,36 @@ void main() {
       verify(() => harness.repository.resolveMaintenance('v1', 'm1', 'Pièce changée')).called(1);
     });
 
+    testWidgets('notes the costs, null when left empty (MFC-12I)', (tester) async {
+      when(() => harness.repository.saveMaintenanceCosts('v1', 'm1', cost: 45000, provider: 'Garage Étoile', mileageKm: null))
+          .thenAnswer((_) async => const Success(null));
+      await pump(tester, [maintenanceJson()]);
+
+      await tapVisible(tester, find.text('Noter les coûts'));
+      await tester.enterText(find.byType(TextField).at(0), '45000');
+      await tester.enterText(find.byType(TextField).at(1), ' Garage Étoile ');
+      await tapVisible(tester, find.text('Enregistrer les coûts'));
+
+      expect(find.text('Coûts enregistrés.'), findsOneWidget);
+    });
+
+    testWidgets('shows the costs and sends a new invoice', (tester) async {
+      when(() => harness.repository.uploadMaintenanceInvoice('v1', 'm1', any())).thenAnswer((_) async => const Success(null));
+      await pump(tester, [
+        {...maintenanceJson(status: 'CLOSED'), 'cost': 45000, 'provider': 'Garage Étoile', 'mileageKm': 82000, 'hasInvoice': true},
+      ]);
+
+      expect(find.text(formatFcfa(45000)), findsOneWidget);
+      expect(find.text('Garage Étoile'), findsOneWidget);
+      expect(find.text('Télécharger la facture'), findsOneWidget);
+      await tapVisible(tester, find.text('Remplacer la facture'));
+      await tapVisible(tester, find.text('Prendre une photo'));
+
+      verify(() => harness.repository.uploadMaintenanceInvoice('v1', 'm1', any())).called(1);
+      expect(harness.capture.deleted, hasLength(1));
+      expect(find.text('Facture enregistrée.'), findsOneWidget);
+    });
+
     testWidgets('the declaration excludes the administrative immobilisation', (tester) async {
       await pump(tester, const []);
 

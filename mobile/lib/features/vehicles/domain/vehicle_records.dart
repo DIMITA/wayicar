@@ -165,6 +165,10 @@ class Maintenance {
     required this.description,
     required this.resolution,
     required this.critical,
+    this.cost,
+    this.provider,
+    this.mileageKm,
+    this.hasInvoice = false,
   });
 
   factory Maintenance.fromJson(Map<String, dynamic> json) => Maintenance(
@@ -176,6 +180,10 @@ class Maintenance {
         description: json['description'] as String?,
         resolution: json['resolution'] as String?,
         critical: json['critical'] as bool? ?? false,
+        cost: _int(json['cost']),
+        provider: json['provider'] as String?,
+        mileageKm: _int(json['mileageKm']),
+        hasInvoice: json['hasInvoice'] as bool? ?? false,
       );
 
   final String id;
@@ -190,6 +198,12 @@ class Maintenance {
 
   /// Only Wayicar can close it.
   final bool critical;
+
+  /// Paid by the owner, in FCFA (MFC-12I).
+  final int? cost;
+  final String? provider;
+  final int? mileageKm;
+  final bool hasInvoice;
 
   bool get isClosed => status == MaintenanceStatus.closed;
 

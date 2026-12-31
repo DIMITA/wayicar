@@ -14,7 +14,7 @@ class PublicConfig {
   final Map<String, bool> features;
 
   /// An unknown feature stays visible: the API has the last word.
-  bool isOpen(String feature) => features[feature] ?? true;
+  bool isOpen(String feature, {bool byDefault = true}) => features[feature] ?? byDefault;
 }
 
 final _remoteConfigProvider = FutureProvider<PublicConfig>((ref) async {

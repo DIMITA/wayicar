@@ -15,6 +15,12 @@ class PaymentOperator {
   /// The monthly invoice of the company the booking is made for (D-105).
   static const company = PaymentOperator('COMPANY', 'Facturer à l’entreprise');
 
+  /// Typed in the window of the provider: no card number goes through Wayicar.
+  static const card = PaymentOperator('CARD', 'Carte bancaire');
+
+  /// A bank account (IBAN) that receives the payouts.
+  static const bank = PaymentOperator('BANK', 'Virement bancaire');
+
   /// Offered when the list was never loaded (first use offline).
   static const fallback = [mtn, moov];
 
@@ -34,6 +40,9 @@ class PaymentOperator {
 
   /// Settled inside Wayicar: no number, no confirmation on the phone.
   bool get isInternal => this == wallet || this == company;
+
+  /// Charged on a Mobile Money number.
+  bool get needsPhone => !isInternal && this != card;
 
   Map<String, String> toJson() => {'code': code, 'label': label};
 

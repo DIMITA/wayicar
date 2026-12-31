@@ -46,6 +46,7 @@ abstract final class AppRoutes {
   static const bookingFinancesPattern = '/booking/:id/finances';
   static const messages = '/messages';
   static const archivedMessages = '/conversations/archives';
+  static const assistant = '/assistant';
   static const quickReplies = '/conversations/reponses-rapides';
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';

@@ -80,7 +80,7 @@ class PaymentFormView extends StatelessWidget {
                   ),
                 ],
                 AppSpacing.gap16,
-                if (!selected.isInternal) ...[
+                if (selected.needsPhone) ...[
                   LabelledField(
                     label: 'Numéro ${selected.label}',
                     helperText: helperText,

@@ -195,7 +195,7 @@ String transactionStatusLabel(TransactionType type, String status) {
 /// loaded), else from the default operators; an unknown code shows as is.
 String operatorLabel(String? code, [List<PaymentOperator> known = PaymentOperator.fallback]) {
   if (code == null) return 'Mobile Money';
-  for (final operator in [...known, ...PaymentOperator.fallback, PaymentOperator.wallet, PaymentOperator.company]) {
+  for (final operator in [...known, ...PaymentOperator.fallback, PaymentOperator.wallet, PaymentOperator.company, PaymentOperator.card, PaymentOperator.bank]) {
     if (operator.code == code) return operator.label;
   }
   return code;

@@ -43,6 +43,8 @@ const _timelineLabels = {
   'APPEALED': 'Recours déposé',
   'APPEAL_DECIDED': 'Recours examiné',
   'AGREEMENT_LAPSED': 'Accord non confirmé',
+  'INSURER_NOTIFIED': 'Dossier transmis à l’assureur',
+  'INSURER_ANSWERED': 'Réponse de l’assureur reçue',
   'EXECUTED': 'Décision appliquée',
   'CLOSED': 'Dossier clos',
 };

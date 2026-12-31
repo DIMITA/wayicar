@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/app_failure.dart';
@@ -6,6 +7,10 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/clock.dart';
 import '../../../../core/utils/date_formats.dart';
+import '../../../../core/utils/fcfa_formatter.dart';
+import '../../../../shared/data/file_download.dart';
+import '../../../../shared/media/photo_capture.dart';
+import '../../../../shared/widgets/amount_row.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/app_dropdown_field.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -15,6 +20,9 @@ import '../../../../shared/widgets/form_screen.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../kyc/presentation/widgets/kyc_form_fields.dart';
+import '../../../profile/data/photo_picker.dart' show PhotoSource;
+import '../../../profile/presentation/widgets/photo_source_sheet.dart';
+import '../../data/vehicle_providers.dart';
 import '../../domain/field_errors.dart';
 import '../../domain/vehicle_codes.dart';
 import '../../domain/vehicle_records.dart';
@@ -90,6 +98,35 @@ class VehicleMaintenanceScreen extends ConsumerWidget {
       if (context.mounted) showMessage(context, failure?.message ?? 'Intervention close : le véhicule est de nouveau disponible.');
     }
 
+    Future<void> editCosts(Maintenance maintenance) async {
+      final saved = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _CostsSheet(vehicleId: vehicleId, maintenance: maintenance),
+      );
+      if ((saved ?? false) && context.mounted) showMessage(context, 'Coûts enregistrés.');
+    }
+
+    Future<void> addInvoice(Maintenance maintenance) async {
+      final source = await showPhotoSourceSheet(context);
+      if (source == null) return;
+      final outcome = await controller.addInvoice(
+        maintenance.id,
+        source == PhotoSource.camera ? CaptureSource.camera : CaptureSource.gallery,
+      );
+      if (outcome == null || !context.mounted) return;
+      showMessage(context, outcome.failure?.message ?? 'Facture enregistrée.');
+    }
+
+    Future<void> downloadInvoice(Maintenance maintenance) async {
+      final message = await savedFileMessage(
+        await ref.read(vehicleRepositoryProvider).maintenanceInvoice(vehicleId, maintenance.id),
+        ref.read(fileSaverProvider),
+      );
+      if (context.mounted) showMessage(context, message);
+    }
+
     return Scaffold(
       appBar: const AppHeader(title: 'Maintenances et incidents'),
       body: ListView(
@@ -112,6 +149,9 @@ class VehicleMaintenanceScreen extends ConsumerWidget {
                       onExtend: () => extend(maintenance),
                       onResolve: () => resolve(maintenance),
                       onClose: () => close(maintenance),
+                      onCosts: () => editCosts(maintenance),
+                      onAddInvoice: () => addInvoice(maintenance),
+                      onInvoice: () => downloadInvoice(maintenance),
                     ),
                     AppSpacing.gap12,
                   ],
@@ -136,6 +176,9 @@ class _MaintenanceCard extends StatelessWidget {
     required this.onExtend,
     required this.onResolve,
     required this.onClose,
+    required this.onCosts,
+    required this.onAddInvoice,
+    required this.onInvoice,
   });
 
   final Maintenance maintenance;
@@ -143,6 +186,9 @@ class _MaintenanceCard extends StatelessWidget {
   final VoidCallback onExtend;
   final VoidCallback onResolve;
   final VoidCallback onClose;
+  final VoidCallback onCosts;
+  final VoidCallback onAddInvoice;
+  final VoidCallback onInvoice;
 
   @override
   Widget build(BuildContext context) {
@@ -168,17 +214,110 @@ class _MaintenanceCard extends StatelessWidget {
             AppSpacing.gap4,
             Text('Clôture par l’équipe Wayicar après vérification.', style: context.textStyles.bodySmall),
           ],
+          if (maintenance.cost case final cost?) AmountRow('Coût', formatFcfa(cost)),
+          if (maintenance.provider case final provider?) AmountRow('Garage', provider),
+          if (maintenance.mileageKm case final km?) AmountRow('Kilométrage', '${formatThousands(km)} km'),
           Wrap(
             children: [
               if (maintenance.canExtend) TextButton(onPressed: onExtend, child: const Text('Prolonger')),
               if (maintenance.canResolve) TextButton(onPressed: onResolve, child: const Text('Indiquer la résolution')),
               if (maintenance.canClose) TextButton(onPressed: onClose, child: const Text('Clôturer')),
+              TextButton(onPressed: onCosts, child: const Text('Noter les coûts')),
+              TextButton(
+                onPressed: onAddInvoice,
+                child: Text(maintenance.hasInvoice ? 'Remplacer la facture' : 'Ajouter la facture'),
+              ),
+              if (maintenance.hasInvoice) TextButton(onPressed: onInvoice, child: const Text('Télécharger la facture')),
             ],
           ),
         ],
       ),
     );
   }
+}
+
+/// What the intervention cost, for the results of the vehicle (MFC-12I).
+class _CostsSheet extends ConsumerStatefulWidget {
+  const _CostsSheet({required this.vehicleId, required this.maintenance});
+
+  final String vehicleId;
+  final Maintenance maintenance;
+
+  @override
+  ConsumerState<_CostsSheet> createState() => _CostsSheetState();
+}
+
+class _CostsSheetState extends ConsumerState<_CostsSheet> {
+  late final _cost = TextEditingController(text: widget.maintenance.cost?.toString());
+  late final _provider = TextEditingController(text: widget.maintenance.provider);
+  late final _mileage = TextEditingController(text: widget.maintenance.mileageKm?.toString());
+  AppFailure? _failure;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _cost.dispose();
+    _provider.dispose();
+    _mileage.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _saving = true;
+      _failure = null;
+    });
+    final failure = await ref.read(maintenancesProvider(widget.vehicleId).notifier).saveCosts(
+          widget.maintenance.id,
+          cost: int.tryParse(_cost.text),
+          provider: _provider.text,
+          mileageKm: int.tryParse(_mileage.text),
+        );
+    if (!mounted) return;
+    if (failure == null) return Navigator.of(context).pop(true);
+    setState(() {
+      _saving = false;
+      _failure = failure;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.screenMargin,
+            0,
+            AppSpacing.screenMargin,
+            AppSpacing.s16 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Coûts de l’intervention', style: context.textStyles.titleMedium),
+              AppSpacing.gap16,
+              AppTextField(
+                label: 'Coût (FCFA)',
+                controller: _cost,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+              AppSpacing.gap16,
+              AppTextField(label: 'Garage', controller: _provider, maxLength: 120),
+              AppSpacing.gap16,
+              AppTextField(
+                label: 'Kilométrage',
+                controller: _mileage,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+              if (_failure case final failure?) ...[AppSpacing.gap8, FailureMessage(failure.message)],
+              AppSpacing.gap16,
+              PrimaryButton(label: 'Enregistrer les coûts', isLoading: _saving, onPressed: _save),
+            ],
+          ),
+        ),
+      );
 }
 
 class _ResolutionDialog extends StatefulWidget {

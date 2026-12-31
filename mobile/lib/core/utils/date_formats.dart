@@ -82,3 +82,10 @@ String formatShortDay(DateTime day) => DateFormat('d MMM', 'fr').format(day);
 
 /// « lundi 20 octobre, 19:00 »
 String formatDeadline(DateTime time) => '${formatWeekday(time)}, ${formatClock(time)}';
+
+/// « 1:05 »
+String formatDuration(Duration duration) =>
+    '${duration.inMinutes}:${'${duration.inSeconds % 60}'.padLeft(2, '0')}';
+
+/// « 13 oct. à 09:16 »
+String formatSeen(DateTime time) => '${formatShortDay(time)} à ${formatClock(time)}';

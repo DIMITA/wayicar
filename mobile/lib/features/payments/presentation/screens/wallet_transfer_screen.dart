@@ -186,7 +186,9 @@ class _WalletTransferScreenState extends ConsumerState<WalletTransferScreen> {
       );
 
   Widget _form(Wallet wallet) {
-    final operators = ref.watch(paymentOperatorsProvider).value ?? PaymentOperator.fallback;
+    final operators = widget.isTopUp
+        ? ref.watch(chargeOperatorsProvider)
+        : ref.watch(paymentOperatorsProvider).value ?? PaymentOperator.fallback;
     final selected = operators.contains(_chosen) ? _chosen! : operators.first;
     final offline = ref.watch(isOfflineProvider);
     return ListView(
@@ -215,7 +217,7 @@ class _WalletTransferScreenState extends ConsumerState<WalletTransferScreen> {
         AppSpacing.gap8,
         InfoNote(
           widget.isTopUp
-              ? 'Le montant est crédité dès que l’opérateur confirme votre paiement.'
+              ? 'Le montant est crédité dès que votre paiement est confirmé.'
               : 'L’argent part vers votre compte de versement s’il est enregistré, sinon vers le numéro vérifié '
                   'de votre compte Wayicar.',
         ),

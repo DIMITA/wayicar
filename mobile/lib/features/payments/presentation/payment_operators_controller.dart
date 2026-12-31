@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/public_config.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/clock.dart';
 import '../data/payments_local_store.dart';
@@ -55,3 +56,16 @@ class PaymentOperatorsController extends AsyncNotifier<List<PaymentOperator>> {
 final paymentOperatorsProvider = AsyncNotifierProvider<PaymentOperatorsController, List<PaymentOperator>>(
   PaymentOperatorsController.new,
 );
+
+/// What pays a booking or a top-up: the operators, and the card once the
+/// administration has opened it.
+final chargeOperatorsProvider = Provider<List<PaymentOperator>>((ref) => [
+      ...ref.watch(paymentOperatorsProvider).value ?? PaymentOperator.fallback,
+      if (ref.watch(publicConfigProvider).isOpen('cardPayments', byDefault: false)) PaymentOperator.card,
+    ]);
+
+/// What receives a payout: the operators, and a bank account.
+final payoutOperatorsProvider = Provider<List<PaymentOperator>>((ref) => [
+      ...ref.watch(paymentOperatorsProvider).value ?? PaymentOperator.fallback,
+      if (ref.watch(publicConfigProvider).isOpen('bankPayouts', byDefault: false)) PaymentOperator.bank,
+    ]);

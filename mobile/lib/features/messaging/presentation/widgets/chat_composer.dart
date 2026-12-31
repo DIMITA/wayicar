@@ -16,6 +16,7 @@ import '../../domain/conversation.dart';
 import '../chat_controller.dart';
 import '../messaging_providers.dart';
 import 'chat_icon_button.dart';
+import 'voice_bar.dart';
 
 const _maxLength = 2000;
 
@@ -33,6 +34,7 @@ class ChatComposer extends ConsumerStatefulWidget {
 class _ChatComposerState extends ConsumerState<ChatComposer> {
   final _text = TextEditingController();
   bool _sendingPhoto = false;
+  bool _speaking = false;
 
   ChatController get _controller => ref.read(chatProvider(widget.conversation.bookingId).notifier);
 
@@ -52,6 +54,13 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         text: reply,
         selection: TextSelection.collapsed(offset: reply.length),
       );
+
+  void _speak() {
+    if (!widget.conversation.canAttach) {
+      return showMessage(context, 'Vous pourrez envoyer un message vocal une fois la réservation payée.');
+    }
+    setState(() => _speaking = true);
+  }
 
   Future<void> _attach() async {
     if (!widget.conversation.canAttach) {
@@ -84,8 +93,18 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_sendingPhoto) const LinearProgressIndicator(semanticsLabel: 'Envoi de la photo'),
-                if (value.text.isEmpty) _QuickReplies(onPicked: _insert),
-                _inputRow(context, hasText: value.text.trim().isNotEmpty),
+                if (_speaking)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s8, AppSpacing.s16, 0),
+                    child: VoiceBar(
+                      bookingId: widget.conversation.bookingId,
+                      onClosed: () => setState(() => _speaking = false),
+                    ),
+                  )
+                else ...[
+                  if (value.text.isEmpty) _QuickReplies(onPicked: _insert),
+                  _inputRow(context, hasText: value.text.trim().isNotEmpty),
+                ],
               ],
             ),
           ),
@@ -132,7 +151,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
             if (hasText)
               _RoundAction(label: 'Envoyer', icon: AppIcons.chevronRight, onTap: _send)
             else
-              _RoundAction(label: 'Message vocal', icon: AppIcons.micro, onTap: () => showComingSoon(context)),
+              _RoundAction(label: 'Message vocal', icon: AppIcons.micro, onTap: _speak),
           ],
         ),
       );

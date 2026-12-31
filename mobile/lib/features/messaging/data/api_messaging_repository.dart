@@ -49,13 +49,27 @@ class ApiMessagingRepository implements MessagingRepository {
       );
 
   @override
-  Future<Result<void>> sendFile(String bookingId, UploadFile file, {required String idempotencyKey}) =>
+  Future<Result<void>> sendFile(String bookingId, UploadFile file, {required String idempotencyKey, int? durationMs}) =>
       _uploader.post<void>(
         _messages(bookingId),
-        () => MultipartUploader.form(const {}, {'file': file}),
+        () => MultipartUploader.form({'durationMs': ?durationMs?.toString()}, {'file': file}),
         (_) {},
         idempotencyKey: idempotencyKey,
       );
+
+  /// A language model takes longer than the other requests.
+  static final _patient = Options(receiveTimeout: const Duration(seconds: 60));
+
+  @override
+  Future<Result<void>> translate(String bookingId, String messageId) =>
+      guardApi(() async => _dio.post('${_messages(bookingId)}/$messageId/translation', options: _patient));
+
+  @override
+  Future<Result<String>> summarize(String bookingId) => guardApi(() async {
+        final response =
+            await _dio.post<Map<String, dynamic>>('${_conversation(bookingId)}/summary', options: _patient);
+        return response.data!['text'] as String;
+      });
 
   @override
   Future<Result<Uint8List>> attachment(String bookingId, String messageId) => guardApi(() async {
@@ -93,6 +107,7 @@ class ApiMessagingRepository implements MessagingRepository {
         () => _dio.put('/me/messaging-preferences', data: {
           'quickReplies': preferences.quickReplies,
           'autoReply': preferences.autoReply,
+          'autoTranslate': preferences.autoTranslate,
         }),
       );
 }

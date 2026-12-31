@@ -7,11 +7,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/connectivity.dart';
 import '../../../core/network/idempotency.dart';
+import '../../../core/network/live_channel.dart';
+import '../../../core/network/multipart_uploader.dart';
 import '../../../core/network/result.dart';
 import '../../../core/utils/clock.dart';
 import '../../../shared/media/photo_capture.dart';
+import '../../../shared/media/voice_recorder.dart';
 import '../../../shared/state/current_user_id.dart';
 import '../../../shared/state/offline_guard.dart';
+import '../../assistant/assistant_repository.dart';
 import '../data/messaging_data_providers.dart';
 import '../domain/conversation.dart';
 import '../domain/messaging_repository.dart';
@@ -95,6 +99,7 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   static const permissionMessage =
       'Autorisez l’accès à l’appareil photo ou aux photos dans les réglages du téléphone.';
+  static const _automaticTranslations = 5;
   static const unreadablePhoto = 'Cette photo est illisible. Choisissez-en une autre.';
 
   final String bookingId;
@@ -112,9 +117,14 @@ class ChatController extends AsyncNotifier<ChatState> {
     ref.listen(isOfflineProvider, (wasOffline, isOffline) {
       if (wasOffline == true && !isOffline) unawaited(_resume());
     });
+    final live = ref.watch(liveChannelProvider);
     if (ref.read(chatPollIntervalProvider) case final interval?) {
-      _poll = Timer.periodic(interval, (_) => refresh());
+      _poll = Timer.periodic(interval, (_) {
+        if (!live.isConnected) unawaited(refresh());
+      });
     }
+    final events = live.events.where((event) => event.concerns(bookingId)).listen((_) => refresh());
+    ref.onDispose(events.cancel);
     final outbox = _readOutbox();
     unawaited(Future.microtask(_flush));
     if (_readCopy() case (final page, final savedAt)?) {
@@ -199,6 +209,41 @@ class ChatController extends AsyncNotifier<ChatState> {
     return _call(() => _repository.sendFile(bookingId, file, idempotencyKey: newIdempotencyKey()));
   }
 
+  /// Null when sent. [idempotencyKey] stays the same when tried again.
+  Future<AppFailure?> sendVoice(VoiceRecording recording, {required String idempotencyKey}) => _call(
+        () => _repository.sendFile(
+          bookingId,
+          UploadFile(bytes: recording.bytes, fileName: 'vocal.m4a', mediaType: 'audio/mp4'),
+          idempotencyKey: idempotencyKey,
+          durationMs: recording.duration.inMilliseconds,
+        ),
+      );
+
+  Future<AppFailure?> translate(String messageId) => _call(() => _repository.translate(bookingId, messageId));
+
+  /// Each message is asked once per opening: a refusal is not insisted upon.
+  final _asked = <String>{};
+
+  Future<void> _translateReceived(ChatPage page) async {
+    if (!ref.read(hasAssistantProvider)) return;
+    final waiting = page.messages.where((message) => message.canTranslate && !_asked.contains(message.id)).toList();
+    final recent = waiting.reversed.take(_automaticTranslations).toList();
+    if (recent.isEmpty) return;
+    _asked.addAll(recent.map((message) => message.id));
+    final MessagingPreferences preferences;
+    try {
+      preferences = await ref.read(messagingPreferencesProvider.future);
+    } on AppFailure {
+      return;
+    }
+    if (!preferences.autoTranslate) return;
+    for (final message in recent) {
+      if (!ref.mounted) return;
+      if (await _repository.translate(bookingId, message.id) is Failure<void>) return;
+    }
+    if (ref.mounted) await refresh();
+  }
+
   Future<AppFailure?> report(String messageId, String reason) =>
       _call(() => _repository.report(bookingId, messageId, reason));
 
@@ -271,6 +316,7 @@ class ChatController extends AsyncNotifier<ChatState> {
   ChatPage _received(Map<String, dynamic> json) {
     _write(_copyKey, json);
     final page = ChatPage.fromJson(json);
+    unawaited(_translateReceived(page));
     if (page.messages.any((message) => !message.isMine && !message.isHidden)) unawaited(_markRead(page));
     return page;
   }

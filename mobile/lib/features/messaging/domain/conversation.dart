@@ -11,6 +11,13 @@ class Presence {
 
   static const online = Presence('En ligne', isOnline: true);
 
+  /// The role when the other person was never seen, or hides it.
+  factory Presence.fromJson(Map<String, dynamic> counterpart, {required String role}) {
+    if (counterpart['online'] == true) return online;
+    final lastSeen = DateTime.tryParse(counterpart['lastSeenAt'] as String? ?? '');
+    return Presence(lastSeen == null ? role : 'Vu le ${formatSeen(lastSeen.toLocal())}');
+  }
+
   final String label;
   final bool isOnline;
 }
@@ -56,7 +63,10 @@ class Conversation {
       endAt: wallClockOf('endAt'),
       status: BookingStatus.fromApi(json['status'] as String),
       context: 'Référence ${json['reference']}',
-      presence: Presence(json['role'] == 'OWNER' ? 'Locataire' : 'Propriétaire'),
+      presence: Presence.fromJson(
+        json['counterpart'] as Map<String, dynamic>,
+        role: json['role'] == 'OWNER' ? 'Locataire' : 'Propriétaire',
+      ),
       lastMessage: last == null ? null : _excerpt(last),
       lastMessageAt: last == null ? null : DateTime.parse(last['createdAt'] as String).toLocal(),
       unreadCount: json['unreadCount'] as int? ?? 0,
@@ -71,7 +81,8 @@ class Conversation {
   }
 
   static String _excerpt(Map<String, dynamic> message) {
-    final text = message['body'] as String? ?? 'Pièce jointe';
+    final duration = (message['attachment'] as Map<String, dynamic>?)?['durationMs'];
+    final text = message['body'] as String? ?? (duration == null ? 'Pièce jointe' : 'Message vocal');
     return message['isMine'] == true ? 'Vous : $text' : text;
   }
 
@@ -142,6 +153,8 @@ class ChatMessage extends ChatEntry {
     this.isHidden = false,
     this.isReported = false,
     this.attachmentMime,
+    this.duration,
+    this.translation,
     this.delivery = ChatDelivery.sent,
   });
 
@@ -156,6 +169,11 @@ class ChatMessage extends ChatEntry {
         isHidden: json['hidden'] as bool? ?? false,
         isReported: json['reported'] as bool? ?? false,
         attachmentMime: (json['attachment'] as Map<String, dynamic>?)?['mime'] as String?,
+        duration: switch ((json['attachment'] as Map<String, dynamic>?)?['durationMs']) {
+          final int milliseconds => Duration(milliseconds: milliseconds),
+          _ => null,
+        },
+        translation: json['translation'] as String?,
       );
 
   /// Of the API; the sending key while the message is not sent yet.
@@ -170,8 +188,16 @@ class ChatMessage extends ChatEntry {
   final bool isHidden;
   final bool isReported;
   final String? attachmentMime;
+
+  /// Of a voice message.
+  final Duration? duration;
+
+  /// Written by a language model, in the language of the settings.
+  final String? translation;
   final ChatDelivery delivery;
 
+  bool get isVoice => attachmentMime?.startsWith('audio/') ?? false;
+  bool get canTranslate => !isMine && !isHidden && text.isNotEmpty && translation == null;
   bool get canReport => !isMine && !isHidden && !isReported;
 }
 

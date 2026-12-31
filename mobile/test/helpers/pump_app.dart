@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wayicar/core/network/connectivity.dart';
+import 'package:wayicar/core/network/live_channel.dart';
 import 'package:wayicar/core/theme/app_theme.dart';
 import 'package:wayicar/features/auth/presentation/session_controller.dart';
 import 'package:wayicar/features/notifications/data/notifications_providers.dart';
@@ -15,6 +16,7 @@ import 'package:wayicar/shared/widgets/app_map.dart';
 import 'package:wayicar/shared/widgets/network_photo.dart';
 
 import '../features/payments/payment_fakes.dart';
+import 'fake_live_channel.dart';
 import 'fake_notifications_repository.dart';
 import 'fake_reviews_repository.dart';
 
@@ -43,6 +45,7 @@ List<Override> baseOverrides({
       // No disk cache nor tile server in widget tests.
       networkImageFactoryProvider.overrideWithValue(images),
       mapTileLayerProvider.overrideWithValue(mapTiles),
+      liveChannelProvider.overrideWithValue(FakeLiveChannel()),
       // The unread badge polls the API: no timer left pending.
       unreadPollIntervalProvider.overrideWithValue(null),
       notificationsRepositoryProvider.overrideWithValue(notifications ?? FakeNotificationsRepository()),

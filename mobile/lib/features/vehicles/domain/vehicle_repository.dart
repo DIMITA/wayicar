@@ -1,5 +1,6 @@
 import '../../../core/network/multipart_uploader.dart';
 import '../../../core/network/result.dart';
+import '../../../shared/data/file_download.dart';
 import 'vehicle.dart';
 import 'vehicle_calendar.dart';
 import 'vehicle_catalog.dart';
@@ -93,4 +94,17 @@ abstract interface class VehicleRepository {
   Future<Result<Maintenance>> resolveMaintenance(String id, String maintenanceId, String resolution);
 
   Future<Result<Maintenance>> closeMaintenance(String id, String maintenanceId);
+
+  /// Replaces the three values: null clears one.
+  Future<Result<void>> saveMaintenanceCosts(
+    String id,
+    String maintenanceId, {
+    required int? cost,
+    required String? provider,
+    required int? mileageKm,
+  });
+
+  Future<Result<void>> uploadMaintenanceInvoice(String id, String maintenanceId, UploadFile file);
+
+  Future<Result<DownloadedFile>> maintenanceInvoice(String id, String maintenanceId);
 }

@@ -225,6 +225,21 @@ void main() {
   });
 
   group('maintenance', () {
+    test('costs are replaced as a whole, the invoice is a file', () async {
+      adapter
+        ..enqueueJson(200, {'id': 'm1'})
+        ..enqueueJson(204, null);
+      await repository.saveMaintenanceCosts('v1', 'm1', cost: 45000, provider: null, mileageKm: 82000);
+      expect([last().method, last().path, last().data], [
+        'PUT',
+        '/me/vehicles/v1/maintenances/m1/costs',
+        {'cost': 45000, 'provider': null, 'mileageKm': 82000},
+      ]);
+      final file = UploadFile(bytes: Uint8List(3), fileName: 'facture.jpg', mediaType: 'image/jpeg');
+      expect(await repository.uploadMaintenanceInvoice('v1', 'm1', file), isA<Success<void>>());
+      expect(last().path, '/me/vehicles/v1/maintenances/m1/invoice');
+    });
+
     test('declares and returns the impacted bookings', () async {
       adapter.enqueueJson(201, {...maintenanceJson(type: 'BREAKDOWN'), 'impactedBookingIds': ['bk1']});
       final change = valueOf(await repository.declareMaintenance('v1', {'type': 'BREAKDOWN'}));

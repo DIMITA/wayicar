@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/disputes/presentation/screens/dispute_case_screen.dart';
 import '../../features/disputes/presentation/screens/disputes_screen.dart';
+import '../../features/assistant/assistant_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_login_code_screen.dart';
@@ -235,6 +236,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.invoices, const ReceiptsScreen.invoices()),
       _route(AppRoutes.wallet, const WalletScreen()),
       _route(AppRoutes.archivedMessages, const MessagesScreen(archived: true)),
+      _route(AppRoutes.assistant, const AssistantScreen()),
       _route(AppRoutes.quickReplies, const QuickRepliesScreen()),
       _route(AppRoutes.referral, const ReferralScreen()),
       _route(AppRoutes.ownerTools, const OwnerToolsScreen()),

@@ -1,12 +1,15 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/result.dart';
+import '../../../shared/media/photo_capture.dart';
 import '../data/vehicle_providers.dart';
 import '../domain/availability_forms.dart';
 import '../domain/field_errors.dart';
 import '../domain/vehicle_codes.dart';
 import '../domain/vehicle_records.dart';
+import 'vehicle_photos_controller.dart';
 
 /// Result of a declaration or an extension: renters of the impacted
 /// bookings are notified by Wayicar.
@@ -50,6 +53,42 @@ class MaintenanceController extends AsyncNotifier<List<Maintenance>> {
 
   Future<AppFailure?> close(String maintenanceId) async =>
       _reloadAfter(await ref.read(vehicleRepositoryProvider).closeMaintenance(vehicleId, maintenanceId));
+
+  Future<AppFailure?> saveCosts(
+    String maintenanceId, {
+    required int? cost,
+    required String provider,
+    required int? mileageKm,
+  }) async {
+    final name = provider.trim();
+    return _reloadAfter(await ref.read(vehicleRepositoryProvider).saveMaintenanceCosts(
+          vehicleId,
+          maintenanceId,
+          cost: cost,
+          provider: name.isEmpty ? null : name,
+          mileageKm: mileageKm,
+        ));
+  }
+
+  /// Null when the owner cancels; else whether the invoice was kept.
+  Future<({AppFailure? failure})?> addInvoice(String maintenanceId, CaptureSource source) async {
+    final capture = ref.read(vehiclePhotoCaptureProvider);
+    final repository = ref.read(vehicleRepositoryProvider);
+    final processor = ref.read(vehicleDocumentProcessorProvider);
+    final String? path;
+    try {
+      path = await capture.capture(source);
+    } on PlatformException {
+      return (failure: const AppFailure(code: 'PERMISSION_DENIED', message: VehiclePhotosController.permissionMessage));
+    }
+    if (path == null) return null;
+    final file = await processor.prepare(path);
+    final result = file == null
+        ? const Failure<void>(AppFailure(code: 'PHOTO_UNREADABLE', message: 'Cette photo est illisible. Reprenez-la.'))
+        : await repository.uploadMaintenanceInvoice(vehicleId, maintenanceId, file);
+    await capture.delete(path);
+    return (failure: ref.mounted ? await _reloadAfter(result) : null);
+  }
 
   Future<MaintenanceOutcome> _change(Result<MaintenanceChange> result) async => switch (result) {
         Success(:final value) => (

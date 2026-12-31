@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../assistant/assistant_repository.dart';
 import '../../../../core/network/app_failure.dart';
 import '../../../../core/config/public_config.dart';
 import '../../../../core/router/app_routes.dart';
@@ -253,6 +254,12 @@ class _AccountMenu extends ConsumerWidget {
               label: 'Litiges',
               onTap: () => context.push(AppRoutes.disputes),
             ),
+            if (ref.watch(hasAssistantProvider))
+              MenuRow(
+                leading: const MenuIcon(AppIcons.aide),
+                label: 'Assistant Wayicar',
+                onTap: () => context.push(AppRoutes.assistant),
+              ),
             MenuRow(
               leading: const Icon(Icons.settings_outlined),
               label: 'Paramètres',

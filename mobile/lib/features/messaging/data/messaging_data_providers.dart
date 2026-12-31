@@ -5,6 +5,8 @@ import '../../../core/network/api_client.dart';
 import '../../../shared/data/offline_copy_store.dart';
 import '../../../shared/media/image_upload_processor.dart';
 import '../../../shared/media/photo_capture.dart';
+import '../../../shared/media/voice_player.dart';
+import '../../../shared/media/voice_recorder.dart';
 import '../domain/messaging_repository.dart';
 import 'api_messaging_repository.dart';
 
@@ -29,7 +31,16 @@ final chatPhotoCaptureProvider = Provider<PhotoCapture>(
   (ref) => ImagePickerPhotoCapture(folder: 'message_drafts', prefix: 'message'),
 );
 
-/// How often an open conversation asks for new messages. Null: never (tests).
+final voiceRecorderProvider = Provider<VoiceRecorder>((ref) => DeviceVoiceRecorder());
+
+final voicePlayerProvider = Provider<VoicePlayer>((ref) {
+  final player = DeviceVoicePlayer();
+  ref.onDispose(player.dispose);
+  return player;
+});
+
+/// How often an open conversation asks for new messages while the live
+/// connection is down. Null: never (tests).
 final chatPollIntervalProvider = Provider<Duration?>((ref) => const Duration(seconds: 8));
 
 /// Opens the phone or WhatsApp; false when the device has neither.

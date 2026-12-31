@@ -87,15 +87,19 @@ class ChatPage {
 
 @immutable
 class MessagingPreferences {
-  const MessagingPreferences({this.quickReplies = const [], this.autoReply});
+  const MessagingPreferences({this.quickReplies = const [], this.autoReply, this.autoTranslate = false});
 
   factory MessagingPreferences.fromJson(Map<String, dynamic> json) => MessagingPreferences(
         quickReplies: (json['quickReplies'] as List).cast<String>(),
         autoReply: json['autoReply'] as String?,
+        autoTranslate: json['autoTranslate'] as bool? ?? false,
       );
 
   final List<String> quickReplies;
   final String? autoReply;
+
+  /// Messages received are translated without asking.
+  final bool autoTranslate;
 }
 
 /// Messages of a booking (docs/api/MFC-12.md « Messagerie »).
@@ -107,7 +111,12 @@ abstract interface class MessagingRepository {
 
   Future<Result<void>> send(String bookingId, String body, {required String idempotencyKey});
 
-  Future<Result<void>> sendFile(String bookingId, UploadFile file, {required String idempotencyKey});
+  Future<Result<void>> sendFile(String bookingId, UploadFile file, {required String idempotencyKey, int? durationMs});
+
+  /// In the language of the settings; the thread then carries it.
+  Future<Result<void>> translate(String bookingId, String messageId);
+
+  Future<Result<String>> summarize(String bookingId);
 
   Future<Result<Uint8List>> attachment(String bookingId, String messageId);
 

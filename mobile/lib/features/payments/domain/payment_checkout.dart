@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'payment_operator.dart';
+
 /// `GET /me/payments/checkout/:paymentId`: what the payment window of the
 /// provider needs. The key is public.
 @immutable
@@ -10,6 +12,7 @@ class PaymentCheckout {
     required this.amount,
     required this.publicKey,
     required this.sandbox,
+    this.byCard = false,
     this.reason = 'Location Wayicar',
   });
 
@@ -23,6 +26,7 @@ class PaymentCheckout {
       amount: (json['amount'] as num).toInt(),
       publicKey: sdk['publicKey'] as String,
       sandbox: sdk['sandbox'] as bool,
+      byCard: json['operator'] == PaymentOperator.card.code,
       reason: reason,
     );
   }
@@ -34,6 +38,9 @@ class PaymentCheckout {
   final int amount;
   final String publicKey;
   final bool sandbox;
+
+  /// The window asks for a card instead of a Mobile Money number.
+  final bool byCard;
 
   /// Shown in the payment window.
   final String reason;

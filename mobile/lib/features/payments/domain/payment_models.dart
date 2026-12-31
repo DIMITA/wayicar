@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../bookings/domain/booking.dart';
 import 'payment_codes.dart';
+import 'payment_operator.dart';
 
 int _int(Object? value) => (value as num?)?.toInt() ?? 0;
 
@@ -359,6 +360,8 @@ class PayoutAccount {
   final String phoneMasked;
   final String holderName;
   final DateTime? updatedAt;
+
+  bool get isBank => operator == PaymentOperator.bank.code;
 }
 
 /// `PUT /me/payout-account`.

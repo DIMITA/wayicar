@@ -187,7 +187,7 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
 
   Future<void> _pay() async {
     final operator = _operatorAmong(_offered());
-    if (operator.isInternal) return _send(operator, null);
+    if (!operator.needsPhone) return _send(operator, null);
     final accountPhone = ref.read(currentUserProvider).value?.phone;
     final country = accountPhone == null ? defaultCountry : UemoaCountry.fromE164(accountPhone) ?? defaultCountry;
     final phone = _validator.normalize(_phone.text, country: country);
@@ -224,7 +224,7 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
     final amount = amountToPay(widget.booking, changeId: widget.changeId);
     return [
       if (widget.booking.companyId != null) PaymentOperator.company,
-      ...ref.read(paymentOperatorsProvider).value ?? PaymentOperator.fallback,
+      ...ref.read(chargeOperatorsProvider),
       if (wallet != null && wallet.canPay(amount)) PaymentOperator.wallet,
     ];
   }
@@ -244,7 +244,7 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
   Widget build(BuildContext context) {
     final booking = widget.booking;
     ref
-      ..watch(paymentOperatorsProvider)
+      ..watch(chargeOperatorsProvider)
       ..watch(walletProvider);
     final operators = _offered();
     final selected = _operatorAmong(operators);
@@ -389,6 +389,9 @@ class _WaitingState extends ConsumerState<_Waiting> {
     if (_isInternal) {
       return 'Nous débitons $amount de votre wallet. La confirmation arrive dans un instant.';
     }
+    if (operator == PaymentOperator.card) {
+      return 'Votre paiement de $amount par carte est en cours de vérification. La confirmation arrive dans un instant.';
+    }
     if (operator != null && operator.isApplication) {
       return 'Une demande de $amount a été envoyée à votre application ${operator.label} par notre partenaire '
           'de paiement. Ouvrez-la et confirmez avec votre code secret.';
@@ -428,7 +431,7 @@ class _WaitingState extends ConsumerState<_Waiting> {
         AppSpacing.gap24,
         CentredHeading(
           title: switch (checkout) {
-            _ when _isInternal => 'Paiement en cours',
+            null when !(widget.operator?.needsPhone ?? true) => 'Paiement en cours',
             null => 'Validez sur votre téléphone',
             _ => 'Terminez votre paiement',
           },
@@ -445,6 +448,7 @@ class _WaitingState extends ConsumerState<_Waiting> {
                 _ when checkout != null => 'Paiement prêt',
                 PaymentOperator.wallet => 'Débit demandé',
                 PaymentOperator.company => 'Facturation demandée',
+                PaymentOperator.card => 'Paiement par carte demandé',
                 null => 'Demande envoyée',
                 final operator => 'Demande envoyée à ${operator.label}',
               },

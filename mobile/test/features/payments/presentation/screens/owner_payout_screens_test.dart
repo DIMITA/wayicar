@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:wayicar/core/config/public_config.dart';
 import 'package:wayicar/core/network/app_failure.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/router/app_routes.dart';
@@ -152,6 +153,36 @@ void main() {
       await askCode(tester);
 
       verify(() => harness.repository.requestPayoutAccountCode(operator: 'WAVE', phone: '+2290197000002')).called(1);
+    });
+
+    testWidgets('a bank account is credited by its IBAN, once the administration allows it', (tester) async {
+      harness
+        ..showPayoutAccount(null)
+        ..extraOverrides = [publicConfigProvider.overrideWithValue(const PublicConfig(features: {'bankPayouts': true}))];
+      answerCode();
+      await harness.pump(tester, const PayoutAccountScreen());
+
+      await tester.tap(find.text('Virement bancaire'));
+      await tester.pumpAndSettle();
+      expect(find.text('Numéro Mobile Money'), findsNothing);
+      await fill(tester, phone: 'FR76 3000 6000 0112 3456 7890 188');
+      await tapVisible(tester, find.text('Recevoir le code de confirmation'));
+      expect(find.textContaining('IBAN n’est pas valide'), findsOneWidget);
+
+      await fill(tester, phone: 'fr76 3000 6000 0112 3456 7890 189');
+      await tapVisible(tester, find.text('Recevoir le code de confirmation'));
+      expect(find.textContaining('FR76 •••• 0189'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirmer'));
+      await tester.pumpAndSettle();
+
+      verify(() => harness.repository.requestPayoutAccountCode(operator: 'BANK', phone: 'FR7630006000011234567890189')).called(1);
+      expect(find.text('Modifier l’IBAN'), findsOneWidget);
+    });
+
+    testWidgets('no bank account while the administration keeps it closed', (tester) async {
+      harness.showPayoutAccount(null);
+      await harness.pump(tester, const PayoutAccountScreen());
+      expect(find.text('Virement bancaire'), findsNothing);
     });
 
     testWidgets('cancelling the confirmation sends nothing', (tester) async {

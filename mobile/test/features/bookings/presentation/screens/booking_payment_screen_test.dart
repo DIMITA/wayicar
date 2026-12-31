@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:wayicar/core/config/public_config.dart';
 import 'package:wayicar/core/network/result.dart';
 import 'package:wayicar/core/utils/fcfa_formatter.dart';
 import 'package:wayicar/features/bookings/domain/booking.dart';
@@ -170,6 +171,32 @@ void main() {
 
       expect(opened, [(checkout, '+2290197123456')]);
       verify(() => harness.payments.confirmCheckout('pay-1', 'tx-1')).called(1);
+    });
+
+    testWidgets('no card while the administration keeps it closed', (tester) async {
+      harness.showBooking(toPay());
+      await harness.pump(tester, screen);
+      expect(find.text('Moyen de paiement'), findsOneWidget);
+      expect(find.text('Carte bancaire'), findsNothing);
+    });
+
+    testWidgets('a card needs no number', (tester) async {
+      harness.showBooking(toPay());
+      harness.extraOverrides = [
+        ...harness.extraOverrides,
+        publicConfigProvider.overrideWithValue(const PublicConfig(features: {'cardPayments': true})),
+      ];
+      await harness.pump(tester, screen);
+      await tapVisible(tester, find.text('Carte bancaire'));
+      expect(find.byType(TextField), findsNothing);
+      harness.showBooking(toPay(payments: [paymentItemJson()]));
+      await tester.tap(find.widgetWithText(FilledButton, 'Payer ${formatFcfa(170000)}'));
+      await settle(tester);
+
+      final request = verify(() => harness.repository.pay(bookingId, captureAny(), changeId: null)).captured.single
+          as PaymentRequest;
+      expect([request.operator, request.phone], [PaymentOperator.card, null]);
+      expect(opened, [(checkout, null)]);
     });
 
     testWidgets('closed before paying: nothing is sent, it can be opened again', (tester) async {

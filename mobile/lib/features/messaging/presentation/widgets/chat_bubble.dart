@@ -12,7 +12,9 @@ import '../../../../shared/widgets/app_buttons.dart';
 import '../../../../shared/widgets/feedback.dart';
 import '../../../inspections/presentation/widgets/inspection_widgets.dart' show showReasonSheet;
 import '../../domain/conversation.dart';
+import '../../../assistant/assistant_repository.dart';
 import '../chat_controller.dart';
+import '../voice_playback.dart';
 
 const _reasonMinLength = 5;
 
@@ -59,16 +61,28 @@ class ChatBubble extends ConsumerWidget {
   Widget _content(BuildContext context) {
     final color = message.isMine ? context.colors.onPrimary : null;
     if (message.attachmentMime case final mime?) {
+      if (message.isVoice) return _Voice(bookingId: bookingId, message: message);
       return mime.startsWith('image/')
           ? _Photo(bookingId: bookingId, messageId: message.id)
           : Text('Document PDF', style: context.textStyles.bodyMedium?.copyWith(color: color));
     }
-    return Text(
+    final written = Text(
       message.text,
       style: context.textStyles.bodyMedium?.copyWith(
         color: color,
         fontStyle: message.isHidden ? FontStyle.italic : null,
       ),
+    );
+    final translation = message.translation;
+    if (translation == null || translation == message.text) return written;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        written,
+        AppSpacing.gap8,
+        Text('Traduction automatique', style: context.textStyles.labelSmall?.copyWith(color: color)),
+        Text(translation, style: context.textStyles.bodyMedium?.copyWith(color: color)),
+      ],
     );
   }
 
@@ -107,6 +121,11 @@ class ChatBubble extends ConsumerWidget {
               Navigator.of(sheet).pop();
               showMessage(context, 'Message copié.');
             },
+          if (message.canTranslate && ref.read(hasAssistantProvider))
+            'Traduire': () {
+              Navigator.of(sheet).pop();
+              _translate(context, ref);
+            },
           if (message.canReport)
             'Signaler ce message': () {
               Navigator.of(sheet).pop();
@@ -114,6 +133,11 @@ class ChatBubble extends ConsumerWidget {
             },
         }),
       );
+
+  Future<void> _translate(BuildContext context, WidgetRef ref) async {
+    final failure = await ref.read(chatProvider(bookingId).notifier).translate(message.id);
+    if (failure != null && context.mounted) showMessage(context, failure.message);
+  }
 
   Future<void> _report(BuildContext context, WidgetRef ref) async {
     final reason = await showReasonSheet(
@@ -151,6 +175,39 @@ class _Choices extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Not drawn in Figma.
+class _Voice extends ConsumerWidget {
+  const _Voice({required this.bookingId, required this.message});
+
+  final String bookingId;
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final color = message.isMine ? context.colors.onPrimary : context.colors.onSurface;
+    final isPlaying = ref.watch(voicePlaybackProvider) == message.id;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: isPlaying ? 'Arrêter' : 'Écouter le message vocal',
+          color: color,
+          onPressed: () async {
+            final played = await ref.read(voicePlaybackProvider.notifier).toggle(bookingId, message.id);
+            if (!played && context.mounted) showMessage(context, 'Ce message vocal ne peut pas être écouté.');
+          },
+          icon: Icon(isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded),
+        ),
+        AppSpacing.gap8,
+        Text(
+          switch (message.duration) { final length? => formatDuration(length), _ => 'Message vocal' },
+          style: context.textStyles.bodyMedium?.copyWith(color: color),
+        ),
+      ],
+    );
+  }
 }
 
 class _Photo extends ConsumerWidget {

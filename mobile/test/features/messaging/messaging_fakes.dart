@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wayicar/core/network/multipart_uploader.dart';
@@ -7,6 +10,10 @@ import 'package:wayicar/features/messaging/domain/messaging_repository.dart';
 import 'package:wayicar/shared/media/image_upload_processor.dart';
 import 'package:wayicar/shared/media/photo_capture.dart';
 
+import 'package:wayicar/features/assistant/assistant_repository.dart';
+import 'package:wayicar/shared/media/voice_player.dart';
+import 'package:wayicar/shared/media/voice_recorder.dart';
+
 import '../payments/payment_fakes.dart';
 
 class MockMessagingRepository extends Mock implements MessagingRepository {}
@@ -14,6 +21,41 @@ class MockMessagingRepository extends Mock implements MessagingRepository {}
 class MockChatCapture extends Mock implements PhotoCapture {}
 
 class MockChatProcessor extends Mock implements ImageUploadProcessor {}
+
+class FakeVoiceRecorder implements VoiceRecorder {
+  bool allowed = true;
+  int cancelled = 0;
+  Duration duration = const Duration(seconds: 4);
+
+  @override
+  Future<bool> start() async => allowed;
+
+  @override
+  Future<VoiceRecording?> stop() async => VoiceRecording(Uint8List(3), duration);
+
+  @override
+  Future<void> cancel() async => cancelled++;
+}
+
+class FakeVoicePlayer implements VoicePlayer {
+  final played = <Uint8List>[];
+  Completer<void> _end = Completer();
+
+  @override
+  Future<void> play(Uint8List bytes) {
+    played.add(bytes);
+    _end = Completer();
+    return _end.future;
+  }
+
+  @override
+  Future<void> stop() async {
+    if (!_end.isCompleted) _end.complete();
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
 
 class _FakeUpload extends Fake implements UploadFile {}
 
@@ -116,6 +158,11 @@ class MessagingFakes {
   final processor = MockChatProcessor();
   final store = InMemoryOfflineCopyStore();
   final opened = <Uri>[];
+  final recorder = FakeVoiceRecorder();
+  final player = FakeVoicePlayer();
+
+  /// The model server is configured.
+  bool hasAssistant = false;
 
   void showInbox(List<Map<String, dynamic>> items, {int unread = 0, int archived = 0, int? total}) =>
       when(() => repository.conversations(any(), page: any(named: 'page')))
@@ -128,6 +175,9 @@ class MessagingFakes {
         messagingRepositoryProvider.overrideWithValue(repository),
         messagingLocalStoreProvider.overrideWithValue(store),
         chatPollIntervalProvider.overrideWithValue(null),
+        voiceRecorderProvider.overrideWithValue(recorder),
+        voicePlayerProvider.overrideWithValue(player),
+        hasAssistantProvider.overrideWithValue(hasAssistant),
         chatPhotoCaptureProvider.overrideWithValue(capture),
         chatPhotoProcessorProvider.overrideWithValue(processor),
         externalLauncherProvider.overrideWithValue((uri) async {

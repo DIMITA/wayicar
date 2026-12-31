@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/async_states.dart';
 import '../../../shared/widgets/feedback.dart';
 import '../../../shared/widgets/form_screen.dart';
+import '../../assistant/assistant_repository.dart';
 import '../data/messaging_data_providers.dart';
 import '../domain/messaging_repository.dart';
 import 'messaging_providers.dart';
@@ -48,6 +49,7 @@ class _Form extends ConsumerStatefulWidget {
 class _FormState extends ConsumerState<_Form> {
   late final _replies = TextEditingController(text: widget.preferences.quickReplies.join('\n'));
   late final _automatic = TextEditingController(text: widget.preferences.autoReply);
+  late bool _autoTranslate = widget.preferences.autoTranslate;
   bool _saving = false;
   String? _error;
 
@@ -69,7 +71,11 @@ class _FormState extends ConsumerState<_Form> {
     });
     final result = await ref
         .read(messagingRepositoryProvider)
-        .savePreferences(MessagingPreferences(quickReplies: replies, autoReply: _automatic.text.trim()));
+        .savePreferences(MessagingPreferences(
+          quickReplies: replies,
+          autoReply: _automatic.text.trim(),
+          autoTranslate: _autoTranslate,
+        ));
     if (!mounted) return;
     setState(() => _saving = false);
     switch (result) {
@@ -107,6 +113,14 @@ class _FormState extends ConsumerState<_Form> {
             maxLines: 5,
             keyboardType: TextInputType.multiline,
           ),
+          if (ref.watch(hasAssistantProvider))
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Traduire les messages reçus'),
+              subtitle: const Text('Dans la langue de vos paramètres, sous le message d’origine.'),
+              value: _autoTranslate,
+              onChanged: (value) => setState(() => _autoTranslate = value),
+            ),
           if (_error case final error?) ...[AppSpacing.gap16, FailureMessage(error)],
           AppSpacing.gap24,
           PrimaryButton(

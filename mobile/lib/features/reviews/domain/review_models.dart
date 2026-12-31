@@ -66,6 +66,7 @@ enum ReviewerRole {
 /// Trust badges (D-073).
 enum ReputationBadge {
   verifiedHost('VERIFIED_HOST', 'Hôte vérifié'),
+  founderHost('FOUNDER_HOST', 'Hôte fondateur'),
   superHost('SUPER_HOST', 'Super Hôte'),
   fastResponder('FAST_RESPONDER', 'Réponse rapide'),
   reliableDriver('RELIABLE_DRIVER', 'Conducteur fiable'),

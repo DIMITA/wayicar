@@ -61,7 +61,7 @@ Map<String, dynamic> settingsJson({bool sms = true}) => {
       'securityNotificationsMandatory': true,
       'language': 'fr',
       'notificationChannels': {'push': true, 'sms': sms, 'whatsapp': true, 'email': false},
-      'privacy': {'showPhoto': true, 'showCity': false},
+      'privacy': {'showPhoto': true, 'showCity': false, 'showPresence': true},
       'gpsAllowed': false,
       'cookiesAccepted': true,
       'search': {'defaultCity': 'Cotonou'},

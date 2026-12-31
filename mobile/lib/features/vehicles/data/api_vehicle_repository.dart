@@ -4,6 +4,7 @@ import '../../../core/network/idempotency.dart';
 import '../../../core/network/multipart_uploader.dart';
 import '../../../core/network/result.dart';
 import '../../../core/network/retry_interceptor.dart';
+import '../../../shared/data/file_download.dart';
 import '../domain/vehicle.dart';
 import '../domain/vehicle_calendar.dart';
 import '../domain/vehicle_catalog.dart';
@@ -221,4 +222,28 @@ class ApiVehicleRepository implements VehicleRepository {
         () => _dio.post('${_vehicle(id)}/maintenances/$maintenanceId/close'),
         (data) => Maintenance.fromJson(_map(data)),
       );
+
+  @override
+  Future<Result<void>> saveMaintenanceCosts(
+    String id,
+    String maintenanceId, {
+    required int? cost,
+    required String? provider,
+    required int? mileageKm,
+  }) =>
+      _noContent(() => _dio.put(
+            '${_vehicle(id)}/maintenances/$maintenanceId/costs',
+            data: {'cost': cost, 'provider': provider, 'mileageKm': mileageKm},
+          ));
+
+  @override
+  Future<Result<void>> uploadMaintenanceInvoice(String id, String maintenanceId, UploadFile file) => _uploader.post(
+        '${_vehicle(id)}/maintenances/$maintenanceId/invoice',
+        () => MultipartUploader.form(const {}, {'file': file}),
+        (_) {},
+      );
+
+  @override
+  Future<Result<DownloadedFile>> maintenanceInvoice(String id, String maintenanceId) =>
+      downloadFile(_dio, '${_vehicle(id)}/maintenances/$maintenanceId/invoice', fallbackName: 'facture-entretien');
 }

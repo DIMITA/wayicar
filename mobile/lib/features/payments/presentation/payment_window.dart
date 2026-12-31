@@ -64,7 +64,7 @@ class _KkiapayPageState extends State<_KkiapayPage> {
         data: widget.checkout.chargeId,
         reason: widget.checkout.reason,
         phone: widget.phone?.replaceAll('+', '') ?? '',
-        paymentMethods: const ['momo'],
+        paymentMethods: [widget.checkout.byCard ? 'card' : 'momo'],
         theme: widget.theme,
         callback: _onEvent,
       );

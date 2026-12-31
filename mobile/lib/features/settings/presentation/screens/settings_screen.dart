@@ -79,6 +79,8 @@ class _SettingsList extends ConsumerWidget {
             (v) => change(settings.copyWith(privacy: privacy.copyWith(showPhoto: v)))),
         _toggle('Afficher ma ville', privacy.showCity,
             (v) => change(settings.copyWith(privacy: privacy.copyWith(showCity: v)))),
+        _toggle('Afficher quand je suis en ligne', privacy.showPresence,
+            (v) => change(settings.copyWith(privacy: privacy.copyWith(showPresence: v)))),
         _toggle('Localisation GPS', settings.gpsAllowed, (v) => change(settings.copyWith(gpsAllowed: v)),
             subtitle: 'Pour vous proposer les véhicules proches de vous.'),
         _toggle('Cookies de mesure d’audience', settings.cookiesAccepted,

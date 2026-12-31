@@ -53,29 +53,37 @@ class NotificationChannels {
 
 @immutable
 class PrivacySettings {
-  const PrivacySettings({required this.showPhoto, required this.showCity});
+  const PrivacySettings({required this.showPhoto, required this.showCity, this.showPresence = true});
 
   factory PrivacySettings.fromJson(Map<String, dynamic> json) => PrivacySettings(
         showPhoto: json['showPhoto'] as bool? ?? true,
         showCity: json['showCity'] as bool? ?? true,
+        showPresence: json['showPresence'] as bool? ?? true,
       );
 
   final bool showPhoto;
   final bool showCity;
 
-  PrivacySettings copyWith({bool? showPhoto, bool? showCity}) => PrivacySettings(
+  /// « En ligne » in the messages.
+  final bool showPresence;
+
+  PrivacySettings copyWith({bool? showPhoto, bool? showCity, bool? showPresence}) => PrivacySettings(
         showPhoto: showPhoto ?? this.showPhoto,
         showCity: showCity ?? this.showCity,
+        showPresence: showPresence ?? this.showPresence,
       );
 
-  Map<String, dynamic> toJson() => {'showPhoto': showPhoto, 'showCity': showCity};
+  Map<String, dynamic> toJson() => {'showPhoto': showPhoto, 'showCity': showCity, 'showPresence': showPresence};
 
   @override
   bool operator ==(Object other) =>
-      other is PrivacySettings && other.showPhoto == showPhoto && other.showCity == showCity;
+      other is PrivacySettings &&
+      other.showPhoto == showPhoto &&
+      other.showCity == showCity &&
+      other.showPresence == showPresence;
 
   @override
-  int get hashCode => Object.hash(showPhoto, showCity);
+  int get hashCode => Object.hash(showPhoto, showCity, showPresence);
 }
 
 @immutable
