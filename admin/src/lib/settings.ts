@@ -1,4 +1,4 @@
-export type SettingKind = 'integer' | 'boolean' | 'list' | 'catalog' | 'refundTiers';
+export type SettingKind = 'integer' | 'boolean' | 'list' | 'catalog' | 'refundTiers' | 'date' | 'countryAmounts';
 export interface Setting {
   key: string;
   category: string;
@@ -38,6 +38,20 @@ export function catalogValue(text: string): Record<string, string[]> {
 
 export const listValue = lines;
 
+/** Un montant par pays s'écrit « BJ : 500000 », un pays par ligne. */
+export const amountsText = (value: Record<string, number>) =>
+  Object.entries(value).map(([country, amount]) => `${country} : ${amount}`).join('\n');
+
+export const amountsValue = (text: string): Record<string, number> =>
+  Object.fromEntries(
+    lines(text).map((line) => {
+      const [country = '', amount = ''] = line.split(':');
+      return [country.trim().toUpperCase(), amount.trim() ? Number(amount.replace(/\s/g, '')) : NaN];
+    }),
+  );
+
+const amountText = (value: unknown, unit?: string) => `${Number(value).toLocaleString('fr-FR').replace(/\s/g, '\u00a0')}${unit ? `\u00a0${unit}` : ''}`;
+
 export function settingText({ kind, unit }: Pick<Setting, 'kind' | 'unit'>, value: unknown): string {
   switch (kind) {
     case 'boolean':
@@ -50,7 +64,11 @@ export function settingText({ kind, unit }: Pick<Setting, 'kind' | 'unit'>, valu
       return Object.entries(value as Record<string, Tier[]>)
         .map(([policy, tiers]) => `${policy} : ${tiers.map((tier) => `${tier.refundPercent} % jusqu’à ${tier.minHoursBeforeStart} h avant`).join(', ')}`)
         .join('\n');
+    case 'date':
+      return value ? String(value).split('-').reverse().join('/') : 'Aucune';
+    case 'countryAmounts':
+      return Object.entries(value as Record<string, number>).map(([country, amount]) => `${country} : ${amountText(amount, unit)}`).join('\n') || 'Aucun';
     default:
-      return `${Number(value).toLocaleString('fr-FR').replace(/\s/g, '\u00a0')}${unit ? `\u00a0${unit}` : ''}`;
+      return amountText(value, unit);
   }
 }

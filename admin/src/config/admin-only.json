@@ -17,6 +17,7 @@
   "GET /admin/compliance/report",
   "GET /admin/dashboards/{view}",
   "GET /admin/evidence-holds",
+  "GET /admin/retention/runs",
   "GET /admin/staff",
   "PATCH /admin/contract-templates/{id}",
   "PATCH /admin/settings/{key}",

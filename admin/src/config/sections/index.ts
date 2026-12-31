@@ -3,7 +3,7 @@ import { type Section } from '../types';
 import { complianceAlerts, holds, messageReports, operations, payouts, receipts, refundRequests, reviewCases, reviews, transfers, wallets } from './money';
 import { companies, companyInvoices, coupons, kyc, referrals, staff, users } from './people';
 import { bookings, contracts, contractTemplates, disputes, inspections, trackers, vehicles } from './rentals';
-import { alertRules, alerts, approvals, audit, campaigns, notifications, templates } from './system';
+import { alertRules, alerts, approvals, audit, campaigns, notifications, purges, templates } from './system';
 
 export const SECTIONS: Section[] = [
   alerts, alertRules,
@@ -13,7 +13,7 @@ export const SECTIONS: Section[] = [
   operations, refundRequests, payouts, transfers, wallets, receipts, companyInvoices,
   complianceAlerts, reviews, reviewCases, messageReports, holds,
   notifications, templates, campaigns,
-  staff, approvals, audit,
+  staff, approvals, audit, purges,
 ];
 
 export const sectionOf = (slug: string) => SECTIONS.find((section) => section.slug === slug);

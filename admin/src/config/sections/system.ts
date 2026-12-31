@@ -174,3 +174,15 @@ export const audit: Section = {
   stats: { route: '/audit/integrity', items: [col('intact', 'Journal intact', 'boolean'), col('checked', 'Lignes contrôlées', 'number')] },
   create: [file('Exporter (CSV)', '/audit/export', { fields: [{ name: 'from', label: 'Du', type: 'day' }, { name: 'to', label: 'Au', type: 'day' }, reason(5, 500, 'reason', 'Motif de l’export')] })],
 };
+
+export const purges: Section = {
+  slug: 'purges',
+  title: 'Effacement des données',
+  group: 'Système',
+  intro: 'Chaque nuit, les données trop anciennes sont effacées. Les durées se règlent dans « Réglages ».',
+  list: {
+    route: '/retention/runs',
+    empty: 'Aucun effacement pour le moment.',
+    columns: [col('ranAt', 'Date', 'datetime'), col('messages', 'Conversations effacées', 'number'), col('inspections', 'États des lieux sans photos', 'number'), col('reviews', 'Avis sans texte', 'number'), col('identities', 'Pièces d’identité effacées', 'number')],
+  },
+};

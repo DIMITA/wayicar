@@ -251,6 +251,20 @@
     ]
    }
   },
+  "/me/live": {
+   "get": {
+    "operationId": "RealtimeController_live",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "Realtime"
+    ]
+   }
+  },
   "/notifications": {
    "get": {
     "operationId": "NotificationsController_list",
@@ -11044,6 +11058,60 @@
     ]
    }
   },
+  "/bookings/{id}/messages/{messageId}/translation": {
+   "post": {
+    "operationId": "MessagingController_translate",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "messageId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "Messaging"
+    ]
+   }
+  },
+  "/bookings/{id}/conversation/summary": {
+   "post": {
+    "operationId": "MessagingController_summarize",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "Messaging"
+    ]
+   }
+  },
   "/bookings/{id}/messages/{messageId}/report": {
    "post": {
     "operationId": "MessagingController_report",
@@ -15332,6 +15400,205 @@
     ]
    }
   },
+  "/admin/disputes/{id}/insurer-file": {
+   "get": {
+    "operationId": "InsurerClaimsController_file",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "InsurerClaims"
+    ],
+    "x-roles": [
+     "ADMIN",
+     "SUPPORT"
+    ]
+   }
+  },
+  "/admin/disputes/{id}/insurer-claims": {
+   "get": {
+    "operationId": "InsurerClaimsController_list",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "InsurerClaims"
+    ],
+    "x-roles": [
+     "ADMIN",
+     "SUPPORT"
+    ]
+   },
+   "post": {
+    "operationId": "InsurerClaimsController_send",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SendToInsurerDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InsurerClaim"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "InsurerClaims"
+    ],
+    "x-roles": [
+     "ADMIN",
+     "SUPPORT"
+    ]
+   }
+  },
+  "/admin/disputes/{id}/insurer-claims/{claimId}/answer": {
+   "post": {
+    "operationId": "InsurerClaimsController_answer",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "claimId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InsurerAnswerDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "InsurerClaims"
+    ],
+    "x-roles": [
+     "ADMIN",
+     "SUPPORT"
+    ]
+   }
+  },
+  "/me/assistant/messages": {
+   "post": {
+    "operationId": "AssistantController_ask",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssistantQuestionDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "Assistant"
+    ]
+   }
+  },
+  "/admin/disputes/{id}/brief": {
+   "post": {
+    "operationId": "AdminAssistantController_brief",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "AdminAssistant"
+    ],
+    "x-roles": [
+     "ADMIN",
+     "SUPPORT"
+    ]
+   }
+  },
   "/me/owner/dashboard": {
    "get": {
     "operationId": "OwnerInsightsController_dashboard",
@@ -17745,6 +18012,34 @@
     ]
    }
   },
+  "/admin/retention/runs": {
+   "get": {
+    "operationId": "AdminAuditController_retentionRuns",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RetentionRun"
+         }
+        }
+       }
+      }
+     }
+    },
+    "summary": "Purges déjà faites (D-106).",
+    "tags": [
+     "AdminAudit"
+    ],
+    "x-roles": [
+     "ADMIN"
+    ]
+   }
+  },
   "/admin/audit": {
    "get": {
     "operationId": "AdminAuditController_search",
@@ -19059,6 +19354,9 @@
       "type": "boolean"
      },
      "showCity": {
+      "type": "boolean"
+     },
+     "showPresence": {
       "type": "boolean"
      }
     },
@@ -20712,7 +21010,7 @@
      },
      "phone": {
       "type": "string",
-      "maxLength": 30
+      "maxLength": 50
      }
     },
     "required": [
@@ -20729,7 +21027,7 @@
      },
      "phone": {
       "type": "string",
-      "maxLength": 30
+      "maxLength": 50
      },
      "code": {
       "type": "string",
@@ -21668,6 +21966,9 @@
       "type": "string",
       "nullable": true,
       "maxLength": 500
+     },
+     "autoTranslate": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -21680,6 +21981,12 @@
      "body": {
       "type": "string",
       "maxLength": 2000
+     },
+     "durationMs": {
+      "type": "number",
+      "description": "Durée d'un message vocal, en millisecondes.",
+      "minimum": 1,
+      "maximum": 3600000
      }
     }
    },
@@ -21807,6 +22114,10 @@
       "description": "Code pays ISO, ou `*` pour tous les pays."
      },
      "language": {
+      "enum": [
+       "fr",
+       "en"
+      ],
       "type": "string"
      },
      "version": {
@@ -21940,7 +22251,8 @@
      "language": {
       "type": "string",
       "enum": [
-       "fr"
+       "fr",
+       "en"
       ]
      },
      "title": {
@@ -22618,6 +22930,582 @@
     "required": [
      "outcome",
      "reason"
+    ]
+   },
+   "SendToInsurerDto": {
+    "type": "object",
+    "properties": {
+     "insurer": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 120
+     },
+     "policyNumber": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "claimedAmount": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100000000
+     },
+     "claimNumber": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 1000
+     }
+    },
+    "required": [
+     "insurer"
+    ]
+   },
+   "Dispute": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "reference": {
+      "type": "string",
+      "description": "Identifiant unique communiqué aux parties (MFC-11A §11), par exemple LIT-7KQ2MX."
+     },
+     "bookingId": {
+      "type": "string"
+     },
+     "renterId": {
+      "type": "string"
+     },
+     "ownerId": {
+      "type": "string"
+     },
+     "vehicleId": {
+      "type": "string"
+     },
+     "openedById": {
+      "type": "string",
+      "nullable": true
+     },
+     "openedByRole": {
+      "type": "string",
+      "enum": [
+       "OWNER",
+       "SUPPORT",
+       "ADMIN",
+       "RENTER",
+       "SYSTEM"
+      ]
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "MANUAL",
+       "RETURN_CLAIM"
+      ]
+     },
+     "category": {
+      "type": "string"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "LOW",
+       "MEDIUM",
+       "HIGH",
+       "CRITICAL"
+      ]
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "LOW",
+       "NORMAL",
+       "HIGH",
+       "URGENT"
+      ]
+     },
+     "autoQualified": {
+      "type": "boolean"
+     },
+     "description": {
+      "type": "string"
+     },
+     "claimedAmount": {
+      "type": "number",
+      "nullable": true,
+      "description": "Montant réclamé (frais du retour contestés, ou demande du propriétaire), FCFA."
+     },
+     "depositAmount": {
+      "type": "number",
+      "description": "Caution de la réservation à l'ouverture."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "OPEN",
+       "TO_QUALIFY",
+       "REJECTED",
+       "INVESTIGATING",
+       "AWAITING_INFO",
+       "MEDIATION",
+       "RECOMMENDED",
+       "SUSPENDED",
+       "DECISION_VALIDATED",
+       "APPEALED",
+       "PAYMENT_IN_PROGRESS",
+       "CLOSED"
+      ]
+     },
+     "assigneeId": {
+      "type": "string",
+      "nullable": true
+     },
+     "qualifiedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "qualifiedById": {
+      "type": "string",
+      "nullable": true
+     },
+     "slaDueAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "slaRemainingSeconds": {
+      "type": "number",
+      "nullable": true,
+      "description": "Temps restant gelé pendant une suspension."
+     },
+     "resumeStatus": {
+      "type": "string",
+      "nullable": true,
+      "enum": [
+       "OPEN",
+       "TO_QUALIFY",
+       "REJECTED",
+       "INVESTIGATING",
+       "AWAITING_INFO",
+       "MEDIATION",
+       "RECOMMENDED",
+       "SUSPENDED",
+       "DECISION_VALIDATED",
+       "APPEALED",
+       "PAYMENT_IN_PROGRESS",
+       "CLOSED"
+      ]
+     },
+     "suspensionReason": {
+      "type": "string",
+      "nullable": true
+     },
+     "escalationLevel": {
+      "type": "number"
+     },
+     "escalatedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "infoRequest": {
+      "type": "string",
+      "nullable": true
+     },
+     "infoFrom": {
+      "type": "string",
+      "nullable": true,
+      "enum": [
+       "OWNER",
+       "RENTER",
+       "BOTH"
+      ]
+     },
+     "infoDueAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "infoAnsweredBy": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "OWNER",
+        "RENTER"
+       ]
+      }
+     },
+     "recommendedType": {
+      "type": "string",
+      "nullable": true,
+      "enum": [
+       "REJECTED",
+       "AMICABLE",
+       "PARTIAL_RETENTION",
+       "FULL_RETENTION",
+       "REFUND",
+       "COMPENSATION"
+      ]
+     },
+     "recommendedCompensation": {
+      "type": "number",
+      "nullable": true
+     },
+     "recommendedRefund": {
+      "type": "number",
+      "nullable": true
+     },
+     "recommendationReason": {
+      "type": "string",
+      "nullable": true
+     },
+     "recommendedById": {
+      "type": "string",
+      "nullable": true
+     },
+     "recommendedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "decisionType": {
+      "type": "string",
+      "nullable": true,
+      "enum": [
+       "REJECTED",
+       "AMICABLE",
+       "PARTIAL_RETENTION",
+       "FULL_RETENTION",
+       "REFUND",
+       "COMPENSATION"
+      ]
+     },
+     "ownerCompensation": {
+      "type": "number",
+      "nullable": true
+     },
+     "retainedDepositAmount": {
+      "type": "number",
+      "nullable": true
+     },
+     "outstandingAmount": {
+      "type": "number",
+      "nullable": true,
+      "description": "Reste dû au-delà de la caution (D-055), à recouvrer par le support."
+     },
+     "renterRefundAmount": {
+      "type": "number",
+      "nullable": true
+     },
+     "decisionReason": {
+      "type": "string",
+      "nullable": true
+     },
+     "decidedById": {
+      "type": "string",
+      "nullable": true
+     },
+     "decidedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "final": {
+      "type": "boolean",
+      "description": "Décision sur recours : définitive, exécutée aussitôt."
+     },
+     "appealDeadline": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "renterAcceptedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "ownerAcceptedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "appeals": {
+      "type": "number"
+     },
+     "appealedBy": {
+      "type": "string",
+      "nullable": true,
+      "enum": [
+       "OWNER",
+       "RENTER"
+      ]
+     },
+     "appealReason": {
+      "type": "string",
+      "nullable": true
+     },
+     "appealedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "appealedStatus": {
+      "type": "string",
+      "nullable": true,
+      "description": "Statut décidé avant le recours, rétabli quand le recours confirme la décision.",
+      "enum": [
+       "OPEN",
+       "TO_QUALIFY",
+       "REJECTED",
+       "INVESTIGATING",
+       "AWAITING_INFO",
+       "MEDIATION",
+       "RECOMMENDED",
+       "SUSPENDED",
+       "DECISION_VALIDATED",
+       "APPEALED",
+       "PAYMENT_IN_PROGRESS",
+       "CLOSED"
+      ]
+     },
+     "executedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "executionError": {
+      "type": "string",
+      "nullable": true,
+      "description": "Échec de paiement (MFC-11D §8) : la décision reste à exécuter."
+     },
+     "paymentIds": {
+      "description": "Opérations de MFC-06 issues de la décision (restitution, remboursement).",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "closedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "archiveStatus": {
+      "type": "string",
+      "enum": [
+       "ACTIVE",
+       "ARCHIVED",
+       "RESTORED",
+       "ANONYMIZED"
+      ]
+     },
+     "archivedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "anonymizedAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     },
+     "createdAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "updatedAt": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "reference",
+     "bookingId",
+     "renterId",
+     "ownerId",
+     "vehicleId",
+     "openedById",
+     "openedByRole",
+     "source",
+     "category",
+     "severity",
+     "priority",
+     "autoQualified",
+     "description",
+     "claimedAmount",
+     "depositAmount",
+     "status",
+     "assigneeId",
+     "qualifiedAt",
+     "qualifiedById",
+     "slaDueAt",
+     "slaRemainingSeconds",
+     "resumeStatus",
+     "suspensionReason",
+     "escalationLevel",
+     "escalatedAt",
+     "infoRequest",
+     "infoFrom",
+     "infoDueAt",
+     "infoAnsweredBy",
+     "recommendedType",
+     "recommendedCompensation",
+     "recommendedRefund",
+     "recommendationReason",
+     "recommendedById",
+     "recommendedAt",
+     "decisionType",
+     "ownerCompensation",
+     "retainedDepositAmount",
+     "outstandingAmount",
+     "renterRefundAmount",
+     "decisionReason",
+     "decidedById",
+     "decidedAt",
+     "final",
+     "appealDeadline",
+     "renterAcceptedAt",
+     "ownerAcceptedAt",
+     "appeals",
+     "appealedBy",
+     "appealReason",
+     "appealedAt",
+     "appealedStatus",
+     "executedAt",
+     "executionError",
+     "paymentIds",
+     "closedAt",
+     "archiveStatus",
+     "archivedAt",
+     "anonymizedAt",
+     "createdAt",
+     "updatedAt"
+    ]
+   },
+   "InsurerClaim": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "disputeId": {
+      "type": "string"
+     },
+     "dispute": {
+      "$ref": "#/components/schemas/Dispute"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "SENT",
+       "ACCEPTED",
+       "REFUSED",
+       "SETTLED"
+      ]
+     },
+     "insurer": {
+      "type": "string"
+     },
+     "policyNumber": {
+      "type": "string",
+      "nullable": true
+     },
+     "claimNumber": {
+      "type": "string",
+      "nullable": true,
+      "description": "Numéro de sinistre donné par l'assureur."
+     },
+     "claimedAmount": {
+      "type": "number",
+      "nullable": true
+     },
+     "settledAmount": {
+      "type": "number",
+      "nullable": true
+     },
+     "note": {
+      "type": "string",
+      "nullable": true
+     },
+     "createdById": {
+      "type": "string"
+     },
+     "sentAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "answeredAt": {
+      "format": "date-time",
+      "type": "string",
+      "nullable": true
+     }
+    },
+    "required": [
+     "id",
+     "disputeId",
+     "status",
+     "insurer",
+     "policyNumber",
+     "claimNumber",
+     "claimedAmount",
+     "settledAmount",
+     "note",
+     "createdById",
+     "sentAt",
+     "answeredAt"
+    ]
+   },
+   "InsurerAnswerDto": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ACCEPTED",
+       "REFUSED",
+       "SETTLED"
+      ]
+     },
+     "settledAmount": {
+      "type": "number",
+      "description": "Indemnité versée ; obligatoire pour SETTLED seulement.",
+      "minimum": 1,
+      "maximum": 100000000
+     },
+     "claimNumber": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 1000
+     }
+    },
+    "required": [
+     "status"
+    ]
+   },
+   "AssistantQuestionDto": {
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 1000
+     },
+     "conversationId": {
+      "type": "string",
+      "description": "Rendu par la réponse précédente, pour garder le fil.",
+      "format": "uuid"
+     }
+    },
+    "required": [
+     "question"
     ]
    },
    "WidgetDto": {
@@ -23612,6 +24500,42 @@
     },
     "required": [
      "conclusion"
+    ]
+   },
+   "RetentionRun": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "ranAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "messages": {
+      "type": "number",
+      "description": "Réservations dont les messages ont été effacés."
+     },
+     "inspections": {
+      "type": "number",
+      "description": "Réservations dont les photos d'état des lieux ont été effacées."
+     },
+     "reviews": {
+      "type": "number",
+      "description": "Avis dont le texte a été effacé, la note reste."
+     },
+     "identities": {
+      "type": "number",
+      "description": "Comptes supprimés dont les pièces d'identité ont été effacées."
+     }
+    },
+    "required": [
+     "id",
+     "ranAt",
+     "messages",
+     "inspections",
+     "reviews",
+     "identities"
     ]
    },
    "EvidenceHold": {

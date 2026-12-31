@@ -403,6 +403,9 @@ export const contractTemplates: Section = {
       remove('Supprimer le brouillon', '/contract-templates/{id}', { danger: true, when: status('status', 'DRAFT') }),
     ],
   },
+  create: [
+    post('Écrire un modèle', '/contract-templates', { primary: true, help: 'Un contrat est en anglais quand les deux parties ont choisi cette langue.', fields: [pick('type', 'Type', 'RENTAL AMENDMENT', { required: true }), pick('language', 'Langue', 'fr en', { required: true, initial: 'fr' }), text('countryCode', 'Pays', { required: true, initial: '*', max: 2, help: 'Code à deux lettres, ou * pour tous les pays.' }), text('title', 'Titre', { required: true, min: 3, max: 200 }), { name: 'sections', label: 'Articles', type: 'sections', required: true }] }),
+  ],
 };
 
 export const inspections: Section = {
@@ -521,6 +524,16 @@ export const disputes: Section = {
         ],
       },
       { kind: 'table', title: 'Messages', of: 'messages', empty: 'Aucun message.', columns: [col('createdAt', 'Date', 'datetime'), col('authorRole', 'De', 'code'), col('internal', 'Note interne', 'boolean'), col('body', 'Message', 'long')] },
+      {
+        kind: 'table',
+        title: 'Assureur',
+        route: '/disputes/{id}/insurer-claims',
+        empty: 'Aucun sinistre transmis.',
+        columns: [col('sentAt', 'Transmis le', 'datetime'), col('insurer', 'Assureur'), col('policyNumber', 'Police'), col('claimNumber', 'N° de sinistre'), col('claimedAmount', 'Demandé', 'money'), col('settledAmount', 'Indemnité', 'money'), col('status', 'Statut', 'status', { SENT: 'Transmis', ACCEPTED: 'Accepté', REFUSED: 'Refusé', SETTLED: 'Réglé' }), col('note', 'Note', 'long')],
+        actions: [
+          post('Noter la réponse', '/disputes/{id}/insurer-claims/{claimId}/answer', { params: { id: '$parent.id', claimId: 'id' }, when: status('status', 'SENT ACCEPTED'), help: 'Accepté d’abord, puis réglé quand l’indemnité est versée.', fields: [{ ...pick('status', 'Réponse', '', { required: true }), options: [{ value: 'ACCEPTED', label: 'Accepté' }, { value: 'REFUSED', label: 'Refusé' }, { value: 'SETTLED', label: 'Réglé' }] }, money('settledAmount', 'Indemnité versée', { min: 1, max: 100_000_000, help: 'Seulement pour un sinistre réglé.' }), text('claimNumber', 'N° de sinistre', { max: 60, from: 'claimNumber' }), area('note', 'Note', { max: 1000, from: 'note' })] }),
+        ],
+      },
       { kind: 'table', title: 'Journal', route: '/disputes/{id}/journal', columns: history([col('type', 'Événement', 'code'), col('actorRole', 'Rôle', 'code'), col('details', 'Détail', 'details')]) },
     ],
     actions: [
@@ -537,6 +550,9 @@ export const disputes: Section = {
       post('Ouvrir une médiation', '/disputes/{id}/mediation', { when: status('status', 'INVESTIGATING') }),
       post('Qualifier', '/disputes/{id}/qualify', { when: status('status', 'TO_QUALIFY OPEN INVESTIGATING AWAITING_INFO MEDIATION'), fields: [pick('category', 'Sujet', DISPUTE_CATEGORIES, { from: 'category' }), pick('severity', 'Gravité', 'LOW MEDIUM HIGH CRITICAL', { from: 'severity' }), pick('priority', 'Priorité', 'LOW NORMAL HIGH URGENT', { from: 'priority' })] }),
       post('Réaffecter', '/disputes/{id}/assign', { when: status('status', 'INVESTIGATING AWAITING_INFO MEDIATION RECOMMENDED SUSPENDED APPEALED'), body: { reassign: true }, fields: [text('assigneeId', 'Identifiant du membre de l’équipe', { help: 'Vide : vous prenez le dossier.' })] }),
+      post('Préparer un résumé', '/disputes/{id}/brief', { help: 'Rédigé par l’assistant à partir du dossier. À vérifier avant de décider.', result: [col('text', 'Résumé', 'long')] }),
+      file('Dossier pour l’assureur (ZIP)', '/disputes/{id}/insurer-file', { help: 'Résumé, contrat signé et preuves. Il contient des données personnelles : ne l’envoyez qu’à l’assureur.' }),
+      post('Noter l’envoi à l’assureur', '/disputes/{id}/insurer-claims', { fields: [text('insurer', 'Assureur', { required: true, min: 2, max: 120 }), text('policyNumber', 'N° de police', { max: 60 }), text('claimNumber', 'N° de sinistre', { max: 60 }), money('claimedAmount', 'Montant demandé', { min: 1, max: 100_000_000, from: 'claimedAmount' }), area('note', 'Note', { max: 1000 })] }),
       post('Suspendre', '/disputes/{id}/suspend', { when: status('status', 'INVESTIGATING AWAITING_INFO MEDIATION'), fields: [long()] }),
       post('Reprendre', '/disputes/{id}/resume', { primary: true, when: status('status', 'SUSPENDED') }),
       post('Rejeter le litige', '/disputes/{id}/reject', { danger: true, when: status('status', 'OPEN TO_QUALIFY INVESTIGATING'), fields: [long()] }),

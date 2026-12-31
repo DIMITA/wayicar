@@ -6,7 +6,7 @@ import { remove, file } from '@/config/kit';
 import { request } from '@/lib/api';
 import { get, meets, type Row } from '@/lib/data';
 import { formatMoment } from '@/lib/format';
-import { catalogText, catalogValue, CATEGORIES, listValue, type Setting, settingText, type Tier } from '@/lib/settings';
+import { amountsText, amountsValue, catalogText, catalogValue, CATEGORIES, listValue, type Setting, settingText, type Tier } from '@/lib/settings';
 import { Actions } from './action-button';
 import { DataTable } from './data-table';
 import { FieldInput } from './fields';
@@ -85,11 +85,13 @@ export function SettingsBoard() {
 const startOf = ({ kind, value }: Setting): unknown => {
   if (kind === 'list') return (value as string[]).join('\n');
   if (kind === 'catalog') return catalogText(value as Record<string, string[]>);
+  if (kind === 'countryAmounts') return amountsText(value as Record<string, number>);
   return kind === 'integer' ? String(value) : value;
 };
 const valueOf = (kind: Setting['kind'], draft: unknown): unknown => {
   if (kind === 'list') return listValue(String(draft));
   if (kind === 'catalog') return catalogValue(String(draft));
+  if (kind === 'countryAmounts') return amountsValue(String(draft));
   return kind === 'integer' ? Number(draft) : draft;
 };
 
@@ -134,9 +136,9 @@ function SettingDialog({ setting, editable, onClose, onDone }: { setting: Settin
               field={{
                 name: 'value',
                 label: 'Valeur',
-                type: setting.kind === 'integer' ? 'integer' : 'area',
-                required: true,
-                help: setting.kind === 'list' ? 'Une valeur par ligne.' : setting.kind === 'catalog' ? 'Un groupe par ligne, par exemple « Toyota : Corolla, Yaris ».' : range,
+                type: setting.kind === 'integer' ? 'integer' : setting.kind === 'date' ? 'day' : 'area',
+                required: setting.kind !== 'date' && setting.kind !== 'countryAmounts',
+                help: setting.kind === 'list' ? 'Une valeur par ligne.' : setting.kind === 'catalog' ? 'Un groupe par ligne, par exemple « Toyota : Corolla, Yaris ».' : setting.kind === 'countryAmounts' ? 'Un pays par ligne, par exemple « BJ : 500000 ». Un pays absent suit la valeur générale.' : range,
               }}
               value={draft}
               onChange={setDraft}

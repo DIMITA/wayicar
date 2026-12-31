@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demandGrid, lastDays } from '@/lib/analytics';
-import { catalogText, catalogValue, settingText } from '@/lib/settings';
+import { amountsText, amountsValue, catalogText, catalogValue, settingText } from '@/lib/settings';
 import { menuFor } from '@/config/sections';
 import { meets, routePath, rowsOf, toQuery } from '@/lib/data';
 import { initialValues, toBody, validate } from '@/lib/form';
@@ -105,6 +105,15 @@ describe('réglages', () => {
     const value = { Toyota: ['Corolla', 'Land Cruiser'], Kia: ['Rio'] };
     expect(catalogValue(catalogText(value))).toEqual(value);
     expect(catalogValue(' Fiat ')).toEqual({ Fiat: [] });
+  });
+
+  it('un montant par pays se modifie en texte', () => {
+    const value = { BJ: 500_000, SN: 800_000 };
+    expect(amountsValue(amountsText(value))).toEqual(value);
+    expect(amountsValue('bj : 1 000')).toEqual({ BJ: 1000 });
+    expect(settingText({ kind: 'countryAmounts', unit: 'FCFA' }, { BJ: 1000 })).toBe('BJ : 1\u00a0000\u00a0FCFA');
+    expect(settingText({ kind: 'date' }, '2027-02-01')).toBe('01/02/2027');
+    expect(settingText({ kind: 'date' }, '')).toBe('Aucune');
   });
 
   it('affiche une valeur avec son unité', () => {

@@ -136,7 +136,7 @@ export const transfers: Section = {
     title: 'operation',
     titleFormat: 'code',
     status: 'status',
-    blocks: [{ kind: 'fields', title: 'Virement', items: [col('amount', 'Montant', 'money'), col('operator', 'Opérateur'), col('phone', 'Numéro à créditer'), col('chargeReference', 'Paiement d’origine'), col('externalReference', 'Référence du virement'), col('declaredBy', 'Fait par', 'user'), col('declaredAt', 'Fait le', 'datetime'), col('confirmedBy', 'Vérifié par', 'user'), col('failureReason', 'Motif d’échec', 'long')] }],
+    blocks: [{ kind: 'fields', title: 'Virement', items: [col('amount', 'Montant', 'money'), col('operator', 'Opérateur'), col('phone', 'Numéro ou IBAN à créditer'), col('holderName', 'Titulaire'), col('chargeReference', 'Paiement d’origine'), col('externalReference', 'Référence du virement'), col('declaredBy', 'Fait par', 'user'), col('declaredAt', 'Fait le', 'datetime'), col('confirmedBy', 'Vérifié par', 'user'), col('failureReason', 'Motif d’échec', 'long')] }],
     actions: [
       post('J’ai fait le virement', '/payments/manual-transfers/{id}/declare', { primary: true, when: status('status', 'TODO'), fields: [text('reference', 'Référence donnée par l’opérateur', { required: true, min: 3, max: 100 })], help: 'Une autre personne vérifie ensuite que l’argent est bien parti.' }),
       post('Confirmer', '/payments/manual-transfers/{id}/confirm', { primary: true, when: status('status', 'DECLARED') }),

@@ -5,7 +5,7 @@ export const EVENT_LABELS: Record<string, string> = {
   SUSPEND: 'Suspension', RESUME: 'Reprise', REINSTATE: 'Remise en ligne', REACTIVATE: 'Réactivation', REVOKE: 'Retrait', PUBLISH: 'Publication', UNPUBLISH: 'Dépublication', PAUSE: 'Mise en pause',
   OPENED: 'Ouvert', VIEWED: 'Consulté', DOWNLOADED: 'Téléchargé', EXPORTED: 'Exporté', PURGED: 'Purgé', PURGE: 'Purge', RESTORED: 'Restauré', ANONYMIZED: 'Anonymisé', ALERT: 'Alerte', NONE: 'Aucun',
   INVITED: 'Invité', DECLINED: 'Refusé', SUCCESS: 'Réussi', FAILURE: 'Échec', AUTO: 'Automatique', DOCUMENT: 'Document', IMAGE: 'Image', INSPECTION: 'État des lieux', INVOICE: 'Facture', RECEIPT: 'Reçu',
-  CONVERSATION: 'Conversation', EXPERT_REPORT: 'Rapport d’expert', INFO_REQUESTED: 'Compléments demandés', INFO_PROVIDED: 'Compléments reçus', REQUEST_INFORMATION: 'Demande de compléments',
+  CONVERSATION: 'Conversation', EXPERT_REPORT: 'Rapport d’expert', INFO_REQUESTED: 'Compléments demandés', INSURER_FILE: 'Dossier assureur téléchargé', INSURER_NOTIFIED: 'Transmis à l’assureur', INSURER_ANSWERED: 'Réponse de l’assureur', INFO_PROVIDED: 'Compléments reçus', REQUEST_INFORMATION: 'Demande de compléments',
   // Annonces
   SEDAN: 'Berline', REQUEST_CHANGES: 'Corrections demandées', REVALIDATE: 'Nouvelle validation', PRICING_UPDATED: 'Prix modifiés', PRICE_RULE_CREATED: 'Règle de prix ajoutée', PRICE_RULE_DELETED: 'Règle de prix supprimée',
   PRICE_RULE_SUSPENDED: 'Règle de prix suspendue', FEATURES_UPDATED: 'Équipements modifiés', DOCUMENT_UPLOADED: 'Document envoyé', DOCUMENT_WITHDRAWN: 'Document retiré', DOCUMENT_ACCEPTED: 'Document accepté',
@@ -38,8 +38,8 @@ export const EVENT_LABELS: Record<string, string> = {
   SIGNAL_RAISED: 'Signal relevé', OPERATION_BLOCKED: 'Opération bloquée', NOT_RENTED: 'Hors location', STAFF_INCIDENT: 'Incident suivi par l’équipe',
   // Avis
   REMINDED: 'Rappelé', DRAFT_SAVED: 'Brouillon enregistré', EDITED: 'Modifié', RESPONDED: 'Réponse publiée', RESPONSE_EDITED: 'Réponse modifiée', ANOMALY_DETECTED: 'Anomalie relevée', CASE_ASSIGNED: 'Dossier attribué', MODERATED: 'Modéré', CASE_CLOSED: 'Dossier clos',
-  SANCTION_LIFTED: 'Sanction levée', RECOMPUTED: 'Note recalculée', LINK: 'Lien', INCONSISTENT_CRITERIA: 'Notes incohérentes', EXTREME_BURST: 'Série de notes extrêmes', AUTHOR_ALWAYS_LOWEST: 'Auteur toujours au plus bas', DEGRADED: 'En baisse', EXCELLENCE: 'Excellente',
-  VERIFIED_HOST: 'Propriétaire vérifié', SUPER_HOST: 'Super hôte', FAST_RESPONDER: 'Répond vite', RELIABLE_DRIVER: 'Conducteur fiable', PREMIUM_VEHICLE: 'Véhicule premium',
+  SANCTION_LIFTED: 'Sanction levée', RECOMPUTED: 'Note recalculée', LINK: 'Lien', INCONSISTENT_CRITERIA: 'Notes incohérentes', SUSPECT_CONTENT: 'Texte à vérifier', EXTREME_BURST: 'Série de notes extrêmes', AUTHOR_ALWAYS_LOWEST: 'Auteur toujours au plus bas', DEGRADED: 'En baisse', EXCELLENCE: 'Excellente',
+  VERIFIED_HOST: 'Propriétaire vérifié', FOUNDER_HOST: 'Hôte fondateur', SUPER_HOST: 'Super hôte', FAST_RESPONDER: 'Répond vite', RELIABLE_DRIVER: 'Conducteur fiable', PREMIUM_VEHICLE: 'Véhicule premium',
   // Notifications
   DUPLICATE_IGNORED: 'Doublon ignoré', RECIPIENT_NOT_FOUND: 'Destinataire introuvable', RETRY_SCHEDULED: 'Nouvel essai prévu', RATE_LIMITED: 'Limite d’envoi atteinte', FALLBACK: 'Autre canal utilisé', RESENT: 'Renvoyé', RECEIPT_UNKNOWN: 'Accusé inconnu',
   MARKED_READ: 'Lu', MARKED_UNREAD: 'Marqué non lu', UNARCHIVED: 'Désarchivé', HARD_DELETED: 'Supprimé définitivement', TEMPLATE_VERSION_CREATED: 'Version de modèle créée', TEMPLATE_VERSION_ACTIVATED: 'Version de modèle activée',

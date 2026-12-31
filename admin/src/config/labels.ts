@@ -41,7 +41,7 @@ export const LABELS: Record<string, string> = {
   // Paiements
   TODO: 'À faire', DECLARED: 'Déclaré', FAILED: 'Échoué', INITIATED: 'Commencé', PENDING: 'En attente', SUCCEEDED: 'Réussi', TIMEOUT: 'Délai dépassé', PARTIALLY_REFUNDED: 'Remboursé en partie', REFUNDED: 'Remboursé',
   READY: 'Prêt', PAID: 'Payé', REQUESTED: 'Demandé', SUBMITTED: 'Envoyé', APPROVED: 'Validé', CHARGE: 'Paiement', REFUND: 'Remboursement', PAYOUT: 'Versement', DEPOSIT_SETTLEMENT: 'Règlement de caution',
-  DURING_RENTAL: 'Pendant la location', DISPUTE_DECISION: 'Décision d’un litige', SERVICE_ISSUE: 'Problème de service', GOODWILL: 'Geste commercial', MOBILE_MONEY: 'Mobile Money',
+  DURING_RENTAL: 'Pendant la location', DISPUTE_DECISION: 'Décision d’un litige', SERVICE_ISSUE: 'Problème de service', GOODWILL: 'Geste commercial', MOBILE_MONEY: 'Mobile Money', SETTLED: 'Réglé', BANK_TRANSFER: 'Virement bancaire', BANK: 'Virement bancaire', CARD: 'Carte bancaire',
   PAYOUT_ACCOUNT_MISSING: 'Compte de versement absent', KYC_NOT_VERIFIED: 'KYC non vérifié', RISK_REFUSED: 'Risque à lever par la conformité', OWNER_PAYOUT: 'Versement au propriétaire', CORRECTION: 'Correction', CREDIT: 'Avoir', UNDER_REVIEW: 'En vérification', CLOSED: 'Clos',
   WALLET_TOP_UP: 'Rechargement du wallet', WALLET_WITHDRAWAL: 'Retrait du wallet', WALLET: 'Wallet', AVAILABLE: 'Disponible',
   PAYMENT_RECEIPT: 'Reçu de paiement', REFUND_RECEIPT: 'Reçu de remboursement', PAYOUT_STATEMENT: 'Justificatif de versement', TOP_UP_RECEIPT: 'Reçu de rechargement', WITHDRAWAL_RECEIPT: 'Justificatif de retrait',
@@ -71,7 +71,7 @@ export const LABELS: Record<string, string> = {
   // Rapports
   USERS: 'Utilisateurs', NOTIFICATIONS: 'Notifications', REVENUE: 'Chiffre d’affaires', COMMISSIONS: 'Commissions', PAYOUTS: 'Versements', REFUNDS: 'Remboursements', DEPOSITS: 'Cautions', TAXES: 'Pièces fiscales',
   WEEKLY: 'Chaque semaine', MONTHLY: 'Chaque mois', CSV: 'CSV', XLSX: 'Excel', PDF: 'PDF', JSON: 'JSON', SANCTIONED: 'Sur une liste de sanctions',
-  fr: 'Français', true: 'Oui', false: 'Non',
+  fr: 'Français', en: 'Anglais', true: 'Oui', false: 'Non',
 };
 
 export type Tone = 'good' | 'warning' | 'danger' | 'neutral' | 'info';
