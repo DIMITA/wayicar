@@ -1,3 +1,4 @@
+import type { ContractLanguage } from '../domain/contract-wording';
 import {
   Column,
   CreateDateColumn,
@@ -37,7 +38,7 @@ export class ContractTemplate {
   countryCode: string;
 
   @Column({ type: 'varchar', length: 5 })
-  language: string;
+  language: ContractLanguage;
 
   @Column({ type: 'int' })
   version: number;

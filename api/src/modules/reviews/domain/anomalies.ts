@@ -6,6 +6,8 @@ export enum AnomalyKind {
   InconsistentCriteria = 'INCONSISTENT_CRITERIA',
   ExtremeBurst = 'EXTREME_BURST',
   AuthorAlwaysLowest = 'AUTHOR_ALWAYS_LOWEST',
+  /** Contenu relevé par le contrôle automatique (D-107). */
+  SuspectContent = 'SUSPECT_CONTENT',
 }
 
 export interface AnomalyRules {

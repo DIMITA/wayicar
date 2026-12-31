@@ -17,8 +17,9 @@ import { OtpService } from '../otp/otp.service';
 import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
 import { User } from '../users/entities/user.entity';
-import { Payer, payerFingerprint, resolvePayer } from './domain/payer';
+import { methodOf, Payer, payerFingerprint, resolvePayer } from './domain/payer';
 import { PayoutAccount } from './entities/payout-account.entity';
+import { recipientOperators } from './payment-operators';
 import { PaymentNotifier } from './payment-notifier';
 import {
   applyPaymentRule,
@@ -47,7 +48,7 @@ export const toPayoutAccountView = (account: PayoutAccount) => ({
 });
 
 /**
- * Coordonnées de versement Mobile Money (WF-05, MFC-06E §9). Le numéro est chiffré au repos avec
+ * Coordonnées de versement, Mobile Money ou IBAN (WF-05, MFC-06E §4 et §9). Le numéro est chiffré au repos avec
  * une clé dérivée de PRIVATE_STORAGE_KEY, comme les pièces KYC, et n'est jamais renvoyé en clair.
  * Changer les coordonnées exige un code SMS envoyé au numéro vérifié du compte et lié aux
  * coordonnées demandées : une session volée ne suffit pas à détourner les versements.
@@ -104,7 +105,7 @@ export class PayoutAccountsService {
     await this.accounts.save(
       this.accounts.create({
         ownerId,
-        method: 'MOBILE_MONEY',
+        method: methodOf(payer.operator),
         operator: payer.operator,
         phoneEncrypted: encryptFile(Buffer.from(payer.phone, 'utf8'), this.key).toString('base64'),
         phoneMasked,
@@ -124,13 +125,17 @@ export class PayoutAccountsService {
   /** Destinataire du versement, déchiffré au moment de l'envoi au prestataire seulement. */
   recipient(account: PayoutAccount): Payer {
     const phone = decryptFile(Buffer.from(account.phoneEncrypted, 'base64'), this.key);
-    return { operator: account.operator, phone: phone.toString('utf8') };
+    return {
+      operator: account.operator,
+      phone: phone.toString('utf8'),
+      holderName: account.holderName,
+    };
   }
 
   private resolve(target: PayoutAccountTarget): Payer {
     return applyPaymentRule(() =>
       resolvePayer({ operator: target.operator, phone: target.phone }, null, {
-        operators: this.settings.get('payments.mobileMoneyOperators'),
+        operators: recipientOperators(this.settings),
         countries: this.settings.get('auth.allowedPhoneCountries'),
       }),
     );

@@ -26,6 +26,7 @@ import {
   validateTemplate,
   variableCatalog,
 } from './domain/contract-template';
+import type { ContractLanguage } from './domain/contract-wording';
 import { DEFAULT_TEMPLATES } from './domain/default-templates';
 import { previewVariables } from './domain/template-preview';
 import { ALL_COUNTRIES, ContractTemplate } from './entities/contract-template.entity';
@@ -47,8 +48,11 @@ export class ContractTemplatesService {
    * Modèle publié applicable : celui du pays du véhicule, sinon celui de tous les pays. À défaut de
    * tout modèle, le modèle par défaut du code est publié (à faire valider par un juriste, D-037).
    */
-  async active(type: TemplateType, countryCode: string | null): Promise<ContractTemplate> {
-    const language = this.settings.get('contracts.defaultLanguage');
+  async active(
+    type: TemplateType,
+    countryCode: string | null,
+    language: ContractLanguage,
+  ): Promise<ContractTemplate> {
     const scopes = [countryCode, ALL_COUNTRIES].filter((code): code is string => !!code);
     const published = await this.templates.find({
       where: { type, language, countryCode: In(scopes), status: TemplateStatus.Published },
@@ -203,7 +207,7 @@ export class ContractTemplatesService {
   async preview(id: string): Promise<{ title: string; sections: TemplateSection[] }> {
     const template = await this.get(id);
     applyContractRule(() => validateTemplate(template.type, template.sections));
-    const variables = previewVariables(template.type, this.clock.now());
+    const variables = previewVariables(template.type, this.clock.now(), template.language);
     return {
       title: template.title,
       sections: applyContractRule(() => renderSections(template.sections, variables)),
@@ -232,8 +236,11 @@ export class ContractTemplatesService {
    * Modèle par défaut publié au premier besoin, tant qu'aucun modèle n'a jamais été publié pour
    * tous les pays. Un modèle retiré sans remplaçant rend la génération impossible (MFC-07A §8).
    */
-  private async publishBuiltIn(type: TemplateType, language: string): Promise<ContractTemplate> {
-    const builtIn = DEFAULT_TEMPLATES[type];
+  private async publishBuiltIn(
+    type: TemplateType,
+    language: ContractLanguage,
+  ): Promise<ContractTemplate> {
+    const builtIn = DEFAULT_TEMPLATES[language][type];
     return this.templates.manager.transaction(async (manager) => {
       await lockScope(manager, type, ALL_COUNTRIES, language);
       const scope = { type, language, countryCode: ALL_COUNTRIES };

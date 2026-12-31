@@ -67,9 +67,10 @@ export function summarize(
   };
 }
 
-/** Badges de confiance (02 §10, MFC-10B §7). « Hôte fondateur » attend la date de lancement. */
+/** Badges de confiance (02 §10, MFC-10B §7). « Hôte fondateur » dépend de la date de lancement réglée. */
 export enum Badge {
   VerifiedHost = 'VERIFIED_HOST',
+  FounderHost = 'FOUNDER_HOST',
   SuperHost = 'SUPER_HOST',
   FastResponder = 'FAST_RESPONDER',
   ReliableDriver = 'RELIABLE_DRIVER',
@@ -92,6 +93,10 @@ export interface BadgeRules {
   premiumVehicle: RatingThreshold;
 }
 
+/** Fin de la période des hôtes fondateurs ; null tant que la date de lancement n'est pas réglée. */
+export const founderDeadline = (launchDate: string, windowDays: number): Date | null =>
+  launchDate ? new Date(Date.parse(launchDate) + (windowDays + 1) * DAY_MS) : null;
+
 const meets = (summary: ReputationSummary, threshold: RatingThreshold) =>
   summary.average !== null &&
   summary.count >= threshold.minReviews &&
@@ -101,6 +106,8 @@ export interface OwnerFacts {
   summary: ReputationSummary;
   kycVerified: boolean;
   completedRentals: number;
+  /** Première location terminée pendant la période de lancement. */
+  isFounder: boolean;
   /** Annulations du propriétaire sur les 12 derniers mois. */
   ownerCancellations: number;
   /** Délai médian de réponse aux demandes de réservation. */
@@ -113,6 +120,7 @@ export function ownerBadges(facts: OwnerFacts, rules: BadgeRules): Badge[] {
   if (facts.suspended) return [];
   const badges: Badge[] = [];
   if (facts.kycVerified && facts.completedRentals > 0) badges.push(Badge.VerifiedHost);
+  if (facts.kycVerified && facts.isFounder) badges.push(Badge.FounderHost);
   const superHost = rules.superHost;
   if (
     meets(facts.summary, superHost) &&

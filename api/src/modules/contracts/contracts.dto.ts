@@ -1,3 +1,4 @@
+import { CONTRACT_LANGUAGES, type ContractLanguage } from './domain/contract-wording';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -182,8 +183,8 @@ export class CreateTemplateDto extends UpdateTemplateDto {
   countryCode?: string;
 
   @IsOptional()
-  @IsIn(['fr'], { message: 'Seul le français est proposé.' })
-  language?: string;
+  @IsIn(CONTRACT_LANGUAGES, { message: 'Langue du modèle : fr ou en.' })
+  language?: ContractLanguage;
 }
 
 export class RejectTemplateDto {

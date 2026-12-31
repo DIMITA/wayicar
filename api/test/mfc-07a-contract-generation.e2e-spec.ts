@@ -62,6 +62,18 @@ describe('MFC-07A Génération automatique des contrats', () => {
     expect(subjectsOf(ctx, parties.owner)).toContain('Contrat à signer');
   });
 
+  it('rédige en anglais quand les deux parties ont choisi cette langue', async () => {
+    for (const { accessToken } of [parties.renter, parties.owner]) {
+      const change = ctx.http().patch('/me/settings').set(bearer(accessToken));
+      await change.send({ language: 'en' }).expect(200);
+    }
+    const { contract } = await unsignedBooking(ctx, parties);
+    expect(contract.documents[0]).toMatchObject({ language: 'en' });
+    const { body } = await getDocument(ctx, parties.owner, contract.documents[0].id).expect(200);
+    expect(body.title).toContain('Vehicle rental agreement');
+    expect(JSON.stringify(body.sections)).toContain('Driving licence number ending in 8899');
+  });
+
   it('fusionne les données de la réservation, du véhicule et des parties (§4, RG-DOC-01)', async () => {
     const { contract } = await unsignedBooking(ctx, parties);
     const { body } = await getDocument(ctx, parties.owner, contract.documents[0].id).expect(200);

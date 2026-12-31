@@ -74,6 +74,10 @@ export class Review {
   @Column({ type: 'varchar', length: 30, array: true, default: '{}' })
   anomalies: string[];
 
+  /** Contrôle automatique du texte (D-107) ; null : à faire. */
+  @Column({ type: 'timestamptz', nullable: true })
+  aiCheckedAt: Date | null;
+
   @Column({ type: 'text', nullable: true })
   response: string | null;
 

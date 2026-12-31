@@ -1,6 +1,7 @@
 import { ReviewCriterion as C } from './review-content';
 import {
   Badge,
+  founderDeadline,
   BadgeRules,
   ownerBadges,
   renterBadges,
@@ -78,6 +79,7 @@ describe('badges (MFC-10B §7, WF-28, RG-REV-04)', () => {
     summary: excellent,
     kycVerified: true,
     completedRentals: 6,
+    isFounder: false,
     ownerCancellations: 0,
     medianResponseMinutes: 45,
     responses: 6,
@@ -90,6 +92,15 @@ describe('badges (MFC-10B §7, WF-28, RG-REV-04)', () => {
       Badge.SuperHost,
       Badge.FastResponder,
     ]);
+  });
+
+  it('Hôte fondateur : première location terminée pendant la période de lancement', () => {
+    expect(ownerBadges({ ...owner, isFounder: true }, rules)).toContain(Badge.FounderHost);
+    expect(ownerBadges({ ...owner, isFounder: true, kycVerified: false }, rules)).not.toContain(
+      Badge.FounderHost,
+    );
+    expect(founderDeadline('', 30)).toBeNull();
+    expect(founderDeadline('2026-12-01', 30)).toEqual(new Date('2027-01-01T00:00:00Z'));
   });
 
   it('chaque seuil manquant retire son badge', () => {

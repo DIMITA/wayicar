@@ -76,6 +76,7 @@ class NotificationChannelsDto {
 class PrivacyDto {
   @IsBoolean() showPhoto: boolean;
   @IsBoolean() showCity: boolean;
+  @IsOptional() @IsBoolean() showPresence?: boolean;
 }
 
 class SearchPreferencesDto {

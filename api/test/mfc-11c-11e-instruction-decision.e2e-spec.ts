@@ -434,6 +434,46 @@ describe('MFC-11C Instruction et médiation, MFC-11D Décisions, MFC-11E Histori
     });
   });
 
+  describe('transmission à l’assureur (MFC-11D §4)', () => {
+    it('prépare le dossier, suit la réponse et l’inscrit dans la chronologie', async () => {
+      const { id } = await disputed();
+      const as = (account: RegisteredAccount) => bearer(account.accessToken);
+      const path = `/admin/disputes/${id}`;
+      const file = await ctx
+        .http()
+        .get(`${path}/insurer-file`)
+        .set(as(support))
+        .buffer(true)
+        .parse((res, done) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => done(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      const archive = (file.body as Buffer).toString('latin1');
+      expect(archive.startsWith('PK')).toBe(true);
+      expect(archive).toContain('dossier.pdf');
+      expect(archive).toContain('contrat.pdf');
+      await ctx.http().get(`${path}/insurer-file`).set(as(owner)).expect(403);
+
+      const send = () =>
+        ctx.http().post(`${path}/insurer-claims`).set(as(support)).send({ insurer: 'Assureur A' });
+      const { body: claim } = await send().expect(201);
+      expect(claim).toMatchObject({ status: 'SENT', claimedAmount: 60_000 });
+      expect((await send().expect(409)).body.code).toBe('INSURER_CLAIM_OPEN');
+      const answer = (body: object) =>
+        ctx.http().post(`${path}/insurer-claims/${claim.id}/answer`).set(as(support)).send(body);
+      await answer({ status: 'SETTLED', settledAmount: 50_000 }).expect(409);
+      await answer({ status: 'ACCEPTED', claimNumber: 'SIN-1' }).expect(200);
+      await answer({ status: 'SETTLED' }).expect(422);
+      const { body: settled } = await answer({ status: 'SETTLED', settledAmount: 50_000 });
+      expect(settled).toMatchObject({ claimNumber: 'SIN-1', settledAmount: 50_000 });
+      const { body: seen } = await ctx.http().get(`/disputes/${id}`).set(as(owner)).expect(200);
+      expect(JSON.stringify(seen)).toContain('INSURER_NOTIFIED');
+      expect(JSON.stringify(seen)).not.toContain('Assureur A');
+    });
+  });
+
   describe('historique, recherche et reporting (MFC-11E)', () => {
     it('recherche multicritère, statistiques et export tracé', async () => {
       const { bookingId, id } = await disputed();

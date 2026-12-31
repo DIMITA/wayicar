@@ -6,6 +6,7 @@ const input = (overrides: Partial<ContractPdfInput> = {}): ContractPdfInput => (
   title: 'Contrat de location de véhicule',
   number: 'CT-7K3M9QXA',
   version: 1,
+  language: 'fr',
   generatedAt: new Date('2026-10-30T10:15:00Z'),
   sections: [
     { title: 'Les parties', body: 'Le propriétaire : Koffi Mensah.\nLe locataire : Awa Koné.' },
@@ -52,6 +53,7 @@ describe('Document PDF du contrat (MFC-07A §5 génération PDF, MFC-07G intégr
   it('scelle le document signé avec une page de certificat de signature', async () => {
     const original = await renderContractPdf(input());
     const certificate = {
+      language: 'fr' as const,
       sealedAt: new Date('2026-10-31T08:00:00Z'),
       documentSha256: sha256Hex(original),
       lines: ['Locataire : Awa Koné, signé le 31/10/2026 à 08:59, code SMS, IP 41.138.*.*'],
@@ -61,5 +63,16 @@ describe('Document PDF du contrat (MFC-07A §5 génération PDF, MFC-07G intégr
     expect(await pageCount(sealed)).toBe(2);
     expect(sha256Hex(sealed)).toBe(sha256Hex(again));
     expect(sha256Hex(sealed)).not.toBe(sha256Hex(original));
+  });
+
+  it('scelle dans la langue du contrat', async () => {
+    const original = await renderContractPdf(input({ language: 'en' }));
+    const certificate = { sealedAt: new Date(), documentSha256: 'a', lines: [] };
+    const [english, french] = await Promise.all(
+      (['en', 'fr'] as const).map((language) =>
+        sealContractPdf(original, { ...certificate, language }),
+      ),
+    );
+    expect(sha256Hex(english)).not.toBe(sha256Hex(french));
   });
 });

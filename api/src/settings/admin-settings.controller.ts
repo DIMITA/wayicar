@@ -1,3 +1,4 @@
+import { AiGateway } from '../ai/ai-gateway';
 import {
   Body,
   Controller,
@@ -164,7 +165,10 @@ const FEATURES = (Object.keys(DEFAULT_SETTINGS) as FeatureKey[]).filter((key) =>
 /** Configuration lue par l'app au démarrage : fonctions ouvertes et référentiels (MFC-16). */
 @Controller('config')
 export class PublicConfigController {
-  constructor(private readonly settings: SettingsService) {}
+  constructor(
+    private readonly settings: SettingsService,
+    private readonly ai: AiGateway,
+  ) {}
 
   @Public()
   @Get()
@@ -175,7 +179,10 @@ export class PublicConfigController {
       currency: 'XOF',
       languages: get('notifications.languages'),
       features: Object.fromEntries(
-        FEATURES.map((key) => [key.slice('features.'.length), get(key)]),
+        FEATURES.map((key) => [
+          key.slice('features.'.length),
+          get(key) && (key !== 'features.assistant' || this.ai.enabled),
+        ]),
       ),
       cities: get('catalog.cities'),
       models: get('catalog.models'),

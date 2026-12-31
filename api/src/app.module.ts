@@ -7,6 +7,7 @@ import { envValidationSchema } from './config/env.validation';
 import { buildDataSourceOptions } from './database/data-source-options';
 import { HealthController } from './health.controller';
 import { MessagingModule } from './messaging/messaging.module';
+import { AiModule } from './ai/ai.module';
 import { ClockModule } from './common/clock/clock.module';
 import { IdempotencyModule } from './common/idempotency/idempotency.module';
 import { PeriodicTasksModule } from './common/jobs/periodic-tasks';
@@ -33,6 +34,9 @@ import { SecurityEventsModule } from './modules/security-events/security-events.
 import { UsersModule } from './modules/users/users.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { AiDeskModule } from './modules/assistant/ai-desk.module';
+import { AssistantModule } from './modules/assistant/assistant.module';
+import { RealtimeModule } from './realtime/realtime.module';
 import { SettingsModule } from './settings/settings.module';
 import { StorageModule } from './storage/storage.module';
 
@@ -53,6 +57,9 @@ import { StorageModule } from './storage/storage.module';
     }),
     ClockModule,
     SettingsModule,
+    AiModule,
+    AiDeskModule,
+    RealtimeModule,
     IdempotencyModule,
     PeriodicTasksModule,
     MessagingModule,
@@ -74,6 +81,7 @@ import { StorageModule } from './storage/storage.module';
     InspectionsModule,
     ReviewsModule,
     DisputesModule,
+    AssistantModule,
     InsightsModule,
     FleetModule,
     TrackersModule,

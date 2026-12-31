@@ -1,3 +1,4 @@
+import type { ContractLanguage } from '../domain/contract-wording';
 import {
   Check,
   Column,
@@ -93,6 +94,10 @@ export class ContractDocument {
 
   @Column({ type: 'varchar', length: 200 })
   title: string;
+
+  /** Langue du texte signé (MFC-07A). */
+  @Column({ type: 'varchar', length: 2, default: 'fr' })
+  language: ContractLanguage;
 
   /** Données figées de la réservation (RG-DOC-01). */
   @Column({ type: 'jsonb' })

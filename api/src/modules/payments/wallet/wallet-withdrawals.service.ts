@@ -9,7 +9,7 @@ import { ScreenedOperation } from '../../compliance/entities/compliance-alert.en
 import { KycGate, KycPurpose } from '../../kyc/kyc-gate';
 import { User } from '../../users/entities/user.entity';
 import { ObservedTransaction, ProviderStatus } from '../domain/charge-status';
-import { Payer, resolvePayer } from '../domain/payer';
+import { methodOf, Payer, resolvePayer } from '../domain/payer';
 import { ReceiptType } from '../domain/receipt';
 import { assertWithdrawable, WalletMovement, withdrawalPaidPosting } from '../domain/wallet';
 import { WalletWithdrawal, WithdrawalStatus } from '../entities/wallet.entity';
@@ -200,7 +200,7 @@ export class WalletWithdrawalsService {
         details: {
           bookingReference: null,
           lines: [],
-          method: 'MOBILE_MONEY',
+          method: methodOf(withdrawal.operator),
           operator: withdrawal.operator,
           phoneMasked: withdrawal.phoneMasked,
           providerReference: withdrawal.providerReference,

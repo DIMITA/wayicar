@@ -15,6 +15,7 @@ import type { Review } from './entities/review.entity';
 
 export const BADGE_LABELS: Record<Badge, string> = {
   [Badge.VerifiedHost]: 'Hôte vérifié',
+  [Badge.FounderHost]: 'Hôte fondateur',
   [Badge.SuperHost]: 'Super Hôte',
   [Badge.FastResponder]: 'Réponse rapide',
   [Badge.ReliableDriver]: 'Conducteur fiable',
@@ -41,6 +42,7 @@ const SANCTION_TEXT: Record<SanctionType, (until: string) => string> = {
 
 const BADGE_CRITERIA: Record<Badge, string> = {
   [Badge.VerifiedHost]: 'il demande une identité vérifiée et une location terminée.',
+  [Badge.FounderHost]: 'il récompense une première location terminée pendant le lancement.',
   [Badge.SuperHost]:
     'il demande une note d’au moins 4,8 sur plusieurs locations et aucune annulation de votre part.',
   [Badge.FastResponder]: 'il demande de répondre rapidement aux demandes de réservation.',

@@ -52,6 +52,8 @@ const ERASED: [table: string, column: string][] = [
   ['user_preferences', 'userId'],
   ['notification_preferences', 'userId'],
   ['messaging_preferences', 'userId'],
+  ['user_presences', 'userId'],
+  ['ai_usages', 'userId'],
   ['push_devices', 'userId'],
   ['notifications', 'userId'],
   ['favorites', 'userId'],

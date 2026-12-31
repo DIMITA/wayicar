@@ -23,6 +23,7 @@ import { DEFAULT_SETTINGS } from '../../settings/settings.service';
 import { SecurityEventType } from '../security-events/security-event.entity';
 import { SecurityEventsService } from '../security-events/security-events.service';
 import { UserRole } from '../users/entities/user.entity';
+import { ConversationAssistant } from './conversation-assistant.service';
 import { ConversationsService, toMessageView } from './conversations.service';
 import { MessageReportStatus } from './entities/messaging.entity';
 import { MessageModerationService } from './message-moderation.service';
@@ -50,6 +51,7 @@ export class MessagingController {
   constructor(
     private readonly messages: MessagesService,
     private readonly conversations: ConversationsService,
+    private readonly assistant: ConversationAssistant,
   ) {}
 
   @Get('me/conversations')
@@ -64,7 +66,7 @@ export class MessagingController {
 
   @Put('me/messaging-preferences')
   setPreferences(@CurrentUser() user: AuthUser, @Body() dto: MessagingPreferencesDto) {
-    return this.messages.setPreferences(user.id, dto.quickReplies, dto.autoReply);
+    return this.messages.setPreferences(user.id, dto);
   }
 
   @Get('bookings/:id/messages')
@@ -78,10 +80,10 @@ export class MessagingController {
   async send(
     @CurrentUser() user: AuthUser,
     @Id() id: string,
-    @Body() { body }: SendMessageDto,
+    @Body() { body, durationMs }: SendMessageDto,
     @UploadedFile() file: Express.Multer.File | undefined,
   ) {
-    const message = await this.messages.send(user.id, id, body, file?.buffer);
+    const message = await this.messages.send(user.id, id, body, file?.buffer, durationMs);
     return { ...toMessageView(message), isMine: true, reported: false };
   }
 
@@ -96,6 +98,20 @@ export class MessagingController {
   async file(@CurrentUser() user: AuthUser, @Id() id: string, @MessageId() messageId: string) {
     const { content, mime } = await this.messages.file(user.id, id, messageId);
     return new StreamableFile(content, { type: mime });
+  }
+
+  @Post('bookings/:id/messages/:messageId/translation')
+  @HttpCode(HttpStatus.OK)
+  @Feature('features.assistant')
+  translate(@CurrentUser() user: AuthUser, @Id() id: string, @MessageId() messageId: string) {
+    return this.assistant.translate(user.id, id, messageId);
+  }
+
+  @Post('bookings/:id/conversation/summary')
+  @HttpCode(HttpStatus.OK)
+  @Feature('features.assistant')
+  summarize(@CurrentUser() user: AuthUser, @Id() id: string) {
+    return this.assistant.summarize(user.id, id);
   }
 
   @Post('bookings/:id/messages/:messageId/report')

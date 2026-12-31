@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository, SelectQueryBuilder } from 'typeorm';
 import { Clock } from '../common/clock/clock';
 import { toCsv } from '../common/csv/csv';
 import { User } from '../modules/users/entities/user.entity';
+import { PeriodicTasks } from '../common/jobs/periodic-tasks';
 import { EvidenceHoldsService } from '../modules/administration/evidence-holds.service';
 import { SettingsService } from '../settings/settings.service';
 import { DeliveryStatus } from './domain/delivery';
@@ -23,7 +24,7 @@ const RESENDABLE = [DeliveryStatus.Failed, DeliveryStatus.Expired];
 
 /** Historique, suivi, relance et purge des notifications (MFC-09F), pour le support et l'administration. */
 @Injectable()
-export class NotificationAdminService {
+export class NotificationAdminService implements OnModuleInit {
   constructor(
     @InjectRepository(InboxNotification) private readonly inbox: Repository<InboxNotification>,
     @InjectRepository(NotificationDelivery)
@@ -35,7 +36,12 @@ export class NotificationAdminService {
     private readonly settings: SettingsService,
     private readonly clock: Clock,
     private readonly holds: EvidenceHoldsService,
+    private readonly tasks: PeriodicTasks,
   ) {}
+
+  onModuleInit(): void {
+    this.tasks.register({ name: 'Historique des notifications', run: () => this.purge() });
+  }
 
   async search(query: AdminNotificationQueryDto) {
     const pageSize = query.pageSize ?? 50;
@@ -223,7 +229,7 @@ export class NotificationAdminService {
   }
 
   /** Purge selon la politique de rétention (MFC-09F §9, D-063). */
-  async purge(actor: NotificationActor) {
+  async purge(actor?: NotificationActor) {
     const days = this.settings.get('notifications.historyRetentionDays');
     const before = new Date(this.clock.now().getTime() - days * DAY_MS);
     const result = await this.inbox
@@ -233,7 +239,10 @@ export class NotificationAdminService {
       .andWhere(`"userId" NOT IN (SELECT "objectId" FROM evidence_holds WHERE "liftedAt" IS NULL)`)
       .execute();
     const purged = result.affected ?? 0;
-    await this.journal.record({ type: 'PURGED', actor, details: { before, purged } });
+    // Le balayage passe toutes les quelques minutes : il ne trace que ce qu'il efface.
+    if (actor || purged) {
+      await this.journal.record({ type: 'PURGED', actor, details: { before, purged } });
+    }
     return { purged, before };
   }
 

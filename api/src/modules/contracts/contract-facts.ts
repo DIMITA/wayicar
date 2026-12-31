@@ -7,9 +7,12 @@ import { Booking } from '../bookings/entities/booking.entity';
 import { KycDocumentStatus, KycDocumentType } from '../kyc/domain/kyc-documents';
 import { KycDocument } from '../kyc/entities/kyc-document.entity';
 import { User } from '../users/entities/user.entity';
+import { UserPreferences } from '../users/entities/user-preferences.entity';
 import { timezoneOf } from '../vehicles/domain/vehicle-details';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import type { AmendmentKind, ContractData, PartyFacts } from './domain/contract-data';
+import { ContractLanguage, contractLanguage } from './domain/contract-wording';
+import { ContractDocument } from './entities/contract-document.entity';
 
 /**
  * Lecture des données validées de la réservation (MFC-07A §4) : parties et pièces vérifiées par le
@@ -66,6 +69,27 @@ export class ContractFacts {
       ownerRules: vehicle.rentalRules,
       termsVersion: this.settings.get('terms.currentVersion'),
     };
+  }
+
+  /** Un avenant garde la langue du contrat ; sinon, la langue commune aux deux parties. */
+  async language(
+    manager: EntityManager,
+    booking: Booking,
+    contractId: string,
+  ): Promise<ContractLanguage> {
+    const initial = await manager.findOne(ContractDocument, {
+      where: { contractId, sequence: 0 },
+      order: { version: 'DESC' },
+    });
+    if (initial) return initial.language;
+    const fallback = this.settings.get('contracts.defaultLanguage');
+    if (!this.settings.get('features.englishContracts')) return fallback;
+    const chosen = async (userId: string) =>
+      (await manager.findOneBy(UserPreferences, { userId }))?.language ?? fallback;
+    return contractLanguage(
+      { renter: await chosen(booking.renterId), owner: await chosen(booking.ownerId) },
+      fallback,
+    );
   }
 
   /** Nature de la dernière modification appliquée : modification ou prolongation (MFC-07C §4). */

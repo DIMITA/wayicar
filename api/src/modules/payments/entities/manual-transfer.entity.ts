@@ -48,7 +48,11 @@ export class ManualTransfer {
   @Column({ type: 'varchar', length: 20, nullable: true })
   operator: string | null;
 
-  /** Numéro du bénéficiaire : IV | tag | chiffré, en base64. */
+  /** Titulaire du compte : la banque le demande pour un virement. */
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  holderName: string | null;
+
+  /** Numéro ou IBAN du bénéficiaire : IV | tag | chiffré, en base64. */
   @Column({ type: 'text', nullable: true })
   phoneEncrypted: string | null;
 

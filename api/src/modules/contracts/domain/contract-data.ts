@@ -1,5 +1,6 @@
 import { formatXof } from '../../../common/money/xof';
 import { ContractRuleError } from './contract-rule-error';
+import { ContractLanguage, ContractWording, contractWording } from './contract-wording';
 
 export interface IdentityDocumentFacts {
   kind: string;
@@ -111,36 +112,11 @@ export function assertContractData(data: ContractData): void {
   if (!consistent) throw new ContractRuleError('CONTRACT_DATA_INCONSISTENT');
 }
 
-const IDENTITY_KINDS: Record<string, string> = {
-  NATIONAL_ID: 'Carte nationale d’identité',
-  PASSPORT: 'Passeport',
-  RESIDENCE_PERMIT: 'Titre de séjour',
-};
-
-const OPTION_LABELS: Record<string, string> = {
-  DELIVERY: 'Livraison du véhicule',
-  CHILD_SEAT: 'Siège enfant',
-  ROOF_RACK: 'Galerie de toit',
-  BIKE_RACK: 'Porte-vélos',
-  SNOW_CHAINS: 'Chaînes',
-  ADDITIONAL_DRIVER: 'Conducteur supplémentaire',
-  FULL_TANK: 'Plein de carburant',
-  PREMIUM_CLEANING: 'Nettoyage premium',
-};
-
-const POLICY_LABELS: Record<string, string> = {
-  FLEXIBLE: 'Flexible',
-  MODERATE: 'Modérée',
-  STRICT: 'Stricte',
-};
-
-const AMENDMENT_REASONS: Record<AmendmentKind, string> = {
-  MODIFICATION: 'Modification de la réservation',
-  EXTENSION: 'Prolongation de la location',
-  ADMIN: 'Décision administrative',
-};
-
-export function formatLocalDateTime(instant: Date | string, timezone: string): string {
+export function formatLocalDateTime(
+  instant: Date | string,
+  timezone: string,
+  language: ContractLanguage = 'fr',
+): string {
   const parts = new Intl.DateTimeFormat('fr-FR', {
     timeZone: timezone,
     day: '2-digit',
@@ -151,31 +127,32 @@ export function formatLocalDateTime(instant: Date | string, timezone: string): s
     hourCycle: 'h23',
   }).formatToParts(new Date(instant));
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  return `${part('day')}/${part('month')}/${part('year')} à ${part('hour')}:${part('minute')}`;
+  return contractWording(language).dateTime(
+    `${part('day')}/${part('month')}/${part('year')}`,
+    `${part('hour')}:${part('minute')}`,
+  );
 }
 
 const formatDate = (isoDate: string) => isoDate.split('-').reverse().join('/');
 
-function identityText(document: IdentityDocumentFacts | null): string {
+function identityText(document: IdentityDocumentFacts | null, words: ContractWording): string {
   if (!document) return '';
-  const kind = IDENTITY_KINDS[document.kind] ?? 'Pièce d’identité';
+  const kind = words.identityKinds[document.kind] ?? words.otherIdentity;
   const country = document.issuingCountry ? ` (${document.issuingCountry})` : '';
-  const number = document.last4 ? ` n° se terminant par ${document.last4}` : '';
-  return `${kind}${country}${number}`;
+  return `${kind}${country}${document.last4 ? words.endingWith(document.last4) : ''}`;
 }
 
-function licenceText(licence: DrivingLicenceFacts | null): string {
+function licenceText(licence: DrivingLicenceFacts | null, words: ContractWording): string {
   if (!licence) return '';
-  const parts = ['Permis de conduire'];
-  if (licence.last4) parts[0] += ` n° se terminant par ${licence.last4}`;
-  if (licence.categories.length) parts.push(`catégorie(s) ${licence.categories.join(', ')}`);
-  if (licence.expiryDate) parts.push(`valable jusqu’au ${formatDate(licence.expiryDate)}`);
+  const parts = [words.licence + (licence.last4 ? words.endingWith(licence.last4) : '')];
+  if (licence.categories.length) parts.push(words.licenceCategories(licence.categories.join(', ')));
+  if (licence.expiryDate) parts.push(words.licenceExpiry(formatDate(licence.expiryDate)));
   return parts.join(', ');
 }
 
-function vehicleText(vehicle: ContractData['vehicle']): string {
+function vehicleText(vehicle: ContractData['vehicle'], words: ContractWording): string {
   const name = [vehicle.brand, vehicle.model, vehicle.version].filter(Boolean).join(' ');
-  return `${name} (${vehicle.year})${vehicle.color ? `, couleur ${vehicle.color}` : ''}`;
+  return `${name} (${vehicle.year})${vehicle.color ? words.colour(vehicle.color) : ''}`;
 }
 
 function locationText(vehicle: ContractData['vehicle']): string {
@@ -183,64 +160,67 @@ function locationText(vehicle: ContractData['vehicle']): string {
   return vehicle.address ? `${area} — ${vehicle.address}` : area;
 }
 
-function optionsText(options: ContractData['options']): string {
-  if (!options.length) return 'Aucune';
+function optionsText(options: ContractData['options'], words: ContractWording): string {
+  if (!options.length) return words.noOption;
   return options
-    .map((option) => `${OPTION_LABELS[option.code] ?? option.code} (${formatXof(option.amount)})`)
+    .map((option) => `${words.options[option.code] ?? option.code} (${formatXof(option.amount)})`)
     .join(', ');
 }
 
-function cancellationText(tiers: ContractData['cancellation']['tiers']): string {
-  if (!tiers.length) return 'Aucun remboursement de la location en cas d’annulation.';
-  const [first, ...rest] = tiers.map(
-    (tier) => `${tier.refundPercent} % au moins ${tier.minHoursBeforeStart} h avant`,
+function cancellationText(
+  tiers: ContractData['cancellation']['tiers'],
+  words: ContractWording,
+): string {
+  if (!tiers.length) return words.noRefund;
+  const lines = tiers.map(({ refundPercent, minHoursBeforeStart }, index) =>
+    (index ? words.nextTier : words.firstTier)(refundPercent, minHoursBeforeStart),
   );
-  const head = first.replace(
-    / au moins (\d+) h avant$/,
-    ' de la location remboursés pour une annulation au moins $1 h avant le départ',
-  );
-  return `${[head, ...rest].join(' ; ')} ; aucun remboursement en deçà.`;
+  return [...lines, words.lastTier].join(' ; ');
 }
 
-function extraKmText(price: ContractData['price']): string {
-  if (price.includedKm === null) return 'Kilométrage illimité';
-  const extra =
-    price.extraKmPrice === null ? '' : `${formatXof(price.extraKmPrice)} par km au-delà de `;
-  return `${extra}${price.includedKm} km inclus`;
+function extraKmText(price: ContractData['price'], words: ContractWording): string {
+  if (price.includedKm === null) return words.unlimitedKm;
+  const extra = price.extraKmPrice === null ? '' : words.extraKm(formatXof(price.extraKmPrice));
+  return `${extra}${words.includedKm(price.includedKm)}`;
 }
 
-export function contractVariables(data: ContractData, meta: DocumentMeta): Record<string, string> {
-  const at = (instant: Date | string) => formatLocalDateTime(instant, data.timezone);
+export function contractVariables(
+  data: ContractData,
+  meta: DocumentMeta,
+  language: ContractLanguage = 'fr',
+): Record<string, string> {
+  const words = contractWording(language);
+  const at = (instant: Date | string) => formatLocalDateTime(instant, data.timezone, language);
   return {
     'contract.number': meta.number,
     'document.number': meta.number,
     'contract.version': String(meta.version),
     'contract.generatedAt': at(meta.generatedAt),
     'booking.reference': data.bookingReference,
-    'booking.options': optionsText(data.options),
+    'booking.options': optionsText(data.options, words),
     'renter.fullName': data.renter.fullName,
-    'renter.city': data.renter.city ?? 'Non renseignée',
-    'renter.identityDocument': identityText(data.renter.identityDocument),
-    'renter.drivingLicence': licenceText(data.renter.drivingLicence),
+    'renter.city': data.renter.city ?? words.unknownCity,
+    'renter.identityDocument': identityText(data.renter.identityDocument, words),
+    'renter.drivingLicence': licenceText(data.renter.drivingLicence, words),
     'owner.fullName': data.owner.fullName,
-    'owner.city': data.owner.city ?? 'Non renseignée',
-    'owner.identityDocument': identityText(data.owner.identityDocument),
-    'owner.rules': data.ownerRules?.trim() || 'Aucune règle particulière',
-    'vehicle.description': vehicleText(data.vehicle),
+    'owner.city': data.owner.city ?? words.unknownCity,
+    'owner.identityDocument': identityText(data.owner.identityDocument, words),
+    'owner.rules': data.ownerRules?.trim() || words.noRules,
+    'vehicle.description': vehicleText(data.vehicle, words),
     'vehicle.plateNumber': data.vehicle.plateNumber,
     'vehicle.location': locationText(data.vehicle),
     'period.start': at(data.period.startAt),
     'period.end': at(data.period.endAt),
-    'period.days': `${data.period.days} jour(s)`,
+    'period.days': words.days(data.period.days),
     'price.rental': formatXof(data.price.rentalAmount),
     'price.options': formatXof(data.price.optionsAmount),
     'price.serviceFee': formatXof(data.price.serviceFeeAmount),
     'price.subtotal': formatXof(data.price.subtotal),
     'price.deposit': formatXof(data.price.depositAmount),
     'price.total': formatXof(data.price.totalAmount),
-    'price.extraKm': extraKmText(data.price),
-    'cancellation.policy': POLICY_LABELS[data.cancellation.policy] ?? data.cancellation.policy,
-    'cancellation.rules': cancellationText(data.cancellation.tiers),
+    'price.extraKm': extraKmText(data.price, words),
+    'cancellation.policy': words.policies[data.cancellation.policy] ?? data.cancellation.policy,
+    'cancellation.rules': cancellationText(data.cancellation.tiers, words),
     'terms.version': data.termsVersion,
   };
 }
@@ -252,45 +232,36 @@ export interface AmendmentChange {
   after: string;
 }
 
-const COMPARED: [field: string, label: string][] = [
-  ['period.start', 'Début de location'],
-  ['period.end', 'Fin de location'],
-  ['period.days', 'Durée'],
-  ['booking.options', 'Options'],
-  ['price.rental', 'Montant de la location'],
-  ['price.options', 'Montant des options'],
-  ['price.serviceFee', 'Frais de service'],
-  ['price.deposit', 'Caution'],
-  ['price.total', 'Total payé par le locataire'],
-];
-
 /** MFC-07C §3 : comparaison avec les conditions en vigueur, seulement ce qui change. */
-export function amendmentChanges(previous: ContractData, current: ContractData): AmendmentChange[] {
+export function amendmentChanges(
+  previous: ContractData,
+  current: ContractData,
+  language: ContractLanguage = 'fr',
+): AmendmentChange[] {
   const meta = { number: '', version: 0, generatedAt: new Date(0) };
-  const before = contractVariables(previous, meta);
-  const after = contractVariables(current, meta);
-  return COMPARED.filter(([field]) => before[field] !== after[field]).map(([field, label]) => ({
-    field,
-    label,
-    before: before[field],
-    after: after[field],
-  }));
+  const before = contractVariables(previous, meta, language);
+  const after = contractVariables(current, meta, language);
+  return Object.entries(contractWording(language).changes)
+    .filter(([field]) => before[field] !== after[field])
+    .map(([field, label]) => ({ field, label, before: before[field], after: after[field] }));
 }
 
 export function amendmentVariables(
   amendment: AmendmentData,
   meta: DocumentMeta,
   contract: string,
+  language: ContractLanguage = 'fr',
 ): Record<string, string> {
-  const changes = amendmentChanges(amendment.previous, amendment.current);
+  const words = contractWording(language);
+  const changes = amendmentChanges(amendment.previous, amendment.current, language);
   return {
-    ...contractVariables(amendment.current, meta),
+    ...contractVariables(amendment.current, meta, language),
     'contract.number': contract,
     'amendment.number': String(amendment.sequence),
-    'amendment.reason': AMENDMENT_REASONS[amendment.kind],
+    'amendment.reason': words.reasons[amendment.kind],
     'amendment.changes': changes.length
-      ? changes.map((change) => `• ${change.label} : ${change.before} → ${change.after}`).join('\n')
-      : 'Aucune modification des conditions financières ou de la période.',
-    'amendment.note': amendment.note?.trim() || 'Aucune',
+      ? changes.map(({ label, before, after }) => words.change(label, before, after)).join('\n')
+      : words.noChange,
+    'amendment.note': amendment.note?.trim() || words.noNote,
   };
 }

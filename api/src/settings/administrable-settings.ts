@@ -11,7 +11,11 @@ export type SettingRule =
   /** `closed` : seules les valeurs livrées avec le code sont possibles. `code` : majuscules. */
   | (Common & { kind: 'list'; closed?: true; code?: true })
   | (Common & { kind: 'catalog'; code?: true })
-  | (Common & { kind: 'refundTiers' });
+  | (Common & { kind: 'refundTiers' })
+  /** « AAAA-MM-JJ », ou vide. */
+  | (Common & { kind: 'date' })
+  /** Montant propre à un pays ; un pays absent suit la valeur générale. */
+  | (Common & { kind: 'countryAmounts'; unit: string; min: number; max: number });
 
 const integer = (label: string, unit: string, min: number, max: number) => ({
   label,
@@ -31,6 +35,11 @@ export const ADMINISTRABLE_SETTINGS = {
   'features.companies': feature('comptes entreprise'),
   'features.trackers': feature('traceurs GPS'),
   'features.recommendations': feature('recommandations'),
+  'features.assistant': feature('assistant, résumés et traductions'),
+  'features.aiReviewCheck': feature('contrôle automatique des avis'),
+  'features.cardPayments': feature('paiement par carte bancaire'),
+  'features.bankPayouts': feature('versement par virement bancaire'),
+  'features.englishContracts': feature('contrats en anglais'),
   'catalog.cities': { kind: 'list', label: 'Villes proposées' },
   'catalog.models': { kind: 'catalog', label: 'Marques et modèles proposés' },
   'vehicles.categories': { kind: 'list', code: true, label: 'Catégories de véhicules' },
@@ -188,6 +197,37 @@ export const ADMINISTRABLE_SETTINGS = {
     min: 1,
     max: 120,
   },
+  'retention.messageYears': {
+    ...integer('Messages : conservation après la fin de la location', 'ans', 1, 30),
+    critical: true,
+  },
+  'retention.reviewYears': {
+    ...integer('Avis : conservation du texte (la note reste)', 'ans', 1, 30),
+    critical: true,
+  },
+  'retention.kycYears': {
+    ...integer('Pièces d’identité : conservation après suppression du compte', 'ans', 1, 30),
+    critical: true,
+  },
+  'inspections.retentionYears': {
+    ...integer('États des lieux : conservation des photos', 'ans', 1, 30),
+    critical: true,
+  },
+  'disputes.retentionYears': {
+    ...integer('Litiges : conservation du dossier', 'ans', 1, 30),
+    critical: true,
+  },
+  'notifications.historyRetentionDays': {
+    ...integer('Notifications : conservation de l’historique', 'j', 30, 3650),
+    critical: true,
+  },
+  'messaging.voiceMaxSeconds': integer('Messagerie : durée d’un message vocal', 's', 10, 600),
+  'assistant.maxPerHour': integer(
+    'Assistant : demandes par personne et par heure',
+    'demandes',
+    1,
+    500,
+  ),
   'messaging.openDaysAfterEnd': {
     label: 'Messagerie : jours pour encore écrire après la fin d’une location',
     unit: 'j',
@@ -242,6 +282,30 @@ export const ADMINISTRABLE_SETTINGS = {
     min: 1,
     max: 50_000_000,
   },
+  'risk.unusualAmountByCountry': {
+    kind: 'countryAmounts',
+    label: 'Risque : montant inhabituel, par pays',
+    unit: 'FCFA',
+    min: 1,
+    max: 10_000_000,
+  },
+  'risk.dailyAmountByCountry': {
+    kind: 'countryAmounts',
+    label: 'Risque : total inhabituel sur 24 heures, par pays',
+    unit: 'FCFA',
+    min: 1,
+    max: 50_000_000,
+  },
+  'reviews.founderLaunchDate': {
+    kind: 'date',
+    label: 'Badge « Hôte fondateur » : date de lancement (vide : aucun badge)',
+  },
+  'reviews.founderWindowDays': integer(
+    'Badge « Hôte fondateur » : délai après le lancement pour terminer une première location',
+    'jours',
+    0,
+    730,
+  ),
   'risk.failedPaymentsPerDay': {
     label: 'Risque : paiements refusés sur 24 heures',
     unit: '',
@@ -354,12 +418,37 @@ export function settingValueError(key: AdministrableKey, value: unknown): string
       return catalogError(value, rule.code);
     case 'refundTiers':
       return tiersError(value);
+    case 'date':
+      return value === '' || isDay(value) ? null : 'Saisissez une date valide, ou laissez vide.';
+    case 'countryAmounts':
+      return countryAmountsError(value, rule);
     default: {
       const { min, max } = rule;
       const valid = Number.isInteger(value) && Number(value) >= min && Number(value) <= max;
       return valid ? null : `Saisissez un nombre entier entre ${min} et ${max}.`;
     }
   }
+}
+
+const isDay = (value: unknown) =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(value)) &&
+  new Date(value).toISOString().startsWith(value);
+
+function countryAmountsError(value: unknown, { min, max }: { min: number; max: number }) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return 'Saisissez un montant par pays.';
+  }
+  const countries = DEFAULT_SETTINGS['auth.allowedPhoneCountries'];
+  if (!Object.keys(value).every((country) => countries.includes(country))) {
+    return `Pays possibles : ${countries.join(', ')}.`;
+  }
+  const amounts = Object.values(value as Record<string, unknown>);
+  const valid = amounts.every(
+    (amount) => Number.isInteger(amount) && Number(amount) >= min && Number(amount) <= max,
+  );
+  return valid ? null : `Chaque montant est un nombre entier entre ${min} et ${max}.`;
 }
 
 function listError(value: unknown, code?: true, allowed?: false | string[]): string | null {

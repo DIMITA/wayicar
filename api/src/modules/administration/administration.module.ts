@@ -10,9 +10,11 @@ import {
 } from './administration.controller';
 import { AuditQueryService } from './audit-query.service';
 import { AuditMiddleware, AuditTrail } from './audit-trail';
+import { DataRetentionService } from './data-retention.service';
 import { DirectoryService } from './directory.service';
 import { AuditEvent } from './entities/audit.entity';
 import { AlertRule, PlatformAlert } from './entities/platform-alert.entity';
+import { RetentionRun } from './entities/retention-run.entity';
 import { MetricsService } from './metrics.service';
 import { PlatformAlertsService } from './platform-alerts.service';
 import { PrioritiesService } from './priorities.service';
@@ -21,7 +23,14 @@ import { StaffService } from './staff.service';
 /** Administration (MFC-13) : équipe, recherche, tableaux de bord, alertes et audit. */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([AuditEvent, PlatformAlert, AlertRule, SecurityEvent, User]),
+    TypeOrmModule.forFeature([
+      AuditEvent,
+      PlatformAlert,
+      AlertRule,
+      RetentionRun,
+      SecurityEvent,
+      User,
+    ]),
     AuthModule,
   ],
   controllers: [AdminStaffController, AdminDeskController, AdminAuditController],
@@ -29,6 +38,7 @@ import { StaffService } from './staff.service';
     AuditTrail,
     AuditMiddleware,
     AuditQueryService,
+    DataRetentionService,
     DirectoryService,
     MetricsService,
     PlatformAlertsService,

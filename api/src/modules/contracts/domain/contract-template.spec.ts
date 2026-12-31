@@ -9,6 +9,7 @@ import {
   validateTemplate,
   variablesFor,
 } from './contract-template';
+import { CONTRACT_LANGUAGES } from './contract-wording';
 import { DEFAULT_TEMPLATES } from './default-templates';
 import { ruleCode } from './rule-code.spec-helper';
 
@@ -82,7 +83,7 @@ describe('Modèles de contrat (MFC-07F)', () => {
 
     it('refuse une variable inconnue ou hors de son type', () => {
       const sections = [
-        ...DEFAULT_TEMPLATES[TemplateType.Rental].sections,
+        ...DEFAULT_TEMPLATES.fr[TemplateType.Rental].sections,
         { title: 'Extra', body: '{{renter.salaire}} {{amendment.changes}}' },
       ];
       expect(ruleDetails(() => validateTemplate(TemplateType.Rental, sections))).toEqual({
@@ -111,13 +112,18 @@ describe('Modèles de contrat (MFC-07F)', () => {
   });
 
   describe('modèles par défaut', () => {
-    it.each([TemplateType.Rental, TemplateType.Amendment])('le modèle %s est valide', (type) => {
-      expect(ruleCode(() => validateTemplate(type, DEFAULT_TEMPLATES[type].sections))).toBeNull();
+    it.each(CONTRACT_LANGUAGES)('les modèles « %s » sont valides', (language) => {
+      for (const type of Object.values(TemplateType)) {
+        const { sections } = DEFAULT_TEMPLATES[language][type];
+        expect(ruleCode(() => validateTemplate(type, sections))).toBeNull();
+      }
     });
 
     it('est clairement marqué « à faire valider par un juriste »', () => {
-      for (const template of Object.values(DEFAULT_TEMPLATES)) {
-        expect(template.title).toContain('à faire valider par un juriste');
+      for (const template of Object.values(DEFAULT_TEMPLATES).flatMap((set) =>
+        Object.values(set),
+      )) {
+        expect(template.title).toMatch(/à faire valider par un juriste|to be approved by a lawyer/);
       }
     });
   });

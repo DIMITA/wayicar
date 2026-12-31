@@ -1,4 +1,7 @@
-import { PDFDocument, PDFFont, PDFPage, rgb, StandardFonts } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { PDFDocument, PDFFont, PDFPage, rgb } from 'pdf-lib';
 
 const A4: [number, number] = [595.28, 841.89];
 const MARGIN = 56;
@@ -8,7 +11,7 @@ const LINE_HEIGHT = 14;
 const INK = rgb(0.1, 0.1, 0.12);
 const MUTED = rgb(0.4, 0.4, 0.45);
 
-/** Remplacements des caractères absents des polices standard (encodage WinAnsi). */
+/** Remplacements des caractères absents de la police incorporée. */
 const SUBSTITUTES: Record<string, string> = {
   '→': '->',
   ' ': ' ',
@@ -73,8 +76,16 @@ export class PdfWriter {
   }
 }
 
+const characterSets = new WeakMap<PDFFont, Set<number>>();
+
+function charactersOf(font: PDFFont): Set<number> {
+  const known = characterSets.get(font) ?? new Set(font.getCharacterSet());
+  characterSets.set(font, known);
+  return known;
+}
+
 function clean(text: string, font: PDFFont): string {
-  const supported = new Set(font.getCharacterSet());
+  const supported = charactersOf(font);
   const substituted = [...text].map((char) => SUBSTITUTES[char] ?? char).join('');
   return [...substituted]
     .map((char) => (supported.has(char.codePointAt(0)!) ? char : '?'))
@@ -104,10 +115,20 @@ function wrap(text: string, font: PDFFont, size: number): string[] {
   return lines;
 }
 
+const fontFiles = new Map<string, Buffer>();
+
+function fontFile(name: string): Buffer {
+  const content = fontFiles.get(name) ?? readFileSync(join(__dirname, 'assets', name));
+  fontFiles.set(name, content);
+  return content;
+}
+
+/** Polices incorporées (sous-ensemble) : le document se lit à l'identique partout (PDF/A). */
 export async function embedPdfFonts(doc: PDFDocument): Promise<PdfFonts> {
+  doc.registerFontkit(fontkit);
   return {
-    regular: await doc.embedFont(StandardFonts.Helvetica),
-    bold: await doc.embedFont(StandardFonts.HelveticaBold),
+    regular: await doc.embedFont(fontFile('Poppins-Regular.ttf'), { subset: true }),
+    bold: await doc.embedFont(fontFile('Poppins-Bold.ttf'), { subset: true }),
   };
 }
 
@@ -122,18 +143,4 @@ export function drawPdfFooter(doc: PDFDocument, font: PDFFont, label: string): v
       color: MUTED,
     });
   });
-}
-
-export function setPdfMetadata(
-  doc: PDFDocument,
-  title: string,
-  created: Date,
-  modified: Date,
-): void {
-  doc.setTitle(title);
-  doc.setLanguage('fr-FR');
-  doc.setProducer('Wayicar');
-  doc.setCreator('Wayicar');
-  doc.setCreationDate(created);
-  doc.setModificationDate(modified);
 }

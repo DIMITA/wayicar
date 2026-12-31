@@ -11,6 +11,8 @@ import { timezoneOf } from '../vehicles/domain/vehicle-details';
 import { Vehicle } from '../vehicles/entities/vehicle.entity';
 import { VehicleViews } from '../vehicles/vehicle-views';
 import { Conversation, ConversationAccess } from './conversation-access';
+import { ConversationAssistant } from './conversation-assistant.service';
+import { ConversationPresence } from './conversation-presence';
 import { eventEntry } from './domain/messaging';
 import {
   BookingMessage,
@@ -50,6 +52,8 @@ export class ConversationsService {
     private readonly access: ConversationAccess,
     private readonly vehicleViews: VehicleViews,
     private readonly settings: SettingsService,
+    private readonly presence: ConversationPresence,
+    private readonly assistant: ConversationAssistant,
   ) {}
 
   async list(userId: string, query: ConversationQueryDto) {
@@ -93,9 +97,11 @@ export class ConversationsService {
   async thread(userId: string, bookingId: string, before?: string, limit = THREAD_PAGE) {
     const conversation = await this.access.open(bookingId, userId);
     const { items, hasMore } = await this.page(bookingId, before, limit);
-    const [arrangement, reported] = await Promise.all([
+    const ids = items.map(({ id }) => id);
+    const [arrangement, reported, translations] = await Promise.all([
       this.conversationSettings.findOneBy({ bookingId, userId }),
-      this.reports.findBy({ reporterId: userId, messageId: In(items.map(({ id }) => id)) }),
+      this.reports.findBy({ reporterId: userId, messageId: In(ids) }),
+      this.assistant.knownTranslations(userId, ids),
     ]);
     const reportedIds = new Set(reported.map(({ messageId }) => messageId));
     return {
@@ -104,6 +110,7 @@ export class ConversationsService {
         ...toMessageView(message),
         isMine: message.authorId === userId,
         reported: reportedIds.has(message.id),
+        translation: message.hiddenAt ? null : (translations.get(message.id) ?? null),
       })),
       events: before ? [] : await this.timeline(bookingId),
       hasMore,
@@ -228,8 +235,10 @@ export class ConversationsService {
     const { booking, counterpartId } = conversation;
     const viewerId = counterpartId === booking.ownerId ? booking.renterId : booking.ownerId;
     const describe = await this.describer([booking]);
+    const summary = describe(booking, viewerId);
     return {
-      ...describe(booking, viewerId),
+      ...summary,
+      counterpart: { ...summary.counterpart, ...(await this.presence.of(conversation)) },
       pinned: arrangement?.pinned ?? false,
       archived: arrangement?.archived ?? false,
       open: conversation.open,
@@ -323,7 +332,14 @@ export function toMessageView(message: BookingMessage) {
     hidden,
     masked: message.masked,
     automatic: message.automatic,
-    attachment: message.storageKey && !hidden ? { mime: message.mime, bytes: message.bytes } : null,
+    attachment:
+      message.storageKey && !hidden
+        ? {
+            mime: message.mime,
+            bytes: message.bytes,
+            durationMs: message.durationMs,
+          }
+        : null,
     readAt: message.readAt,
     createdAt: message.createdAt,
   };

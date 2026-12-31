@@ -7,22 +7,12 @@ import { SYSTEM, ContractJournal } from './contract-journal';
 import { sealContractPdf } from './contract-pdf';
 import { ContractStore } from './contract.store';
 import { formatLocalDateTime } from './domain/contract-data';
+import { contractWording } from './domain/contract-wording';
 import { retentionUntil } from './domain/contract-deadlines';
 import { integrityOf, sha256Hex } from './domain/contract-integrity';
-import { ContractParty } from './domain/contract-signing';
 import { ContractAction, ContractStatus, nextContractStatus } from './domain/contract-status';
 import { ContractDocument } from './entities/contract-document.entity';
 import { ContractSignature } from './entities/contract-signature.entity';
-
-const PARTY_LABELS: Record<ContractParty, string> = {
-  [ContractParty.Renter]: 'Locataire',
-  [ContractParty.Owner]: 'Propriétaire',
-};
-
-const METHOD_LABELS: Record<string, string> = {
-  SMS_OTP: 'code à usage unique envoyé par SMS',
-  SESSION: 'session authentifiée',
-};
 
 /**
  * Scellement et archivage d'un document entièrement signé (MFC-07B §6.6-7, MFC-07D §5) : PDF
@@ -73,6 +63,7 @@ export class ContractArchiver {
     const signatures = await this.store.signaturesOf(document.id);
     const sealedAt = this.clock.now();
     const sealed = await sealContractPdf(original, {
+      language: document.language,
       sealedAt,
       documentSha256: document.sha256,
       lines: signatures.map((signature) => this.certificateLine(document, signature)),
@@ -109,15 +100,17 @@ export class ContractArchiver {
   }
 
   private certificateLine(document: ContractDocument, signature: ContractSignature): string {
-    const at = formatLocalDateTime(signature.signedAt, document.data.timezone);
+    const { language, data } = document;
+    const words = contractWording(language).certificate;
+    const at = formatLocalDateTime(signature.signedAt, data.timezone, language);
     const parts = [
-      `${PARTY_LABELS[signature.party]} : ${signature.signerName}`,
-      `signé le ${at} (${signature.signedAt.toISOString()} UTC)`,
-      `authentification : ${METHOD_LABELS[signature.authenticationMethod]}`,
+      `${words.parties[signature.party]} : ${signature.signerName}`,
+      words.signedOn(at, signature.signedAt.toISOString()),
+      words.authenticated(words.authentication[signature.authenticationMethod]),
     ];
-    if (signature.phoneMasked) parts.push(`téléphone ${signature.phoneMasked}`);
-    if (signature.ipMasked) parts.push(`adresse IP ${signature.ipMasked}`);
-    parts.push(`empreinte signée ${signature.documentSha256}`);
+    if (signature.phoneMasked) parts.push(words.phone(signature.phoneMasked));
+    if (signature.ipMasked) parts.push(words.ip(signature.ipMasked));
+    parts.push(words.signedFingerprint(signature.documentSha256));
     return parts.join(', ');
   }
 }

@@ -36,6 +36,7 @@ export class ChargeAttachment {
       currency: charge.currency,
       expiresAt: charge.expiresAt,
       provider: charge.provider,
+      operator: charge.operator,
       sdk: charge.provider === WALLET_PROVIDER ? null : this.provider.checkout(),
     };
   }

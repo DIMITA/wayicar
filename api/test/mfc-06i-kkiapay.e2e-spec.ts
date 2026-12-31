@@ -153,6 +153,7 @@ describe('MFC-06 Paiement par KKiaPay', () => {
         chargeId,
         amount: 120_000,
         status: 'PENDING',
+        operator: 'MTN',
         sdk: { publicKey: 'cle-publique', sandbox: true },
       });
       expect(JSON.stringify(body)).not.toMatch(/privee|secrete/);

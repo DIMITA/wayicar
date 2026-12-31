@@ -32,6 +32,7 @@ import {
 } from './administration.dto';
 import { ApprovalsService } from './approvals.service';
 import { AuditQueryService } from './audit-query.service';
+import { DataRetentionService } from './data-retention.service';
 import { DirectoryService } from './directory.service';
 import { DashboardView } from './domain/metrics';
 import { ApprovalType } from './entities/approval.entity';
@@ -212,7 +213,14 @@ export class AdminAuditController {
   constructor(
     private readonly audit: AuditQueryService,
     private readonly holds: EvidenceHoldsService,
+    private readonly retention: DataRetentionService,
   ) {}
+
+  /** Purges déjà faites (D-106). */
+  @Get('retention/runs')
+  retentionRuns() {
+    return this.retention.runs();
+  }
 
   @Get('audit')
   search(@Query() query: AuditQueryDto) {

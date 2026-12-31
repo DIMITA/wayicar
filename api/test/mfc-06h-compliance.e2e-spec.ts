@@ -36,7 +36,7 @@ describe('MFC-06H Fraude et conformité', () => {
   });
   afterAll(() => ctx.app.close());
 
-  const setting = (key: string, value: number) =>
+  const setting = (key: string, value: unknown) =>
     ctx
       .http()
       .patch(`/admin/settings/${key}`)
@@ -75,6 +75,16 @@ describe('MFC-06H Fraude et conformité', () => {
   it('laisse passer une opération ordinaire', async () => {
     await fundWallet(ctx, renter, 20_000);
     expect(await count(ctx, 'compliance_alerts')).toBe(0);
+  });
+
+  it('applique le seuil du pays du compte, sinon le seuil général', async () => {
+    await setting('risk.unusualAmountByCountry', { SN: 1_000, BJ: 500_000 });
+    await setting('risk.unusualAmount', 1_000);
+    await fundWallet(ctx, renter, 20_000);
+    expect(await count(ctx, 'compliance_alerts')).toBe(0);
+    await setting('risk.unusualAmountByCountry', { SN: 500_000 });
+    await fundWallet(ctx, renter, 20_000);
+    expect((await openAlert()).signals).toContain('UNUSUAL_AMOUNT');
   });
 
   it('surveille sans bloquer un comportement seulement inhabituel', async () => {

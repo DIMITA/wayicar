@@ -13,6 +13,8 @@ export interface NotificationChannels {
 export interface PrivacyPreferences {
   showPhoto: boolean;
   showCity: boolean;
+  /** « En ligne » dans la messagerie ; absent d'un ancien choix : montré. */
+  showPresence?: boolean;
 }
 
 export interface SearchPreferences {
@@ -27,7 +29,7 @@ export const DEFAULT_PREFERENCES = {
     whatsapp: true,
     email: true,
   } as NotificationChannels,
-  privacy: { showPhoto: true, showCity: true } as PrivacyPreferences,
+  privacy: { showPhoto: true, showCity: true, showPresence: true } as PrivacyPreferences,
   gpsAllowed: false,
   cookiesAccepted: false,
   search: { defaultCity: null } as SearchPreferences,

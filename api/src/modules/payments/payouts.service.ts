@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, FindOptionsWhere, In, MoreThan, Repository } from 'typeorm';
 import { Clock } from '../../common/clock/clock';
 import { DomainError } from '../../common/errors/domain-error';
+import { methodOf } from './domain/payer';
 import { SettingsService } from '../../settings/settings.service';
 import { ComplianceScreening } from '../compliance/compliance-screening.service';
 import { Booking } from '../bookings/entities/booking.entity';
@@ -186,7 +187,7 @@ export class PayoutsService {
         details: {
           bookingReference: null,
           lines: [],
-          method: locked.operator === WALLET_OPERATOR ? 'WALLET' : 'MOBILE_MONEY',
+          method: methodOf(locked.operator),
           operator: locked.operator,
           phoneMasked: locked.recipientPhoneMasked,
           providerReference: locked.providerReference,

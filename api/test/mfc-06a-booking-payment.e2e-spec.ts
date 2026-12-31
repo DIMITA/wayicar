@@ -94,6 +94,20 @@ describe('MFC-06A Paiement d’une réservation', () => {
       expect(charge).toMatchObject({ operator: 'MOOV', payerPhoneMasked: '+229 01 ** ** 00 02' });
     });
 
+    it('accepte la carte bancaire quand elle est ouverte, sans demander de numéro', async () => {
+      const bookingId = await awaitingPayment();
+      const card = () => act(ctx, renter, bookingId, 'payment', { operator: 'CARD' });
+      expect((await card().expect(422)).body.code).toBe('PAYMENT_OPERATOR_UNSUPPORTED');
+      await ctx
+        .http()
+        .patch('/admin/settings/features.cardPayments')
+        .set(bearer(admin.accessToken))
+        .send({ value: true })
+        .expect(200);
+      const { charge } = await pay(bookingId, { operator: 'CARD' });
+      expect(charge).toMatchObject({ operator: 'CARD', status: 'PENDING', payerPhoneMasked: '' });
+    });
+
     it('refuse un opérateur non proposé ou un numéro invalide, sans créer de demande', async () => {
       const bookingId = await awaitingPayment();
       const operator = await act(ctx, renter, bookingId, 'payment', { operator: 'WAVE' }).expect(

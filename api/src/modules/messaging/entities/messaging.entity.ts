@@ -12,6 +12,7 @@ import {
 } from 'typeorm';
 import { Booking } from '../../bookings/entities/booking.entity';
 import { User } from '../../users/entities/user.entity';
+import type { Language } from '../../users/entities/user-preferences.entity';
 
 /** Message d'une réservation (WF-16). Jamais supprimé : il peut servir de preuve (MFC-12K §5). */
 @Entity('booking_messages')
@@ -65,6 +66,10 @@ export class BookingMessage {
   @Column({ type: 'char', length: 64, nullable: true })
   sha256: string | null;
 
+  /** Durée d'un message vocal. */
+  @Column({ type: 'int', nullable: true })
+  durationMs: number | null;
+
   @Column({ type: 'timestamptz', nullable: true })
   readAt: Date | null;
 
@@ -74,6 +79,23 @@ export class BookingMessage {
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
+}
+
+/** Traduction gardée : un message ne se traduit qu'une fois par langue. */
+@Entity('message_translations')
+export class MessageTranslation {
+  @PrimaryColumn({ type: 'uuid' })
+  messageId: string;
+
+  @PrimaryColumn({ type: 'varchar', length: 2 })
+  language: Language;
+
+  @ManyToOne(() => BookingMessage, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'messageId' })
+  message?: BookingMessage;
+
+  @Column({ type: 'text' })
+  text: string;
 }
 
 /** Rangement propre à chaque personne. */
@@ -124,6 +146,10 @@ export class MessagingPreferences {
   /** Envoyée au premier message d'un locataire ; null : aucune. */
   @Column({ type: 'varchar', length: 500, nullable: true })
   autoReply: string | null;
+
+  /** Traduire les messages reçus sans le demander. */
+  @Column({ type: 'boolean', default: false })
+  autoTranslate: boolean;
 }
 
 export enum MessageReportStatus {

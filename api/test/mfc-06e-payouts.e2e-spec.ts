@@ -69,7 +69,7 @@ describe('MFC-06E Versements aux propriétaires', () => {
     return id;
   };
 
-  const setting = (key: string, value: number) =>
+  const setting = (key: string, value: unknown) =>
     ctx
       .http()
       .patch(`/admin/settings/${key}`)
@@ -160,6 +160,18 @@ describe('MFC-06E Versements aux propriétaires', () => {
       await ctx.http().get('/me/payout-account').set(bearer(owner.accessToken)).expect(200);
       expect(await securityEventTypes(ctx)).toContain('PAYOUT_ACCOUNT_CHANGED');
       expect(subjectsOf(ctx, owner)).toContain('Coordonnées de versement modifiées');
+    });
+
+    it('verse par virement bancaire sur un IBAN vérifié', async () => {
+      const iban = 'FR76 3000 6000 0112 3456 7890 189';
+      const bank = { operator: 'BANK', phone: iban, holderName: 'Koffi Mensah' };
+      const { body } = await setPayoutAccount(ctx, owner, bank);
+      expect(body).toMatchObject({ method: 'BANK_TRANSFER', phoneMasked: 'FR76 ** ** 0189' });
+      const wrong = await setPayoutAccount(ctx, owner, { ...bank, phone: 'FR7612' }, 422);
+      expect(wrong.body.code).toBe('BANK_ACCOUNT_INVALID');
+      await setting('features.bankPayouts', false);
+      await setPayoutAccount(ctx, owner, bank, 422);
+      await setting('features.bankPayouts', true);
     });
 
     it('refuse un numéro invalide, un opérateur inconnu, un compte non propriétaire', async () => {

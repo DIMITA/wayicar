@@ -67,9 +67,11 @@ export class ContractGenerator {
     const kind = sequence === 0 ? DocumentKind.Contract : DocumentKind.Amendment;
     const data = await this.facts.collect(manager, booking);
     applyContractRule(() => assertContractData(data));
+    const language = await this.facts.language(manager, booking, contract.id);
     const template = await this.templates.active(
       kind === DocumentKind.Contract ? TemplateType.Rental : TemplateType.Amendment,
       data.vehicle.countryCode,
+      language,
     );
     const previousVersion = await manager.findOne(ContractDocument, {
       where: { contractId: contract.id, sequence },
@@ -92,13 +94,15 @@ export class ContractGenerator {
           },
           meta,
           contract.number,
+          language,
         )
-      : contractVariables(data, meta);
+      : contractVariables(data, meta, language);
     const sections = applyContractRule(() => renderSections(template.sections, variables));
     const pdf = await renderContractPdf({
       title: template.title,
       number: meta.number,
       version: meta.version,
+      language,
       generatedAt,
       sections,
     });
@@ -118,6 +122,7 @@ export class ContractGenerator {
         templateId: template.id,
         templateVersion: template.version,
         title: template.title,
+        language,
         data,
         amendment: amendment
           ? {

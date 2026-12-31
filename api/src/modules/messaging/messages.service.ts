@@ -7,6 +7,8 @@ import { isUniqueViolation } from '../../common/errors/unique-violation';
 import { NotificationService } from '../../notifications/notification.service';
 import { NotificationTemplate } from '../../notifications/templates';
 import { SettingsService } from '../../settings/settings.service';
+import { RealtimeHub } from '../../realtime/realtime-hub';
+import { detectAudioType } from '../../storage/audio-type';
 import { detectDocumentType } from '../../storage/image-type';
 import { PrivateFileStorage } from '../../storage/private-file-storage';
 import { User } from '../users/entities/user.entity';
@@ -19,6 +21,7 @@ import {
   MessagingPreferences,
   UserBlock,
 } from './entities/messaging.entity';
+import { MessagingPreferencesDto } from './messaging.dto';
 import {
   alreadyReported,
   attachmentsLocked,
@@ -31,6 +34,7 @@ import {
   messageNotFound,
   ownMessage,
   tooManyMessages,
+  voiceTooLong,
 } from './messaging.errors';
 
 const HOUR_MS = 3_600_000;
@@ -39,8 +43,8 @@ const EXCERPT_LENGTH = 120;
 type NewMessage = Partial<BookingMessage> &
   Pick<BookingMessage, 'bookingId' | 'authorId' | 'recipientId'>;
 
-const excerptOf = ({ body }: NewMessage) => {
-  if (!body) return 'Pièce jointe';
+const excerptOf = ({ body, durationMs }: NewMessage) => {
+  if (!body) return durationMs ? 'Message vocal' : 'Pièce jointe';
   return body.length > EXCERPT_LENGTH ? `${body.slice(0, EXCERPT_LENGTH - 1)}…` : body;
 };
 
@@ -61,6 +65,7 @@ export class MessagesService {
     private readonly notifications: NotificationService,
     private readonly settings: SettingsService,
     private readonly clock: Clock,
+    private readonly live: RealtimeHub,
   ) {}
 
   async send(
@@ -68,6 +73,7 @@ export class MessagesService {
     bookingId: string,
     body: string | undefined,
     file: Buffer | undefined,
+    durationMs?: number,
   ): Promise<BookingMessage> {
     const conversation = await this.access.open(bookingId, userId);
     this.assertWritable(conversation);
@@ -79,7 +85,7 @@ export class MessagesService {
       authorId: userId,
       recipientId: conversation.counterpartId,
       ...this.writtenBody(body, conversation),
-      ...(file?.length ? await this.store(file, conversation) : {}),
+      ...(file?.length ? await this.store(file, conversation, durationMs) : {}),
     };
     const saved = await this.save(message);
     await this.notify(conversation, saved);
@@ -88,11 +94,12 @@ export class MessagesService {
   }
 
   async markRead(userId: string, bookingId: string): Promise<void> {
-    await this.access.open(bookingId, userId);
-    await this.messages.update(
+    const { counterpartId } = await this.access.open(bookingId, userId);
+    const { affected } = await this.messages.update(
       { bookingId, recipientId: userId, readAt: IsNull() },
       { readAt: this.clock.now() },
     );
+    if (affected) this.live.publish([userId, counterpartId], { type: 'READ', bookingId });
   }
 
   async arrange(
@@ -150,11 +157,24 @@ export class MessagesService {
 
   async preferencesOf(userId: string) {
     const saved = await this.preferences.findOneBy({ userId });
-    return { quickReplies: saved?.quickReplies ?? [], autoReply: saved?.autoReply ?? null };
+    return {
+      quickReplies: saved?.quickReplies ?? [],
+      autoReply: saved?.autoReply ?? null,
+      autoTranslate: saved?.autoTranslate ?? false,
+    };
   }
 
-  async setPreferences(userId: string, quickReplies: string[], autoReply?: string | null) {
-    await this.preferences.save({ userId, quickReplies, autoReply: autoReply || null });
+  async setPreferences(
+    userId: string,
+    { quickReplies, autoReply, autoTranslate }: MessagingPreferencesDto,
+  ) {
+    await this.preferences.save({
+      userId,
+      quickReplies,
+      autoReply: autoReply || null,
+      // Absent d'une version plus ancienne de l'application : le choix enregistré reste.
+      ...(autoTranslate !== undefined && { autoTranslate }),
+    });
     return this.preferencesOf(userId);
   }
 
@@ -187,16 +207,24 @@ export class MessagesService {
   }
 
   /** Avant le paiement, une image peut porter un numéro que le masquage ne voit pas. */
-  private async store(file: Buffer, { contactsAllowed }: Conversation) {
+  private async store(
+    file: Buffer,
+    { contactsAllowed }: Conversation,
+    durationMs: number | undefined,
+  ) {
     if (!contactsAllowed) throw attachmentsLocked();
     const maxBytes = this.settings.get('messaging.attachmentMaxBytes');
     if (file.length > maxBytes) throw attachmentTooLarge(maxBytes);
-    const type = detectDocumentType(file);
+    const voice = detectAudioType(file);
+    const maxSeconds = this.settings.get('messaging.voiceMaxSeconds');
+    if (voice && (durationMs ?? 0) > maxSeconds * 1000) throw voiceTooLong(maxSeconds);
+    const type = voice ?? detectDocumentType(file);
     if (!type) throw attachmentUnsupported();
     return {
       storageKey: await this.files.save('messages', type.extension, file),
       mime: type.mime,
       bytes: file.length,
+      durationMs: voice ? (durationMs ?? null) : null,
       sha256: createHash('sha256').update(file).digest('hex'),
     };
   }
@@ -204,7 +232,7 @@ export class MessagesService {
   /** Un message ramène la conversation archivée du destinataire dans sa liste. */
   private async save(message: NewMessage): Promise<BookingMessage> {
     try {
-      return await this.messages.manager.transaction(async (manager: EntityManager) => {
+      const saved = await this.messages.manager.transaction(async (manager: EntityManager) => {
         await manager.update(
           ConversationSettings,
           { bookingId: message.bookingId, userId: message.recipientId },
@@ -214,6 +242,9 @@ export class MessagesService {
           manager.create(BookingMessage, { ...message, createdAt: this.clock.now() }),
         );
       });
+      const { bookingId, authorId, recipientId } = saved;
+      this.live.publish([authorId, recipientId], { type: 'MESSAGE', bookingId });
+      return saved;
     } catch (error) {
       if (message.storageKey) await this.files.remove(message.storageKey);
       throw error;

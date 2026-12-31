@@ -1,11 +1,7 @@
 import { PDFDocument } from 'pdf-lib';
 import { formatXof } from '../../common/money/xof';
-import {
-  drawPdfFooter,
-  embedPdfFonts,
-  PdfWriter,
-  setPdfMetadata,
-} from '../../common/pdf/pdf-writer';
+import { identifyPdf } from '../../common/pdf/pdf-archive';
+import { drawPdfFooter, embedPdfFonts, PdfWriter } from '../../common/pdf/pdf-writer';
 import { PaymentLineKind } from '../bookings/domain/booking-price';
 import { ReceiptType } from './domain/receipt';
 import { Receipt } from './entities/receipt.entity';
@@ -33,6 +29,8 @@ const LINES: Record<PaymentLineKind, string> = {
 
 const METHODS: Record<string, string> = {
   MOBILE_MONEY: 'Mobile Money',
+  CARD: 'Carte bancaire',
+  BANK_TRANSFER: 'Virement bancaire',
   WALLET: 'Wallet Wayicar',
   COMPANY: 'Facturé à l’entreprise',
 };
@@ -66,7 +64,11 @@ export function receiptContent({ number, type, issuedAt, amount, details }: Rece
 export async function renderReceiptPdf(receipt: Receipt): Promise<Buffer> {
   const { title, facts, amounts } = receiptContent(receipt);
   const doc = await PDFDocument.create({ updateMetadata: false });
-  setPdfMetadata(doc, `${title} ${receipt.number}`, receipt.issuedAt, receipt.issuedAt);
+  identifyPdf(doc, {
+    title: `${title} ${receipt.number}`,
+    created: receipt.issuedAt,
+    modified: receipt.issuedAt,
+  });
   const fonts = await embedPdfFonts(doc);
   const writer = new PdfWriter(doc, fonts);
   writer.heading(title, 18);

@@ -12,6 +12,7 @@ import { ACTIVE_CASE_STATUSES } from './domain/moderation';
 import {
   Badge,
   BadgeRules,
+  founderDeadline,
   ownerBadges,
   RatedReview,
   renterBadges,
@@ -189,6 +190,17 @@ export class ReputationService {
       ownerId,
       status: In([BookingStatus.Completed, BookingStatus.Disputed]),
     });
+    const founderUntil = founderDeadline(
+      this.settings.get('reviews.founderLaunchDate'),
+      this.settings.get('reviews.founderWindowDays'),
+    );
+    const isFounder =
+      founderUntil !== null &&
+      (await this.bookings.existsBy({
+        ownerId,
+        status: In([BookingStatus.Completed, BookingStatus.Disputed]),
+        endAt: LessThan(founderUntil),
+      }));
     const ownerCancellations = await this.bookings
       .createQueryBuilder('b')
       .where('b."ownerId" = :ownerId', { ownerId })
@@ -208,6 +220,7 @@ export class ReputationService {
       .getRawOne<{ responses: string; median: number | null }>();
     return {
       completedRentals,
+      isFounder,
       ownerCancellations,
       responses: Number(response?.responses ?? 0),
       medianResponseMinutes:

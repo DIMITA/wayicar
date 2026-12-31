@@ -147,7 +147,11 @@ export class ReviewsService {
       assertSubmittable(review.authorRole, mergeInput(review, input), this.limits()),
     );
     const previous = { rating: review.rating, criteria: review.criteria, comment: review.comment };
-    Object.assign(review, content, { editCount: review.editCount + 1, editedAt: this.clock.now() });
+    Object.assign(review, content, {
+      editCount: review.editCount + 1,
+      editedAt: this.clock.now(),
+      aiCheckedAt: null,
+    });
     await this.reviews.save(review);
     await this.journal.record({
       reviewId: review.id,

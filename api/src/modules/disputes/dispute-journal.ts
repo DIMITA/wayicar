@@ -35,6 +35,8 @@ export const PUBLIC_EVENTS: readonly DisputeEventType[] = [
   'APPEAL_DECIDED',
   'AGREEMENT_LAPSED',
   'EXECUTED',
+  'INSURER_NOTIFIED',
+  'INSURER_ANSWERED',
   'CLOSED',
 ];
 

@@ -1,3 +1,4 @@
+import { methodOf } from './domain/payer';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, IsNull, Repository } from 'typeorm';
@@ -284,7 +285,7 @@ export class RefundProcessor {
       details: {
         bookingReference: booking.reference,
         lines: refund.lines,
-        method: refundMethod(parts),
+        method: await refundMethod(manager, parts),
         operator: null,
         phoneMasked: null,
         providerReference: parts[0]?.providerReference ?? null,
@@ -303,8 +304,11 @@ export class RefundProcessor {
   }
 }
 
-function refundMethod(parts: RefundPart[]): string {
-  const all = (provider: string) => parts.every((part) => part.provider === provider);
-  if (all(COMPANY_PROVIDER)) return 'COMPANY';
-  return all(WALLET_PROVIDER) ? 'WALLET' : 'MOBILE_MONEY';
+/** Moyen du paiement remboursé ; plusieurs moyens : le Mobile Money, moyen habituel. */
+async function refundMethod(manager: EntityManager, parts: RefundPart[]): Promise<string> {
+  const charges = await manager.findBy(PaymentTransaction, {
+    id: In(parts.map((part) => part.transactionId)),
+  });
+  const methods = new Set(charges.map((charge) => methodOf(charge.operator)));
+  return methods.size === 1 ? [...methods][0] : methodOf(null);
 }

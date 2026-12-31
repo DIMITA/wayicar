@@ -73,6 +73,7 @@ export class AdminTransactionQueryDto extends TransactionQueryDto {
 }
 
 /** Coordonnées pour lesquelles un code SMS est demandé (MFC-06E §9). */
+/** `BANK` : virement, `phone` porte alors l'IBAN. */
 export class PayoutAccountCodeDto {
   @Transform(trimmed)
   @IsString()
@@ -81,7 +82,7 @@ export class PayoutAccountCodeDto {
 
   @Transform(trimmed)
   @IsString()
-  @MaxLength(30)
+  @MaxLength(50)
   phone: string;
 }
 

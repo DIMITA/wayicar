@@ -71,6 +71,14 @@ export class SendMessageDto {
   @IsString()
   @MaxLength(2000, { message: 'Votre message est trop long (2 000 caractères au maximum).' })
   body?: string;
+
+  /** Durée d'un message vocal, en millisecondes. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(3_600_000)
+  durationMs?: number;
 }
 
 export class ConversationSettingsDto {
@@ -115,4 +123,8 @@ export class MessagingPreferencesDto {
   @IsString()
   @MaxLength(500, { message: 'La réponse automatique fait 500 caractères au maximum.' })
   autoReply?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  autoTranslate?: boolean;
 }

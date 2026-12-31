@@ -1,5 +1,6 @@
 import { amendmentVariables, ContractData, contractVariables } from './contract-data';
 import { TemplateType } from './contract-template';
+import type { ContractLanguage } from './contract-wording';
 
 /** Données fictives de prévisualisation d'un modèle avant publication (MFC-07F §3). */
 function sampleData(): ContractData {
@@ -63,10 +64,14 @@ function sampleData(): ContractData {
   };
 }
 
-export function previewVariables(type: TemplateType, generatedAt: Date): Record<string, string> {
+export function previewVariables(
+  type: TemplateType,
+  generatedAt: Date,
+  language: ContractLanguage = 'fr',
+): Record<string, string> {
   const current = sampleData();
   if (type === TemplateType.Rental) {
-    return contractVariables(current, { number: 'CT-EXEMPLE', version: 1, generatedAt });
+    return contractVariables(current, { number: 'CT-EXEMPLE', version: 1, generatedAt }, language);
   }
   const previous = sampleData();
   previous.period = { ...previous.period, endAt: '2026-11-03T08:00:00.000Z', days: 1 };
@@ -80,5 +85,6 @@ export function previewVariables(type: TemplateType, generatedAt: Date): Record<
     { sequence: 1, kind: 'EXTENSION', note: null, previous, current },
     { number: 'CT-EXEMPLE-A1', version: 1, generatedAt },
     'CT-EXEMPLE',
+    language,
   );
 }

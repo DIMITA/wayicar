@@ -63,6 +63,7 @@ export class ManualTransfersService extends ManualTransferDesk {
         amount: order.amount,
         chargeReference: order.chargeReference ?? null,
         operator: order.recipient?.operator ?? null,
+        holderName: order.recipient?.holderName ?? null,
         phoneEncrypted: order.recipient ? this.encrypt(order.recipient.phone) : null,
       })
       .orIgnore()
@@ -169,6 +170,7 @@ export class ManualTransfersService extends ManualTransferDesk {
       currency: 'XOF' as const,
       chargeReference: transfer.chargeReference,
       operator: transfer.operator,
+      holderName: transfer.holderName,
       phoneMasked: phone ? maskPhone(phone) : null,
       externalReference: transfer.externalReference,
       failureReason: transfer.failureReason,

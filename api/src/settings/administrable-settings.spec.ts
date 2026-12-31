@@ -27,4 +27,23 @@ describe('réglages administrables', () => {
   ] as const)('%s refuse %p', (key, value) => {
     expect(settingValueError(key, value)).toMatch(/nombre entier entre \d+ et/);
   });
+
+  it.each([
+    ['reviews.founderLaunchDate', ''],
+    ['reviews.founderLaunchDate', '2027-02-01'],
+    ['risk.unusualAmountByCountry', {}],
+    ['risk.unusualAmountByCountry', { SN: 800_000 }],
+  ] as const)('%s accepte %p', (key, value) => {
+    expect(settingValueError(key, value)).toBeNull();
+  });
+
+  it.each([
+    ['reviews.founderLaunchDate', '2027-02-30'],
+    ['reviews.founderLaunchDate', '01/02/2027'],
+    ['risk.unusualAmountByCountry', { US: 800_000 }],
+    ['risk.unusualAmountByCountry', { BJ: null }],
+    ['risk.unusualAmountByCountry', []],
+  ] as const)('%s refuse %p', (key, value) => {
+    expect(settingValueError(key, value)).not.toBeNull();
+  });
 });

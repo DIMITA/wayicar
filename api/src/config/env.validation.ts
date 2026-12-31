@@ -4,6 +4,10 @@ const kkiapayKey = Joi.string()
   .empty('')
   .when('PAYMENTS_PROVIDER', { is: 'kkiapay', then: Joi.required(), otherwise: Joi.optional() });
 
+const difyKey = Joi.string()
+  .empty('')
+  .when('DIFY_BASE_URL', { is: Joi.exist(), then: Joi.required(), otherwise: Joi.optional() });
+
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
   PORT: Joi.number().default(3000),
@@ -57,6 +61,13 @@ export const envValidationSchema = Joi.object({
   /** Secret partagé des accusés de réception des fournisseurs (MFC-09F). Absent : route fermée. */
   NOTIFICATIONS_WEBHOOK_SECRET: Joi.string().empty('').min(32).optional(),
   /** File de tâches BullMQ (échéances des réservations). docker compose expose Redis sur 6380. */
+  /** Dify auto-hébergé (D-107), avec /v1. Vide : assistant, résumés et traductions indisponibles. */
+  DIFY_BASE_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .empty('')
+    .when('NODE_ENV', { is: 'production', then: Joi.string().uri({ scheme: ['https'] }) }),
+  DIFY_CHAT_KEY: difyKey,
+  DIFY_WORKFLOW_KEY: difyKey,
   REDIS_URL: Joi.string()
     .uri({ scheme: ['redis', 'rediss'] })
     .default('redis://localhost:6380'),

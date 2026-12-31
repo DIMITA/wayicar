@@ -35,6 +35,25 @@ describe('resolvePayer : numéro Mobile Money du payeur (WF-13 « saisir ou conf
     ).toBe('PAYER_PHONE_INVALID');
   });
 
+  it('carte : aucun numéro exigé', () => {
+    const operators = [...allowed.operators, 'CARD'];
+    expect(resolvePayer({ operator: 'CARD' }, null, { ...allowed, operators })).toEqual({
+      operator: 'CARD',
+      phone: '',
+    });
+  });
+
+  it('virement : un IBAN valide, jamais le numéro du compte', () => {
+    const rules = { ...allowed, operators: ['BANK'] };
+    const phone = 'FR76 3000 6000 0112 3456 7890 189';
+    expect(resolvePayer({ operator: 'BANK', phone }, null, rules).phone).toBe(
+      'FR7630006000011234567890189',
+    );
+    expect(ruleCode(() => resolvePayer({ operator: 'BANK' }, '+2290190000001', rules))).toBe(
+      'BANK_ACCOUNT_INVALID',
+    );
+  });
+
   it('exige un numéro si le compte n’en a pas', () => {
     expect(ruleCode(() => resolvePayer({ operator: 'MTN' }, null, allowed))).toBe(
       'PAYER_PHONE_INVALID',

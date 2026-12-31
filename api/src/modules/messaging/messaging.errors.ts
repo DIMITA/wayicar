@@ -18,6 +18,11 @@ export const attachmentTooLarge = (maxBytes: number) =>
     'MESSAGE_ATTACHMENT_TOO_LARGE',
     `Ce fichier est trop lourd (${Math.floor(maxBytes / 1024 / 1024)} Mo au maximum).`,
   );
+export const voiceTooLong = (maxSeconds: number) =>
+  new DomainError(
+    'MESSAGE_VOICE_TOO_LONG',
+    `Un message vocal dure ${maxSeconds} secondes au maximum.`,
+  );
 export const attachmentsLocked = () =>
   conflict(
     'MESSAGE_ATTACHMENT_LOCKED',

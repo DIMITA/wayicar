@@ -22,10 +22,11 @@ import { ScreenedOperation } from '../compliance/entities/compliance-alert.entit
 import { User } from '../users/entities/user.entity';
 import { isUniqueViolation } from '../vehicles/vehicles.errors';
 import { cancelCharge, ChargeStatus, ProviderStatus, submitCharge } from './domain/charge-status';
-import { resolvePayer } from './domain/payer';
+import { CARD_OPERATOR, methodOf, resolvePayer } from './domain/payer';
 import { PaymentRefund, RefundKind } from './entities/payment-refund.entity';
 import { PaymentTransaction } from './entities/payment-transaction.entity';
 import { applyPaymentRule, paymentDeclined, paymentSessionExpired } from './payments.errors';
+import { chargeOperators } from './payment-operators';
 import { PaymentJob, PaymentScheduler } from './ports/payment-scheduler';
 import { PaymentProvider, ProviderChargeResult } from './providers/payment-provider';
 import { RefundAllocator } from './refund-allocator';
@@ -37,6 +38,9 @@ const INTERNAL_PROVIDERS = new Map([
   [WALLET_OPERATOR, WALLET_PROVIDER],
   [COMPANY_OPERATOR, COMPANY_PROVIDER],
 ]);
+/** Seul le Mobile Money se confirme sur le téléphone du payeur. */
+const onPhone = (operator: string) =>
+  operator !== CARD_OPERATOR && !INTERNAL_PROVIDERS.has(operator);
 const OPEN = [ChargeStatus.Initiated, ChargeStatus.Pending];
 
 /**
@@ -71,7 +75,7 @@ export class PaymentGateway extends BookingPayments {
     if (INTERNAL_PROVIDERS.has(operator)) return { operator, phone: user?.phone ?? '' };
     return applyPaymentRule(() =>
       resolvePayer(input, user?.phone ?? null, {
-        operators: this.settings.get('payments.mobileMoneyOperators'),
+        operators: chargeOperators(this.settings),
         countries: this.settings.get('auth.allowedPhoneCountries'),
       }),
     );
@@ -96,7 +100,7 @@ export class PaymentGateway extends BookingPayments {
       targetId: transaction.id,
       runAt: result.status === ProviderStatus.Pending ? request.expiresAt : this.clock.now(),
     });
-    if (!INTERNAL_PROVIDERS.has(transaction.operator)) await this.notifyPending(request);
+    if (onPhone(transaction.operator)) await this.notifyPending(request);
     return { providerReference: result.providerReference };
   }
 
@@ -170,9 +174,9 @@ export class PaymentGateway extends BookingPayments {
           currency: request.currency,
           lines: request.lines,
           operator: request.payer.operator,
-          payerPhoneMasked: internal ? '' : maskPhone(request.payer.phone),
+          payerPhoneMasked: onPhone(request.payer.operator) ? maskPhone(request.payer.phone) : '',
           provider: internal ?? this.provider.name,
-          ...(internal && { method: request.payer.operator }),
+          method: methodOf(request.payer.operator),
           expiresAt: request.expiresAt,
         }),
       );

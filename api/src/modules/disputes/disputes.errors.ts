@@ -5,6 +5,14 @@ import { DisputeRuleError } from './domain/dispute-rule-error';
 const { CONFLICT, UNPROCESSABLE_ENTITY, FORBIDDEN, NOT_FOUND } = HttpStatus;
 
 const RULE_ERRORS: Record<string, { status: HttpStatus; message: string }> = {
+  INSURER_CLAIM_TRANSITION_INVALID: {
+    status: CONFLICT,
+    message: 'Cette réponse n’est pas possible au statut actuel du sinistre.',
+  },
+  INSURER_CLAIM_AMOUNT_REQUIRED: {
+    status: UNPROCESSABLE_ENTITY,
+    message: 'Indiquez l’indemnité versée, au règlement du sinistre seulement.',
+  },
   DISPUTE_TRANSITION_INVALID: {
     status: CONFLICT,
     message: 'Cette action n’est pas possible au statut actuel du dossier.',
@@ -216,4 +224,14 @@ export const notDecisionParty = () =>
     'DISPUTE_PARTY_ONLY',
     'Seuls le locataire et le propriétaire acceptent ou contestent la décision.',
     FORBIDDEN,
+  );
+
+export const insurerClaimNotFound = () =>
+  new DomainError('INSURER_CLAIM_NOT_FOUND', 'Sinistre introuvable.', NOT_FOUND);
+
+export const insurerClaimOpen = () =>
+  new DomainError(
+    'INSURER_CLAIM_OPEN',
+    'Un sinistre est déjà en cours pour ce dossier, ou vient de changer. Rechargez la page.',
+    CONFLICT,
   );

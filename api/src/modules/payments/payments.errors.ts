@@ -13,6 +13,10 @@ const RULES: Record<
     message: (d) =>
       `Choisissez un opérateur Mobile Money proposé : ${(d.operators as string[]).join(', ')}.`,
   },
+  BANK_ACCOUNT_INVALID: {
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    message: () => 'Saisissez un IBAN valide. Il figure sur votre relevé d’identité bancaire.',
+  },
   PAYER_PHONE_INVALID: {
     status: HttpStatus.UNPROCESSABLE_ENTITY,
     message: () => 'Saisissez un numéro Mobile Money valide, au format international (+229…).',

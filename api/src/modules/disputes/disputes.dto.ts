@@ -18,7 +18,7 @@ import { EvidenceKind } from './domain/dispute-evidence';
 import { Priority, Severity } from './domain/dispute-qualification';
 import { DisputeStatus } from './domain/dispute-status';
 
-const trimmed = ({ value }: { value: unknown }) =>
+export const trimmed = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
 const asBoolean = ({ value }: { value: unknown }) =>

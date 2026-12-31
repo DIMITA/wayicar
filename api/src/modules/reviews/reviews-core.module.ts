@@ -12,6 +12,7 @@ import { ReviewReport } from './entities/review-report.entity';
 import { ReviewSanction } from './entities/review-sanction.entity';
 import { Review } from './entities/review.entity';
 import { ReputationService } from './reputation.service';
+import { ReviewContentCheck } from './review-content-check';
 import { ReviewCases } from './review-cases';
 import { ReviewJournal } from './review-journal';
 import { ReviewNotifier } from './review-notifier';
@@ -43,6 +44,7 @@ import { ReviewSanctions } from './review-sanctions';
     ReputationService,
     ReviewCases,
     ReviewPublisher,
+    ReviewContentCheck,
     ReviewSanctions,
     CoreBookingReviews,
     { provide: BookingReviews, useExisting: CoreBookingReviews },

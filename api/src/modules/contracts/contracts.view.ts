@@ -76,6 +76,7 @@ export function documentSummary(
     version: document.version,
     number: document.number,
     title: document.title,
+    language: document.language,
     status,
     sha256: document.sha256,
     signedSha256: document.signedSha256,

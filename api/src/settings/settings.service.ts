@@ -15,6 +15,14 @@ export const DEFAULT_SETTINGS = {
   'features.companies': true,
   'features.trackers': true,
   'features.recommendations': true,
+  'features.assistant': true,
+  'features.aiReviewCheck': true,
+  /** Carte bancaire : à ouvrir quand le compte KKiaPay l'accepte. */
+  'features.cardPayments': false,
+  /** Versements et retraits par virement bancaire, faits à la main par l'équipe. */
+  'features.bankPayouts': true,
+  /** Contrat en anglais quand les deux parties ont choisi cette langue. */
+  'features.englishContracts': true,
   /** Référentiels proposés à la saisie ; la saisie libre reste possible. */
   'catalog.cities': ['Cotonou', 'Abomey-Calavi', 'Porto-Novo', 'Ouidah'] as string[],
   'catalog.models': {
@@ -212,14 +220,25 @@ export const DEFAULT_SETTINGS = {
   /** Facture à échéance des entreprises (D-105) ; chaque entreprise peut avoir les siens. */
   'companies.creditLimit': 1_000_000,
   'companies.paymentTermDays': 30,
+  /** D-106 : années de conservation, à faire confirmer par un juriste. */
+  'retention.messageYears': 3,
+  'retention.reviewYears': 5,
+  /** Après la suppression du compte. */
+  'retention.kycYears': 5,
   'messaging.openDaysAfterEnd': 30,
   'messaging.maxPerHour': 60,
+  'messaging.voiceMaxSeconds': 120,
+  /** Appels au modèle de langage par personne et par heure (D-107). */
+  'assistant.maxPerHour': 30,
   'messaging.attachmentMaxBytes': 8 * 1024 * 1024,
   /** Un seul avis par rafale de messages. */
   'messaging.notifyCooldownMinutes': 10,
   /** Moteur de risque (MFC-06H §4), seuils à ajuster avec les premières données réelles. */
   'risk.unusualAmount': 1_000_000,
   'risk.dailyAmount': 2_000_000,
+  /** Seuils propres à un pays (D-099) ; un pays absent suit le seuil général. */
+  'risk.unusualAmountByCountry': {} as Record<string, number>,
+  'risk.dailyAmountByCountry': {} as Record<string, number>,
   'risk.failedPaymentsPerDay': 5,
   'risk.newAccountDays': 7,
   'risk.sharedIpAccounts': 10,
@@ -284,7 +303,7 @@ export const DEFAULT_SETTINGS = {
   'contracts.retentionYears': 10,
   /** Durée d'un lien de partage (MFC-07E §6 « configurable »). */
   'contracts.shareLinkHours': 72,
-  'contracts.defaultLanguage': 'fr',
+  'contracts.defaultLanguage': 'fr' as 'fr' | 'en',
   'contracts.listMaxPageSize': 50,
   /** Journal VIEWED : une ligne par utilisateur et document par fenêtre de N minutes (0 = chaque lecture). */
   'contracts.viewLogWindowMinutes': 15,
@@ -395,6 +414,9 @@ export const DEFAULT_SETTINGS = {
     fastResponder: { maxMedianMinutes: 120, minResponses: 5 },
     premiumVehicle: { minAverage: 4.8, minReviews: 5 },
   },
+  /** « Hôte fondateur » : première location terminée avant lancement + délai. Vide : aucun badge. */
+  'reviews.founderLaunchDate': '',
+  'reviews.founderWindowDays': 180,
   'reviews.degradedBelow': 3,
   'reviews.degradedMinReviews': 3,
   'reviews.anomalyWindowHours': 24,

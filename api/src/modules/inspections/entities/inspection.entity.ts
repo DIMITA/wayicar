@@ -85,6 +85,10 @@ export class Inspection {
   @Column({ type: 'timestamptz', nullable: true })
   archivedAt: Date | null;
 
+  /** Photos et textes effacés à la fin de la conservation (D-106). */
+  @Column({ type: 'timestamptz', nullable: true })
+  purgedAt: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

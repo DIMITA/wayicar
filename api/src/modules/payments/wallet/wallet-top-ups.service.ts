@@ -14,7 +14,7 @@ import {
   ProviderStatus,
   reconcileCharge,
 } from '../domain/charge-status';
-import { Payer, resolvePayer } from '../domain/payer';
+import { methodOf, Payer, resolvePayer } from '../domain/payer';
 import { ReceiptType } from '../domain/receipt';
 import { assertTopUpAllowed, WalletMovement } from '../domain/wallet';
 import { WalletTopUp } from '../entities/wallet.entity';
@@ -25,6 +25,7 @@ import {
   paymentReferenceMismatch,
   topUpNotFound,
 } from '../payments.errors';
+import { chargeOperators } from '../payment-operators';
 import { PaymentProvider, ProviderOperation } from '../providers/payment-provider';
 import { ReceiptsService } from '../receipts.service';
 import { WalletNotifier } from './wallet-notifier';
@@ -63,7 +64,7 @@ export class WalletTopUpsService {
     const user = await this.users.findOneByOrFail({ id: userId });
     const payer = applyPaymentRule(() =>
       resolvePayer(request, user.phone, {
-        operators: this.settings.get('payments.mobileMoneyOperators'),
+        operators: chargeOperators(this.settings),
         countries: this.settings.get('auth.allowedPhoneCountries'),
       }),
     );
@@ -255,7 +256,7 @@ export class WalletTopUpsService {
         details: {
           bookingReference: null,
           lines: [],
-          method: 'MOBILE_MONEY',
+          method: methodOf(locked.operator),
           operator: locked.operator,
           phoneMasked: locked.phoneMasked,
           providerReference: locked.providerReference,

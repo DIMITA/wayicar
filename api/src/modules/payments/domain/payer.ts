@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import { normalizePhone } from '../../../common/phone/phone-number';
+import { normalizeIban } from './bank-account';
 import { PaymentRuleError } from './payment-rule-error';
+
+/** Carte saisie dans la fenêtre du prestataire : aucune donnée de carte ne passe par Wayicar. */
+export const CARD_OPERATOR = 'CARD';
+/** Virement sur un compte bancaire : versements et retraits seulement. */
+export const BANK_OPERATOR = 'BANK';
 
 export interface PayerInput {
   operator: string;
@@ -10,8 +16,10 @@ export interface PayerInput {
 
 export interface Payer {
   operator: string;
-  /** E.164. Jamais stocké en clair ni journalisé (RG-PAY-06). */
+  /** E.164, IBAN pour un virement, vide pour une carte. Jamais en clair ni journalisé (RG-PAY-06). */
   phone: string;
+  /** Titulaire du compte à créditer. */
+  holderName?: string;
 }
 
 export function resolvePayer(
@@ -24,7 +32,13 @@ export function resolvePayer(
     throw new PaymentRuleError('PAYMENT_OPERATOR_UNSUPPORTED', { operators: allowed.operators });
   }
   const raw = input.phone ?? accountPhone;
+  if (operator === BANK_OPERATOR) {
+    const iban = input.phone ? normalizeIban(input.phone) : null;
+    if (!iban) throw new PaymentRuleError('BANK_ACCOUNT_INVALID');
+    return { operator, phone: iban };
+  }
   const phone = raw ? normalizePhone(raw, allowed.countries) : null;
+  if (operator === CARD_OPERATOR) return { operator, phone: phone ?? '' };
   if (!phone) throw new PaymentRuleError('PAYER_PHONE_INVALID');
   return { operator, phone };
 }
@@ -42,7 +56,20 @@ const OPERATOR_LABELS: Record<string, string> = {
   MOOV: 'Moov Money',
   WAVE: 'Wave',
   ORANGE: 'Orange Money',
+  [CARD_OPERATOR]: 'Carte bancaire',
+  [BANK_OPERATOR]: 'Virement bancaire',
 };
+
+const METHODS: Record<string, string> = {
+  WALLET: 'WALLET',
+  COMPANY: 'COMPANY',
+  [CARD_OPERATOR]: 'CARD',
+  [BANK_OPERATOR]: 'BANK_TRANSFER',
+};
+
+/** Moyen de paiement inscrit sur les transactions et les reçus. */
+export const methodOf = (operator: string | null | undefined): string =>
+  METHODS[operator ?? ''] ?? 'MOBILE_MONEY';
 
 /** Opérateurs configurés (payments.mobileMoneyOperators), dans l'ordre du paramètre. */
 export function operatorChoices(codes: readonly string[]): { code: string; label: string }[] {

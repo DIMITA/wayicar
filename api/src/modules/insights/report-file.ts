@@ -1,11 +1,7 @@
 import { PDFDocument } from 'pdf-lib';
 import { CsvValue, toCsv } from '../../common/csv/csv';
-import {
-  drawPdfFooter,
-  embedPdfFonts,
-  PdfWriter,
-  setPdfMetadata,
-} from '../../common/pdf/pdf-writer';
+import { identifyPdf } from '../../common/pdf/pdf-archive';
+import { drawPdfFooter, embedPdfFonts, PdfWriter } from '../../common/pdf/pdf-writer';
 import { toXlsx } from '../../common/spreadsheet/xlsx';
 import { ReportFormat } from './domain/owner-report';
 import { StatsPeriod } from './domain/owner-stats';
@@ -49,7 +45,7 @@ async function toPdf(table: ReportTable, period: StatsPeriod, now: Date): Promis
     writer.gap(6);
   }
   drawPdfFooter(doc, fonts.regular, `Wayicar · ${table.title}`);
-  setPdfMetadata(doc, table.title, now, now);
+  identifyPdf(doc, { title: table.title, created: now, modified: now });
   return Buffer.from(await doc.save());
 }
 

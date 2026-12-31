@@ -5,7 +5,8 @@
   "compilerOptions": {
     "deleteOutDir": true,
     "assets": [
-      "modules/auth/domain/common-passwords.txt"
+      "modules/auth/domain/common-passwords.txt",
+      "common/pdf/assets/*"
     ],
     "plugins": [
       {

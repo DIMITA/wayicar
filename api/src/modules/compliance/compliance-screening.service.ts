@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, MoreThan, Not, Repository } from 'typeorm';
 import { Clock } from '../../common/clock/clock';
 import { formatXof } from '../../common/money/xof';
+import { countryOfPhone } from '../../common/phone/phone-number';
 import { NotificationService } from '../../notifications/notification.service';
 import { NotificationTemplate } from '../../notifications/templates';
 import { SettingsService } from '../../settings/settings.service';
@@ -63,7 +64,7 @@ export class ComplianceScreening {
   ): Promise<{ held: boolean; firstHold: boolean }> {
     const user = await this.users.findOneByOrFail({ id: request.userId });
     const facts = await this.facts.collect(user, request.operation, request.amount);
-    const assessment = assessRisk(facts, this.rules());
+    const assessment = assessRisk(facts, this.rules(user.phone));
     const cleared = await this.recentlyCleared(user.id, assessment);
     const critical = assessment.level === RiskLevel.Critical && !cleared;
     return this.alerts.manager.transaction(async (manager) => {
@@ -116,11 +117,15 @@ export class ComplianceScreening {
     });
   }
 
-  private rules(): RiskRules {
+  /** Seuils du pays du téléphone, sinon seuils généraux. */
+  private rules(phone: string | null): RiskRules {
     const { settings } = this;
+    const country = phone ? countryOfPhone(phone) : null;
+    const amount = (key: 'risk.unusualAmount' | 'risk.dailyAmount') =>
+      (country && settings.get(`${key}ByCountry`)[country]) || settings.get(key);
     return {
-      unusualAmount: settings.get('risk.unusualAmount'),
-      dailyAmount: settings.get('risk.dailyAmount'),
+      unusualAmount: amount('risk.unusualAmount'),
+      dailyAmount: amount('risk.dailyAmount'),
       failedPaymentsPerDay: settings.get('risk.failedPaymentsPerDay'),
       newAccountDays: settings.get('risk.newAccountDays'),
       sharedIpAccounts: settings.get('risk.sharedIpAccounts'),

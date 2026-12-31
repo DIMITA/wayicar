@@ -160,7 +160,11 @@ describe('WF-16 / MFC-12K Messagerie', () => {
       const { body: open } = await send(owner, id, 'Mon numéro : 01 97 12 45 67').expect(201);
       expect(open.masked).toBe(false);
       const { body: photo } = await attach(owner, id, JPEG).expect(201);
-      expect(photo.attachment).toEqual({ mime: 'image/jpeg', bytes: JPEG.length });
+      expect(photo.attachment).toEqual({
+        mime: 'image/jpeg',
+        bytes: JPEG.length,
+        durationMs: null,
+      });
       const file = await get(renter, `/bookings/${id}/messages/${photo.id}/file`).expect(200);
       expect(file.headers['content-type']).toBe('image/jpeg');
       expect(file.body).toEqual(JPEG);
@@ -207,7 +211,7 @@ describe('WF-16 / MFC-12K Messagerie', () => {
         .put('/me/messaging-preferences')
         .set(bearer(owner.accessToken))
         .send(preferences)
-        .expect(200, preferences);
+        .expect(200, { ...preferences, autoTranslate: false });
       const id = await pending();
       await send(renter, id, 'Bonjour').expect(201);
       await send(renter, id, 'Encore moi').expect(201);

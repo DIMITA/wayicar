@@ -43,7 +43,13 @@ describe('MFC-13 Administration', () => {
       .send({ identifier: account.email, password: account.password, mfaCode });
   const codeAt = (secret: string, offset = 0) =>
     totp(fromBase32(secret), Math.floor(Date.now() / 30_000) + offset);
+  /** Le code du pas précédent n'est plus accepté si le pas change pendant la requête. */
+  const awayFromStepEnd = () => {
+    const left = 30_000 - (Date.now() % 30_000);
+    return new Promise((resolve) => setTimeout(resolve, left < 8_000 ? left : 0));
+  };
   const enrol = async (account: RegisteredAccount) => {
+    await awayFromStepEnd();
     const { body: started } = await post('/me/mfa', {}, account).expect(201);
     const { body } = await post(
       '/me/mfa/confirm',

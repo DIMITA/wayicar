@@ -1,21 +1,20 @@
 import { PDFDocument } from 'pdf-lib';
-import {
-  drawPdfFooter,
-  embedPdfFonts,
-  PdfWriter,
-  setPdfMetadata,
-} from '../../common/pdf/pdf-writer';
+import { identifyPdf, touchPdf } from '../../common/pdf/pdf-archive';
+import { drawPdfFooter, embedPdfFonts, PdfWriter } from '../../common/pdf/pdf-writer';
+import { ContractLanguage, contractWording } from './domain/contract-wording';
 import type { TemplateSection } from './domain/contract-template';
 
 export interface ContractPdfInput {
   title: string;
   number: string;
   version: number;
+  language: ContractLanguage;
   generatedAt: Date;
   sections: TemplateSection[];
 }
 
 export interface SignatureCertificate {
+  language: ContractLanguage;
   sealedAt: Date;
   /** Empreinte du document présenté aux signataires. */
   documentSha256: string;
@@ -28,7 +27,12 @@ export interface SignatureCertificate {
  */
 export async function renderContractPdf(input: ContractPdfInput): Promise<Buffer> {
   const doc = await PDFDocument.create({ updateMetadata: false });
-  setPdfMetadata(doc, input.title, input.generatedAt, input.generatedAt);
+  identifyPdf(doc, {
+    title: input.title,
+    created: input.generatedAt,
+    modified: input.generatedAt,
+    language: input.language,
+  });
   const fonts = await embedPdfFonts(doc);
   const writer = new PdfWriter(doc, fonts);
   writer.heading(input.title, 15);
@@ -49,16 +53,15 @@ export async function sealContractPdf(
   certificate: SignatureCertificate,
 ): Promise<Buffer> {
   const doc = await PDFDocument.load(original, { updateMetadata: false });
-  doc.setModificationDate(certificate.sealedAt);
+  touchPdf(doc, certificate.sealedAt);
   const fonts = await embedPdfFonts(doc);
   const writer = new PdfWriter(doc, fonts);
-  writer.heading('Certificat de signature électronique', 14);
-  writer.paragraph(
-    'Signature électronique simple : consentement explicite de chaque partie, authentifiée par son compte Wayicar et un code à usage unique, horodatage par le serveur Wayicar.',
-  );
+  const wording = contractWording(certificate.language).certificate;
+  writer.heading(wording.title, 14);
+  writer.paragraph(wording.method);
   writer.gap();
-  writer.paragraph(`Empreinte SHA-256 du document signé : ${certificate.documentSha256}`);
-  writer.paragraph(`Scellé le ${certificate.sealedAt.toISOString()} (UTC).`);
+  writer.paragraph(wording.fingerprint(certificate.documentSha256));
+  writer.paragraph(wording.sealed(certificate.sealedAt.toISOString()));
   writer.gap();
   for (const line of certificate.lines) writer.paragraph(line);
   return Buffer.from(await doc.save());

@@ -37,7 +37,10 @@ export type DisputeEventType =
   | 'EVIDENCE_VIEWED'
   | 'EVIDENCE_CORRUPTED'
   | 'MESSAGE_POSTED'
-  | 'EXPORTED';
+  | 'EXPORTED'
+  | 'INSURER_FILE'
+  | 'INSURER_NOTIFIED'
+  | 'INSURER_ANSWERED';
 
 /**
  * Journal du dossier (MFC-11E §6 « les journaux d'audit sont immuables ») : ajout seul, trigger en
