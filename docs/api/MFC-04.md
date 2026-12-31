@@ -20,7 +20,7 @@ Une annonce suspendue ou archivée disparaît immédiatement : rien n'est mis en
 
 ## Position publique (MFC-04D §6)
 
-Les coordonnées exactes et l'adresse ne sont **jamais** renvoyées. La position publique (`location.approximate`, points de la carte) est la position exacte calée sur une grille de 0,01° (≈ 1,1 km, `search.publicLocationGridDegrees`), arrondie à 6 décimales. Le rayon, la zone de carte, la distance et le tri par distance portent sur cette position publique : faire varier le rayon ou la zone ne permet pas de retrouver l'adresse. Plusieurs véhicules d'un même quartier peuvent donc partager le même point : regrouper les marqueurs (clustering) côté app.
+Les coordonnées exactes et l'adresse ne sont **jamais** renvoyées. La position publique (`location.approximate`, points de la carte) est la position exacte calée sur une grille de 0,001° (≈ 110 m, `search.publicLocationGridDegrees`), arrondie à 6 décimales. Le rayon, la zone de carte, la distance et le tri par distance portent sur cette position publique : faire varier le rayon ou la zone ne permet pas de retrouver l'adresse. Plusieurs véhicules d'un même quartier peuvent donc partager le même point : regrouper les marqueurs (clustering) côté app.
 
 ## MFC-04A / 04B / 04C · Recherche, filtres, catalogue
 
@@ -46,6 +46,7 @@ Paramètres de requête, tous facultatifs sauf le lieu. Les listes s'écrivent s
 | `minRating`, `minReviews` | nombre, entier | Note moyenne (0 à 5) et nombre d'avis minimum (MFC-10, voir plus bas) |
 | `equipment` | codes | Tous les équipements demandés doivent être présents |
 | `instantBooking` | `true` / `false` | Réservation instantanée |
+| `delivery` | `true` / `false` | Livraison disponible (WF-35) |
 | `sort` | `RELEVANCE` (défaut), `PRICE_ASC`, `PRICE_DESC`, `DISTANCE`, `RATING`, `NEWEST` | `DISTANCE` exige `latitude`/`longitude` |
 | `page`, `pageSize` | entiers ≥ 1 | Pagination par numéro de page. `pageSize` : 20 par défaut, plafonné à 50. `page × pageSize` ≤ 1 000 |
 
@@ -69,7 +70,7 @@ Réponse `200` :
     "distanceKm": 1.4,
     "pricing": { "currency": "XOF", "dailyPrice": 35000,
                  "period": { "days": 3, "totalAmount": 94500, "includedKm": 600 } },
-    "includedKmPerDay": 200, "instantBooking": false,
+    "includedKmPerDay": 200, "instantBooking": false, "delivery": false,
     "rating": { "average": 4.6, "count": 9 },
     "badges": ["NEW", "PROMOTION"],
     "favorite": true,
@@ -233,7 +234,7 @@ Pas de notification serveur dans ce module : « aucun résultat », « limite at
 | `search.defaultPageSize` / `search.maxPageSize` | 20 / 50 |
 | `search.maxResultWindow` | 1 000 résultats |
 | `search.pastStartToleranceMinutes` | 15 |
-| `search.publicLocationGridDegrees` | 0,01° (≈ 1,1 km) |
+| `search.publicLocationGridDegrees` | 0,001° (≈ 110 m) |
 | `search.newListingDays` | 30 |
 | `search.relevanceWeights` | proximité 0,5, note 0,3, instantané 0,1, nouveauté 0,1 |
 | `search.alternativesCount` | 5 |

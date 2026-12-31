@@ -25,7 +25,8 @@ Sur `POST /me/vehicles` et `POST /me/vehicles/:id/photos` (et sur les dépôts K
 | `DRAFT` | Brouillon, non soumis (ou dépublié, ou restauré) | Compléter la fiche ; « Soumettre » quand `readiness.ready` |
 | `PENDING_REVIEW` | En validation par l'équipe Wayicar | Attente. Fiche, photos et tarifs figés (`409 VEHICLE_LOCKED`) ; documents encore modifiables |
 | `CHANGES_REQUESTED` | Corrections demandées | Afficher `decision.message` et `decision.comment`, corriger puis resoumettre |
-| `PUBLISHED` | En ligne, réservable si le calendrier le permet | Gérer calendrier, tarifs, maintenances ; archiver |
+| `PUBLISHED` | En ligne, réservable si le calendrier le permet | Gérer calendrier, tarifs, maintenances ; mettre en pause ; archiver |
+| `PAUSED` | En pause par le propriétaire : hors catalogue, réservations déjà prises maintenues | « Remettre en ligne » ; archiver |
 | `SUSPENDED` | Suspendue (administration, ou documents expirés si `decision.code = "DOCUMENTS_EXPIRED"`) | Afficher le motif. Documents expirés : déposer le nouveau document, l'annonce revient en ligne dès sa validation. Sinon : contacter le support. Archivage et suppression impossibles |
 | `REJECTED` | Refusée | Afficher le motif ; corriger puis resoumettre, ou archiver |
 | `ARCHIVED` | Retirée du catalogue, conservée | Restaurer (repart en `DRAFT`) |
@@ -53,7 +54,7 @@ Un véhicule est réservable seulement s'il est `PUBLISHED`, que ses documents o
   "requiredDocuments": ["REGISTRATION", "INSURANCE"],
   "documentsRequiringExpiry": ["INSURANCE", "TECHNICAL_INSPECTION"],
   "maintenanceTypes": ["PREVENTIVE_MAINTENANCE", "CORRECTIVE_MAINTENANCE", "BREAKDOWN", "ACCIDENT", "EXCEPTIONAL_CLEANING", "MANUFACTURER_RECALL"],
-  "limits": { "minPhotos": 5, "maxPhotos": 20, "photoMaxBytes": 8388608, "documentMaxBytes": 8388608, "minDailyPrice": 5000, "maxDailyPrice": 500000, "maxDiscountPercent": 50, "weeklyDiscountMinDays": 7, "monthlyDiscountMinDays": 30, "descriptionMinLength": 30, "calendarHorizonDays": 365 }
+  "limits": { "minPhotos": 5, "maxPhotos": 20, "photoMaxBytes": 8388608, "documentMaxBytes": 8388608, "minDailyPrice": 5000, "maxDailyPrice": 500000, "maxDiscountPercent": 50, "weeklyDiscountMinDays": 7, "monthlyDiscountMinDays": 30, "descriptionMinLength": 30, "calendarHorizonDays": 365, "halfDayMaxHours": 6, "maxDeliveryRadiusKm": 50, "maxDeliveryFee": 50000 }
 }
 ```
 
@@ -192,14 +193,14 @@ Un blocage ne peut chevaucher ni une réservation (`409 CALENDAR_BOOKING_CONFLIC
 
 | Méthode | Route | Corps / requête | Réponse |
 |---|---|---|---|
-| PUT | `/me/vehicles/:id/pricing` | `{ dailyPrice, weeklyDiscountPercent?, monthlyDiscountPercent?, minRentalDays?, maxRentalDays?, includedKmPerDay?, extraKmPrice?, depositAmount?, cancellationPolicy? }` (remplace l'ensemble ; absents → 0, 1 ou null ; `depositAmount` et `cancellationPolicy` absents → valeur actuelle conservée) | `200` vue propriétaire |
+| PUT | `/me/vehicles/:id/pricing` | `{ dailyPrice, halfDayPrice?, delivery?, weeklyDiscountPercent?, monthlyDiscountPercent?, minRentalDays?, maxRentalDays?, includedKmPerDay?, extraKmPrice?, depositAmount?, cancellationPolicy? }` (remplace l'ensemble ; absents → 0, 1 ou null ; `depositAmount`, `cancellationPolicy`, `halfDayPrice` et `delivery` absents → valeur actuelle conservée ; `null` retire `halfDayPrice` ou `delivery` = `{ radiusKm, baseFee, feePerKm }`) | `200` vue propriétaire |
 | GET | `/me/vehicles/:id/price-rules` | — | `200` `[{ id, kind, label, startDate, endDate, dailyPrice, discountPercent, status, createdAt }]` |
 | POST | `/me/vehicles/:id/price-rules` | `{ kind: "SEASONAL", startDate, endDate, dailyPrice, label? }` ou `{ kind: "PROMOTION", startDate, endDate, discountPercent, label? }` | `201` règle |
 | DELETE | `/me/vehicles/:id/price-rules/:ruleId` | — | `204` |
 | GET | `/me/vehicles/:id/quote?startAt=…&endAt=…&options=CODE,CODE` | simulation du propriétaire, tout statut | `200` devis |
 | GET | `/vehicles/:id/quote?startAt=…&endAt=…&options=…` (Public) | annonce publiée uniquement | `200` devis |
 
-Caution (D-001) : `depositAmount` entier entre 0 (sans caution) et 1 000 000 FCFA (`422 DEPOSIT_OUT_OF_RANGE`), encaissée avec la location et restituée après le check-out ([MFC-05](MFC-05.md)). Politique d'annulation (MFC-05D) : `FLEXIBLE`, `MODERATE`, `STRICT`, ou `null` = politique par défaut de la plateforme. Les deux figurent dans `pricing` (vues propriétaire et publique).
+Caution (D-001) : `depositAmount` obligatoire pour publier, entier entre `limits.minDepositAmount` (5 000 FCFA par défaut) et `limits.maxDepositAmount` du catalogue (`422 DEPOSIT_OUT_OF_RANGE`). Une annonce déjà en ligne sans caution le reste, mais doit en fixer une pour être soumise ou reprise, encaissée avec la location et restituée après le check-out ([MFC-05](MFC-05.md)). Politique d'annulation (MFC-05D) : `FLEXIBLE`, `MODERATE`, `STRICT`, ou `null` = politique par défaut de la plateforme. Les deux figurent dans `pricing` (vues propriétaire et publique).
 
 Prix journalier entre 5 000 et 500 000 FCFA ; réductions 0 à 50 % (hebdomadaire dès 7 jours, mensuelle dès 30 jours, la mensuelle prime). `includedKmPerDay` null = kilométrage illimité ; s'il est renseigné, `extraKmPrice` est obligatoire.
 Règle `status` : `PLANNED`, `ACTIVE`, `EXPIRED`, `SUSPENDED` (désactivée par l'administration). Dates locales incluses. Deux règles de même `kind` ne peuvent pas se chevaucher (une seule promotion à la fois).
@@ -218,7 +219,7 @@ Devis :
 }
 ```
 
-Calcul : jours entamés par tranche de 24 h ; prix du jour = tarif saisonnier sinon prix de base ; promotion sur les jours couverts ; réduction longue durée sur le montant après promotion ; arrondi au franc. Frais de service, caution et taxes ne sont **pas** inclus : le devis de réservation `POST /bookings/quote` ([MFC-05](MFC-05.md)) les ajoute. Le montant est figé à la confirmation de la réservation (MFC-05) ; modifier un tarif ne change pas les réservations confirmées.
+Calcul : jours entamés par tranche de 24 h ; jusqu'à `vehicles.halfDayMaxHours` (6 h), tarif de demi-journée s'il existe, moitié du kilométrage inclus ; prix du jour = tarif saisonnier sinon prix de base ; promotion sur les jours couverts ; réduction longue durée sur le montant après promotion ; arrondi au franc. Frais de service, caution et taxes ne sont **pas** inclus : le devis de réservation `POST /bookings/quote` ([MFC-05](MFC-05.md)) les ajoute. Le montant est figé à la confirmation de la réservation (MFC-05) ; modifier un tarif ne change pas les réservations confirmées.
 
 ## MFC-03F · Équipements et options
 
@@ -234,7 +235,7 @@ Remplace l'ensemble. Codes pris dans `/vehicles/catalog`. `price` obligatoire (0
 
 ### `GET /vehicles/:id` (Public)
 
-`404 VEHICLE_NOT_FOUND` si l'annonce n'est pas `PUBLISHED`. Ni immatriculation, ni VIN, ni adresse, ni coordonnées exactes, ni documents. `location.approximate` : position publique, calée sur la même grille que la recherche (`search.publicLocationGridDegrees`, ~1,1 km, D-019), identique à `location.approximate` des résultats de MFC-04 ; `null` si la position n'est pas renseignée.
+`404 VEHICLE_NOT_FOUND` si l'annonce n'est pas `PUBLISHED`. Ni immatriculation, ni VIN, ni adresse, ni coordonnées exactes, ni documents. `location.approximate` : position publique, calée sur la même grille que la recherche (`search.publicLocationGridDegrees`, ~110 m), identique à `location.approximate` des résultats de MFC-04 ; `null` si la position n'est pas renseignée.
 
 ```json
 {
@@ -270,6 +271,8 @@ Intervention : `{ id, vehicleId, type, status, startAt, endAt, description, reso
 
 | Méthode | Route | Effet |
 |---|---|---|
+| POST | `/me/vehicles/:id/pause` | `PUBLISHED` → `PAUSED`, retiré du catalogue ; les réservations prises continuent. `200` vue propriétaire |
+| POST | `/me/vehicles/:id/resume` | `PAUSED` → `PUBLISHED`, sans nouvelle validation. KYC et fiche complète exigés (`403 KYC_REQUIRED`, `422 VEHICLE_INCOMPLETE`) |
 | POST | `/me/vehicles/:id/archive` | → `ARCHIVED`, retiré du catalogue. `200` vue propriétaire |
 | POST | `/me/vehicles/:id/restore` | `ARCHIVED`/`DELETED` → `DRAFT`, même identifiant. `200` |
 | DELETE | `/me/vehicles/:id` | Suppression logique → `DELETED`. `204` |
@@ -375,7 +378,7 @@ Motifs de décision (`reason`) : `DOCUMENTS_INVALID`, `DOCUMENTS_EXPIRED`, `PHOT
 | `vehicles.maxDiscountPercent` | 50 |
 | `vehicles.weeklyDiscountMinDays` / `vehicles.monthlyDiscountMinDays` | 7 / 30 |
 | `vehicles.calendarHorizonDays` | 365 |
-| `vehicles.minDepositAmount` / `vehicles.maxDepositAmount` | 0 / 1 000 000 FCFA (D-022) |
+| `vehicles.minDepositAmount` / `vehicles.maxDepositAmount` | 5 000 / 1 000 000 FCFA. Minimum réglable par l'administration ([MFC-16](MFC-16.md)) |
 | `vehicles.equipmentCatalog` / `vehicles.optionCatalog` | voir `/vehicles/catalog` |
 | `vehicles.criticalIncidentTypes` | `ACCIDENT`, `ADMINISTRATIVE_IMMOBILISATION`, `MANUFACTURER_RECALL` |
 | `vehicles.purgeRetentionDays` | 3 650 |

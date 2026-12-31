@@ -4,7 +4,7 @@ Version 0.1 · 19 octobre 2026 · Dérivé du README v2.0 (22 mai 2026) et du Fi
 
 Les passages marqués **[À TRANCHER]** renvoient à `docs/DECISIONS.md`.
 
-**Avertissement de cadrage.** Ce PRD est dérivé du README v2.0, pas du cahier des charges. Le cahier (16 modules MFC, 115 documents, produit nommé « Wayicar », cible Bénin puis UEMOA) est plus large : contrats électroniques, wallet, AML, administration, reporting, réservation instantanée. Tant que D-006 (nom) et D-008 (périmètre MVP) ne sont pas tranchés, le périmètre du §3 est celui du README et peut être trop étroit par rapport au cahier. Avant de planifier, comparer ce PRD au cahier module par module.
+**Avertissement de cadrage.** Ce PRD est dérivé du README v2.0, pas du cahier des charges. Le cahier (16 modules MFC, 115 documents, produit nommé « Wayicar », cible Bénin puis UEMOA) est plus large : contrats électroniques, wallet, AML, administration, reporting, réservation instantanée. Le périmètre est tout le cahier (D-008) : le §3, repris du README, est plus étroit et ne sert que de contexte. Avant de planifier, comparer ce PRD au cahier module par module.
 
 ## 1. Problème
 
@@ -20,7 +20,7 @@ Hypothèse à valider : un tiers de confiance (identité vérifiée, état des l
 
 ## 3. Périmètre MVP (phase 1)
 
-Une seule ville, particuliers urbains uniquement. **[À TRANCHER : ville, D-004]**
+Une seule ville, particuliers urbains uniquement. Ville de lancement : Cotonou.
 
 | Bloc | Contenu | Écrans Figma |
 |---|---|---|
@@ -30,7 +30,7 @@ Une seule ville, particuliers urbains uniquement. **[À TRANCHER : ville, D-004]
 | Recherche | Liste et carte, filtres, cache offline | 05, 06a, 06b |
 | Fiche véhicule | Galerie, caractéristiques, profil propriétaire, règles | 07 |
 | Réservation | Récap, remise ou livraison, option chauffeur | 08 (à confirmer) |
-| Paiement | FedaPay, Wave et Orange Money en priorité | 09, 10, 11 |
+| Paiement | KKiaPay (Mobile Money) | 09, 10, 11 |
 | Messagerie | Temps réel, relais WhatsApp | 13b |
 | Mes réservations | Onglets à venir / en cours / passées, mode hors connexion | 12 |
 | Profil | Compte, aide, langue | 14 |
@@ -55,7 +55,7 @@ Le Figma lu couvre les écrans 01 à 14. Au-delà de l'écran 14, l'export a ét
 
 ### Paiement
 - États : `INITIATED → PENDING → SUCCESS | FAILED | TIMEOUT → REFUNDED`.
-- Webhooks idempotents, vérification auprès de FedaPay avant tout changement d'état.
+- Webhooks idempotents, vérification auprès de KKiaPay avant tout changement d'état.
 - Sur réseau 3G réel, un webhook peut arriver avec 30 s à 5 min de retard : le client ne doit jamais supposer qu'un paiement a échoué avant le TIMEOUT.
 - Virement propriétaire J+1 après check-out sans litige.
 
@@ -91,7 +91,7 @@ Le Figma lu couvre les écrans 01 à 14. Au-delà de l'écran 14, l'export a ét
 
 1. **Assurance** : sans partenaire assureur, un accident grave peut tuer la plateforme. À traiter avant le lancement, indépendamment du choix sur la caution (D-001).
 2. **Paiement Mobile Money en conditions réelles** : délais de webhook, échecs partiels. Machine d'état et idempotence non négociables.
-3. **Cohérence ville / opérateur** : si Cotonou, Wave n'est pas couvert (le README le limite à SN et CI). Orange Money, MTN MoMo et Moov Money deviennent les options prioritaires. **[D-004]**
+3. **Cohérence ville / opérateur** : à Cotonou, Wave n'est pas couvert (le README le limite à SN et CI). Orange Money, MTN MoMo et Moov Money deviennent les options prioritaires. Le SDK KKiaPay propose les opérateurs disponibles.
 4. **Réglementaire** : location P2P en zone grise selon les pays. Vérifier avant chaque déploiement.
 5. **Confiance** : un seul litige mal géré et visible peut détruire la réputation avant la masse critique.
 6. **Planning obsolète** : le plan de 10 semaines du README est daté de mai à août 2026. À refaire depuis la date réelle de démarrage.
@@ -104,4 +104,4 @@ Le Figma lu couvre les écrans 01 à 14. Au-delà de l'écran 14, l'export a ét
 
 ## 9. Questions ouvertes
 
-Voir `docs/DECISIONS.md`, section « À trancher » (D-001 à D-008).
+Voir `docs/DECISIONS.md`, section « À trancher ».

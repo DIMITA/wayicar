@@ -4,22 +4,27 @@ Marketplace P2P de location de véhicules en Afrique de l'Ouest. App mobile Flut
 
 ## Sources de vérité (ordre de priorité)
 
-1. `docs/cahier-des-charges/` : 115 fichiers markdown convertis des Word (modules MFC-01 à MFC-16, écrans, règles métier). **Fait foi** sur le fonctionnel. Point d'entrée : `docs/cahier-des-charges/INDEX.md`. Attention : le cahier nomme le produit « Wazemi », jamais « Wayicar » (voir D-006). Lire le module concerné avant de coder une fonctionnalité, pas tout le dossier.
+1. `docs/cahier-des-charges/` : 115 fichiers markdown convertis des Word (modules MFC-01 à MFC-16, écrans, règles métier). **Fait foi** sur le fonctionnel. Point d'entrée : `docs/cahier-des-charges/INDEX.md`. Attention : le cahier nomme le produit « Wazemi » ; c'est l'ancien nom de Wayicar, seul nom à utiliser. Lire le module concerné avant de coder une fonctionnalité, pas tout le dossier.
 2. Figma, page UI : https://www.figma.com/design/HIxDO1Gi22kKrrmcV8GYEp/Wayicar?node-id=31-2 — fait foi sur le visuel et les tokens. Détail dans `docs/FIGMA.md`.
 3. `docs/DECISIONS.md` : arbitrages tranchés. Prime sur 1 et 2 une fois une entrée datée.
 4. `docs/PRD.md` : cadrage produit. Contexte, jamais prioritaire sur 1, 2 et 3.
 
-En cas de conflit entre deux sources : ne pas choisir. S'arrêter, signaler le conflit à Wilfried, proposer une entrée pour `docs/DECISIONS.md`.
+En cas de conflit entre deux sources que ces règles ne tranchent pas : ne pas choisir. S'arrêter, signaler le conflit à Wilfried, proposer une entrée pour `docs/DECISIONS.md`.
 
-## Décisions ouvertes : ne rien implémenter dessus
+## Règles tranchées par Wilfried
 
-Tant que `docs/DECISIONS.md` ne les tranche pas, ne pas coder ces sujets (au-delà de l'interface qui les isole) :
+- **Ville de lancement** : Cotonou. Numéros : UEMOA, E.164 (D-010).
+- **Conflit Figma / cahier** : le cahier gagne sur le fonctionnel, Figma sur le visuel.
+- **Périmètre** : plus de MVP. Tout le cahier est à construire, phases 2 et 3 comprises (D-008).
+- **Paiement** : KKiaPay, par son SDK dans l'app, toujours derrière `PaymentProvider` (`docs/api/MFC-06.md`). Le délai de versement suit celui de KKiaPay.
+- **Commission** : payée par le propriétaire. Frais d'encaissement : le propriétaire. Frais de versement : celui qui reçoit l'argent. Aucune commission sur la caution retenue.
+- **Caution** : en escrow, encaissée avec la location (D-001), obligatoire pour publier.
+- **Paiement** après l'accord du propriétaire (D-002), délais de réponse (D-003) et de paiement réglables par l'admin.
+- **Position publique d'un véhicule** : à 100 m près au maximum.
+- **KYC** : seul l'admin valide ou refuse. Pas de rôle modérateur : admin et support suffisent.
+- **Remboursement exceptionnel** : deux personnes différentes.
 
-- Ville de lancement (D-004). Le format des numéros est tranché (D-010 : UEMOA, E.164)
-- Agrégateur de paiement (D-007) : tout passe par `PaymentProvider`
-- Périmètre du MVP (D-008 : livraison, demi-journée, wallet)
-
-Tranchées le 2026-10-20 : caution en escrow encaissée avec la location (D-001), paiement après l'accord du propriétaire (D-002), délai de réponse paramétrable, 2 h par défaut (D-003).
+Une question encore ouverte dans `docs/DECISIONS.md` (« à renseigner », « à confirmer », « à trancher ») ne se code pas au-delà de l'interface qui l'isole.
 
 ## Ordre d'implémentation : suivre les modules du cahier, MFC-01 à MFC-16
 
@@ -53,7 +58,7 @@ Pour chaque module :
 4. S'arrêter en fin de module et demander validation avant de passer au suivant.
 
 Trois garde-fous, parce que l'ordre numérique n'est pas toujours l'ordre de dépendance :
-- **Phases du cahier** : le §1.3 à §1.5 de `01_Vue_d_ensemble_Specification_Fonctionnelle.md` classe certaines fonctions en phase 2 ou 3 (wallet, suggestion de prix, livraison, demi-journée, parrainage, IA, flottes, assurance). Quand un sous-fichier en relève, le sauter et le noter, sauf si `DECISIONS.md` (D-008) dit le contraire.
+- **Phases du cahier** : le §1.3 à §1.5 de `01_Vue_d_ensemble_Specification_Fonctionnelle.md` classe certaines fonctions en phase 2 ou 3 (wallet, suggestion de prix, livraison, demi-journée, parrainage, IA, flottes, assurance). Ces phases ne servent plus à écarter une fonction : tout est au périmètre (D-008).
 - **Dépendance vers un module plus tard dans la liste** : MFC-09 (notifications) et MFC-16 (paramètres : commissions, délais, cautions configurables) sont appelés par des modules antérieurs. Ne pas implémenter le module entier en avance. Créer une interface minimale (`NotificationService`, `SettingsService`) avec une implémentation simple, et la remplacer quand on arrive au module.
 - **Conflit avec une décision ouverte** : s'arrêter, voir la section précédente.
 
@@ -61,7 +66,7 @@ Trois garde-fous, parce que l'ordre numérique n'est pas toujours l'ordre de dé
 
 - Mobile : Flutter (iOS + Android), Hive pour le cache offline, Dio avec retry
 - Backend : NestJS (TypeScript), PostgreSQL + PostGIS, BullMQ + Redis
-- Paiement : FedaPay proposé par le README, à confirmer (D-007). Coder derrière une interface `PaymentProvider` pour ne pas verrouiller le choix : le cahier demande une architecture compatible avec plusieurs PSP.
+- Paiement : KKiaPay (`PAYMENTS_PROVIDER=kkiapay`), derrière l'interface `PaymentProvider` : le cahier demande une architecture compatible avec plusieurs PSP.
 - Notifications : WhatsApp Business (canal principal), FCM, SMS pour OTP et critique
 - Web (plus tard) : Next.js sur la même API
 

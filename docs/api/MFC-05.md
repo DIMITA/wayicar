@@ -108,7 +108,7 @@ Accepter revérifie le KYC du locataire (`409 RENTER_KYC_INVALID`) et l'état du
 }
 ```
 
-Le locataire valide sur son téléphone (« Paiement en attente »). MFC-06 confirme après vérification de la transaction auprès du prestataire, jamais sur le seul webhook (RG-PAY-01). Le paiement confirmé fait passer la réservation en `CONFIRMED` ; un paiement refusé laisse le locataire réessayer jusqu'à l'échéance ; un paiement reçu après l'échéance est remboursé et la réservation expire. Le prestataire réel n'est pas choisi (D-007) : `PAYMENTS_PROVIDER=fake` (interdit en production), piloté par les routes de simulation (voir Back-office).
+Le locataire valide sur son téléphone (« Paiement en attente »). MFC-06 confirme après vérification de la transaction auprès du prestataire, jamais sur le seul webhook (RG-PAY-01). Le paiement confirmé fait passer la réservation en `CONFIRMED` ; un paiement refusé laisse le locataire réessayer jusqu'à l'échéance ; un paiement reçu après l'échéance est remboursé et la réservation expire. Prestataire réel : KKiaPay, avec sa fenêtre de paiement dans l'app ([MFC-06](MFC-06.md)). En développement : `PAYMENTS_PROVIDER=fake`, piloté par les routes de simulation (voir Back-office).
 
 ## MFC-05C · Modification et prolongation
 
@@ -252,7 +252,7 @@ Sans `role`, la liste mélange réservations comme locataire et comme propriéta
                "address": "Rue 12.345, maison bleue", "handoverStartTime": null, "handoverEndTime": null },
   "renter": { "id": "uuid", "firstName": "Awa" }, "owner": { "id": "uuid", "firstName": "Koffi" },
   "startAt": "…", "endAt": "…", "days": 2, "options": [], "instantBooking": false,
-  "renterMessage": "…", "ownerMessage": null,
+  "renterMessage": "…", "ownerMessage": null, "trackerConsentAt": null,
   "price": { "currency": "XOF", "rentalAmount": 70000, "optionsAmount": 0, "subtotal": 70000,
              "serviceFeeAmount": 0, "depositAmount": 50000, "totalAmount": 120000, "lines": [] },
   "quote": { "days": 2, "dayLines": [], "baseAmount": 70000, "…": "…" },
@@ -316,6 +316,17 @@ Rôles `ADMIN` et `SUPPORT` sauf mention. Chaque action est journalisée (`secur
 | Restitution | « Check-out à valider », « Location terminée », « Caution restituée » | « Location terminée » |
 | Litige | « Litige ouvert », « Litige résolu » | idem |
 
+## Livraison (WF-35, D-100)
+
+`POST /bookings/quote` et `POST /bookings` acceptent `delivery: { kind: HOME | AIRPORT | OTHER, address, latitude, longitude }`. Les frais sont une ligne `DELIVERY` des options du devis : ils sont figés, conservés par une prolongation, repris au contrat et remboursés comme une option.
+
+| Méthode | Route | Effet |
+|---|---|---|
+| POST | `/bookings/:id/delivery/arrived` | propriétaire ou équipe : véhicule sur place, le locataire est prévenu |
+| POST | `/bookings/:id/delivery/confirm` | locataire : véhicule reçu, le propriétaire est prévenu |
+
+`delivery` de la réservation : `{ kind, status: PLANNED | ARRIVED | RECEIVED, distanceKm, fee, address, latitude, longitude, arrivedAt, receivedAt }`. L'adresse est `null` pour le propriétaire avant le paiement. Erreurs : `DELIVERY_NOT_OFFERED`, `DELIVERY_OUT_OF_ZONE` (422), `DELIVERY_NOT_ARRIVED`, `DELIVERY_NOT_EXPECTED` (409). La confirmation ne remplace pas l'état des lieux de départ. Filtre de recherche : `delivery=true|false` ([MFC-04](MFC-04.md)).
+
 ## Pour les autres modules
 
 - **MFC-06 (paiement)** : fait. `PaymentsCoreModule` implémente `BookingPayments` (`resolvePayer`, `requestPayment`, `cancelPayment`, `requestRefund`, `settleDeposit`) et rappelle `BookingPaymentEvents` après vérification auprès du prestataire. Les routes `simulate-*` passent par le prestataire simulé (voir `docs/api/MFC-06.md`).
@@ -333,13 +344,13 @@ Les échéances (réponse du propriétaire, paiement, modification, rappel de ch
 | Clé | Défaut |
 |---|---|
 | `payments.commissionPercent` | 25 (README), prélevée sur la part du propriétaire |
-| `payments.renterServiceFeePercent` | 0 (D-021) |
-| `vehicles.minDepositAmount` / `vehicles.maxDepositAmount` | 0 / 1 000 000 FCFA (D-022) |
+| `payments.renterServiceFeePercent` | 0 (la commission est payée par le propriétaire) |
+| `vehicles.minDepositAmount` / `vehicles.maxDepositAmount` | 5 000 / 1 000 000 FCFA. Obligatoire pour publier ; minimum réglable par l'administration |
 | `bookings.ownerResponseHours` | 2 (D-003) |
-| `bookings.paymentDeadlineMinutes` | 60 (D-020) |
+| `bookings.paymentDeadlineMinutes` | 60, réglable par l'administration |
 | `bookings.minLeadMinutes` | 60 |
 | `bookings.modificationMinHoursBeforeStart` | 24 |
-| `bookings.cancellationPolicies` | `FLEXIBLE` : 100 % jusqu'à 24 h ; `MODERATE` : 100 % jusqu'à 5 j, 50 % jusqu'à 24 h ; `STRICT` : 100 % jusqu'à 14 j, 50 % jusqu'à 7 j (D-021) |
+| `bookings.cancellationPolicies` | `FLEXIBLE` : 100 % jusqu'à 24 h ; `MODERATE` : 100 % jusqu'à 5 j, 50 % jusqu'à 24 h ; `STRICT` : 100 % jusqu'à 14 j, 50 % jusqu'à 7 j |
 | `bookings.defaultCancellationPolicy` | `MODERATE` |
 | `bookings.refundServiceFeeOnRenterCancellation` | `false` |
 | `bookings.ownerCancellationPenaltyPercent` | 0 |
@@ -349,4 +360,4 @@ Les échéances (réponse du propriétaire, paiement, modification, rappel de ch
 | `bookings.disputeWindowHours` | 48 (délai de contestation avant restitution de la caution) |
 | `bookings.sweepIntervalMinutes` | 5 |
 | `bookings.exportMaxRows` | 5 000 |
-| `bookings.defaultTimezone` | `Africa/Porto-Novo` (pays du véhicule inconnu ; D-004) |
+| `bookings.defaultTimezone` | `Africa/Porto-Novo` (pays du véhicule inconnu) |

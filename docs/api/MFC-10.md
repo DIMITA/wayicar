@@ -115,7 +115,7 @@ Dossier : `OPEN` → `IN_REVIEW` → `INFO_REQUIRED` → `RESOLVED` → `CONTEST
 
 ## Hors périmètre
 
-- **Phase 2 ou 3** : modération par IA, scoring et détection de fraude avancés.
-- **Badge « Hôte fondateur »** : il dépend de la date de lancement (D-004).
+- **Modération par IA** : non implémentée. La détection de fraude sur les paiements est dans [MFC-06](MFC-06.md).
+- **Badge « Hôte fondateur »** : il dépend de la date de lancement, à fixer.
 - **Suppression définitive** : non implémentée, à traiter avec la politique de rétention (D-071).
 - **Avis en anglais** : pas de traduction, l'avis reste dans la langue de son auteur.

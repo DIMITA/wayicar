@@ -113,7 +113,7 @@ Exigences lues dans les paramètres (MFC-16) : l'app les affiche au lieu de les 
 }
 ```
 
-- `reviewSlaHours` : délai de revue annoncé (`kyc.reviewSlaHours`, D-014), à afficher après la transmission (« réponse sous 24 h »).
+- `reviewSlaHours` : délai de revue annoncé (`kyc.reviewSlaHours`), à afficher après la transmission (« réponse sous 24 h »).
 - `acceptedLicenceCategories` : le permis doit comporter **au moins une** de ces catégories (`422 LICENCE_CATEGORY_INSUFFICIENT` sinon).
 - `files` : taille maximale par fichier (`kyc.documentMaxBytes`, `413 FILE_TOO_LARGE` au-delà) ; types reconnus par leur contenu, pas leur extension (`415 FILE_TYPE_UNSUPPORTED`). Le selfie n'accepte pas le PDF.
 
@@ -158,6 +158,8 @@ Réponse `201` : document.
 ### `POST /me/kyc/submit`
 
 Sans corps. Transmet le dossier. Réponse `200` : même forme que `GET /me/kyc`, en principe `status: "MANUAL_REVIEW"`.
+
+**Pièce ajoutée par un compte vérifié** (un propriétaire qui veut louer ajoute son permis) : au statut `VERIFIED`, les pièces listées dans `gaps` peuvent être déposées puis transmises par cette même route. Le compte **reste `VERIFIED`** pendant l'examen ; seul l'administrateur accepte ou refuse la pièce, et l'usager en est prévenu. Les pièces déjà acceptées ne sont pas modifiables (`409 KYC_DOCUMENTS_LOCKED`).
 
 ### `POST /me/kyc/appeal`
 

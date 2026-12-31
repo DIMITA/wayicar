@@ -26,7 +26,7 @@ Chaque modèle (`NotificationTemplate`) a une catégorie et une priorité, défi
 | `CONTRACTS` | **obligatoire** | contrat à signer, signé |
 | `INSPECTIONS` | oui | état des lieux à valider, rappel de départ |
 | `DISPUTES` | oui | litige ouvert ou résolu |
-| `MESSAGES` | oui | messagerie (module à venir) |
+| `MESSAGES` | oui | message reçu ou retiré |
 | `VEHICLES` | oui | annonce publiée, document expirant |
 | `SECURITY` | **obligatoire** | mot de passe, compte verrouillé |
 | `MARKETING` | oui, **désactivée par défaut** | aucune au MVP |
@@ -65,7 +65,7 @@ Les routes exigent une connexion et ne montrent que les notifications de l'utili
                 "archivedAt": null, "createdAt": "…" }],
     "total": 4, "page": 1, "pageSize": 20, "unreadCount": 3 }
   ```
-  `link.type` vaut `BOOKING`, `CONTRACT`, `VEHICLE`, `KYC`, `PAYOUT` ou `CAMPAIGN`. Au-delà de 180 jours, une notification est expirée et disparaît du centre.
+  `link.type` vaut `BOOKING`, `CONTRACT`, `VEHICLE`, `KYC`, `PAYOUT`, `CAMPAIGN`, `CONVERSATION`, `REPORT` ou `INVITATION`. Au-delà de 180 jours, une notification est expirée et disparaît du centre.
 - `GET /notifications/unread-count` : `{ "unreadCount": 3 }`.
 - `GET /notifications/:id`.
 - `POST /notifications/:id/read`, `/unread`, `/archive`, `/unarchive` : renvoient la notification. Archiver une alerte critique non lue renvoie `409 NOTIFICATION_CRITICAL_UNACKNOWLEDGED`.
@@ -141,11 +141,11 @@ Le support et l'administration y ont accès, sauf indication contraire. Les util
 | `CANCELLED` | Annulée avant ou pendant la diffusion. |
 
 - `POST /admin/campaigns`
-  - Corps : `{ "type": "ADMINISTRATIVE|SECURITY", "title", "body", "channels": ["EMAIL","SMS","PUSH"], "segment"?: { "roles"?: ["DRIVER","OWNER"], "cities"?: [], "kycStatuses"?: [] }, "scheduledAt"? }`.
+  - Corps : `{ "type": "ADMINISTRATIVE|SECURITY|MARKETING", "title", "body", "channels": ["EMAIL","SMS","PUSH"], "segment"?: { "roles"?: ["DRIVER","OWNER"], "cities"?: [], "kycStatuses"?: [] }, "scheduledAt"? }`.
   - Seule la variable `{firstName}` est permise, sinon `422 CAMPAIGN_TEMPLATE_INCOMPLETE`.
   - Texte de 1 000 caractères au plus, sinon `422 CAMPAIGN_BODY_TOO_LONG`.
-  - `SECURITY` est réservé à l'administration (`403 CAMPAIGN_TYPE_FORBIDDEN`).
-  - `MARKETING` est refusé (`400`), il relève de la phase 2.
+  - `SECURITY` et `MARKETING` sont réservés à l'administration (`403 CAMPAIGN_TYPE_FORBIDDEN`).
+  - `MARKETING` ne part qu'aux personnes ayant activé cette catégorie ; l'accord est relu à chaque lot.
 - `GET /admin/campaigns`, `GET /admin/campaigns/:id` : statut, rapport (`targeted`, `notified`, `read`, `sent`, `failed`, `pending`, et le détail par canal) et journal.
 - `GET /admin/campaigns/:id/preview` : nombre de destinataires et rendu par canal (centre, push coupé, SMS coupé, e-mail).
 - `POST /admin/campaigns/:id/test` : envoi à l'auteur seul, hors rapport.

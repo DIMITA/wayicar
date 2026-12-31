@@ -72,4 +72,4 @@ Ces commentaires ne sont pas des décisions tant qu'ils ne sont pas reportés da
 
 ## Contradictions connues avec le cahier des charges
 
-Voir `docs/DECISIONS.md` : D-001 (caution), D-002 (moment du paiement), D-003 (délai propriétaire), D-004 (ville). Le Figma est cohérent avec le cahier sur la cible (Bénin, Cotonou) ; c'est le README qui s'en écarte.
+Voir `docs/DECISIONS.md` : D-001 (caution), D-002 (moment du paiement), D-003 (délai propriétaire). Le Figma est cohérent avec le cahier sur la cible (Bénin, Cotonou) ; c'est le README qui s'en écarte.

@@ -173,7 +173,16 @@ Le contrat initial reste inchangé. Le détail d'un avenant ajoute :
 
 Documents en vigueur (version active du contrat et de chaque avenant) dont l'utilisateur est locataire ou propriétaire, du plus récent au plus ancien. Filtres : `kind=CONTRACT|AMENDMENT`, `status=TO_SIGN,PARTIALLY_SIGNED` (liste), `reference` (début du numéro de contrat ou de réservation), `from` / `to` (date de génération, ISO), `page`, `pageSize` (≤ 50). Élément : le résumé de document ci-dessus (`role` : `RENTER` ou `OWNER`).
 
-Partage par lien temporaire : phase 2 (MFC-07E §3), non implémenté.
+### Partage par lien temporaire (§3, §6)
+
+| Route | Effet |
+|---|---|
+| `POST /contracts/documents/:id/shares` | `{ id, url, expiresAt, openings, createdAt }` : `url` n'est rendue qu'ici. Les deux parties sont prévenues |
+| `GET /contracts/documents/:id/shares` | Liens encore ouverts que l'on a créés |
+| `DELETE /contracts/documents/:id/shares/:shareId` | Ferme un lien |
+| `GET /shared/contracts/:token` (public) | Le PDF ; `410 CONTRACT_SHARE_EXPIRED` si le lien est inconnu, fermé ou expiré |
+
+Durée : 72 h (`contracts.shareLinkHours`). Création, ouverture et fermeture sont au journal du contrat.
 
 ## MFC-07F · Modèles de contrats (`/admin/contract-templates`)
 
