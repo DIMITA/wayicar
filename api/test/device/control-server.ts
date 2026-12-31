@@ -182,14 +182,16 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     /^\/android\/prepare$/,
     async () => {
       const adb = process.env.ADB ?? 'adb';
-      // Android 13+ demande la permission par une boîte système qu'un test Flutter ne peut toucher.
-      await run(adb, [
-        'shell',
-        'pm',
-        'grant',
-        ANDROID_PACKAGE,
-        'android.permission.POST_NOTIFICATIONS',
-      ]);
+      // Demandées par une boîte système qu'un test Flutter ne peut toucher.
+      for (const permission of ['POST_NOTIFICATIONS', 'RECORD_AUDIO']) {
+        await run(adb, [
+          'shell',
+          'pm',
+          'grant',
+          ANDROID_PACKAGE,
+          `android.permission.${permission}`,
+        ]);
+      }
       // Gboard de l'émulateur : sinon la saisie manuscrite au stylet remplace le clavier dans les
       // champs non masqués, même pour un tap au doigt (Google lui-même est touché).
       await run(adb, ['shell', 'settings', 'put', 'secure', 'stylus_handwriting_enabled', '0']);

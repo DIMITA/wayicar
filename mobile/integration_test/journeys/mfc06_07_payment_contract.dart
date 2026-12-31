@@ -59,6 +59,26 @@ void paymentAndContractJourneys(E2eControl control) {
     });
   });
 
+  group('MFC-06E', () {
+    testWidgets('06E : le propriétaire reçoit ses versements sur un compte bancaire', (tester) async {
+      final owner = (await control.marketplace()).owner;
+      await launchFreshApp(tester);
+      await signIn(tester, owner);
+      await tester.tapText('Profil');
+      await tester.tapText('Moyens de paiement');
+      await tester.tapText('Coordonnées de versement');
+      await tester.tapText('Virement bancaire');
+      await tester.fill('IBAN', 'FR76 3000 6000 0112 3456 7890 189');
+      await tester.fill('Nom du titulaire', 'Koffi Mensah');
+      await tester.dismissKeyboard();
+      await tester.tapText('Recevoir le code de confirmation');
+      await tester.tapText('Confirmer');
+      await tester.enterOtp(await control.otpFor(owner.phone));
+      await tester.tapText('Enregistrer les coordonnées');
+      await tester.waitFor(find.text('Compte bancaire'));
+    });
+  });
+
   group('MFC-07', () {
     testWidgets('07B : les deux parties signent le contrat avec un code SMS', (tester) async {
       final parties = await control.booking('paid');

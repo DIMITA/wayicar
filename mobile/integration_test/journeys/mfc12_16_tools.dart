@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayicar/shared/widgets/app_buttons.dart';
@@ -36,6 +38,41 @@ void toolsJourneys(E2eControl control) {
       await tester.tapOn(find.byType(CheckboxListTile), last: true);
       await tester.tapText('Envoyer la demande');
       await tester.waitFor(find.textContaining('Demande envoyée à'));
+    });
+
+    testWidgets('12K : un message vocal enregistré au micro s’envoie et s’écoute', (tester) async {
+      final parties = await control.booking('confirmed');
+      await launchFreshApp(tester);
+      await signIn(tester, parties.renter);
+      await tester.tapText('Messages');
+      await tester.tapTextContaining('Toyota Corolla');
+      await tester.tapOn(find.byTooltip('Message vocal'));
+      await tester.waitFor(find.textContaining('Enregistrement · 0:03'));
+      await tester.tap(find.byTooltip('Envoyer le message vocal'));
+      await tester.waitFor(find.byTooltip('Écouter le message vocal'));
+      await tester.tap(find.byTooltip('Écouter le message vocal'));
+      await tester.waitFor(find.byTooltip('Arrêter'));
+      await tester.waitFor(find.byTooltip('Écouter le message vocal'));
+      expect(find.text('Ce message vocal ne peut pas être écouté.'), findsNothing);
+      // AVAudioRecorder never returns on a simulator whose Mac withholds its microphone: check on a real iPhone.
+    }, skip: Platform.isIOS);
+
+    testWidgets('12I : noter le coût d’une intervention', (tester) async {
+      final owner = (await control.marketplace()).owner;
+      await launchFreshApp(tester);
+      await signIn(tester, owner);
+      await tester.tapText('Véhicules');
+      await tester.tapTextContaining('Toyota Corolla');
+      await tester.tapText('Maintenances et incidents');
+      await tester.tapText('Déclarer une intervention');
+      await tester.choose('Type', 'Panne');
+      await tester.pickProposed('Début');
+      await tester.tapOn(find.byType(CheckboxListTile));
+      await tester.tapText('Déclarer');
+      await tester.tapText('Noter les coûts');
+      await tester.fill('Coût (FCFA)', '45000');
+      await tester.tapText('Enregistrer les coûts');
+      await tester.waitFor(find.textContaining('45'));
     });
 
     testWidgets('12I : planifier un entretien, créer le lien du calendrier, dupliquer', (tester) async {
